@@ -10104,23 +10104,29 @@
   z-index: 2;
 }
 /* THE BINARY BLINK (owner order 2026-11-27 ~23:10 CST —
-   binaryBlink.ts carries the law): Anubis carries no lids.
-   At rest his eyes SHINE GOLD — a gold light clipped to each
-   eye opening, breathing slow — and his blink is one byte
-   standing inside both eyes for a second: eight small gold
-   characters on a dark ground, the span clipped by the
-   opening's own almond shape (overflow hidden + the fitted
-   radius the component sets inline), so the byte can never
-   reach his skin. The shine blends screen-wise against the
-   portrait inside the face's own stacking context, so it
-   lightens the eye and nothing beyond it. */
+   binaryBlink.ts carries the law; PUPIL-STRICT PROMOTION
+   2026-11-28): Anubis carries no lids. At rest his eyes
+   SHINE GOLD — a soft gold light standing on each IRIS at
+   the sandbox's approved size, breathing slow and low —
+   and his blink is four bits standing inside each PUPIL
+   for a second, each eye its own: small gold digits with a
+   softened glow on NO ground at all, the span a small
+   ellipse centered dead on the pupil (border-radius 50% +
+   overflow hidden), so the bits live inside the dark of
+   the pupil and can never reach his skin, his nose, or the
+   rest of the eye. While he stands AT ATTENTION the shine
+   rises (the sandbox's attention shine). The shine blends
+   screen-wise against the portrait inside the face's own
+   stacking context, so it lightens the eye and nothing
+   beyond it. */
 .living-face__eye-shine {
   position: absolute;
+  border-radius: 50%;
   background: radial-gradient(
     ellipse at 50% 50%,
-    rgb(255 226 140 / 90%) 0%,
-    rgb(255 199 71 / 42%) 55%,
-    rgb(255 199 71 / 0%) 80%
+    rgb(246 220 138 / 90%) 0%,
+    rgb(217 164 65 / 40%) 45%,
+    rgb(217 164 65 / 0%) 72%
   );
   mix-blend-mode: screen;
   pointer-events: none;
@@ -10129,16 +10135,28 @@
 }
 @keyframes living-eye-shine {
   from {
-    opacity: 0.5;
+    opacity: 0.3;
   }
   to {
-    opacity: 0.88;
+    opacity: 0.42;
+  }
+}
+.living-face__eye-shine.is-attention {
+  animation-name: living-eye-shine-attention;
+}
+@keyframes living-eye-shine-attention {
+  from {
+    opacity: 0.52;
+  }
+  to {
+    opacity: 0.74;
   }
 }
 .living-face__binary-eye {
   position: absolute;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 50%, #181106 0%, #070503 80%);
+  border-radius: 50%;
+  background: transparent;
   pointer-events: none;
   z-index: 3;
 }
@@ -10146,12 +10164,13 @@
   display: block;
   width: 100%;
   height: 100%;
+  filter: drop-shadow(0 0 1px rgb(242 205 107 / 65%));
 }
 .living-face__binary-svg text {
-  fill: #ffd977;
+  fill: #f2cd6b;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 19px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 400;
 }
 /* THE SCEPTER IS REMOVED (owner order 2026-11-24 ~09:57 EST):
    the was-scepter overlay is gone with the god pop-up it rode
@@ -10169,7 +10188,8 @@
   .living-face__gaze-img {
     transition: none;
   }
-  .living-face__eye-shine {
+  .living-face__eye-shine,
+  .living-face__eye-shine.is-attention {
     animation: none;
   }
 }

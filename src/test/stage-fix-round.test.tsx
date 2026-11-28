@@ -248,7 +248,7 @@ describe("the re-measured blink maps", () => {
     expect(parseFloat(mouth.style.top)).toBeCloseTo(52.2, 1);
   });
 
-  it("Anubis has NO lids (binary blink, owner design 2026-11-27) — his gold shine sits inside his eyes, no wider than the openings (centers 42.3/57.7 × 39.6/39.8)", () => {
+  it("Anubis has NO lids (binary blink, owner design 2026-11-27) — his gold shine stands on his irises (pupil-strict promotion 2026-11-28: centers 42.7/57.5 × 39.3, 5.2 × 3.25)", () => {
     const { container } = render(
       <AnubisPresence ready speaking={false} listening={false} acting={false} />,
     );
@@ -263,14 +263,16 @@ describe("the re-measured blink maps", () => {
         height: parseFloat(el.style.height),
       };
     };
-    // Shine box = eye center − half the OPENING (6.6 × 4.5) —
+    // Shine box = IRIS center − half the shine display
+    // (5.2 × 3.25) — the sandbox's approved seat, smaller
+    // than the eye opening (6.6 × 4.5) it used to fill and
     // strictly inside the old lid footprint (7.4 × 4.8).
-    expect(shine("left").left).toBeCloseTo(39.0, 1);
-    expect(shine("left").top).toBeCloseTo(37.35, 1);
-    expect(shine("left").width).toBeCloseTo(6.6, 1);
-    expect(shine("left").height).toBeCloseTo(4.5, 1);
-    expect(shine("right").left).toBeCloseTo(54.4, 1);
-    expect(shine("right").top).toBeCloseTo(37.55, 1);
+    expect(shine("left").left).toBeCloseTo(40.1, 1);
+    expect(shine("left").top).toBeCloseTo(37.7, 1);
+    expect(shine("left").width).toBeCloseTo(5.2, 1);
+    expect(shine("left").height).toBeCloseTo(3.25, 1);
+    expect(shine("right").left).toBeCloseTo(54.9, 1);
+    expect(shine("right").top).toBeCloseTo(37.7, 1);
   });
 });
 
