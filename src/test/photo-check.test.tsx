@@ -15,11 +15,16 @@
  *     plainly there is nothing to match against yet, and the
  *     store refuses to attach a photo to any record that is
  *     not a completed check.
+ *   · THE COUNTDOWN (owner order 2026-11-28 ~13:25 CST): after
+ *     a yes, the card counts 3 · 2 · 1 — one numeral a second —
+ *     BEFORE any frame is captured: no capture and no record
+ *     land before the count completes, so the person has time
+ *     to angle and the camera's exposure has time to settle.
  */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PHOTO_CHECK_ASK_TITLE,
@@ -315,7 +320,8 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     const onResolved = vi.fn();
     render(<PhotoCheckPrompt trigger="periodic" onResolved={onResolved} />);
     fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
-    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    // The 3-2-1 countdown (owner order 2026-11-28) runs before the capture.
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1), { timeout: 8000 });
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(getUserMedia).toHaveBeenCalledWith({ video: true });
     const posted = postMock.mock.calls[0]?.[0];
@@ -353,7 +359,11 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     stubCamera(true);
     render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
-    const photo = await screen.findByAltText("The picture Anubis just took of you");
+    const photo = await screen.findByAltText(
+      "The picture Anubis just took of you",
+      undefined,
+      { timeout: 8000 },
+    );
     expect(photo.getAttribute("src")).toMatch(/^data:image\/jpeg/);
   });
 
@@ -362,7 +372,11 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     postMock.mockRejectedValueOnce(new Error("no road to the record"));
     render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
-    expect(await screen.findByAltText("The picture Anubis just took of you")).toBeTruthy();
+    expect(
+      await screen.findByAltText("The picture Anubis just took of you", undefined, {
+        timeout: 8000,
+      }),
+    ).toBeTruthy();
     expect(postMock).toHaveBeenCalledTimes(1);
     expect(postMock.mock.calls[0]?.[0]).toMatchObject({ outcome: "completed" });
   });
@@ -381,7 +395,11 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     stubCamera(true);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
-    expect(await screen.findByAltText("The picture Anubis just took of you")).toBeTruthy();
+    expect(
+      await screen.findByAltText("The picture Anubis just took of you", undefined, {
+        timeout: 8000,
+      }),
+    ).toBeTruthy();
     await waitFor(() => expect(postMock).toHaveBeenCalledTimes(2));
     expect(postMock.mock.calls[1]?.[0]).toMatchObject({ outcome: "completed" });
   });
@@ -399,8 +417,10 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     try {
       render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
       fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
-      // finish() posts the record before the card settles.
-      await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+      // finish() posts the record before the card settles. The
+      // countdown runs first (3 real seconds here), then the
+      // frame wait expires on the mocked clock.
+      await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1), { timeout: 8000 });
       expect(postMock.mock.calls[0]?.[0]).toMatchObject({
         outcome: "camera-unavailable",
         photo: null,
@@ -427,5 +447,81 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     );
     expect(screen.getByText(/You are opening your Personal Vault/)).toBeTruthy();
     expect(screen.getByText(/the vault opens either way/)).toBeTruthy();
+  });
+});
+
+describe("PhotoCheckPrompt — the 3-2-1 countdown (owner order 2026-11-28)", () => {
+  beforeEach(() => {
+    postMock.mockClear();
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+  });
+
+  it("counts 3, then 2, then 1 — and nothing is captured or recorded before the count completes", async () => {
+    stubCamera(true);
+    render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+    // Permission law, restated inside the countdown's own room:
+    // rendering the ask opens nothing, counts nothing.
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(screen.queryByText("3")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+    // The stream opens (the one camera opening, inside the yes
+    // path) and the count stands at 3. No frame, no record yet.
+    await act(async () => undefined);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("3")).toBeTruthy();
+    expect(screen.queryByAltText("The picture Anubis just took of you")).toBeNull();
+    expect(postMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.queryByText("3")).toBeNull();
+    expect(postMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(postMock).not.toHaveBeenCalled();
+    expect(screen.queryByAltText("The picture Anubis just took of you")).toBeNull();
+
+    // The last second runs out: only now is the frame captured,
+    // the record posted, and the picture shown on the card.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByText("1")).toBeNull();
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock.mock.calls[0]?.[0]).toMatchObject({ outcome: "completed" });
+    expect(postMock.mock.calls[0]?.[0]?.photo).toBeInstanceOf(Blob);
+    // The taken picture stands on the completed card. (Asserted
+    // directly after a clock flush — findBy's polling does not
+    // advance under fake timers.)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+    const photo = screen.getByAltText("The picture Anubis just took of you");
+    expect(photo.getAttribute("src")).toMatch(/^data:image\/jpeg/);
+  });
+
+  it("a decline never starts a countdown and never opens the camera", async () => {
+    stubCamera(true);
+    render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(screen.queryByText("3")).toBeNull();
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock.mock.calls[0]?.[0]).toMatchObject({ outcome: "declined", photo: null });
   });
 });
