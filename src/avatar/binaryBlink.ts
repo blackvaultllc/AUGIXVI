@@ -56,6 +56,86 @@ export function blinkByte(random: () => number): string {
   return byte;
 }
 
+/**
+ * THE PUPIL-STRICT PROMOTION (owner correction in the
+ * sandbox, 2026-11-28, superseding the opening-wide byte
+ * above FOR THE MAIN STAGE'S ANUBIS): "when eyes blink I see
+ * the binary coming off of his eyes a little bit touching
+ * the skin and it should be inside of his pupils." The
+ * sandbox's approved living portrait — the treatment he
+ * ordered onto this stage — flashes FOUR bits inside each
+ * eyeball, each eye rolling its OWN bits, on small ellipse
+ * displays centered dead on the measured pupils, the digits
+ * smaller than the pupil with a softened glow. The byte
+ * above stays as the record of the first design; what his
+ * blink renders now is the nibble pair below.
+ */
+
+/** One eye's blink: four characters, each a 0 or a 1 drawn
+ *  from the given random source (injected for the tests). */
+export function blinkNibble(random: () => number): string {
+  let bits = "";
+  for (let i = 0; i < 4; i += 1) {
+    bits += random() >= 0.5 ? "1" : "0";
+  }
+  return bits;
+}
+
+/** One blink's pair — the left eye's four bits and the right
+ *  eye's four bits, rolled one after the other from the same
+ *  source: two separate rolls, never one string shown twice. */
+export function blinkNibbles(random: () => number): { left: string; right: string } {
+  return { left: blinkNibble(random), right: blinkNibble(random) };
+}
+
+/**
+ * THE PUPIL DISPLAYS — CALIBRATION, READ BEFORE TOUCHING:
+ * measured on THIS portrait in the sandbox's pupil-strict
+ * pass (visual grounding on the shipped face.webp, the same
+ * file this stage renders). The SHINE displays are 5.2% wide
+ * (aspect 1.6) centered on the iris centers (42.7, 39.3) and
+ * (57.5, 39.3). The BYTE displays are 3.3% wide (aspect 1.7)
+ * centered dead on the measured pupils (40.3, 39.5) and
+ * (57.2, 39.5) — smaller than the pupils they stand in, so
+ * the digits live inside the dark of the pupil and nowhere
+ * else: nothing across the whole eye, nothing on the nose,
+ * nothing touching the skin. Both displays sit strictly
+ * inside the old lid footprint (the tests pin it). If the
+ * portrait file is ever replaced, re-measure all four
+ * centers against the new face.
+ */
+export const PUPIL_SHINE_CENTERS = {
+  left: { x: 42.7, y: 39.3 },
+  right: { x: 57.5, y: 39.3 },
+} as const;
+export const PUPIL_SHINE_W = 5.2;
+export const PUPIL_SHINE_H = PUPIL_SHINE_W / 1.6;
+
+export const PUPIL_BYTE_CENTERS = {
+  left: { x: 40.3, y: 39.5 },
+  right: { x: 57.2, y: 39.5 },
+} as const;
+export const PUPIL_BYTE_W = 3.3;
+export const PUPIL_BYTE_H = PUPIL_BYTE_W / 1.7;
+
+/** The shine displays — a soft gold light standing on each
+ *  iris, the size and seat the sandbox approved. */
+export function pupilShineRects(): { left: EyeRect; right: EyeRect } {
+  return {
+    left: rectFor(PUPIL_SHINE_CENTERS.left, PUPIL_SHINE_W, PUPIL_SHINE_H),
+    right: rectFor(PUPIL_SHINE_CENTERS.right, PUPIL_SHINE_W, PUPIL_SHINE_H),
+  };
+}
+
+/** The byte displays — four bits inside each pupil, clipped
+ *  to a small ellipse centered on the pupil itself. */
+export function pupilByteRects(): { left: EyeRect; right: EyeRect } {
+  return {
+    left: rectFor(PUPIL_BYTE_CENTERS.left, PUPIL_BYTE_W, PUPIL_BYTE_H),
+    right: rectFor(PUPIL_BYTE_CENTERS.right, PUPIL_BYTE_W, PUPIL_BYTE_H),
+  };
+}
+
 /** The structural slice of a face's feature map this module
  *  reads — the eye centers and sizes in percent of the face. */
 export interface EyeMap {

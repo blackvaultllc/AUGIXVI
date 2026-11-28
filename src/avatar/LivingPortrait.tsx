@@ -15,7 +15,12 @@ import {
   gazeOffsetForStep,
   type GodMotionProfile,
 } from "./godMotion";
-import { BINARY_BLINK_FLASH_MS, blinkByte, eyeOpeningRects } from "./binaryBlink";
+import {
+  BINARY_BLINK_FLASH_MS,
+  blinkNibbles,
+  pupilByteRects,
+  pupilShineRects,
+} from "./binaryBlink";
 
 /**
  * LIVING PORTRAITS (owner order 2026-11-22, the core-defect fix):
@@ -99,6 +104,24 @@ import { BINARY_BLINK_FLASH_MS, blinkByte, eyeOpeningRects } from "./binaryBlink
  * inside both eyes for a second (binaryBlink.ts carries the
  * law and the calibration). Montu and the Captain keep the
  * lid rig above, exactly as they were eye-checked.
+ *
+ * THE LIVING-PORTRAIT PROMOTION (owner order 2026-11-28): the
+ * sandbox's living treatment of this same portrait — approved
+ * by his eye there ("I love how looks") — comes onto this
+ * stage, with his pupil-strict correction as the hard rule:
+ * the blink is now FOUR bits inside each pupil, each eye
+ * rolling its own, on small ellipse displays centered dead
+ * on the measured pupils — nothing across the whole eye,
+ * nothing on the skin (binaryBlink.ts carries the measured
+ * geometry). His shine stands on the irises at the sandbox's
+ * size and rises when he is at attention. His talk rides the
+ * sandbox's fix: a tight jaw patch at his mouth traveling
+ * 1.25% with the mouth's dark scaling on the same rhythm, so
+ * the lips visibly move. What does NOT come over: the
+ * sandbox figure's breathing sway and travel — this stage's
+ * law stands above it (THE CIRCLE DOES NOT MOVE, below; the
+ * anchor law in AnubisPresence.tsx), so his medallion keeps
+ * its locked seat and the life stays inside the portrait.
  */
 
 export type FaceFeatures = {
@@ -177,7 +200,9 @@ export type FaceFeatures = {
  *
  * JAW ZONES (2026-11-23, from the same maps): Anubis's jaw zone
  * covers the lower muzzle and chin (center y 60.6, 17×10) and
- * fades into the dark neck fur below; the Captain's covers his
+ * fades into the dark neck fur below — SUPERSEDED for Anubis
+ * by the promotion (2026-11-28, at his map below): a tight
+ * patch at the mouth (9×4.6 at y 58.9) traveling 1.25; the Captain's covers his
  * chin and jaw (center y 57.0, 21×11); Montu's is the lower beak
  * only (center y 48.8, 9×5) with a third of the travel — a beak
  * hinges, it does not drop like a jaw.
@@ -206,10 +231,18 @@ export const ANUBIS_FEATURES: FaceFeatures = {
   lidBackground:
     "radial-gradient(ellipse at 50% 35%, #c49a48 0%, #a0752f 70%, #7c5a24 100%)",
   mouthBackground: "radial-gradient(ellipse at 50% 50%, #3a2a08 0%, #241a04 100%)",
-  jawW: 17,
-  jawH: 10,
-  jawY: 60.6,
-  jawDrop: 0.85,
+  /* THE JAW, PROMOTED (owner order 2026-11-28): the zone is
+     the sandbox's approved fix — a TIGHT patch at the mouth
+     itself (9 × 4.6 centered at y 58.9, the mouth's own seat)
+     traveling 1.25% of the face at full open, so his lips
+     visibly move when he talks. It supersedes the wider
+     lower-muzzle zone recorded above (17 × 10 at y 60.6,
+     travel 0.85) for Anubis: that zone at this travel would
+     drag half his muzzle with it. */
+  jawW: 9,
+  jawH: 4.6,
+  jawY: 58.9,
+  jawDrop: 1.25,
   /* LID FITTING (2026-11-24): the jackal's eyes are almonds,
      angled — inner corners a shade lower than the outer — and
      flatter across the top than a plain ellipse. His lids carry
@@ -413,18 +446,22 @@ function useBlinkPhase(profile: GodMotionProfile): BlinkPhase {
 
 /**
  * THE BINARY BLINK (owner order 2026-11-27 ~23:10 CST —
- * binaryBlink.ts carries the law): Anubis has NO lids. His
- * blink is one byte flashing inside both eyes for about a
- * second, on his own cadence — the profile's blink interval,
- * irregular, with the rig's occasional double blink — and
- * between blinks his eyes shine gold (the shine layer in the
- * component). This hook is only the timing: it hands back the
- * byte while a flash stands, null while his eyes are open.
- * Still under reduced motion — a face that cannot move does
- * not flash.
+ * binaryBlink.ts carries the law; pupil-strict promotion
+ * 2026-11-28): Anubis has NO lids. His blink is binary
+ * flashing inside his PUPILS for about a second — four bits
+ * in each eye, each eye rolling its own — on his own cadence:
+ * the profile's blink interval, irregular, with the rig's
+ * occasional double blink. Between blinks his eyes shine
+ * gold (the shine layer in the component). This hook is only
+ * the timing: it hands back the pair while a flash stands,
+ * null while his eyes are open. Still under reduced motion —
+ * a face that cannot move does not flash.
  */
-function useBinaryBlink(profile: GodMotionProfile, enabled: boolean): string | null {
-  const [byte, setByte] = useState<string | null>(null);
+function useBinaryBlink(
+  profile: GodMotionProfile,
+  enabled: boolean,
+): { left: string; right: string } | null {
+  const [bits, setBits] = useState<{ left: string; right: string } | null>(null);
   useEffect(() => {
     if (!enabled || prefersReducedMotion()) return;
     let alive = true;
@@ -433,10 +470,10 @@ function useBinaryBlink(profile: GodMotionProfile, enabled: boolean): string | n
       timers.push(window.setTimeout(fn, ms));
     };
     const flash = (again: () => void) => {
-      setByte(blinkByte(Math.random));
+      setBits(blinkNibbles(Math.random));
       later(() => {
         if (!alive) return;
-        setByte(null);
+        setBits(null);
         again();
       }, BINARY_BLINK_FLASH_MS);
     };
@@ -458,7 +495,7 @@ function useBinaryBlink(profile: GodMotionProfile, enabled: boolean): string | n
       timers.forEach((timer) => window.clearTimeout(timer));
     };
   }, [profile, enabled]);
-  return enabled ? byte : null;
+  return enabled ? bits : null;
 }
 
 /**
@@ -578,11 +615,20 @@ export function LivingPortrait({
   imgClassName,
   motion = DEFAULT_MOTION_PROFILE,
   binaryBlink = false,
+  attention = false,
 }: {
   src: string;
   features: FaceFeatures;
   speaking: boolean;
   imgClassName: string;
+  /**
+   * AT ATTENTION (promotion, owner order 2026-11-28): the
+   * face is addressed and falls to attention — for a
+   * binary-blink face his eye-shine RISES while it stands
+   * (the sandbox's attention shine). Only Anubis's presence
+   * passes it; every other face ignores it.
+   */
+  attention?: boolean;
   /**
    * THE GOD'S OWN MOTION (2026-11-24 — godMotion.ts): the shared
    * rig bent into his character — his blink's weight, his gaze's
@@ -593,16 +639,16 @@ export function LivingPortrait({
   motion?: GodMotionProfile;
   /**
    * THE BINARY BLINK (owner order 2026-11-27 ~23:10 CST —
-   * binaryBlink.ts): Anubis alone runs this. His lids are GONE:
-   * his eyes shine gold at rest, and his blink is one byte
-   * flashing inside both eyes for a second, clipped to the eye
-   * openings. Every other face keeps the lid rig it was
-   * eye-checked with.
+   * binaryBlink.ts; pupil-strict promotion 2026-11-28):
+   * Anubis alone runs this. His lids are GONE: his eyes shine
+   * gold at rest, and his blink is four bits flashing inside
+   * each pupil for a second, each eye rolling its own. Every
+   * other face keeps the lid rig it was eye-checked with.
    */
   binaryBlink?: boolean;
 }) {
   const phase = useBlinkPhase(motion);
-  const binaryByte = useBinaryBlink(motion, binaryBlink);
+  const binaryBits = useBinaryBlink(motion, binaryBlink);
   const gaze = useGaze(motion);
   const open = useMouthOpen(speaking, motion);
   const lidSamples = usePortraitSamples(src, lidSamplePoints(features));
@@ -653,24 +699,27 @@ export function LivingPortrait({
   } as CSSProperties;
   const jawMask = `radial-gradient(ellipse ${features.jawW}% ${features.jawH}% at ${features.mouth.x}% ${features.jawY}%, rgb(0 0 0 / 100%) 52%, rgb(0 0 0 / 0%) 76%)`;
   const jawDrop = features.jawDrop * motion.jawScale;
-  // THE BINARY BLINK'S GROUND (binaryBlink.ts): this portrait's
-  // eye OPENINGS — the gold shine and the flashing byte stand
-  // inside them, tilted with the eye's own slant, and nowhere
-  // else on the face. The rects are calibrated to this portrait
-  // (see binaryBlink.ts); the shine and the byte inherit the
-  // eye's fitted shape from the same map the lids used.
-  const openings = eyeOpeningRects(features);
-  const eyeOverlayStyle = (
-    rect: { left: number; top: number; width: number; height: number },
-    tilt: number | undefined,
-  ) =>
+  // THE BINARY BLINK'S GROUND (binaryBlink.ts, pupil-strict
+  // promotion 2026-11-28): the shine stands on the IRISES and
+  // the bits inside the PUPILS — small ellipse displays at
+  // the sandbox's measured seats, unrotated, clipped by their
+  // own 50% radius (the classes carry it). Nothing stands in
+  // the whole eye opening anymore, and nothing touches his
+  // skin. The rects are calibrated to this portrait — see
+  // binaryBlink.ts before touching them.
+  const shineRects = pupilShineRects();
+  const byteRects = pupilByteRects();
+  const pupilOverlayStyle = (rect: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }) =>
     ({
       left: `${rect.left}%`,
       top: `${rect.top}%`,
       width: `${rect.width}%`,
       height: `${rect.height}%`,
-      borderRadius: features.lidRadius,
-      transform: `rotate(${tilt ?? 0}deg)`,
     }) as CSSProperties;
   return (
     <span className="living-face" data-testid="living-face">
@@ -778,41 +827,44 @@ export function LivingPortrait({
           />
         </>
       )}
-      {/* THE SHINE + THE BYTE (owner order 2026-11-27 ~23:10
-          CST — binaryBlink.ts): a binary-blink face's eyes
-          SHINE GOLD at rest — a gold light clipped to each eye
-          opening — and the blink itself is one byte standing
-          inside both eyes for a second: eight small characters,
-          the same byte in each eye, on a dark ground inside
-          the opening, clipped by the opening's own shape so
-          not a pixel of it touches his skin. */}
+      {/* THE SHINE + THE BITS (owner order 2026-11-27 ~23:10
+          CST; pupil-strict promotion 2026-11-28 —
+          binaryBlink.ts): a binary-blink face's eyes SHINE
+          GOLD at rest — a soft gold light standing on each
+          IRIS, rising while he is at attention — and the
+          blink itself is four bits standing inside each
+          PUPIL for a second, each eye rolling its own, the
+          digits smaller than the pupil on a small ellipse
+          display centered dead on it: nothing across the
+          whole eye, nothing on the nose, not a pixel on his
+          skin. */}
       {binaryBlink && (
         <>
           <span
             aria-hidden="true"
             data-testid="living-eye-shine-left"
-            className="living-face__eye-shine"
-            style={eyeOverlayStyle(openings.left, features.lidTilt?.left)}
+            className={`living-face__eye-shine${attention ? " is-attention" : ""}`}
+            style={pupilOverlayStyle(shineRects.left)}
           />
           <span
             aria-hidden="true"
             data-testid="living-eye-shine-right"
-            className="living-face__eye-shine"
-            style={eyeOverlayStyle(openings.right, features.lidTilt?.right)}
+            className={`living-face__eye-shine${attention ? " is-attention" : ""}`}
+            style={pupilOverlayStyle(shineRects.right)}
           />
         </>
       )}
-      {binaryBlink && binaryByte && (
+      {binaryBlink && binaryBits && (
         <>
           <span
             aria-hidden="true"
             data-testid="living-binary-eye-left"
             className="living-face__binary-eye"
-            style={eyeOverlayStyle(openings.left, features.lidTilt?.left)}
+            style={pupilOverlayStyle(byteRects.left)}
           >
-            <svg className="living-face__binary-svg" viewBox="0 0 88 60" focusable="false">
-              <text x="44" y="39" textAnchor="middle" textLength="82" lengthAdjust="spacingAndGlyphs">
-                {binaryByte}
+            <svg className="living-face__binary-svg" viewBox="0 0 36 20" focusable="false">
+              <text x="18" y="14.5" textAnchor="middle" textLength="31" lengthAdjust="spacingAndGlyphs">
+                {binaryBits.left}
               </text>
             </svg>
           </span>
@@ -820,11 +872,11 @@ export function LivingPortrait({
             aria-hidden="true"
             data-testid="living-binary-eye-right"
             className="living-face__binary-eye"
-            style={eyeOverlayStyle(openings.right, features.lidTilt?.right)}
+            style={pupilOverlayStyle(byteRects.right)}
           >
-            <svg className="living-face__binary-svg" viewBox="0 0 88 60" focusable="false">
-              <text x="44" y="39" textAnchor="middle" textLength="82" lengthAdjust="spacingAndGlyphs">
-                {binaryByte}
+            <svg className="living-face__binary-svg" viewBox="0 0 36 20" focusable="false">
+              <text x="18" y="14.5" textAnchor="middle" textLength="31" lengthAdjust="spacingAndGlyphs">
+                {binaryBits.right}
               </text>
             </svg>
           </span>

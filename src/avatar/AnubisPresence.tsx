@@ -274,7 +274,17 @@ export function AnubisPresence({
              BINARY (owner order 2026-11-27 ~23:10 CST, superseding
              the phased lids of 2026-11-24): no lids at all — his
              eyes shine gold, and one byte flashes inside both
-             eyes for a second when he blinks (binaryBlink.ts). */
+             eyes for a second when he blinks (binaryBlink.ts).
+             THE PROMOTION (owner order 2026-11-28): the sandbox's
+             approved living treatment of this same face stands
+             here now — the blink pupil-strict (four bits inside
+             each pupil, each eye its own), the shine on his
+             irises rising while he is at attention (his
+             atAttention read, passed through), and the sandbox's
+             talk fix (a tight jaw patch at his mouth traveling
+             1.25%, LivingPortrait's map). His seat does not
+             change: the sandbox's sway and travel stay in the
+             sandbox — the anchor law above governs this stage. */
             <LivingPortrait
               src={ANUBIS_FACE_SRC}
               features={ANUBIS_FEATURES}
@@ -282,6 +292,7 @@ export function AnubisPresence({
               imgClassName="anubis-presence__img"
               motion={ANUBIS_MOTION_PROFILE}
               binaryBlink
+              attention={atAttention}
             />
           )}
         </div>
