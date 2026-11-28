@@ -47,7 +47,7 @@ export function StudyView({ onClose }: { onClose: () => void }) {
       </p>
       <p className="office-study__pointer">
         For the Linux and Windows command cheat sheets, open the Special
-        Commands area.
+        Commands area — it stands in Workshop &amp; study, next to Binary.
       </p>
 
       {mode.kind === "shelf" && (
