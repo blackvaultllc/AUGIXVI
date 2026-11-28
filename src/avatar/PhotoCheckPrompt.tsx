@@ -27,6 +27,31 @@
  *
  * The cadence itself can be changed on this card — his three
  * values, one place (photoCheck.ts holds the setting).
+ *
+ * THE FIX (owner report 2026-11-28 ~10:17 CST — "when I ask the
+ * system to take my picture as I'm trying to log in, it doesn't
+ * take it"): the deployed build served this flow whole (the ask
+ * copy and the camera call are in the served bundle), and the
+ * record post was already fire-and-forget — but two defects
+ * made a yes read as nothing happening from his seat:
+ *   1. A completed check never SHOWED the picture. The snapshot
+ *      went only to the record; the card answered with words
+ *      alone, so no picture ever appeared in front of him. The
+ *      taken picture now stands on the card as the confirmation.
+ *   2. The frame wait was 2.5 seconds. A phone camera's cold
+ *      start — low light especially — can take longer than
+ *      that, and when the wait expired the card said "the
+ *      camera could not open": false (it HAD opened), and
+ *      final — the ask was consumed with no way to try again.
+ *      The wait is longer now, the failure copy says which
+ *      thing actually failed (not allowed / could not open /
+ *      opened but no picture came through), and the card
+ *      offers a Try again that runs the capture once more —
+ *      each attempt lands in the record as its own entry,
+ *      which is the honest shape of a log.
+ * The record post stays fire-and-forget, and the capture no
+ * longer even waits on it: a dead record road can never block
+ * or swallow the picture itself.
  */
 import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
@@ -47,6 +72,27 @@ import { postPhotoCheckRecord } from "./photoCheckClient";
 
 type PromptState = "ask" | "capturing" | "completed" | "declined" | "camera-unavailable";
 
+/**
+ * Which way a yes failed, so the card can say the true thing:
+ *   not-allowed    the browser refused the camera (permission)
+ *   could-not-open no camera to open, or the open itself failed
+ *   no-picture     the camera opened, but no picture came through
+ * The record's outcome stays "camera-unavailable" for all three
+ * (the record's fixed set does not change) — only the words on
+ * the card split, because the fix differs by cause.
+ */
+type CaptureFailure = "not-allowed" | "could-not-open" | "no-picture";
+
+/** A taken frame as a displayable picture (the record poster's own mechanism). */
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(blob);
+  });
+}
+
 function cameraSupported(): boolean {
   return typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
 }
@@ -63,6 +109,9 @@ export function PhotoCheckPrompt({
   onResolved: () => void;
 }) {
   const [state, setState] = useState<PromptState>("ask");
+  const [failure, setFailure] = useState<CaptureFailure>("could-not-open");
+  /** The picture that was taken, shown back to him as the confirmation. */
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [cadence, setCadence] = useState<PhotoCheckCadenceDays>(() => loadPhotoCheckCadenceDays());
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -84,9 +133,15 @@ export function PhotoCheckPrompt({
     if (videoRef.current) videoRef.current.srcObject = null;
   }
 
-  /** The gate's own discipline: wait until the camera delivers a real frame. */
+  /**
+   * The gate's own discipline: wait until the camera delivers a
+   * real frame. The wait runs longer than the gate's 2.5 seconds:
+   * a phone camera's cold start can pass that — low light makes
+   * it slower — and expiring early is what made a working camera
+   * report as "could not open" (owner report 2026-11-28).
+   */
   async function waitForFrame(): Promise<boolean> {
-    const deadline = Date.now() + 2500;
+    const deadline = Date.now() + 6000;
     while (Date.now() < deadline) {
       const video = videoRef.current;
       if (video && video.videoWidth > 0 && video.readyState >= 2) return true;
@@ -125,7 +180,21 @@ export function PhotoCheckPrompt({
   /** Every answer lands the same way: record it, restart the clock, carry on. */
   function finish(outcome: PhotoCheckOutcome, photo: Blob | null) {
     savePhotoCheckLastAskAt(Date.now());
-    void postPhotoCheckRecord({ trigger, outcome, note: noteFor(outcome), photo });
+    // The record is fire-and-forget in fact, not just in intent:
+    // even a rejected post is swallowed here, so a dead record
+    // road can never block or swallow the capture itself — the
+    // picture below stands on the card either way.
+    void postPhotoCheckRecord({ trigger, outcome, note: noteFor(outcome), photo }).catch(
+      () => undefined,
+    );
+    if (outcome === "completed" && photo) {
+      // Show him the picture that was taken — the confirmation
+      // his eyes can check, not words alone (owner report
+      // 2026-11-28: a completed check showed no picture at all).
+      void blobToDataUrl(photo).then((url) => {
+        if (url) setPhotoUrl(url);
+      });
+    }
     setState(outcome === "completed" ? "completed" : outcome === "declined" ? "declined" : "camera-unavailable");
   }
 
@@ -144,6 +213,7 @@ export function PhotoCheckPrompt({
   async function grant() {
     if (busyRef.current || state !== "ask") return;
     if (!cameraSupported()) {
+      setFailure("could-not-open");
       finish("camera-unavailable", null);
       return;
     }
@@ -153,8 +223,12 @@ export function PhotoCheckPrompt({
     try {
       // THE ONLY camera opening in this component: after the yes.
       stream = await navigator.mediaDevices.getUserMedia({ video: true });
-    } catch {
+    } catch (error) {
       busyRef.current = false;
+      // A refusal by name is a permission block; anything else is
+      // an open that failed. The card says which — the fix differs.
+      const name = error instanceof DOMException ? error.name : "";
+      setFailure(name === "NotAllowedError" || name === "SecurityError" ? "not-allowed" : "could-not-open");
       finish("camera-unavailable", null);
       return;
     }
@@ -169,12 +243,30 @@ export function PhotoCheckPrompt({
       releaseStream();
       busyRef.current = false;
       if (photo) finish("completed", photo);
-      else finish("camera-unavailable", null);
+      else {
+        // The camera opened — never say it could not. No frame
+        // (or no picture from the frame) is its own failure.
+        setFailure("no-picture");
+        finish("camera-unavailable", null);
+      }
     } catch {
       releaseStream();
       busyRef.current = false;
+      setFailure("no-picture");
       finish("camera-unavailable", null);
     }
+  }
+
+  /**
+   * A failed yes is not the end of the ask: the card returns to
+   * its question and he can run the capture again. The failed
+   * attempt already stands in the record (finish ran for it);
+   * the retry's answer lands as its own entry beside it.
+   */
+  function retry() {
+    if (state !== "camera-unavailable" || busyRef.current) return;
+    setPhotoUrl(null);
+    setState("ask");
   }
 
   function chooseCadence(days: PhotoCheckCadenceDays) {
@@ -226,20 +318,44 @@ export function PhotoCheckPrompt({
       {state === "completed" && (
         <>
           <p>One picture taken. The camera is closed.</p>
+          {photoUrl && (
+            <img
+              className="photo-check__photo"
+              src={photoUrl}
+              alt="The picture Anubis just took of you"
+            />
+          )}
           <p>{PHOTO_CHECK_NO_MATCH_NOTE}</p>
         </>
       )}
       {state === "declined" && (
         <p>No picture was taken. That&apos;s fine — nothing changes, and Anubis will not ask again until the next standing time.</p>
       )}
-      {state === "camera-unavailable" && (
+      {state === "camera-unavailable" && failure === "not-allowed" && (
         <p>
-          The camera could not open, so no picture was taken. Nothing changes — you carry on as
-          you were.
+          The camera could not open — it was not allowed. Allow the camera for this site in
+          your browser, then try again. No picture was taken, and nothing changes.
+        </p>
+      )}
+      {state === "camera-unavailable" && failure === "could-not-open" && (
+        <p>
+          The camera could not open, so no picture was taken. You can try again, or carry on —
+          nothing changes either way.
+        </p>
+      )}
+      {state === "camera-unavailable" && failure === "no-picture" && (
+        <p>
+          The camera opened, but no picture came through, so nothing was saved. You can try
+          again, or carry on — nothing changes either way.
         </p>
       )}
       {settled && (
         <div className="photo-check__buttons">
+          {state === "camera-unavailable" && (
+            <button type="button" className="photo-check__button" onClick={retry}>
+              Try again
+            </button>
+          )}
           <button type="button" className="photo-check__button" onClick={done}>
             Done
           </button>

@@ -346,6 +346,76 @@ describe("PhotoCheckPrompt — permission is absolute", () => {
     expect(screen.getByText(/Once in a while — once a week/)).toBeTruthy();
   });
 
+  it("shows him the picture that was taken — the confirmation is the picture itself", async () => {
+    // Owner report 2026-11-28: a completed check used to answer
+    // with words alone, so from his seat no picture was ever
+    // taken. The taken frame now stands on the card.
+    stubCamera(true);
+    render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+    const photo = await screen.findByAltText("The picture Anubis just took of you");
+    expect(photo.getAttribute("src")).toMatch(/^data:image\/jpeg/);
+  });
+
+  it("a record post that fails never swallows the capture — the picture still stands", async () => {
+    stubCamera(true);
+    postMock.mockRejectedValueOnce(new Error("no road to the record"));
+    render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+    expect(await screen.findByAltText("The picture Anubis just took of you")).toBeTruthy();
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock.mock.calls[0]?.[0]).toMatchObject({ outcome: "completed" });
+  });
+
+  it("a blocked camera says it was not allowed, and Try again can still take the picture", async () => {
+    stubCamera(false);
+    render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+    expect(await screen.findByText(/it was not allowed/)).toBeTruthy();
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+    expect(postMock.mock.calls[0]?.[0]).toMatchObject({
+      outcome: "camera-unavailable",
+      photo: null,
+    });
+    // The camera is allowed now; the same card runs the capture again.
+    stubCamera(true);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+    expect(await screen.findByAltText("The picture Anubis just took of you")).toBeTruthy();
+    await waitFor(() => expect(postMock).toHaveBeenCalledTimes(2));
+    expect(postMock.mock.calls[1]?.[0]).toMatchObject({ outcome: "completed" });
+  });
+
+  it("a camera that opens but gives no frame says no picture came through — never 'could not open'", async () => {
+    stubCamera(true);
+    // The stream grants, but the video never delivers a frame.
+    Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", {
+      configurable: true,
+      get: () => 0,
+    });
+    // Run the frame wait's clock out without waiting in real time.
+    let tick = 1_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => (tick += 7_000));
+    try {
+      render(<PhotoCheckPrompt trigger="periodic" onResolved={() => undefined} />);
+      fireEvent.click(screen.getByRole("button", { name: "Yes — take my picture" }));
+      // finish() posts the record before the card settles.
+      await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1));
+      expect(postMock.mock.calls[0]?.[0]).toMatchObject({
+        outcome: "camera-unavailable",
+        photo: null,
+      });
+    } finally {
+      nowSpy.mockRestore();
+      Object.defineProperty(HTMLVideoElement.prototype, "videoWidth", {
+        configurable: true,
+        get: () => 640,
+      });
+    }
+    expect(await screen.findByText(/no picture came through/)).toBeTruthy();
+    expect(screen.queryByText(/could not open/)).toBeNull();
+  });
+
   it("a sensitive-action ask names the action and says it opens either way", () => {
     stubCamera(true);
     render(

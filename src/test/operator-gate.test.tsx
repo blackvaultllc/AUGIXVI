@@ -299,6 +299,35 @@ describe("operator sign-in gate", () => {
     }
   });
 
+  it("stands the Run the gate check button in its own run box", async () => {
+    // Owner order 2026-11-28: "where it says run the gate check,
+    // make sure you put that in like its own little container box
+    // maybe gold and red." The button stands inside
+    // .gate-check__runbox (gold-ruled, red top edge, in
+    // styles.css) — presentation only; the check is untouched.
+    vi.stubGlobal(
+      "MediaRecorder",
+      class {
+        static isTypeSupported() {
+          return false;
+        }
+      },
+    );
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn() },
+    });
+    try {
+      render(<OperatorGate />);
+      await passDoor();
+      const run = await screen.findByRole("button", { name: "Run the gate check" });
+      expect(run.closest(".gate-check__runbox")).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   it("offers badge scan and ID upload at the gate before any sign-in field", async () => {
     // The three verification paths (owner order 2026-11-27): picture,
     // badge QR scan, ID upload — all before the credential fields.

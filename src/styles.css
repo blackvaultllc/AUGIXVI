@@ -5822,6 +5822,19 @@
   border-radius: 8px;
   cursor: pointer;
 }
+/* The run box (owner order 2026-11-28): "Run the gate check"
+   stands in its own little container — gold-ruled, with a red
+   top edge and a dark ground, the black/gold/red of his wall —
+   so the action that starts the check is its own place on the
+   card, apart from the words above it. Presentation only. */
+.gate-check__runbox {
+  border: 1px solid oklch(0.78 0.14 82 / 75%);
+  border-top: 3px solid #cf3527;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.55rem 0.6rem;
+  display: flex;
+}
 .gate-check__preview {
   width: 160px;
   max-width: 100%;
@@ -5926,8 +5939,16 @@
   cursor: pointer;
 }
 .photo-check__preview {
-  width: 160px;
+  width: 220px;
   max-width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--avatar-hud-line, rgba(201, 162, 39, 0.45));
+}
+/* The taken picture, shown back to him on a completed check
+   (2026-11-28 fix): the confirmation is the picture itself,
+   standing on the card — not words alone. */
+.photo-check__photo {
+  width: min(320px, 100%);
   border-radius: 8px;
   border: 1px solid var(--avatar-hud-line, rgba(201, 162, 39, 0.45));
 }
