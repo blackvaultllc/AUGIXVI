@@ -49,6 +49,14 @@
  * credentials carry the entry, he is never locked out — but the
  * gate now names the reason on its face: the picture was taken
  * and logged, and the voice could not be judged from here.
+ *
+ * THE RUN BOX (owner order 2026-11-28 ~10:17 CST): "where it
+ * says run the gate check, make sure you put that in like its
+ * own little container box maybe gold and red." The run button
+ * stands in its own container (.gate-check__runbox) — a
+ * gold-ruled box with a red top edge, the black/gold/red of his
+ * wall — apart from the words above it. Presentation only: the
+ * check, the three paths, and every behavior are untouched.
  */
 import { useEffect, useRef, useState } from "react";
 import { Camera, IdCard, Mic, ScanQrCode } from "lucide-react";
@@ -721,13 +729,15 @@ export function GateCheckPanel({
           state === "fallback" ||
           state === "core-unreachable" ||
           state === "match") && (
-          <button type="button" className="gate-check__button" onClick={() => void runCheck()}>
-            {state === "idle"
-              ? "Run the gate check"
-              : state === "match"
-                ? "Run it again"
-                : "Run the gate check again"}
-          </button>
+          <div className="gate-check__runbox">
+            <button type="button" className="gate-check__button" onClick={() => void runCheck()}>
+              {state === "idle"
+                ? "Run the gate check"
+                : state === "match"
+                  ? "Run it again"
+                  : "Run the gate check again"}
+            </button>
+          </div>
         )}
       {/* His own camera view while the check runs — he sees what the
           gate sees. The element always exists so the stream can be
