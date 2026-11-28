@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   BINARY_BLINK_FLASH_MS,
+  PUPIL_BYTE_CENTERS,
+  PUPIL_BYTE_H,
+  PUPIL_BYTE_W,
+  PUPIL_SHINE_CENTERS,
+  PUPIL_SHINE_H,
+  PUPIL_SHINE_W,
   blinkByte,
+  blinkNibble,
+  blinkNibbles,
   eyeOpeningRects,
+  pupilByteRects,
+  pupilShineRects,
 } from "@/avatar/binaryBlink";
 import { ANUBIS_FEATURES } from "@/avatar/LivingPortrait";
 
@@ -19,6 +29,16 @@ import { ANUBIS_FEATURES } from "@/avatar/LivingPortrait";
  * never paint over skin, and a byte is always exactly eight
  * 0/1 characters, the same in both eyes (the render pins
  * that half in living-portrait.test.tsx).
+ *
+ * THE PUPIL-STRICT PROMOTION (owner order 2026-11-28)
+ * supersedes the RENDER half of that design: what his blink
+ * shows now is the sandbox's approved treatment — FOUR bits
+ * inside each PUPIL, each eye rolling its own, on small
+ * ellipse displays centered dead on the measured pupils,
+ * with the shine standing on the irises. The byte and the
+ * openings stay pinned below as the record of the first
+ * design; the nibble pair and the pupil displays are what
+ * render (the render pins live in living-portrait.test.tsx).
  */
 describe("blinkByte — one byte, eight characters", () => {
   it("is always exactly eight 0/1 characters", () => {
@@ -80,5 +100,84 @@ describe("eyeOpeningRects — calibrated to this portrait, inside the eyes", () 
     });
     expect(rects.left).toEqual({ left: 36, top: 37.5, width: 8, height: 5 });
     expect(rects.right).toEqual({ left: 56, top: 37.5, width: 8, height: 5 });
+  });
+});
+
+describe("blinkNibble / blinkNibbles — the pupil-strict blink (promotion 2026-11-28)", () => {
+  it("a nibble is always exactly four 0/1 characters", () => {
+    for (let i = 0; i < 200; i += 1) {
+      expect(blinkNibble(Math.random)).toMatch(/^[01]{4}$/);
+    }
+  });
+
+  it("reads the random source bit by bit", () => {
+    expect(blinkNibble(() => 0.99)).toBe("1111");
+    expect(blinkNibble(() => 0.01)).toBe("0000");
+    let call = 0;
+    expect(blinkNibble(() => (call++ % 2 === 0 ? 0.9 : 0.1))).toBe("1010");
+  });
+
+  it("the pair is TWO rolls, one per eye — never one string shown twice", () => {
+    // A source that runs high for the first roll and low for
+    // the second must land differently in each eye: proof the
+    // eyes roll separately, in sequence.
+    let call = 0;
+    const pair = blinkNibbles(() => (call++ < 4 ? 0.9 : 0.1));
+    expect(pair.left).toBe("1111");
+    expect(pair.right).toBe("0000");
+  });
+
+  it("the flash still stands about a second", () => {
+    expect(BINARY_BLINK_FLASH_MS).toBe(1000);
+  });
+});
+
+describe("pupil displays — the sandbox's measured seats, inside the pupils only", () => {
+  it("the shine stands on the iris centers at the approved size (5.2 wide, aspect 1.6)", () => {
+    expect(PUPIL_SHINE_W).toBe(5.2);
+    expect(PUPIL_SHINE_H).toBeCloseTo(3.25, 6);
+    const rects = pupilShineRects();
+    expect(rects.left.left).toBeCloseTo(PUPIL_SHINE_CENTERS.left.x - PUPIL_SHINE_W / 2, 6);
+    expect(rects.left.top).toBeCloseTo(PUPIL_SHINE_CENTERS.left.y - PUPIL_SHINE_H / 2, 6);
+    expect(rects.right.left).toBeCloseTo(PUPIL_SHINE_CENTERS.right.x - PUPIL_SHINE_W / 2, 6);
+    expect(rects.right.top).toBeCloseTo(PUPIL_SHINE_CENTERS.right.y - PUPIL_SHINE_H / 2, 6);
+  });
+
+  it("the byte displays are centered dead on the measured pupils (40.3, 39.5) / (57.2, 39.5)", () => {
+    expect(PUPIL_BYTE_CENTERS.left).toEqual({ x: 40.3, y: 39.5 });
+    expect(PUPIL_BYTE_CENTERS.right).toEqual({ x: 57.2, y: 39.5 });
+    const rects = pupilByteRects();
+    expect(rects.left.width).toBe(PUPIL_BYTE_W);
+    expect(rects.left.left + rects.left.width / 2).toBeCloseTo(40.3, 6);
+    expect(rects.left.top + rects.left.height / 2).toBeCloseTo(39.5, 6);
+    expect(rects.right.left + rects.right.width / 2).toBeCloseTo(57.2, 6);
+    expect(rects.right.top + rects.right.height / 2).toBeCloseTo(39.5, 6);
+  });
+
+  it("the byte display is SMALLER than the shine display — digits smaller than the pupil", () => {
+    expect(PUPIL_BYTE_W).toBeLessThan(PUPIL_SHINE_W);
+    expect(PUPIL_BYTE_H).toBeLessThan(PUPIL_SHINE_H);
+    const bytes = pupilByteRects();
+    const shines = pupilShineRects();
+    expect(bytes.left.width).toBeLessThan(shines.left.width);
+    expect(bytes.left.height).toBeLessThan(shines.left.height);
+  });
+
+  it("both displays sit STRICTLY inside the old lid footprint — nothing touches his skin", () => {
+    const shines = pupilShineRects();
+    const bytes = pupilByteRects();
+    for (const side of ["left", "right"] as const) {
+      const center = side === "left" ? ANUBIS_FEATURES.leftEye : ANUBIS_FEATURES.rightEye;
+      const lidLeft = center.x - ANUBIS_FEATURES.eyeW / 2;
+      const lidTop = center.y - ANUBIS_FEATURES.eyeH / 2;
+      const lidRight = lidLeft + ANUBIS_FEATURES.eyeW;
+      const lidBottom = lidTop + ANUBIS_FEATURES.eyeH;
+      for (const rect of [shines[side], bytes[side]]) {
+        expect(rect.left).toBeGreaterThan(lidLeft);
+        expect(rect.left + rect.width).toBeLessThan(lidRight);
+        expect(rect.top).toBeGreaterThan(lidTop);
+        expect(rect.top + rect.height).toBeLessThan(lidBottom);
+      }
+    }
   });
 });

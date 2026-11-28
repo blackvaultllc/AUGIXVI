@@ -4,7 +4,7 @@ import { AnubisPresence } from "@/avatar/AnubisPresence";
 import { BlackHatterPresence } from "@/avatar/BlackHatterPresence";
 import { MontuPresence } from "@/avatar/MontuPresence";
 import { ANUBIS_FEATURES, MONTU_FEATURES, speakingMsForText } from "@/avatar/LivingPortrait";
-import { eyeOpeningRects } from "@/avatar/binaryBlink";
+import { pupilByteRects, pupilShineRects } from "@/avatar/binaryBlink";
 
 /**
  * LIVING FACES (owner order 2026-11-22, the core defect): the
@@ -18,6 +18,14 @@ import { eyeOpeningRects } from "@/avatar/binaryBlink";
  * CST): his lids are REMOVED — his eyes shine gold and his blink
  * is one byte flashing inside both eyes (binaryBlink.ts). Montu
  * and the Black Hatter keep the lid rig these tests still pin.
+ *
+ * PROMOTED (owner order 2026-11-28): the sandbox's approved
+ * living treatment stands on the main stage — the blink is
+ * PUPIL-STRICT (four bits inside each pupil, each eye rolling
+ * its own, on the measured pupil displays), the shine stands
+ * on his irises and rises at attention, and his jaw is the
+ * sandbox's tight mouth patch traveling 1.25. The Anubis pins
+ * below hold that geometry; the lid faces are untouched.
  */
 describe("living medallion faces", () => {
   beforeEach(() => {
@@ -36,16 +44,19 @@ describe("living medallion faces", () => {
     expect(container.querySelector('[data-testid="living-lid-right"]')).toBeNull();
     expect(container.querySelector('[data-testid="living-lid-bottom-left"]')).toBeNull();
     expect(container.querySelector('[data-testid="living-lid-bottom-right"]')).toBeNull();
-    // At rest his eyes SHINE GOLD — one shine clipped to each eye
-    // opening — and no byte stands in them yet.
+    // At rest his eyes SHINE GOLD — one shine standing on each
+    // IRIS at the sandbox's measured seat — and no bits stand
+    // in his pupils yet.
     const shine = container.querySelector<HTMLElement>('[data-testid="living-eye-shine-left"]');
     expect(shine).not.toBeNull();
     expect(container.querySelector('[data-testid="living-eye-shine-right"]')).not.toBeNull();
-    const openings = eyeOpeningRects(ANUBIS_FEATURES);
-    expect(shine!.style.left).toBe(`${openings.left.left}%`);
-    expect(shine!.style.top).toBe(`${openings.left.top}%`);
-    expect(shine!.style.width).toBe(`${openings.left.width}%`);
-    expect(shine!.style.height).toBe(`${openings.left.height}%`);
+    const shines = pupilShineRects();
+    expect(shine!.style.left).toBe(`${shines.left.left}%`);
+    expect(shine!.style.top).toBe(`${shines.left.top}%`);
+    expect(shine!.style.width).toBe(`${shines.left.width}%`);
+    expect(shine!.style.height).toBe(`${shines.left.height}%`);
+    // Not at attention in this render — the shine rests low.
+    expect(shine!.classList.contains("is-attention")).toBe(false);
     expect(container.querySelector('[data-testid="living-binary-eye-left"]')).toBeNull();
     const mouth = container.querySelector<HTMLElement>('[data-testid="living-mouth"]');
     expect(mouth).not.toBeNull();
@@ -53,7 +64,7 @@ describe("living medallion faces", () => {
     expect(mouth!.style.opacity).toBe("0");
   });
 
-  it("the byte flashes inside BOTH eyes on his cadence — the same byte in each, clipped to the openings — then is gone", () => {
+  it("the bits flash inside BOTH pupils on his cadence — four bits in each eye, each eye its own roll, clipped to the pupil displays — then are gone", () => {
     const { container } = render(
       <AnubisPresence ready speaking={false} listening={false} acting={false} />,
     );
@@ -73,18 +84,21 @@ describe("living medallion faces", () => {
         const right = container.querySelector<HTMLElement>(
           '[data-testid="living-binary-eye-right"]',
         )!;
-        // The SAME byte in both eyes — one blink, one byte.
-        expect(left.textContent).toMatch(/^[01]{8}$/);
-        expect(right.textContent).toBe(left.textContent);
-        // Clipped inside the eye OPENINGS — the overlay geometry
-        // is the calibrated opening rect, strictly inside the
-        // old lid footprint, never over his skin.
-        const openings = eyeOpeningRects(ANUBIS_FEATURES);
-        expect(left.style.left).toBe(`${openings.left.left}%`);
-        expect(left.style.top).toBe(`${openings.left.top}%`);
-        expect(left.style.width).toBe(`${openings.left.width}%`);
-        expect(left.style.height).toBe(`${openings.left.height}%`);
-        expect(right.style.left).toBe(`${openings.right.left}%`);
+        // FOUR bits in each eye — the pupil-strict blink. Each
+        // eye rolls its own (binaryBlink.test.ts pins the two
+        // rolls apart); here each pupil must carry exactly
+        // four 0/1 characters of its own.
+        expect(left.textContent).toMatch(/^[01]{4}$/);
+        expect(right.textContent).toMatch(/^[01]{4}$/);
+        // Clipped to the PUPIL displays — the small ellipses
+        // centered dead on his measured pupils, strictly
+        // inside the old lid footprint, never over his skin.
+        const bytes = pupilByteRects();
+        expect(left.style.left).toBe(`${bytes.left.left}%`);
+        expect(left.style.top).toBe(`${bytes.left.top}%`);
+        expect(left.style.width).toBe(`${bytes.left.width}%`);
+        expect(left.style.height).toBe(`${bytes.left.height}%`);
+        expect(right.style.left).toBe(`${bytes.right.left}%`);
       }
     }
     expect(sawFlash).toBe(true);
@@ -217,6 +231,29 @@ describe("living parity — the jaw is the portrait's own pixels (2026-11-23)", 
     );
     const jaw = container.querySelector<HTMLElement>('[data-testid="living-jaw"]')!;
     expect(jaw.style.transform).toContain("translateY(0.000%)");
+  });
+
+  it("Anubis's jaw is the sandbox's talk fix (promotion 2026-11-28): a tight patch at his mouth traveling 1.25", () => {
+    // The approved sandbox geometry, pinned on his map: the
+    // patch is 9 x 4.6 seated at the mouth's own y (58.9) —
+    // not the old wide lower-muzzle zone — and its full-open
+    // travel is exactly the sandbox's 1.25% of the face.
+    expect(ANUBIS_FEATURES.jawW).toBe(9);
+    expect(ANUBIS_FEATURES.jawH).toBe(4.6);
+    expect(ANUBIS_FEATURES.jawY).toBe(58.9);
+    expect(ANUBIS_FEATURES.jawDrop).toBe(1.25);
+  });
+
+  it("at attention, Anubis's eye-shine rises (promotion 2026-11-28)", () => {
+    const { container } = render(
+      <AnubisPresence ready speaking={false} listening={false} acting={false} atAttention />,
+    );
+    for (const side of ["left", "right"] as const) {
+      const shine = container.querySelector<HTMLElement>(
+        `[data-testid="living-eye-shine-${side}"]`,
+      )!;
+      expect(shine.classList.contains("is-attention")).toBe(true);
+    }
   });
 
   it("while Anubis speaks, the jaw drops on the speech rhythm", () => {
