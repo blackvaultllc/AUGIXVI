@@ -52,6 +52,18 @@
  * The record post stays fire-and-forget, and the capture no
  * longer even waits on it: a dead record road can never block
  * or swallow the picture itself.
+ *
+ * THE COUNTDOWN (owner order 2026-11-28 ~13:25 CST — "it
+ * doesn't even give me time to angle. It was super dark. Make
+ * it like a three, two, one so they could be ready"): a yes
+ * used to snap the frame the instant the stream opened — no
+ * time for the person to angle themselves, and the camera's
+ * auto-exposure had not settled, so the frame came out dark.
+ * Now, once the stream is open and the preview is standing,
+ * the card counts 3 · 2 · 1 — one plain numeral a second,
+ * no flashing — and the single frame is captured only when
+ * the count completes. The count is part of the yes path
+ * only: rendering and declining still never touch the camera.
  */
 import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
@@ -113,15 +125,21 @@ export function PhotoCheckPrompt({
   /** The picture that was taken, shown back to him as the confirmation. */
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [cadence, setCadence] = useState<PhotoCheckCadenceDays>(() => loadPhotoCheckCadenceDays());
+  /** The standing countdown numeral (3, then 2, then 1) — null outside the count. */
+  const [countdown, setCountdown] = useState<number | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const busyRef = useRef(false);
   const resolvedRef = useRef(false);
+  const aliveRef = useRef(true);
 
   // The stream is never left running: release on unmount, always.
+  // The count stops with the card too — a gone card captures nothing.
   useEffect(() => {
+    aliveRef.current = true;
     const stream = streamRef;
     return () => {
+      aliveRef.current = false;
       stream.current?.getTracks().forEach((track) => track.stop());
       stream.current = null;
     };
@@ -238,6 +256,29 @@ export function PhotoCheckPrompt({
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
       }
+      // THE COUNTDOWN (owner order 2026-11-28 ~13:25 CST): the
+      // stream is open and the preview is standing below — now
+      // count 3 · 2 · 1, one numeral a second, before any frame
+      // is taken. The person gets their angle; the camera's
+      // auto-exposure gets its settle time, so the picture does
+      // not come out dark. No capture, no record, before the
+      // count completes — and if the card goes away mid-count,
+      // nothing is captured at all.
+      for (const numeral of [3, 2, 1] as const) {
+        if (!aliveRef.current) {
+          releaseStream();
+          busyRef.current = false;
+          return;
+        }
+        setCountdown(numeral);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+      setCountdown(null);
+      if (!aliveRef.current) {
+        releaseStream();
+        busyRef.current = false;
+        return;
+      }
       const framed = await waitForFrame();
       const photo = framed ? await captureSnapshot() : null;
       releaseStream();
@@ -266,6 +307,7 @@ export function PhotoCheckPrompt({
   function retry() {
     if (state !== "camera-unavailable" || busyRef.current) return;
     setPhotoUrl(null);
+    setCountdown(null);
     setState("ask");
   }
 
@@ -314,7 +356,17 @@ export function PhotoCheckPrompt({
           </div>
         </>
       )}
-      {state === "capturing" && <p>Opening the camera — one picture, this once…</p>}
+      {state === "capturing" && countdown === null && (
+        <p>Opening the camera — one picture, this once…</p>
+      )}
+      {state === "capturing" && countdown !== null && (
+        <>
+          <p>Get ready — your picture in…</p>
+          <p className="photo-check__countdown" aria-live="polite">
+            {countdown}
+          </p>
+        </>
+      )}
       {state === "completed" && (
         <>
           <p>One picture taken. The camera is closed.</p>
@@ -362,9 +414,10 @@ export function PhotoCheckPrompt({
         </div>
       )}
       {/* His own camera view while the picture is taken — he sees
-          what Anubis sees. The element always exists so the stream
-          can be attached the moment it is granted; it shows only
-          while the camera is open. */}
+          what Anubis sees, and during the countdown he angles
+          himself against this preview. The element always exists
+          so the stream can be attached the moment it is granted;
+          it shows only while the camera is open. */}
       <video
         ref={videoRef}
         className="photo-check__preview"

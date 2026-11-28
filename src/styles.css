@@ -5952,6 +5952,17 @@
   border-radius: 8px;
   border: 1px solid var(--avatar-hud-line, rgba(201, 162, 39, 0.45));
 }
+/* The 3 · 2 · 1 before the picture (owner order 2026-11-28
+   ~13:25 CST): one large plain gold numeral at a time while
+   he gets his angle — it stands, then changes; no flashing,
+   no pulse, nothing else moving on the card. */
+.photo-check__countdown {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  color: oklch(0.78 0.14 82);
+}
 
 /* Remote Codes window (2026-11-24) — the RF/IR knowledge load:
    code lookup + remote surface + setup numbers. Bifocal standard:
