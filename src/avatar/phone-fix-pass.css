@@ -856,3 +856,57 @@
     overscroll-behavior: auto;
   }
 }
+
+/* ==========================================================================
+   PHONE FIX PASS 10 (owner order 2026-11-28 ~10:18 CST, with his
+   screenshot) — ONE BOTTOM BAR: "Look at the menu on the bottom...
+   it shouldn't be a double screen at all. It should be a single one
+   that's bottom. So when I press the plus button, and I see the
+   options I can choose the options, click on whatever and keep
+   moving. And whatever that word is over there, I don't even know
+   what it is over there."
+
+   WHAT THE DOUBLE SCREEN WAS: the phone form is one wrapping flex
+   line. Pass 9 sized the options strip to its content (fit-content,
+   ~324px of symbols), so the strip, the field, and the plus shared
+   one line until the line ran out: the field was crushed into the
+   sliver left beside the strip — its placeholder cut off at the
+   screen's right edge ("Mes…", the word he could not read) — and
+   the plus, last in the line, wrapped onto a row of its own below.
+   Two stacked rows inside two bordered grounds read as two screens.
+
+   THE FIX — ONE BAR, TWO LINES OF IT, NOTHING ELSE:
+   - The strip takes the bar's whole top line (flex-basis 100%):
+     it can never share the typing line, so the field is never
+     crushed beside it and the plus never wraps away alone.
+   - The strip sheds its separate card chrome (border, shadow,
+     own ground): the symbols stand directly on the bar's own
+     ground — one bar, one surface, no second screen.
+   - The typing line is the field and the plus, together, always:
+     the field flexes and may shrink to nothing-width (min-width 0)
+     rather than push anything off-screen; its placeholder clips
+     INSIDE the field. Nothing in the bar overflows horizontally.
+   The six symbols, their gold-on-dark dress (pass 9), the plus
+   itself, and every option's behavior are untouched; the desktop
+   form never renders this markup and is untouched. Restated at
+   pass-9-grade specificity so no bundle order outranks it; the
+   pass-9 rules above stay in the file as that pass's record.
+   ========================================================================== */
+.avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__options {
+  order: -1;
+  flex: 1 1 100%;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: 0;
+  padding: 0.1rem 0.05rem 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__form--phone .avatar-command-box__input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__options-toggle {
+  flex: none;
+}

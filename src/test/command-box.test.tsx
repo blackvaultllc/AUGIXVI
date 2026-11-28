@@ -1364,6 +1364,52 @@ describe("command box phone bar — one button (Part D)", () => {
     const optionsRule = css.slice(optionsStart, css.indexOf("}", optionsStart));
     expect(optionsRule).toContain("order: -1");
   });
+
+  it("pass 10: one bottom bar — the plus, the symbols and the field live in the bar's one form", () => {
+    // ONE BOTTOM BAR (owner order 2026-11-28 ~10:18 CST, with
+    // his screenshot): the open menu read as a DOUBLE screen —
+    // the strip crushed the field into a sliver at the right
+    // edge ("Mes…") and the plus wrapped onto a row of its own
+    // below. The structure this pins: folded or open, the plus
+    // toggle, the options strip and the message field are all
+    // children of the ONE phone form inside the bar — no second
+    // panel, no strip rendered anywhere outside that form. The
+    // layout half of the law (the strip takes the bar's whole
+    // top line; the field may shrink rather than overflow) is
+    // pinned at the stylesheet in phone-fix-pass.test.tsx.
+    const { container, restore } = renderPhoneBar({ onAttachFile: vi.fn() });
+    try {
+      openTheBox();
+      // The open box (his screenshot's state) renders the phone
+      // form directly as the bottom bar of the one command box —
+      // the folded bar wrapper only exists while folded.
+      const form = container.querySelector(
+        ".avatar-command-box > .avatar-command-box__form--phone, .avatar-command-box .avatar-command-box__form--phone",
+      ) as HTMLElement;
+      expect(form).not.toBeNull();
+      expect(container.querySelectorAll(".avatar-command-box__form--phone").length).toBe(1);
+      // The plus stands in the form, beside the field.
+      const toggle = form.querySelector(".avatar-command-box__options-toggle");
+      expect(toggle).not.toBeNull();
+      expect(form.querySelector(".avatar-command-box__input")).not.toBeNull();
+      // Closed: no strip anywhere. Open: the strip stands
+      // inside that same form — and nowhere else in the box.
+      expect(container.querySelector(".avatar-command-box__options")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /Open the message options/ }));
+      const strip = form.querySelector(".avatar-command-box__options");
+      expect(strip).not.toBeNull();
+      expect(container.querySelectorAll(".avatar-command-box__options").length).toBe(1);
+      expect(strip!.querySelectorAll(".avatar-command-box__option").length).toBe(6);
+      // Tapping an option performs it and the strip settles
+      // back — the fold row returns the box to its bar.
+      fireEvent.click(screen.getByRole("menuitem", { name: /Fold to the bar/ }));
+      expect(container.querySelector(".avatar-command-box__options")).toBeNull();
+      const box = container.querySelector(".avatar-command-box") as HTMLElement;
+      expect(box.classList.contains("avatar-command-box--minimized")).toBe(true);
+    } finally {
+      restore();
+    }
+  });
 });
 
 /**

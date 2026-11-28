@@ -422,3 +422,55 @@ describe("phone fix pass 9B — the blue is out of the rail and his question bub
     expect(winner).toContain("216 178 90");
   });
 });
+
+describe("phone fix pass 10 — one bottom bar: the strip takes the bar's top line, the field is never crushed, the plus never wraps away (owner order 2026-11-28 ~10:18 CST)", () => {
+  const passCss = readFileSync(resolve(process.cwd(), "src/avatar/phone-fix-pass.css"), "utf8");
+  const pass10 = passCss.slice(passCss.indexOf("PHONE FIX PASS 10"));
+
+  function ruleBody(css: string, selector: string): string {
+    const start = css.indexOf(selector);
+    expect(start, `rule for ${selector}`).toBeGreaterThan(-1);
+    return css.slice(start, css.indexOf("}", start));
+  }
+
+  it("the strip takes the bar's whole top line — it can never share the typing line", () => {
+    const optionsRule = ruleBody(
+      pass10,
+      ".avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__options {",
+    );
+    expect(optionsRule).toContain("order: -1");
+    expect(optionsRule).toContain("flex: 1 1 100%");
+    expect(optionsRule).toContain("max-width: 100%");
+  });
+
+  it("one bar, one surface — the strip carries no second-screen chrome of its own", () => {
+    const optionsRule = ruleBody(
+      pass10,
+      ".avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__options {",
+    );
+    expect(optionsRule).toContain("border: none");
+    expect(optionsRule).toContain("box-shadow: none");
+    expect(optionsRule).toContain("background: transparent");
+  });
+
+  it("the field flexes and may shrink inside its line — nothing pushes off-screen", () => {
+    const inputRule = ruleBody(
+      pass10,
+      ".avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__form--phone .avatar-command-box__input {",
+    );
+    expect(inputRule).toContain("flex: 1 1 auto");
+    expect(inputRule).toContain("min-width: 0");
+  });
+
+  it("the plus never shrinks and never wraps away — it stays on the typing line", () => {
+    const toggleRule = ruleBody(
+      pass10,
+      ".avatar-stage .avatar-command-box.avatar-command-box--phone-bar .avatar-command-box__options-toggle {",
+    );
+    expect(toggleRule).toContain("flex: none");
+  });
+
+  it("no blue anywhere in the pass — gold on the dark ground stands (standing law)", () => {
+    expect(pass10).not.toContain("#1d2a52");
+  });
+});
