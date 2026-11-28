@@ -4602,6 +4602,196 @@
 .captains-office__guest-waiting {
   color: rgb(226 232 244 / 60%);
 }
+/* THE STUDY (owner order 2026-11-28): his private learning
+   area inside the Office. Gold on black, no blue; the room's
+   content rides high and scrolls, like the guest layout, so
+   long lessons read top-down on a phone. */
+.captains-office--study .captains-office__content {
+  justify-content: flex-start;
+  padding-top: 5.25rem;
+}
+.office-study {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 36rem;
+  text-align: center;
+}
+.office-study__plate {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.office-study__law,
+.office-study__pointer {
+  margin: 0;
+  max-width: 32rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: rgb(226 232 244 / 82%);
+}
+.office-study__pointer {
+  color: rgb(243 210 122 / 75%);
+  font-size: 0.78rem;
+}
+.office-study__shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+.office-study__subject {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgb(212 175 55 / 40%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 60%);
+  color: rgb(226 232 244 / 92%);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.office-study__subject-title {
+  color: #f3d27a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.office-study__subject-meta {
+  font-size: 0.74rem;
+  color: rgb(226 232 244 / 65%);
+}
+.office-study__doc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  text-align: left;
+}
+.office-study__doc-title {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+.office-study__doc-intro,
+.office-study__para {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: rgb(226 232 244 / 88%);
+}
+.office-study__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(212 175 55 / 28%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 55%);
+}
+.office-study__heading {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.office-study__example {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.office-study__example-title {
+  margin: 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(243 210 122 / 80%);
+}
+.office-study__code {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.4rem;
+  background: #050403;
+  border: 1px solid rgb(212 175 55 / 25%);
+  color: #f3d27a;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+}
+.office-study__note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgb(226 232 244 / 65%);
+}
+.office-study__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.office-study__quiz,
+.office-study__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+}
+.office-study__quiz-progress {
+  margin: 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(226 232 244 / 60%);
+}
+.office-study__quiz-question {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: rgb(226 232 244 / 95%);
+}
+.office-study__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 26rem;
+}
+.office-study__choice {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgb(212 175 55 / 45%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 60%);
+  color: rgb(226 232 244 / 92%);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.office-study__score {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* THE CONVERSATION STANDS INSIDE THE OFFICE (same order):
    while a god is in the Office, the chat box — the
    conversation itself, addressed to that god — layers over
@@ -5269,6 +5459,92 @@
   background: #f43f5e;
   animation: window-listening-pulse 1.6s ease-in-out infinite;
 }
+/* Special Commands window (owner order 2026-11-28): the cheat
+   sheet — gold on black, phone-first, one command per row with
+   its plain words and a copy button. */
+.special-commands {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  line-height: 1.5;
+}
+.special-commands h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  color: var(--avatar-hud-accent, #d4af37);
+}
+.special-commands h4 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.9rem;
+}
+.special-commands p {
+  margin: 0.3rem 0;
+}
+.special-commands__note {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.special-commands__boot {
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  border: 1px solid var(--avatar-hud-line, rgb(212 175 55 / 45%));
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 35%);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre;
+  user-select: text;
+}
+.special-commands__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.special-commands__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgb(212 175 55 / 18%);
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 25%);
+}
+.special-commands__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+  min-width: 0;
+}
+.special-commands__cmd {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.special-commands__shell {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--avatar-hud-line, rgb(212 175 55 / 45%));
+  border-radius: 1rem;
+  color: var(--avatar-hud-accent, #d4af37);
+}
+.special-commands__plain {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+.special-commands__copy {
+  flex: none;
+}
+
 /* THE LEFT RAIL (owner order 2026-11-26 ~13:48 CST): the
    stage's top-left column — the NOTIFICATIONS pill (moved
    from the top-right on his word) and, directly under it, his

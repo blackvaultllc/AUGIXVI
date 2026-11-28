@@ -42,9 +42,22 @@
  *   while her call rings in the Daddy Inbox, the Office
  *   carries the line plainly, with the way to her call
  *   (the Logs window, where her Answer button stands).
+ * - THE STUDY (owner order 2026-11-28 ~14:51 CST): his
+ *   private learning area stands INSIDE this room — a
+ *   "Study" button opens it in the room's own layer. It
+ *   changes none of the quiet: no god is called, nothing
+ *   pops, nothing is written to the record by reading or
+ *   testing here (the quick test's last scores live on the
+ *   device, like the Binary program's progress). While the
+ *   Study stands, the door's business (knocks, a guest)
+ *   waits behind it; Khadija's line does not wait — it
+ *   stands over the Study too, as it stands over everything
+ *   in this room. Leaving the Study returns the room.
  */
+import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { MatrixWall } from "./MatrixWall";
+import { StudyView } from "./study/StudyView";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -77,10 +90,11 @@ export function CaptainsOfficeView({
   /** Leave the Office, back to the stage. */
   onClose: () => void;
 }) {
-  const quiet = !guest && knocks.length === 0 && !daddyRinging;
+  const [studyOpen, setStudyOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen;
   return (
     <div
-      className={`captains-office${guest ? " captains-office--guest" : ""}`}
+      className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}`}
       role="dialog"
       aria-label="Captain Zero's Office — your private office"
     >
@@ -101,6 +115,8 @@ export function CaptainsOfficeView({
           report calls out. Only an emergency knocks, and a knock only asks.
         </p>
 
+        {studyOpen && <StudyView onClose={() => setStudyOpen(false)} />}
+
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
             <p className="captains-office__call-line">Khadija is calling.</p>
@@ -118,7 +134,7 @@ export function CaptainsOfficeView({
           </div>
         )}
 
-        {guest && (
+        {!studyOpen && guest && (
           <div
             className="captains-office__guest"
             role="status"
@@ -148,7 +164,8 @@ export function CaptainsOfficeView({
           </div>
         )}
 
-        {!guest &&
+        {!studyOpen &&
+          !guest &&
           knocks.map((knock) => (
             <div
               key={knock.signature}
@@ -184,14 +201,23 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!guest && (
-          <button
-            type="button"
-            className="captains-office__btn"
-            onClick={onTalkToAnubis}
-          >
-            Talk to Anubis
-          </button>
+        {!studyOpen && !guest && (
+          <div className="captains-office__knock-row">
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setStudyOpen(true)}
+            >
+              Study
+            </button>
+            <button
+              type="button"
+              className="captains-office__btn"
+              onClick={onTalkToAnubis}
+            >
+              Talk to Anubis
+            </button>
+          </div>
         )}
       </div>
     </div>
