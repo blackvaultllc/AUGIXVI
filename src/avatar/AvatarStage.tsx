@@ -64,6 +64,7 @@ import {
   Square,
   Sun,
   Swords,
+  Terminal,
   TreePine,
   Undo2,
   Waves,
@@ -279,6 +280,7 @@ import { TestAreaWindow } from "./TestAreaWindow";
 import { ListeningWindow } from "./ListeningWindow";
 import { AnatomyWindow } from "./AnatomyWindow";
 import { BinaryWindow } from "./BinaryWindow";
+import { SpecialCommandsWindow } from "./SpecialCommandsWindow";
 import { DepartmentsWindow } from "./DepartmentsWindow";
 import { CaptainsLogWindow } from "./CaptainsLogWindow";
 import { SandboxWindow } from "./SandboxWindow";
@@ -1083,6 +1085,9 @@ export function AvatarStage({
   const [testAreaOpen, setTestAreaOpen] = useState(false);
   const [anatomyOpen, setAnatomyOpen] = useState(false);
   const [binaryOpen, setBinaryOpen] = useState(false);
+  // SPECIAL COMMANDS WINDOW: his cheat sheet — the boot block and
+  // the Linux / Windows command sheets (owner order 2026-11-28).
+  const [specialCommandsOpen, setSpecialCommandsOpen] = useState(false);
   const [departmentsOpen, setDepartmentsOpen] = useState(false);
   const [captainsLogOpen, setCaptainsLogOpen] = useState(false);
   // SANDBOX WINDOW: the attack-simulation + antivirus-design bench —
@@ -4377,6 +4382,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     testAreaOpen ||
     anatomyOpen ||
     binaryOpen ||
+    specialCommandsOpen ||
     departmentsOpen ||
     captainsLogOpen ||
     sandboxOpen ||
@@ -4499,6 +4505,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: FlaskConical, label: "Test Area", open: () => setTestAreaOpen(true) },
         { icon: Network, label: "Anatomy", open: () => setAnatomyOpen(true) },
         { icon: Binary, label: "Binary", open: () => setBinaryOpen(true) },
+        { icon: Terminal, label: "Special Commands", open: () => setSpecialCommandsOpen(true) },
         { icon: BookOpen, label: "Knowledge", open: () => setKnowledgeOpen((open) => !open) },
         { icon: BookOpen, label: "Notepad", open: () => openWindow("notepad") },
         { icon: Presentation, label: "Chalkboard", open: () => openWindow("chalkboard") },
@@ -4938,6 +4945,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     onClick={() => setAnatomyOpen(true)}
                   />
                   <CommandAction icon={Binary} label="Binary" onClick={() => setBinaryOpen(true)} />
+                  <CommandAction
+                    icon={Terminal}
+                    label="Special Commands"
+                    onClick={() => setSpecialCommandsOpen(true)}
+                  />
                 </div>
               </CommandGroup>
               <CommandGroup label="Windows — I can open them too, I still decide">
@@ -5897,6 +5909,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {testAreaOpen && <TestAreaWindow onClose={() => setTestAreaOpen(false)} />}
       {anatomyOpen && <AnatomyWindow onClose={() => setAnatomyOpen(false)} />}
       {binaryOpen && <BinaryWindow onClose={() => setBinaryOpen(false)} />}
+      {specialCommandsOpen && (
+        <SpecialCommandsWindow onClose={() => setSpecialCommandsOpen(false)} />
+      )}
       {departmentsOpen && <DepartmentsWindow onClose={() => setDepartmentsOpen(false)} />}
       {captainsLogOpen && <CaptainsLogWindow onClose={() => setCaptainsLogOpen(false)} />}
       {sandboxOpen && <SandboxWindow onClose={() => setSandboxOpen(false)} />}

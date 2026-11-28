@@ -5459,6 +5459,92 @@
   background: #f43f5e;
   animation: window-listening-pulse 1.6s ease-in-out infinite;
 }
+/* Special Commands window (owner order 2026-11-28): the cheat
+   sheet — gold on black, phone-first, one command per row with
+   its plain words and a copy button. */
+.special-commands {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  line-height: 1.5;
+}
+.special-commands h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  color: var(--avatar-hud-accent, #d4af37);
+}
+.special-commands h4 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.9rem;
+}
+.special-commands p {
+  margin: 0.3rem 0;
+}
+.special-commands__note {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.special-commands__boot {
+  margin: 0.5rem 0;
+  padding: 0.6rem;
+  overflow-x: auto;
+  border: 1px solid var(--avatar-hud-line, rgb(212 175 55 / 45%));
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 35%);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  white-space: pre;
+  user-select: text;
+}
+.special-commands__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.special-commands__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgb(212 175 55 / 18%);
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 25%);
+}
+.special-commands__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.6rem;
+  min-width: 0;
+}
+.special-commands__cmd {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.special-commands__shell {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--avatar-hud-line, rgb(212 175 55 / 45%));
+  border-radius: 1rem;
+  color: var(--avatar-hud-accent, #d4af37);
+}
+.special-commands__plain {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+.special-commands__copy {
+  flex: none;
+}
+
 /* THE LEFT RAIL (owner order 2026-11-26 ~13:48 CST): the
    stage's top-left column — the NOTIFICATIONS pill (moved
    from the top-right on his word) and, directly under it, his
