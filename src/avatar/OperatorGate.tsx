@@ -98,7 +98,13 @@ async function loadAuthClientFromServer(): Promise<SupabaseClient | null> {
 function DoorFrame({ weave = false, children }: { weave?: boolean; children?: ReactNode }) {
   return (
     <main className="login-door">
-      <MatrixWall role="owner" variant="page" weave={weave} />
+      {/* THE LOGIN'S FULL COVER (owner order 2026-11-29 ~01:15
+          CST): every surface behind this frame is a login
+          surface, so the door's wall spreads its rain across
+          the full width — center included, behind the name box
+          and the sign-in card, whose own solid grounds keep
+          them readable. The stage's wall is untouched. */}
+      <MatrixWall role="owner" variant="page" weave={weave} fullCover />
       <div className="login-door__overlay">{children}</div>
       {/* Khadija's heart door lives on the app footer (her order/his
           order 2026-11-21): reachable with no sign-in, leads only to
