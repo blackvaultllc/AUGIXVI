@@ -997,7 +997,9 @@ export function AvatarStage({
         setFrontGreeting(GOD_GREETINGS[god]);
         if (opts?.speakGreeting) {
           // After applyAddressee, the voice speaking is his.
-          aiRef.current?.speak(GOD_GREETINGS[god]);
+          // A conversation-open greeting: the Egyptian gate
+          // may dress it a little more often (egyptianSpeech).
+          aiRef.current?.speak(GOD_GREETINGS[god], undefined, { greeting: true });
         }
       }
       // One god holds the front at a time: a tap no longer seats
@@ -2745,8 +2747,9 @@ export function AvatarStage({
         rendRef.current?.faceOperator();
         if (!interaction.remainder) {
           // GREETING: he speaks FIRST, in his own voice, with my name out loud.
+          // A conversation-open greeting for the Egyptian gate.
           setResponseSource("wake greeting");
-          aiRef.current?.speak(greetOperator(operatorName));
+          aiRef.current?.speak(greetOperator(operatorName), undefined, { greeting: true });
           return;
         }
         commandText = interaction.remainder;

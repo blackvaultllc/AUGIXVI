@@ -1,4 +1,5 @@
 import type { AvatarBridge } from "./AvatarBridge";
+import { createEgyptianGate } from "./egyptianSpeech";
 import { createVoiceProvider, type VoiceProvider } from "./voice";
 
 /** Ollama adapter; speech, gestures, and state stay behind the avatar bridge. */
@@ -12,6 +13,15 @@ export type OllamaAIOptions = {
   system?: string;
   /** Called whenever the assistant starts speaking, including summon greetings. */
   onSpeak?: (text: string) => void;
+  /**
+   * THE OCCASIONAL EGYPTIAN (owner order 2026-11-29, as
+   * corrected): the gate in egyptianSpeech.ts decides, line
+   * by line, whether a spoken line opens with an ancient
+   * Egyptian phrase and its meaning — occasionally, at
+   * random, never every line. This seam exists so tests can
+   * script the randomness; production takes Math.random.
+   */
+  egyptianRandom?: () => number;
   /** Override TTS in tests or alternative embeddings. */
   voice?: VoiceProvider;
   onOfflineChange?: (offline: boolean) => void;
@@ -93,8 +103,11 @@ export type OllamaAI = {
    * Make the assistant speak arbitrary text through TTS. `godId`
    * names the god whose voice speaks the line (owner expansion
    * 2026-11-26); absent, the current addressee's voice is used.
+   * `opts.greeting` marks a conversation-open greeting for the
+   * Egyptian gate (egyptianSpeech.ts): it may carry a phrase a
+   * little more often — still not always.
    */
-  speak(text: string, godId?: string): void;
+  speak(text: string, godId?: string, opts?: { greeting?: boolean }): void;
   setMuted(muted: boolean): void;
   setOperatorIdentity(name: string | null): void;
   /** Retry the configured Ollama server immediately. */
@@ -135,6 +148,12 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
   const onOfflineChange = opts.onOfflineChange;
   const onResponseSource = opts.onResponseSource;
   const voice = opts.voice ?? createVoiceProvider(bridge);
+  // One Egyptian gate for this voice's whole conversation:
+  // the state it keeps (never twice in a row, quiet stretches
+  // between) only means anything held across lines.
+  const egyptianGate = createEgyptianGate(
+    opts.egyptianRandom ? { random: opts.egyptianRandom } : {},
+  );
   const history: { role: string; content: string }[] = [];
 
   let timers: number[] = [];
@@ -154,10 +173,21 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     timers = [];
   };
 
-  const speak = (text: string, then: () => void, godId?: string) => {
+  const speak = (
+    text: string,
+    then: () => void,
+    godId?: string,
+    lineOpts?: { greeting?: boolean },
+  ) => {
     if (disposed) return;
     voice.stop();
-    onSpeak?.(text);
+    // THE OCCASIONAL EGYPTIAN (owner order 2026-11-29, as
+    // corrected): the gate dresses the line HERE, at the one
+    // point every spoken line passes, so the voice and the
+    // caption (onSpeak — the bubble and the thread record)
+    // carry the same words. Most lines pass untouched.
+    const dressed = egyptianGate.dress(text, lineOpts);
+    onSpeak?.(dressed);
     if (muted) {
       bridge.setState("LISTENING");
       return;
@@ -168,8 +198,8 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     // two-argument call shape the house has always used stands
     // untouched for his lines.
     const god = godId ?? opts.getSpeakerGod?.() ?? undefined;
-    if (god && god !== "anubis") void voice.speak(text, then, god);
-    else void voice.speak(text, then);
+    if (god && god !== "anubis") void voice.speak(dressed, then, god);
+    else void voice.speak(dressed, then);
   };
 
   const setOffline = (next: boolean) => {
@@ -449,7 +479,9 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
       shutUp();
       bridge.setState("GLITCH");
       const greeting = operatorIdentity ? `Yes, ${operatorIdentity}.` : "Yes, operator.";
-      timers.push(window.setTimeout(() => speak(greeting, listen), 350));
+      timers.push(
+        window.setTimeout(() => speak(greeting, listen, undefined, { greeting: true }), 350),
+      );
     }),
     bridge.onUserSpeechStart(() => {
       if (bridge.state !== "SPEAKING" && bridge.state !== "THINKING" && bridge.state !== "GLITCH") {
@@ -463,9 +495,9 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
 
   return {
     handleText,
-    speak: (t: string, godId?: string) => {
+    speak: (t: string, godId?: string, speakOpts?: { greeting?: boolean }) => {
       clearTimers();
-      speak(t, listen, godId);
+      speak(t, listen, godId, speakOpts);
     },
     setMuted: (next: boolean) => {
       muted = next;
