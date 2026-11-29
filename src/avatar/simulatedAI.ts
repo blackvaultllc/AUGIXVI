@@ -1,4 +1,5 @@
 import type { AvatarBridge } from "./AvatarBridge";
+import { createEgyptianGate } from "./egyptianSpeech";
 import { configureSpeechUtterance } from "./speechVoice";
 
 /**
@@ -17,8 +18,14 @@ const REPLIES = [
 /** Stand-in AI: replace with real STT/LLM/TTS by calling the same bridge methods. */
 export function attachSimulatedAI(
   bridge: AvatarBridge,
-  options: { subscribeToBridge?: boolean } = {},
+  options: { subscribeToBridge?: boolean; egyptianRandom?: () => number } = {},
 ) {
+  // The same occasional Egyptian gate the real adapter runs
+  // (egyptianSpeech.ts) — the stand-in speaks as a god too,
+  // so his lines pass through it the same way.
+  const egyptianGate = createEgyptianGate(
+    options.egyptianRandom ? { random: options.egyptianRandom } : {},
+  );
   let timers: number[] = [];
   let raf = 0;
   let alive = true;
@@ -31,12 +38,16 @@ export function attachSimulatedAI(
   };
   const later = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
 
-  const speak = (text: string, then: () => void) => {
+  const speak = (text: string, then: () => void, lineOpts?: { greeting?: boolean }) => {
+    // The occasional Egyptian, decided at this one point so
+    // the voice and any caption carry the same words; most
+    // lines pass untouched (egyptianSpeech.ts).
+    const dressed = egyptianGate.dress(text, lineOpts);
     bridge.setState("SPEAKING");
-    const dur = 600 + text.length * 55;
+    const dur = 600 + dressed.length * 55;
     const t0 = performance.now();
     try {
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(dressed);
       // The gods' voice, same as the real provider: the deeper
       // British man's voice at his volume level (speechVoice.ts).
       configureSpeechUtterance(u);
@@ -91,7 +102,7 @@ export function attachSimulatedAI(
           bridge.onSummon(() => {
             clear();
             bridge.setState("GLITCH");
-            later(350, () => speak("I am listening, Captain.", listen));
+            later(350, () => speak("I am listening, Captain.", listen, { greeting: true }));
           }),
           bridge.onUserSpeechStart(() => {
             userTalking = true;
