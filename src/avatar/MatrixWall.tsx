@@ -30,6 +30,7 @@ import {
   MATRIX_ROLE_TUNING,
   MATRIX_WALL_STEP_MS,
   createWovenGlyphSource,
+  matrixColumnCenterX,
   matrixPlaneColumns,
   newMatrixDrop,
   stepMatrixDrops,
@@ -46,6 +47,7 @@ function paintPlane(
   height: number,
   drops: ReturnType<typeof newMatrixDrop>[],
   role: MatrixWallRole,
+  fullCover: boolean,
 ) {
   const tuning = MATRIX_ROLE_TUNING[role];
   const rows = Math.ceil(height / CELL_PX);
@@ -55,7 +57,7 @@ function paintPlane(
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   drops.forEach((drop, column) => {
-    const x = column * CELL_PX + CELL_PX / 2;
+    const x = matrixColumnCenterX(column, drops.length, width, CELL_PX, fullCover);
     for (let offset = 0; offset < drop.glyphs.length; offset++) {
       const row = drop.head - offset;
       if (row < 0 || row > rows) continue;
@@ -73,6 +75,7 @@ function useRainCanvas(
   role: MatrixWallRole,
   roomRef: React.RefObject<HTMLDivElement | null>,
   glyphSource: ((length: number) => string) | undefined,
+  fullCover: boolean,
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -112,7 +115,7 @@ function useRainCanvas(
       while (drops.length < columns)
         drops.push(newMatrixDrop(rows, tuning.trail, Math.random, glyphSource));
       drops = drops.slice(0, columns);
-      paintPlane(ctx, width, height, drops, role);
+      paintPlane(ctx, width, height, drops, role, fullCover);
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -139,7 +142,7 @@ function useRainCanvas(
       lastStep = now;
       const rows = Math.ceil(canvas.height / CELL_PX);
       drops = stepMatrixDrops(drops, rows, tuning.trail, Math.random, glyphSource);
-      paintPlane(ctx, canvas.width, canvas.height, drops, role);
+      paintPlane(ctx, canvas.width, canvas.height, drops, role, fullCover);
     };
     if (!reduced) raf = requestAnimationFrame(frame);
 
@@ -153,7 +156,7 @@ function useRainCanvas(
       visibility?.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [plane, role, roomRef, glyphSource]);
+  }, [plane, role, roomRef, glyphSource, fullCover]);
 
   return canvasRef;
 }
@@ -163,13 +166,15 @@ function MatrixPlane({
   role,
   roomRef,
   glyphSource,
+  fullCover,
 }: {
   id: MatrixPlaneId;
   role: MatrixWallRole;
   roomRef: React.RefObject<HTMLDivElement | null>;
   glyphSource?: ((length: number) => string) | undefined;
+  fullCover: boolean;
 }) {
-  const canvasRef = useRainCanvas(id, role, roomRef, glyphSource);
+  const canvasRef = useRainCanvas(id, role, roomRef, glyphSource, fullCover);
   return <canvas ref={canvasRef} className={`matrix-wall__plane matrix-wall__plane--${id}`} aria-hidden="true" />;
 }
 
@@ -177,6 +182,7 @@ export function MatrixWall({
   role = "owner",
   variant = "stage",
   weave = false,
+  fullCover = false,
 }: {
   /** The seat this wall stands behind — the tuning follows the seat. */
   role?: MatrixWallRole;
@@ -191,6 +197,16 @@ export function MatrixWall({
    * for trying to get in, and it belongs to the front alone.
    */
   weave?: boolean;
+  /**
+   * THE LOGIN'S FULL COVER (owner order 2026-11-29 ~01:15 CST):
+   * the login/gate surface only. The same columns spread evenly
+   * across each plane's whole width, so the rain stands all
+   * around the login page — center included, behind the name
+   * box — instead of packing at the fixed cell measure and
+   * leaving the middle of a wide screen dark. The stage never
+   * passes this: its wall renders exactly as before.
+   */
+  fullCover?: boolean;
 }) {
   const roomRef = useRef<HTMLDivElement | null>(null);
   const glyphSourceRef = useRef<((length: number) => string) | undefined>(undefined);
@@ -204,6 +220,7 @@ export function MatrixWall({
       className={`matrix-wall matrix-wall--${variant}`}
       data-role={role}
       data-weave={weave ? "true" : undefined}
+      data-full-cover={fullCover ? "true" : undefined}
       aria-hidden="true"
     >
       {MATRIX_PLANES.map((plane) => (
@@ -213,6 +230,7 @@ export function MatrixWall({
           role={role}
           roomRef={roomRef}
           glyphSource={glyphSourceRef.current}
+          fullCover={fullCover}
         />
       ))}
     </div>

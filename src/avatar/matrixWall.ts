@@ -94,6 +94,36 @@ export function matrixPlaneColumns(
   return Math.max(2, Math.min(budget, byWidth));
 }
 
+/**
+ * Where a column's center stands on its plane, in pixels.
+ *
+ * The room's standing dress packs the columns at the fixed
+ * cell measure from the plane's left edge — inside the room
+ * that reads as the room's walls. THE LOGIN'S FULL COVER
+ * (owner order 2026-11-29 ~01:15 CST, from his photo of the
+ * Parrot screen): at the front door the same packing left the
+ * middle of a wide screen a dark empty field — the capped
+ * column budget ran out long before the plane's width did, and
+ * the rest of the canvas stood painted flat dark around the
+ * name box, an obvious blank spot. On the login surface the
+ * same columns, the same budget, the same gold — spread evenly
+ * across the plane's whole width instead, so the rain stands
+ * all around the login page, center included, flowing behind
+ * the name box. The stage never passes fullCover: its wall
+ * renders exactly as before.
+ */
+export function matrixColumnCenterX(
+  column: number,
+  columns: number,
+  widthPx: number,
+  cellPx: number,
+  fullCover: boolean,
+): number {
+  if (!fullCover) return column * cellPx + cellPx / 2;
+  const slot = widthPx / Math.max(1, columns);
+  return column * slot + slot / 2;
+}
+
 /** One falling drop: a column's head position and its glyphs. */
 export interface MatrixDrop {
   /** The head's row (may be negative — the drop is entering). */
