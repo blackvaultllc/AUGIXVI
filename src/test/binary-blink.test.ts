@@ -8,6 +8,7 @@ import {
   PUPIL_SHINE_H,
   PUPIL_SHINE_W,
   blinkByte,
+  blinkGazeShift,
   blinkNibble,
   blinkNibbles,
   eyeOpeningRects,
@@ -143,15 +144,21 @@ describe("pupil displays — the sandbox's measured seats, inside the pupils onl
     expect(rects.right.top).toBeCloseTo(PUPIL_SHINE_CENTERS.right.y - PUPIL_SHINE_H / 2, 6);
   });
 
-  it("the byte displays are centered dead on the measured pupils (40.3, 39.5) / (57.2, 39.5)", () => {
-    expect(PUPIL_BYTE_CENTERS.left).toEqual({ x: 40.3, y: 39.5 });
-    expect(PUPIL_BYTE_CENTERS.right).toEqual({ x: 57.2, y: 39.5 });
+  it("the byte displays are centered dead on the measured pupils (42.4, 39.4) / (57.9, 39.4)", () => {
+    // RE-MEASURED 2026-11-30 (owner defect: the bits stood off
+    // his pupils): two grounding passes on the shipped face.webp
+    // — points (42.1, 39.4) / (58.0, 39.4), boxes centered
+    // (42.7, 39.3) / (57.8, 39.3) — averaged to the seats below.
+    // The sandbox pass's (40.3, 39.5) / (57.2, 39.5) sat left of
+    // both pupils; the left display barely reached its pupil.
+    expect(PUPIL_BYTE_CENTERS.left).toEqual({ x: 42.4, y: 39.4 });
+    expect(PUPIL_BYTE_CENTERS.right).toEqual({ x: 57.9, y: 39.4 });
     const rects = pupilByteRects();
     expect(rects.left.width).toBe(PUPIL_BYTE_W);
-    expect(rects.left.left + rects.left.width / 2).toBeCloseTo(40.3, 6);
-    expect(rects.left.top + rects.left.height / 2).toBeCloseTo(39.5, 6);
-    expect(rects.right.left + rects.right.width / 2).toBeCloseTo(57.2, 6);
-    expect(rects.right.top + rects.right.height / 2).toBeCloseTo(39.5, 6);
+    expect(rects.left.left + rects.left.width / 2).toBeCloseTo(42.4, 6);
+    expect(rects.left.top + rects.left.height / 2).toBeCloseTo(39.4, 6);
+    expect(rects.right.left + rects.right.width / 2).toBeCloseTo(57.9, 6);
+    expect(rects.right.top + rects.right.height / 2).toBeCloseTo(39.4, 6);
   });
 
   it("the byte display is SMALLER than the shine display — digits smaller than the pupil", () => {
@@ -161,6 +168,24 @@ describe("pupil displays — the sandbox's measured seats, inside the pupils onl
     const shines = pupilShineRects();
     expect(bytes.left.width).toBeLessThan(shines.left.width);
     expect(bytes.left.height).toBeLessThan(shines.left.height);
+  });
+
+  it("blinkGazeShift — the bits ride the gaze to the pupil (owner defect 2026-11-30)", () => {
+    const rects = pupilByteRects();
+    // A centered gaze shifts nothing — the bits stand on the pupil at rest.
+    expect(blinkGazeShift(rects.left, { x: 0, y: 0 })).toEqual({ xPct: 0, yPct: 0 });
+    // Anubis's widest waypoint: (0.8, 0.55) x his 0.95 travel =
+    // (0.76, 0.5225) percent of the face, expressed against the
+    // display's own 3.3 x ~1.94 seat.
+    const shift = blinkGazeShift(rects.left, { x: 0.76, y: 0.5225 });
+    expect(shift.xPct).toBeCloseTo((0.76 / PUPIL_BYTE_W) * 100, 6);
+    expect(shift.yPct).toBeCloseTo((0.5225 / PUPIL_BYTE_H) * 100, 6);
+    // The same gaze gives the same shift in the right eye — one look, both eyes.
+    expect(blinkGazeShift(rects.right, { x: 0.76, y: 0.5225 })).toEqual(shift);
+    // And the shift follows the gaze's direction — left and up go negative.
+    const back = blinkGazeShift(rects.left, { x: -0.76, y: -0.19 });
+    expect(back.xPct).toBeLessThan(0);
+    expect(back.yPct).toBeLessThan(0);
   });
 
   it("both displays sit STRICTLY inside the old lid footprint — nothing touches his skin", () => {

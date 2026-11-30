@@ -94,15 +94,30 @@ export function blinkNibbles(random: () => number): { left: string; right: strin
  * pass (visual grounding on the shipped face.webp, the same
  * file this stage renders). The SHINE displays are 5.2% wide
  * (aspect 1.6) centered on the iris centers (42.7, 39.3) and
- * (57.5, 39.3). The BYTE displays are 3.3% wide (aspect 1.7)
- * centered dead on the measured pupils (40.3, 39.5) and
- * (57.2, 39.5) — smaller than the pupils they stand in, so
- * the digits live inside the dark of the pupil and nowhere
- * else: nothing across the whole eye, nothing on the nose,
- * nothing touching the skin. Both displays sit strictly
- * inside the old lid footprint (the tests pin it). If the
- * portrait file is ever replaced, re-measure all four
- * centers against the new face.
+ * (57.5, 39.3) — re-measured 2026-11-30, the irises' boxes
+ * center at (42.5, 39.3) and (57.8, 39.3): the shine seats
+ * stand. The BYTE displays are 3.3% wide (aspect 1.7)
+ * centered dead on the measured pupils — smaller than the
+ * shine displays they stand in, so the digits live inside
+ * the dark of the eye and nowhere else: nothing across the
+ * whole eye, nothing on the nose, nothing touching the
+ * skin. Both displays sit strictly inside the old lid
+ * footprint (the tests pin it). If the portrait file is
+ * ever replaced, re-measure all four centers against the
+ * new face.
+ *
+ * RE-MEASURED 2026-11-30 (owner defect the same morning:
+ * "it's not in the middle of his pupil — it keeps showing
+ * like off of his face"): the sandbox pass had seated the
+ * byte displays at (40.3, 39.5) / (57.2, 39.5) — two fresh
+ * grounding passes on the shipped file (points, then boxes)
+ * put the pupils at (42.1, 39.4) / (58.0, 39.4), boxes
+ * x 41.7–43.6 / 56.8–58.8, y 38.4–40.2, centers
+ * (42.7, 39.3) / (57.8, 39.3). The old left seat sat 2.1
+ * percent of the face off its pupil — the display barely
+ * reached the pupil it was meant to stand in. The seats
+ * below are the re-measured centers, the two passes
+ * averaged: (42.4, 39.4) and (57.9, 39.4).
  */
 export const PUPIL_SHINE_CENTERS = {
   left: { x: 42.7, y: 39.3 },
@@ -112,8 +127,8 @@ export const PUPIL_SHINE_W = 5.2;
 export const PUPIL_SHINE_H = PUPIL_SHINE_W / 1.6;
 
 export const PUPIL_BYTE_CENTERS = {
-  left: { x: 40.3, y: 39.5 },
-  right: { x: 57.2, y: 39.5 },
+  left: { x: 42.4, y: 39.4 },
+  right: { x: 57.9, y: 39.4 },
 } as const;
 export const PUPIL_BYTE_W = 3.3;
 export const PUPIL_BYTE_H = PUPIL_BYTE_W / 1.7;
@@ -133,6 +148,31 @@ export function pupilByteRects(): { left: EyeRect; right: EyeRect } {
   return {
     left: rectFor(PUPIL_BYTE_CENTERS.left, PUPIL_BYTE_W, PUPIL_BYTE_H),
     right: rectFor(PUPIL_BYTE_CENTERS.right, PUPIL_BYTE_W, PUPIL_BYTE_H),
+  };
+}
+
+/**
+ * THE BITS RIDE THE GAZE (owner defect 2026-11-30, the other
+ * half): his pupils TRAVEL with his gaze — the gaze layer
+ * slides the eye's own pixels inside the socket (godMotion
+ * waypoints, up to ~0.76 × 0.52 percent of the face for
+ * Anubis) — so a display seated dead on the RESTING pupil
+ * still misses the pupil whenever he is looking anywhere but
+ * dead center. The bits now shift by the SAME offset the
+ * gaze gives the pupil, expressed as a percent of the
+ * DISPLAY's own size, because a CSS translate percent is
+ * relative to the translated element itself. LivingPortrait
+ * applies the shift to the bits' svg INSIDE the clipped
+ * display span — the digits ride to the pupil, and the
+ * display's clip still keeps every pixel off his skin.
+ */
+export function blinkGazeShift(
+  rect: EyeRect,
+  gaze: { x: number; y: number },
+): { xPct: number; yPct: number } {
+  return {
+    xPct: rect.width > 0 ? (gaze.x / rect.width) * 100 : 0,
+    yPct: rect.height > 0 ? (gaze.y / rect.height) * 100 : 0,
   };
 }
 
