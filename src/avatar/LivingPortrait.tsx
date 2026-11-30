@@ -17,6 +17,7 @@ import {
 } from "./godMotion";
 import {
   BINARY_BLINK_FLASH_MS,
+  blinkGazeShift,
   blinkNibbles,
   pupilByteRects,
   pupilShineRects,
@@ -721,6 +722,21 @@ export function LivingPortrait({
       width: `${rect.width}%`,
       height: `${rect.height}%`,
     }) as CSSProperties;
+  // THE BITS RIDE THE GAZE (owner defect 2026-11-30 — binaryBlink.ts
+  // carries the law): the bits translate inside their clipped pupil
+  // display by the same offset the gaze layer slides the pupil, on
+  // the gaze's own transition, so the flash stands in the middle of
+  // his pupil wherever he is looking — and the display's clip still
+  // keeps every pixel of it off his skin.
+  const binarySvgStyle = (rect: { width: number; height: number }) => {
+    const shift = blinkGazeShift(rect, gaze);
+    return {
+      transform: `translate(${shift.xPct.toFixed(2)}%, ${shift.yPct.toFixed(2)}%)`,
+      transitionProperty: "transform",
+      transitionDuration: `${motion.gazeTransitionMs}ms`,
+      transitionTimingFunction: "ease-in-out",
+    } as CSSProperties;
+  };
   return (
     <span className="living-face" data-testid="living-face">
       <img
@@ -862,7 +878,12 @@ export function LivingPortrait({
             className="living-face__binary-eye"
             style={pupilOverlayStyle(byteRects.left)}
           >
-            <svg className="living-face__binary-svg" viewBox="0 0 36 20" focusable="false">
+            <svg
+              className="living-face__binary-svg"
+              viewBox="0 0 36 20"
+              focusable="false"
+              style={binarySvgStyle(byteRects.left)}
+            >
               <text x="18" y="14.5" textAnchor="middle" textLength="31" lengthAdjust="spacingAndGlyphs">
                 {binaryBits.left}
               </text>
@@ -874,7 +895,12 @@ export function LivingPortrait({
             className="living-face__binary-eye"
             style={pupilOverlayStyle(byteRects.right)}
           >
-            <svg className="living-face__binary-svg" viewBox="0 0 36 20" focusable="false">
+            <svg
+              className="living-face__binary-svg"
+              viewBox="0 0 36 20"
+              focusable="false"
+              style={binarySvgStyle(byteRects.right)}
+            >
               <text x="18" y="14.5" textAnchor="middle" textLength="31" lengthAdjust="spacingAndGlyphs">
                 {binaryBits.right}
               </text>

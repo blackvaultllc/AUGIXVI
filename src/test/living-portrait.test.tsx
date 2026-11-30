@@ -99,6 +99,12 @@ describe("living medallion faces", () => {
         expect(left.style.width).toBe(`${bytes.left.width}%`);
         expect(left.style.height).toBe(`${bytes.left.height}%`);
         expect(right.style.left).toBe(`${bytes.right.left}%`);
+        // THE BITS RIDE THE GAZE (owner defect 2026-11-30): the
+        // digits inside the clipped display carry a translate, so
+        // the flash follows his pupil instead of standing at the
+        // rest position while his eyes are looking elsewhere.
+        const svg = left.querySelector("svg")!;
+        expect(svg.style.transform).toMatch(/^translate\(-?[\d.]+%, -?[\d.]+%\)$/);
       }
     }
     expect(sawFlash).toBe(true);
