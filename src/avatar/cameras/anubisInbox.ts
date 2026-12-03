@@ -76,7 +76,7 @@ import { AGAMOSS_DANGER_ID_PREFIX } from "./agamoss";
 /* Entries                                                             */
 /* ------------------------------------------------------------------ */
 
-export type NotificationKind = "suggestion" | "system" | "capture" | "request";
+export type NotificationKind = "suggestion" | "system" | "capture" | "request" | "announcement";
 
 export interface AnubisNotification {
   id: string;
@@ -131,7 +131,7 @@ function cleanStillName(v: unknown): string {
   return name;
 }
 
-const NOTIFICATION_KINDS: NotificationKind[] = ["suggestion", "system", "capture", "request"];
+const NOTIFICATION_KINDS: NotificationKind[] = ["suggestion", "system", "capture", "request", "announcement"];
 
 export function sanitizeNotification(v: unknown): AnubisNotification | null {
   if (!isRecord(v)) return null;

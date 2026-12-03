@@ -14,6 +14,11 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { SectionRequestButton } from "../SectionRequestButton";
+import { AnnouncementsInbox } from "../AnnouncementsInbox";
+import {
+  getVioletAnnouncements,
+  markVioletAnnouncementRead,
+} from "../announcements.server";
 import { AgentContactButtons } from "../AgentContactButtons";
 import { MatrixWall } from "../MatrixWall";
 import {
@@ -180,6 +185,28 @@ export function VioletHome() {
           <EmailPanel token={token} view={view} onChanged={() => void refresh(token)} />
         )}
       </section>
+
+      {/* THE CAPTAIN'S ANNOUNCEMENTS (owner order 2026-12-03):
+          his word to everyone, or to her department — Finance —
+          stands here in her notifications, unread first, each
+          with her own mark-read. Her session token is the only
+          key this door takes. */}
+      <AnnouncementsInbox
+        heading="Announcements from the Captain"
+        intro="What he has sent to everyone, and to Finance — your department."
+        load={async () => {
+          const view = await getVioletAnnouncements({ data: { token } }).catch(() => null);
+          return view && view.signedIn
+            ? { announcements: view.announcements, unread: view.unread }
+            : null;
+        }}
+        markRead={async (announcementId) => {
+          const res = await markVioletAnnouncementRead({
+            data: { token, announcementId },
+          }).catch(() => null);
+          return res?.ok ?? false;
+        }}
+      />
 
       <SectionRequestButton
         heading="Need something else on your side?"

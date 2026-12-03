@@ -33,6 +33,7 @@ import { Route as ApiDevicesScanStateRouteImport } from './routes/api.devices.sc
 import { Route as ApiDevicesSightingsRouteImport } from './routes/api.devices.sightings'
 import { Route as ApiDevicesWatchlistRouteImport } from './routes/api.devices.watchlist'
 import { Route as ApiDevicesWepwawetRouteImport } from './routes/api.devices.wepwawet'
+import { Route as ApiLearnerAnnouncementsRouteImport } from './routes/api.learner.announcements'
 import { Route as ApiLearnerAskRouteImport } from './routes/api.learner.ask'
 import { Route as ApiLearnerDaddyRouteImport } from './routes/api.learner.daddy'
 import { Route as ApiLearnerRequestRouteImport } from './routes/api.learner.request'
@@ -175,6 +176,11 @@ const ApiDevicesWepwawetRoute = ApiDevicesWepwawetRouteImport.update({
   path: '/api/devices/wepwawet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLearnerAnnouncementsRoute = ApiLearnerAnnouncementsRouteImport.update({
+  id: '/api/learner/announcements',
+  path: '/api/learner/announcements',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLearnerAskRoute = ApiLearnerAskRouteImport.update({
   id: '/api/learner/ask',
   path: '/api/learner/ask',
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
@@ -443,6 +452,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
     | '/api/learner/request'
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
     | '/api/learner/request'
@@ -535,6 +546,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
     | '/api/learner/request'
@@ -582,6 +594,7 @@ export interface RootRouteChildren {
   ApiDevicesSightingsRoute: typeof ApiDevicesSightingsRoute
   ApiDevicesWatchlistRoute: typeof ApiDevicesWatchlistRoute
   ApiDevicesWepwawetRoute: typeof ApiDevicesWepwawetRoute
+  ApiLearnerAnnouncementsRoute: typeof ApiLearnerAnnouncementsRoute
   ApiLearnerAskRoute: typeof ApiLearnerAskRoute
   ApiLearnerDaddyRoute: typeof ApiLearnerDaddyRoute
   ApiLearnerRequestRoute: typeof ApiLearnerRequestRoute
@@ -774,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDevicesWepwawetRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/learner/announcements': {
+      id: '/api/learner/announcements'
+      path: '/api/learner/announcements'
+      fullPath: '/api/learner/announcements'
+      preLoaderRoute: typeof ApiLearnerAnnouncementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/learner/ask': {
       id: '/api/learner/ask'
       path: '/api/learner/ask'
@@ -942,6 +962,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDevicesSightingsRoute: ApiDevicesSightingsRoute,
   ApiDevicesWatchlistRoute: ApiDevicesWatchlistRoute,
   ApiDevicesWepwawetRoute: ApiDevicesWepwawetRoute,
+  ApiLearnerAnnouncementsRoute: ApiLearnerAnnouncementsRoute,
   ApiLearnerAskRoute: ApiLearnerAskRoute,
   ApiLearnerDaddyRoute: ApiLearnerDaddyRoute,
   ApiLearnerRequestRoute: ApiLearnerRequestRoute,

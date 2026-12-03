@@ -76,6 +76,8 @@ function kindLabel(entry: AnubisNotification): string {
       return "Picture kept";
     case "request":
       return "A request for you";
+    case "announcement":
+      return "Announcement";
   }
 }
 

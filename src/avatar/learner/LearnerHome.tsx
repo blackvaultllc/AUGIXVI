@@ -42,6 +42,7 @@ import {
   validateLearnerSignIn,
 } from "./learnerProfile";
 import { SectionRequestButton } from "../SectionRequestButton";
+import { AnnouncementsInbox } from "../AnnouncementsInbox";
 import { AgentContactButtons } from "../AgentContactButtons";
 import { MatrixWall } from "../MatrixWall";
 import { GateCheckPanel } from "../GateCheckPanel";
@@ -152,6 +153,37 @@ export function LearnerHome() {
           <LogOut aria-hidden="true" /> Leave
         </button>
       </header>
+
+      {/* DADDY'S ANNOUNCEMENTS (owner order 2026-12-03): what
+          he sent to everyone, or to her Academy, stands here —
+          unread first, each with her own mark-read. The words
+          come through her announcements doorway, on her
+          allowlist like her request doorway. */}
+      <AnnouncementsInbox
+        heading="Announcements from Daddy"
+        intro="What Daddy sent to everyone, and to your Academy."
+        load={async () => {
+          const res = await fetch("/api/learner/announcements").catch(() => null);
+          if (!res || !res.ok) return null;
+          const body = (await res.json().catch(() => null)) as {
+            announcements?: unknown;
+            unread?: unknown;
+          } | null;
+          if (!body || !Array.isArray(body.announcements)) return null;
+          return {
+            announcements: body.announcements as never[],
+            unread: typeof body.unread === "number" ? body.unread : 0,
+          };
+        }}
+        markRead={async (announcementId) => {
+          const res = await fetch("/api/learner/announcements", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ announcementId }),
+          }).catch(() => null);
+          return res?.ok ?? false;
+        }}
+      />
 
       <nav className="learner-cabinets" aria-label="My cabinets">
         {CABINETS.map(({ id, label, icon: Icon }) => (

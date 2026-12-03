@@ -125,7 +125,15 @@ import {
   type SnapGuides,
 } from "./builder/frames";
 import { speakingMsForText } from "./LivingPortrait";
-import { AnubisPresence } from "./AnubisPresence";
+// AnubisPresence is NOT imported here anymore (owner order
+// 2026-12-01 ~07:31 EST): Anubis stands nowhere on this stage —
+// he works in the back end only. The component stands in the
+// codebase unrendered.
+import {
+  OSIRIS_ENTRY_GREETING,
+  entryGreetingSpent,
+  markEntryGreetingSpent,
+} from "./entryGreeting";
 import { BlackHatterPresence } from "./BlackHatterPresence";
 // MontuPresence (his big front presence) is retired from the
 // stage render by the one-god order of 2026-11-26 — Montu
@@ -191,7 +199,10 @@ import {
 } from "./godPresence";
 import { stashChatAttachment } from "./chatAttachment";
 import { OsirisMedallion } from "./OsirisMedallion";
-import { WallpaperPicker } from "./WallpaperPicker";
+// WallpaperPicker is NOT imported here anymore (owner order
+// 2026-12-01 ~07:47 EST): the "Change wallpaper" option is
+// removed from Augie entirely. The component stands in the
+// codebase unrendered; no surface anywhere opens it.
 import { closeWithBlessing } from "./etiquette";
 import {
   applyNotificationInstruction,
@@ -224,6 +235,14 @@ import {
 import { ConstructControls } from "./ConstructControls";
 import { NotepadWindow, ChalkboardWindow, PlayerWindow } from "./windows/windows";
 import { BattleBox } from "./windows/BattleBox";
+import { OsirisCameraWindow } from "./windows/OsirisCameraWindow";
+import {
+  OSIRIS_WAKE_LINE,
+  cameraPhraseFor,
+  replyGesture,
+  transitionCamera,
+  type CameraMode,
+} from "./osirisCamera";
 import {
   isOfficeWalkInRequest,
   fadePhrase,
@@ -276,6 +295,7 @@ import { IdentifyWindow } from "./IdentifyWindow";
 import { FormationWindow } from "./FormationWindow";
 import { LogsWindow } from "./LogsWindow";
 import { UpdateControl } from "./UpdateControl";
+import { AnnouncementControl } from "./AnnouncementControl";
 import { TestAreaWindow } from "./TestAreaWindow";
 import { ListeningWindow } from "./ListeningWindow";
 import { AnatomyWindow } from "./AnatomyWindow";
@@ -661,6 +681,47 @@ export function AvatarStage({
   }, []);
   const [ready, setReady] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  // OSIRIS PRESENTS ON HIS OWN MINDSET — BY OFFER (owner order
+  // 2026-12-01 ~07:43 EST): a present from the core does NOT
+  // land uninvited. Osiris offers first — "Sir, I can pull up
+  // the window now" — and only the Captain's agreement (the
+  // chip under Osiris, or a yes in the command line) lets it
+  // stand. His own Present key in the menu is the Captain's
+  // hand, never gated. While an offer stands, the label waits
+  // here; Osiris himself never moves — he stays anchored at
+  // the center (owner order ~07:40 EST).
+  const [presentOffer, setPresentOffer] = useState<string | null>(null);
+  const presentOfferRef = useRef<string | null>(null);
+  const presentConsentRef = useRef(false);
+  // TEARDROP MODE (owner order 2026-12-01 ~07:49 EST): the
+  // front layer of CORE binaries — the same binary as the
+  // wall rain, bigger (closer), dripping on the front of the
+  // screen, never over Osiris. His switch, in Osiris's
+  // three-lines menu; the choice persists on this device.
+  const [teardropOn, setTeardropOn] = useState<boolean>(() => {
+    try {
+      return globalThis.localStorage?.getItem("augi.teardrop.v1") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const toggleTeardrop = useCallback(() => {
+    setTeardropOn((on) => {
+      try {
+        globalThis.localStorage?.setItem("augi.teardrop.v1", on ? "off" : "on");
+      } catch {
+        // best effort only
+      }
+      return !on;
+    });
+  }, []);
+  // THE SIGN-OUT PROTOCOL's standing (owner order 2026-12-01
+  // ~07:38 EST): the settings section's sign-out opens this
+  // small form — the protocol typed there is optional, and
+  // supported (see the settings section below).
+  const [signOutProtocolOpen, setSignOutProtocolOpen] = useState(false);
+  const [signOutProtocol, setSignOutProtocol] = useState("");
+  const [signOutProtocolError, setSignOutProtocolError] = useState(false);
   const [chat, setChat] = useState("");
   const [lastWords, setLastWords] = useState("No response yet.");
   // THE QUIET ACTIVITY LINE (owner eye-check 2026-11-23): idle
@@ -705,8 +766,19 @@ export function AvatarStage({
   // CONNECTIONS PANEL: the universal API/data slots (owner order 2026-11-22).
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
-  const [worldScreen, setWorldScreen] = useState<WorldScreen>("space");
-  const worldScreenRef = useRef<WorldScreen>("space");
+  // THE STAGE OPENS IN THE BINARY (owner order 2026-12-01,
+  // superseding the arrival flight on load): the screen used to
+  // open on the world ("space") and fly in — on every load,
+  // refresh, and login the Captain saw the old world and its
+  // wallpaper flash first, then a cut to the binary. That flash
+  // is gone at the source: the stage's first paint IS the live
+  // binary room, continuous with the login door's own wall, and
+  // the UI stands up inside it. The space view itself is NOT
+  // deleted: his return-to-space and enter-live commands still
+  // fly between the two exactly as before — they are his to
+  // command, never the page's opening move.
+  const [worldScreen, setWorldScreen] = useState<WorldScreen>("live");
+  const worldScreenRef = useRef<WorldScreen>("live");
   const worldTransitionTimer = useRef<number | null>(null);
   // CORE LINK (Part 30): the status is earned by a real round trip to
   // the core's memory store — CONNECTED only when the store answered,
@@ -908,12 +980,32 @@ export function AvatarStage({
   const [frontGod, setFrontGod] = useState<FrontGod>(RESTING_FRONT);
   const frontGodRef = useRef<FrontGod>(RESTING_FRONT);
   const [frontGreeting, setFrontGreeting] = useState<string | null>(null);
+  // ANUBIS'S CALLED STATE (stage arrangement, owner order
+  // 2026-12-01 — superseding the rest law above for his
+  // VISIBILITY): Anubis is OFF the front screen at rest — he
+  // watches like Ma'at, present in the system, not displayed.
+  // He stands on the stage only while CALLED: set here when
+  // he is selected (selectGod — a tap, a summon, his name
+  // addressed through the call paths), and cleared when the
+  // Captain turns to another god, takes the Owner seat, or
+  // dismisses him back to his place. Speaking raises him too
+  // (the engagement read below, beside the council state) —
+  // he pops up when he speaks, and is gone when he is done.
+  const [anubisCalled, setAnubisCalled] = useState(false);
   // THE POP-UPS' MOUNTS (same order): each pop-up's leaving
   // tail is held by usePopUpPresence, so a call's end fades
-  // the pop-up out instead of cutting it. Osiris's call IS the
-  // addressee state; Montu's is the call state (or his bow,
-  // which holds him while the dismissal lands).
-  const osirisPop = usePopUpPresence(addressee === "osiris");
+  // the pop-up out instead of cutting it. Montu's is the call
+  // state (or his bow, which holds him while the dismissal
+  // lands).
+  // OSIRIS'S POP-UP IS RETIRED (owner order 2026-12-01 ~06:40
+  // EST, from his 06:38 screenshot): his call WAS the addressee
+  // state, so the moment he was addressed — the stage's normal
+  // working state, and the entry greeting turns the address to
+  // him on every entry — his CENTER seat hid and he stood
+  // exiled as a small pop-up at the top-left, with Anubis
+  // forward at the left: the arrangement landed backwards.
+  // Osiris has no pop-up now: his center seat (below) is his
+  // standing seat at rest, addressed, and working alike.
   const montuPop = usePopUpPresence(frontGod === "montu" || bowingGod === "montu");
   // THE HELPER's state stands below, beside `say` — its
   // dismissal speaks the allegiance line through that channel
@@ -984,6 +1076,10 @@ export function AvatarStage({
       // Turning to a god turns the CONVERSATION to him too
       // (routing law): his name tapped is his name addressed.
       applyAddressee(god);
+      // Anubis's called state follows the call (arrangement,
+      // 2026-12-01): turning TO him calls him onto the stage;
+      // turning to any other god sends him back to watching.
+      setAnubisCalled(god === "anubis");
       // Residency first: a non-resident god tapped by name is
       // SUMMONED onto the stage — to the FRONT seat (center,
       // big). Returning to Anubis puts the Black Hatter away
@@ -1016,6 +1112,9 @@ export function AvatarStage({
     // The front empties with him: the gods step back to their
     // resting circles while the Owner stands.
     setOwnerPresent(true);
+    // The Owner seat clears Anubis's call too (arrangement,
+    // 2026-12-01): the front empties, and he watches.
+    setAnubisCalled(false);
     frontGodRef.current = null;
     setFrontGod(null);
     setFrontGreeting(null);
@@ -1034,6 +1133,9 @@ export function AvatarStage({
   // doctrine's own doors (the dismissal words), not by
   // stepping back — only his pop-up follows the call.
   const returnGodToSlot = useCallback((god: GodPerspective) => {
+    // Dismissing Anubis himself clears his called state
+    // (arrangement, 2026-12-01): he returns to watching.
+    if (god === "anubis") setAnubisCalled(false);
     if (frontGodRef.current !== god) return;
     frontGodRef.current = frontAfterDismiss(frontGodRef.current, god);
     setFrontGod(frontGodRef.current);
@@ -1127,6 +1229,23 @@ export function AvatarStage({
   // his own network — both lenses live, PTZ under his grant. Opens
   // from Tools → Senses & analysis.
   const [camerasOpen, setCamerasOpen] = useState(false);
+  // OSIRIS'S CAMERA (owner order 2026-12-01): his eye on this
+  // machine — the room's USB camera (a Logitech C920: a FIXED
+  // camera; it cannot physically turn, and nothing here claims
+  // it does — Osiris moves the VIEW, finding the Captain's face
+  // and keeping it framed; osirisCamera.ts carries the law).
+  // The mode is the camera's standing state: asleep / awake /
+  // dark. GOING DARK is his standing privacy mode, wired to
+  // this camera in the command chain below.
+  const [osirisCameraOpen, setOsirisCameraOpen] = useState(false);
+  const [osirisCameraMode, setOsirisCameraMode] = useState<CameraMode>("asleep");
+  const osirisCameraModeRef = useRef(osirisCameraMode);
+  osirisCameraModeRef.current = osirisCameraMode;
+  const [osirisCameraPrior, setOsirisCameraPrior] = useState<CameraMode>("asleep");
+  const osirisCameraPriorRef = useRef(osirisCameraPrior);
+  osirisCameraPriorRef.current = osirisCameraPrior;
+  /** Montu's camera permission — extended only by the Captain's word. */
+  const [montuCameraExtended, setMontuCameraExtended] = useState(false);
   // NOTIFICATIONS (owner orders 2026-11-26): Anubis's inbox —
   // his suggestions, the system's own activity, and the
   // pictures he kept with their reasoning. The stage button
@@ -1367,6 +1486,26 @@ export function AvatarStage({
   useEffect(() => subscribeSoundFeed(setSoundFeed), []);
   const [sectorAlertsWaiting, setSectorAlertsWaiting] = useState(0);
   const alertReading = alertRingReading({ soundFeed, daddyCallRinging, sectorAlertsWaiting });
+  // DEITY VISITS AND THE PRIVATE ROOM (owner orders 2026-12-01
+  // ~07:43 EST, exception ~07:45 EST): by default no deity
+  // stands in the room except Osiris — the pop-ups below stand
+  // only while a god is called. When the Captain goes dark
+  // (his private room — the camera's dark mode), the OTHER
+  // deities are request-first and urgent-only: their pop-ups
+  // do not stand while he is dark, UNLESS a real alert stands
+  // (the urgent matters he named: an intrusion attempt, an
+  // attack on one of his sites, an agent's beacon — the alert
+  // ring's real readings). THE THREE ARE NEVER GATED: Ma'at,
+  // Anubis, and Osiris hold the authority to act and reach
+  // him at any time, dark or not — their protection authority
+  // stands above this rule, by his standing request, not as
+  // a leash on them. (Anubis has no mount to gate — he works
+  // in the back end; Osiris is the room's resident; Ma'at
+  // stands in the backdrop layer, not the pop-ups.) The gate
+  // therefore rides the helper and council seats below;
+  // Montu's own call pop-up is the Captain's summons channel
+  // (battle mode rides it) and is not gated.
+  const deityVisitGated = osirisCameraMode === "dark" && !alertReading.active;
   // THE OFFICE KNOCK, derived (owner order 2026-11-27 ~22:28
   // CST): the gods who may knock on his Office door, from the
   // alert ring's own reading — the same real records, nothing
@@ -1523,7 +1662,7 @@ export function AvatarStage({
         .catch(() => undefined);
     }
   }, []);
-  const displayName = import.meta.env["VITE_AVATAR_NAME"] || "Osiris";
+  const displayName = import.meta.env["VITE_AVATAR_NAME"] || "Nighthawk";
   // Wake-word response falls back to the owner's call sign when the
   // verified operator name is not configured (handled inline below).
   const themeAccent = getThemeAccent(settings.theme, settings.customColor);
@@ -1584,6 +1723,23 @@ export function AvatarStage({
   // rest.
   const [councilSession, setCouncilSession] = useState<readonly CouncilMember[] | null>(null);
   const councilRef = useRef<readonly CouncilMember[] | null>(null);
+  // ANUBIS'S ENGAGEMENT (stage arrangement, owner order
+  // 2026-12-01): his presence mounts only while he is engaged
+  // — CALLED (anubisCalled, set by selectGod and cleared by
+  // turning away, the Owner seat, or his dismissal), SPEAKING
+  // or PRESENTING as the conversation's addressee, holding a
+  // one-god CALL in perspective, or chairing a sitting
+  // council. At rest none of these stand, and the front is
+  // Nighthawk's center with Osiris at overwatch — Anubis
+  // watches, off-screen, like Ma'at. The pop-up mount holds
+  // his leaving tail like every called god's.
+  const anubisEngaged =
+    frontGod !== null &&
+    (anubisCalled ||
+      councilSession !== null ||
+      (conversationView === "call" && perspective === "anubis") ||
+      (addressee === "anubis" && (state === "SPEAKING" || presenting)));
+  const anubisPop = usePopUpPresence(anubisEngaged);
   const openCouncil = useCallback(
     (members: readonly CouncilMember[]) => {
       councilRef.current = members;
@@ -1671,11 +1827,11 @@ export function AvatarStage({
   // failed god is remembered here so a broken file never
   // flickers, and never wears a substitute.
   const [godBackdropFailedFor, setGodBackdropFailedFor] = useState<PresenceGodId | "council" | null>(null);
-  // CHANGE WALLPAPER (owner order 2026-11-24 ~17:26 EST): he went
-  // looking in the menu for the wallpaper and could not find it —
-  // the Scene tab now opens with a plainly labeled "Change
-  // wallpaper" entry, and this state is its picker standing open.
-  const [wallpaperPickerOpen, setWallpaperPickerOpen] = useState(false);
+  // THE WALLPAPER PICKER STATE IS GONE (owner order 2026-12-01
+  // ~07:47 EST): the "Change wallpaper" option is removed from
+  // Augie entirely — no picker opens, for anyone. The backdrop
+  // machinery below still loads the standing picture exactly
+  // as it always has; it just can no longer be changed.
   const applyBackdrop = useCallback((id: StageBackdropId) => {
     setBackdrop(id);
     saveStageBackdrop(id);
@@ -1807,26 +1963,11 @@ export function AvatarStage({
     );
   }, [updateRoom]);
 
-  // The menu's wallpaper pick: applies at once (the room follows
-  // immediately) and syncs exactly like the builder's pick — the
-  // settings carry it to his other devices (owner decision
-  // 2026-11-23, surfaced in the menu 2026-11-24 ~17:26 EST).
-  const pickWallpaper = useCallback(
-    (image: string | null) => {
-      const fit = activeLayout(layoutStoreRef.current).room.surfaces.backdropFit;
-      applyBackdropPick(image, fit);
-      const current = settingsRef.current;
-      if (current.backdropImage !== image || current.backdropFit !== fit || !current.backdropSynced) {
-        persistSettings({
-          ...current,
-          backdropImage: image,
-          backdropFit: fit,
-          backdropSynced: true,
-        });
-      }
-    },
-    [applyBackdropPick, persistSettings],
-  );
+  // THE MENU'S WALLPAPER PICK IS REMOVED (owner order
+  // 2026-12-01 ~07:47 EST): pickWallpaper stood here — the
+  // picker's apply-and-sync path. With the option gone from
+  // every menu, nothing calls it; the load path below still
+  // applies the standing saved picture, unchanged.
 
   // On load, this device's own settings copy may already carry
   // the last-synced pick (saved on this device or pulled from the
@@ -2626,8 +2767,37 @@ export function AvatarStage({
 
   function togglePresent() {
     const b = bridgeRef.current;
+    // The Captain's own Present key is his hand, not an offer:
+    // the consent stands before the present fires, so the
+    // offer gate (onPresent, above) never holds his own key.
+    if (!b.presenting) presentConsentRef.current = true;
     b.present(b.presenting ? null : "file");
   }
+
+  // THE OFFER ANSWERED (owner order 2026-12-01 ~07:43 EST):
+  // agreement releases the held present — Osiris pulls the
+  // window up and works it, anchored at the center as ever;
+  // refusal puts it away at the bridge and the stage is as it
+  // was. Both ride the chip under Osiris and the command line.
+  const answerPresentOffer = useCallback(
+    (agree: boolean) => {
+      const label = presentOfferRef.current;
+      presentOfferRef.current = null;
+      setPresentOffer(null);
+      if (!label) return;
+      if (agree) {
+        presentConsentRef.current = true;
+        setPresenting(true);
+        setResponseSource("local command");
+        aiRef.current?.speak("Pulling it up now, Captain.", "osiris");
+      } else {
+        bridgeRef.current.present(null);
+        setResponseSource("local command");
+        aiRef.current?.speak("Very well — it stays down.", "osiris");
+      }
+    },
+    [],
+  );
   const sendCommand = useCallback(
     async (text: string, source: "typed" | "voice" = "typed") => {
       // Echo first: whatever he sent — typed or spoken — stays visible
@@ -2689,6 +2859,37 @@ export function AvatarStage({
         }
       };
       let commandText = text;
+      // THE OFFER ANSWERED BY COMMAND (owner order 2026-12-01
+      // ~07:43 EST): while Osiris's offer stands, a plain yes
+      // or no in the command line answers it — before anything
+      // else reads the words. With no offer standing, yes and
+      // no fall through to the ordinary chain untouched.
+      if (presentOfferRef.current) {
+        const answer = commandText.trim().toLowerCase();
+        if (/^(yes|yeah|yep|do it|go ahead|pull it up|pull up the window|agreed|ok|okay)$/i.test(answer)) {
+          answerPresentOffer(true);
+          return;
+        }
+        if (/^(no|nope|not now|leave it|dismiss|stand down)$/i.test(answer)) {
+          answerPresentOffer(false);
+          return;
+        }
+      }
+      // BATTLE MODE (owner order 2026-12-01 ~07:43 EST): the
+      // Captain tells Osiris to activate — Osiris calls Montu,
+      // and Montu POPS UP on screen (his standing call pop-up).
+      // This is the Captain's own summons, spoken to Osiris;
+      // it is not the role-play battle box below.
+      if (
+        /^(osiris[, ]*)?(activate|enter|start)\s+battle\s*mode$/i.test(commandText.trim()) ||
+        /^battle\s*mode$/i.test(commandText.trim())
+      ) {
+        applyAddressee("osiris");
+        setResponseSource("local command");
+        aiRef.current?.speak("Battle mode, Captain. Calling Montu.", "osiris");
+        selectGodRef.current("montu");
+        return;
+      }
       // Slash forms route through the same parsers: "/fly" == "fly".
       // "/help" is special: it opens the full command document.
       if (/^\/help\b/i.test(commandText)) {
@@ -3051,6 +3252,61 @@ export function AvatarStage({
               : "No portal down from this floor — this is the ground floor.",
           );
         }
+        return;
+      }
+      // OSIRIS'S CAMERA — THE WAKE, AND GOING DARK (owner
+      // orders 2026-12-01): the phrases ride this same command
+      // path whether he types them or speaks them (the local
+      // ear feeds this chain). "Osiris awaken" wakes his
+      // camera: the window opens, the eye opens, and Osiris
+      // speaks the wake line as he looks for the Captain.
+      // "I'm going dark" is his standing privacy mode, honored
+      // exactly: the camera stops capturing him and keeps
+      // nothing of his appearance (it keeps no history at all —
+      // frames live in memory only, and the dark purges even
+      // those), and he is NOT interrupted — no reply is spoken
+      // as the dark falls or lifts. The dark ends on "wake up"
+      // alone; the wake phrase never breaks it. Perimeter and
+      // security watch outside his room are separate systems
+      // and are not touched by any of this.
+      const cameraPhrase = cameraPhraseFor(commandText);
+      if (cameraPhrase) {
+        const step = transitionCamera(
+          osirisCameraModeRef.current,
+          osirisCameraPriorRef.current,
+          cameraPhrase,
+        );
+        if (step.consumed) {
+          osirisCameraPriorRef.current = step.priorMode;
+          setOsirisCameraPrior(step.priorMode);
+          osirisCameraModeRef.current = step.mode;
+          setOsirisCameraMode(step.mode);
+          if (cameraPhrase === "awaken") {
+            setOsirisCameraOpen(true);
+            applyAddressee("osiris");
+            aiRef.current?.speak(OSIRIS_WAKE_LINE, "osiris");
+          }
+          return;
+        }
+      }
+      // The camera window by name; the camera closed or to sleep.
+      if (
+        /^(?:osiris['’]?s?\s+camera|open\s+(?:the\s+)?camera|show\s+(?:the\s+)?camera|camera)$/i.test(
+          commandText,
+        )
+      ) {
+        setOsirisCameraOpen(true);
+        return;
+      }
+      if (/^close\s+(?:the\s+)?camera$/i.test(commandText)) {
+        setOsirisCameraOpen(false);
+        return;
+      }
+      if (
+        /^(?:camera\s+off|put\s+the\s+camera\s+to\s+sleep|osiris[,]?\s+sleep)$/i.test(commandText)
+      ) {
+        osirisCameraModeRef.current = "asleep";
+        setOsirisCameraMode("asleep");
         return;
       }
       // Role-play battle: the blue attack box.
@@ -3596,6 +3852,77 @@ export function AvatarStage({
     }
   }, [prayerDue, say]);
 
+  // OSIRIS SPEAKS FIRST — THE ENTRY GREETING (owner order
+  // 2026-12-01): entering the stage is a GREETING RITUAL, and
+  // Osiris opens it — his opening line (entryGreeting.ts),
+  // Egyptian in its opening, royal in its register, inviting
+  // the Captain's answer; recognition completes when the
+  // Captain answers with the greeting words (the full greeting
+  // gate is a separate build, on his word, once he picks the
+  // exact words). Once per session. The line is spoken through
+  // the brain's own voice path (speak with the greeting flag,
+  // so the Egyptian gate dresses it like every greeting) and
+  // stands in the conversation record labeled Osiris — the
+  // addressee turns to him first, so label and words can never
+  // disagree (the routing law). Browsers hold speech until the
+  // visitor has interacted with the page: if the Captain has
+  // already interacted (his sign-in taps and keys count), the
+  // greeting speaks shortly after entry; if not, it waits and
+  // speaks on his FIRST interaction with the stage — the text
+  // is never faked into the record unspoken.
+  const entryGreetingRef = useRef(false);
+  useEffect(() => {
+    if (entryGreetingRef.current) return;
+    entryGreetingRef.current = true;
+    if (entryGreetingSpent()) return;
+    let disposed = false;
+    let fired = false;
+    let retries = 0;
+    let timer = 0;
+    const fire = () => {
+      if (fired || disposed) return;
+      const ai = aiRef.current;
+      if (!ai) {
+        // The brain attaches inside the setup effect below;
+        // give it a moment, then speak — never drop the greeting.
+        if (retries++ < 40) timer = window.setTimeout(fire, 250);
+        return;
+      }
+      fired = true;
+      markEntryGreetingSpent();
+      applyAddressee("osiris");
+      ai.speak(OSIRIS_ENTRY_GREETING, "osiris", { greeting: true });
+    };
+    const activation =
+      typeof navigator !== "undefined"
+        ? (
+            navigator as Navigator & {
+              userActivation?: { hasBeenActive: boolean };
+            }
+          ).userActivation
+        : undefined;
+    if (activation?.hasBeenActive) {
+      timer = window.setTimeout(fire, 600);
+      return () => {
+        disposed = true;
+        window.clearTimeout(timer);
+      };
+    }
+    const onFirstInteraction = () => {
+      window.removeEventListener("pointerdown", onFirstInteraction);
+      window.removeEventListener("keydown", onFirstInteraction);
+      fire();
+    };
+    window.addEventListener("pointerdown", onFirstInteraction);
+    window.addEventListener("keydown", onFirstInteraction);
+    return () => {
+      disposed = true;
+      window.removeEventListener("pointerdown", onFirstInteraction);
+      window.removeEventListener("keydown", onFirstInteraction);
+      window.clearTimeout(timer);
+    };
+  }, [applyAddressee]);
+
   useEffect(() => {
     const bridge = bridgeRef.current;
     // DEVICE RENDER CAPS (deviceProfile.ts, owner order 2026-11-24):
@@ -3815,7 +4142,33 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     proactive.start();
     proactiveRef.current = proactive;
     const off = bridge.onStateChange(setState);
-    const offP = bridge.onPresent((l) => setPresenting(l !== null));
+    // THE OFFER GATE (owner order 2026-12-01 ~07:43 EST): a
+    // present from the core is held as an OFFER until the
+    // Captain agrees — Osiris speaks the offer and the chip
+    // stands under him; agreement (chip or command line)
+    // releases it, refusal puts it away at the bridge. A
+    // present the Captain raised himself (his Present key
+    // sets the consent first) is never gated.
+    const offP = bridge.onPresent((l) => {
+      if (l === null) {
+        presentOfferRef.current = null;
+        presentConsentRef.current = false;
+        setPresentOffer(null);
+        setPresenting(false);
+        return;
+      }
+      if (presentConsentRef.current) {
+        setPresenting(true);
+        return;
+      }
+      presentOfferRef.current = l;
+      setPresentOffer(l);
+      try {
+        aiRef.current?.speak("Sir, I can pull up the window now.", "osiris");
+      } catch {
+        // the chip stands even if the voice cannot
+      }
+    });
     const iv = window.setInterval(
       () =>
         setLevel(
@@ -4084,14 +4437,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       rendRef.current?.setDriveVector(0, 0);
     };
   }, [captainDriving, toggleControl]);
-
-  // Auto-enter the live world on arrival (owner order): no click needed.
-  const autoEnteredRef = useRef(false);
-  useEffect(() => {
-    if (autoEnteredRef.current) return;
-    autoEnteredRef.current = true;
-    enterLiveMode();
-  }, [enterLiveMode]);
 
   // IDLE LIFE: Ankh means life, not standing at attention. While nobody is
   // talking to him, Osiris lives — breathes, shifts, walks, flies, studies,
@@ -4619,31 +4964,17 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               </div>
             </CommandGroup>
 
-            <div data-menu-keepopen="true">
-            <CommandGroup label="Wallpaper — the picture behind everything">
-              <div className="avatar-command-box__grid">
-                <CommandAction
-                  icon={ImageIcon}
-                  label="Change wallpaper"
-                  onClick={() => setWallpaperPickerOpen((open) => !open)}
-                />
-              </div>
-              {wallpaperPickerOpen && (
-                <WallpaperPicker
-                  picked={stageSurfaces.backdropImage}
-                  onPick={(image) => {
-                    pickWallpaper(image);
-                    setWallpaperPickerOpen(false);
-                    say(
-                      image
-                        ? "Wallpaper set, Captain — it is behind everything now."
-                        : "Wallpaper cleared, Captain — the plain stage.",
-                    );
-                  }}
-                />
-              )}
-            </CommandGroup>
-            </div>
+            {/* THE WALLPAPER GROUP IS REMOVED (owner order
+                2026-12-01 ~07:47 EST): no "Change wallpaper"
+                option exists anywhere in Augie — not in this
+                menu, not in the quick menu, not for any agent.
+                The background stays how it is forever; the
+                Matrix itself always stays what it is. The only
+                variation he reserves for himself is the
+                Matrix's COLOR, changed by his own hand outside
+                any picker. The saved backdrop still loads as
+                it always has — it simply can no longer be
+                changed from inside. */}
 
             <CommandGroup label="World scenes — grown from the living code">
               <div className="avatar-command-box__grid">
@@ -5022,8 +5353,57 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                       saveClearScreenPreference(next);
                     }}
                   />
-                  <CommandAction icon={LogOut} label="Sign out" onClick={() => void onSignOut()} />
+                  <CommandAction
+                    icon={LogOut}
+                    label="Sign out"
+                    onClick={() => setSignOutProtocolOpen((open) => !open)}
+                  />
                 </div>
+                {/* THE SIGN-OUT PROTOCOL (owner order 2026-12-01
+                    ~07:38 EST): typing the protocol before
+                    signing out is OPTIONAL, but supported — the
+                    field stands here for it. Empty: he signs out
+                    plainly. Typed: it must be the protocol (the
+                    name OSIRIS, or the greeting Res em hotep) —
+                    anything else is not the protocol, and the
+                    sign-out waits. */}
+                {signOutProtocolOpen && (
+                  <form
+                    className="sign-out-protocol"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const typed = signOutProtocol.trim().toLowerCase().replace(/\s+/g, " ");
+                      if (typed === "" || typed === "osiris" || typed === "res em hotep") {
+                        setSignOutProtocol("");
+                        setSignOutProtocolOpen(false);
+                        setSignOutProtocolError(false);
+                        void onSignOut();
+                      } else {
+                        setSignOutProtocolError(true);
+                      }
+                    }}
+                  >
+                    <label className="sr-only" htmlFor="sign-out-protocol-input">
+                      Protocol — optional
+                    </label>
+                    <input
+                      id="sign-out-protocol-input"
+                      value={signOutProtocol}
+                      onChange={(event) => setSignOutProtocol(event.target.value)}
+                      placeholder="Protocol — optional"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                    />
+                    <button type="submit">Sign out</button>
+                    {signOutProtocolError && (
+                      <p className="operator-auth__error" role="alert">
+                        That is not the protocol.
+                      </p>
+                    )}
+                  </form>
+                )}
                 {signOutError && (
                   <p className="operator-auth__error" role="alert">
                     {signOutError}
@@ -5191,6 +5571,16 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     { label: "Settings", content: settingsSection },
   ];
 
+  // OSIRIS ANSWERS WITH MOTION (owner order 2026-12-01): while
+  // Osiris speaks a reply that leads with yes, his head nods;
+  // a reply that leads with no, it shakes — the answer carried
+  // in motion as well as words (osirisCamera.ts: replyGesture,
+  // read off the line he is actually speaking).
+  const osirisGesture =
+    addressee === "osiris" && state === "SPEAKING"
+      ? replyGesture(lastWords)
+      : null;
+
   const stageLook =
     worldScreen === "live" &&
     worldScene === "room" &&
@@ -5233,18 +5623,44 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           opens on. It lies under the wallpaper layer and the
           gods' own backgrounds, exactly where a foundation
           belongs, and it never covers a face: every presence
-          stands above it. */}
-      {backdrop === "matrix-wall" && worldScreen === "live" && <MatrixWall role="owner" />}
-      {backdrop === "desert-photo" && backdropArtReady && (
-        <img
-          className="avatar-stage__backdrop"
-          src={backdropById("desert-photo").image ?? undefined}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          onError={() => setBackdropArtReady(false)}
-        />
+          stands above it. FULL COVER (owner order 2026-12-01,
+          his second eye-check): the rain runs across the WHOLE
+          stage — the same columns spread over every plane's
+          full width (MatrixWall's fullCover), so no dead black
+          field stands anywhere in the room, the center behind
+          Osiris included; his figure stands solid on top of
+          the rain like every presence. */}
+      {worldScreen === "live" && <MatrixWall role="owner" fullCover teardrop={teardropOn} />}
+      {/* MA'AT AT THE CENTER-BACK (owner order 2026-12-01): the
+          center area of the room is laid out like the landing
+          page, and Ma'at's picture is the background of that
+          center area. Her asset slot is registered at
+          /backdrops/maat.webp (the desert-slot convention): no
+          Ma'at picture exists in this copy or in the canonical
+          source today, so until the file lands the layer stands
+          empty — never a substitute image, never a broken frame
+          (a failed load hides the layer itself). */}
+      {worldScreen === "live" && (
+        <div className="stage-maat-center" aria-hidden="true">
+          <img
+            src="/backdrops/maat.webp"
+            alt=""
+            draggable={false}
+            onError={(event) => {
+              event.currentTarget.parentElement?.style.setProperty("display", "none");
+            }}
+          />
+        </div>
       )}
+      {/* THE CENTER FIGURE IS OSIRIS'S NOW (owner order
+          2026-12-01, from the Captain's eye-check of the
+          arrangement landed earlier that night): the Nighthawk
+          figure that stood here is OUT — on his screen it did
+          not move (only the lips, a little), and he ordered it
+          removed. The mount and its eye overlays are gone; his
+          asset files stay on disk unused, and the stage's
+          display/voice naming is untouched. Osiris holds the
+          center in his own animated medallion, further below. */}
       {/* THE GOD'S OWN BACKGROUND (same doctrine): the picture
           of the god in perspective, from his registry record
           (godPresence.ts) — real placed art only, labeled as
@@ -5293,46 +5709,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           carries a single reading. The frame's bottom edge
           stands at the chat dock's clearance, so the bezel
           never runs under the dock. */}
-      <div className="stage-circuit-field" aria-hidden="true">
-        <svg
-          className="stage-circuit-field__svg"
-          viewBox="0 0 1440 810"
-          preserveAspectRatio="xMidYMid slice"
-          focusable="false"
-        >
-          <g className="stage-circuit-field__traces">
-            <path d="M-10 120 H300 L360 180 H620" />
-            <path d="M-10 690 H240 L300 630 H540" />
-            <path d="M1450 150 H1180 L1120 210 H880" />
-            <path d="M1450 660 H1200 L1140 600 H900" />
-            <path d="M180 -10 V180 L240 240 V420" />
-            <path d="M1260 -10 V160 L1200 220 V400" />
-            <path d="M420 820 V640 L480 580 H700" />
-            <path d="M1020 820 V620 L960 560 H760" />
-            <path d="M-10 405 H180 L230 355 H390" />
-            <path d="M1450 405 H1270 L1220 455 H1060" />
-          </g>
-          <g className="stage-circuit-field__nodes">
-            <circle cx="620" cy="180" r="4" />
-            <circle cx="540" cy="630" r="4" />
-            <circle cx="880" cy="210" r="4" />
-            <circle cx="900" cy="600" r="4" />
-            <circle cx="240" cy="420" r="4" />
-            <circle cx="1200" cy="400" r="4" />
-            <circle cx="700" cy="580" r="4" />
-            <circle cx="760" cy="560" r="4" />
-            <circle cx="390" cy="355" r="4" />
-            <circle cx="1060" cy="455" r="4" />
-          </g>
-        </svg>
-      </div>
-      <div className="stage-circuit-frame" aria-hidden="true">
-        <span className="stage-circuit-frame__corner stage-circuit-frame__corner--tl" />
-        <span className="stage-circuit-frame__corner stage-circuit-frame__corner--tr" />
-        <span className="stage-circuit-frame__corner stage-circuit-frame__corner--bl" />
-        <span className="stage-circuit-frame__corner stage-circuit-frame__corner--br" />
-        <span className="stage-circuit-frame__notch" />
-      </div>
       <div ref={stageDockRef} className="avatar-stage-dock">
         <div ref={host} className="avatar-construct-host" />
       </div>
@@ -5349,38 +5725,24 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onSelect={selectOwner}
         />
       )}
-      {/* ANUBIS AT THE CENTER — THE ONLY GOD ON THE SCREEN
-          (owner order 2026-11-26 ~04:32 CST, superseding the
-          front law of 2026-11-24): Anubis stands BIG at the
-          center, at his regular front size, and he does NOT
-          step down when another god is called — the called god
-          stands as a small pop-up beside him (below), and the
-          stage at rest is Anubis alone. His seat at the center
-          is his locked factory home, as ever; he has no
-          "Return" — the center IS his place. A tap on his face
-          while a god holds the call is the Captain's return to
-          Anubis: the call passes back to him and the pop-up
-          goes away. (While the Owner seat stands the front is
-          empty — frontGod null — as ever.) */}
-      {!clearScreen && worldScreen === "live" && frontGod !== null && (
-        <AnubisPresence
-          ready={ready}
-          speaking={state === "SPEAKING"}
-          listening={voiceListening}
-          acting={presenting || state === "THINKING"}
-          alert={alertReading.active}
-          receded={stageScreenOpen}
-          inPerspective={perspective === "anubis"}
-          inCall={conversationView === "call" && perspective === "anubis"}
-          inCouncil={council.includes("anubis") || councilSession !== null}
-          atAttention={perspective === "anubis"}
-          onSelect={() => {
-            if (frontGodRef.current === "montu") selectGod("anubis");
-            else returnGodToSlot("anubis");
-          }}
-          onRespectAsk={() => respectAsk("anubis")}
-        />
-      )}
+      {/* ANUBIS IS OFF THE SCREEN ENTIRELY (owner order
+          2026-12-01 ~07:31 EST — the FINAL word on his seat,
+          superseding the center presence of 2026-11-26, the
+          called-only visibility and the corner overwatch of
+          this morning's rounds): NO figure, NO medallion of
+          Anubis stands anywhere on this stage — not at rest,
+          not called, not in council. Both mounts that stood
+          here (the called presence and the corner seat) are
+          REMOVED. Anubis works in the BACK END only: his
+          engagement is still tracked above (anubisEngaged /
+          anubisPop — the state machinery runs, nothing renders
+          it), he still watches over the Captain and Osiris,
+          his words still stand in the chat record like every
+          god's, and the greeting speech bubble on this stage
+          is OSIRIS speaking — it stays, untouched. The
+          AnubisPresence component stands in the codebase
+          unrendered, like every superseded seat before it;
+          nothing of his is deleted. */}
       {/* MONTU'S CALL POP-UP (owner order 2026-11-26 ~04:32
           CST; SCALE REFINED by the God Presence doctrine,
           2026-11-26 ~13:50 CST): while Montu holds the call —
@@ -5428,7 +5790,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           own chat, like every god). When he is done the
           dismissal words bow him out first, and a dismissed
           main god takes his helper with him. */}
-      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && helperPop.shown && helperGod && (
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && !deityVisitGated && helperPop.shown && helperGod && (
         <CalledGodPopUp
           god={helperGod}
           speaking={false}
@@ -5454,6 +5816,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {!clearScreen &&
         worldScreen === "live" &&
         !captainsOfficeOpen &&
+        !deityVisitGated &&
         councilMontuPop.shown &&
         frontGod !== "montu" && (
           <CalledGodPopUp
@@ -5530,13 +5893,15 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           itself survives in the call pop-up above. */}
       {/* OSIRIS'S CALL POP-UP (owner order 2026-11-26 ~04:32
           CST, superseding his standing place of 2026-11-24):
-          Osiris no longer stands on the stage at rest. When he
-          is CALLED — addressed by name or slash, typed or
-          spoken — his medallion pops up BARE at the top-left,
+          when he is CALLED — addressed by name or slash, typed
+          or spoken — his medallion pops up BARE at the top-left,
           exactly as he stood: no box, no panel, no chat
           attached, animated with his own clips, his four window
           keys and his message option in his three-lines menu,
-          his message screen opening under him. When the
+          his message screen opening under him. (His RESTING
+          seat is the CENTER presence below — owner order
+          2026-12-01, the eye-check correction — which hides
+          while this pop-up stands.) When the
           Captain returns to Anubis his pop-up fades out on its
           leaving tail and the stage is Anubis-only again. The
           wrapper is plain — his medallion keeps its own
@@ -5544,34 +5909,112 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           carries the pop's animation state (section 40 of the
           fix sheet). The chat window below is the Captain's
           own and carries no god; Osiris is reached there by
-          addressing him (/Osiris), or here, on his own face. */}
-      {!clearScreen && worldScreen === "live" && osirisPop.shown && (
-        <div
-          className={`called-popup called-popup--osiris${osirisPop.leaving ? " called-popup--leaving" : ""}`}
-        >
-          <OsirisMedallion
-            ready={ready}
-            avatarState={state}
-            voiceListening={voiceListening}
-            acting={presenting}
-            speaking={addressee === "osiris" && state === "SPEAKING"}
-            anchored={chatWindowAnchored}
-            onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}
-            onResetWindow={() => chatWindowControlsRef.current?.resetLayout()}
-            onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
-            onMinimizeWindow={() => chatControlsRef.current?.minimize()}
-            onSelectFace={() => {
-              applyAddressee("osiris");
-              openChatBox();
-            }}
-            onDirectMessage={(text) => {
-              applyAddressee("osiris");
-              openChatBox();
-              void sendCommand(text);
-            }}
-          />
+          addressing him (/Osiris), or here, on his own face.
+          RETIRED (owner order 2026-12-01 ~06:40 EST): this
+          pop-up is the small Osiris of his 06:38 screenshot —
+          because being addressed WAS his call, the pop-up
+          stood in every working moment and the center seat
+          stood empty. The mount is removed; the center seat
+          below is his only standing seat now. */}
+      {/* OSIRIS AT THE CENTER (owner order 2026-12-01, the
+          Captain's eye-check correction, superseding the
+          top-left overwatch seat of the arrangement landed
+          earlier that night): Osiris is the Captain's working
+          partner at the FRONT now — he stands at the center of
+          the stage in his own animated medallion, the same
+          living format he runs on the laptop copy and the
+          Captain named exactly: his own clips, his head
+          moving, turning when he talks, the working keyboard
+          in front of him while he works (OsirisMedallion
+          carries it), talking as the addressee. The seat is
+          the stage's center (stage-fix-round.css §43) at full
+          living size. He stands here at rest; the moment his
+          CALL pop-up stands (or his council seat, or he serves
+          as helper, or the Captain's Office opens) this seat
+          hides — he is never on the stage twice.
+          CORRECTED (owner order 2026-12-01 ~06:40 EST): the
+          call pop-up is RETIRED (see its mount's grave below) —
+          this seat no longer hides for it, at rest, addressed,
+          or working. The seat is ANCHORED at the center.
+          FINAL FORM (owner orders 2026-12-01 ~07:40–07:43
+          EST, superseding the shift of §47 and the
+          shrink-left of ~07:32): OSIRIS STAYS ANCHORED TO
+          THE MIDDLE, ALWAYS — no shift, no shrink, no move
+          off center for any reason; only his BODY moves (his
+          own animation: turns, looks, blinks), and the
+          interface never shakes or shifts with him — the
+          wrapper below carries NO state transform at all.
+          PRESENTING is by OFFER now (see the offer gate at
+          the bridge subscription): he offers, the Captain
+          agrees, and the window stands in the room while he
+          works it from this seat. His size is NOT changed
+          (owner order ~07:31 EST: he looks a good size — the
+          §43 measure stands). The still-portrait
+          OsirisPresence of the earlier arrangement is retired
+          from the stage (the component stays on disk; nothing
+          of his is deleted). */}
+      {!clearScreen &&
+        worldScreen === "live" &&
+        !captainsOfficeOpen &&
+        !councilOsirisPop.shown &&
+        helperGod !== "osiris" && (
+          <div className="stage-osiris-center">
+            <OsirisMedallion
+              ready={ready}
+              avatarState={state}
+              voiceListening={voiceListening}
+              acting={presenting}
+              speaking={addressee === "osiris" && state === "SPEAKING"}
+              battleReady={battleOpen}
+              gesture={osirisGesture}
+              anchored={chatWindowAnchored}
+              onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}
+              onResetWindow={() => chatWindowControlsRef.current?.resetLayout()}
+              onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
+              onMinimizeWindow={() => chatControlsRef.current?.minimize()}
+              teardropOn={teardropOn}
+              onToggleTeardrop={toggleTeardrop}
+              line={addressee === "osiris" && lastWords !== "No response yet." ? lastWords : undefined}
+              onSelectFace={() => {
+                // THE BOTTOM BAR IS ANUBIS'S (owner order
+                // 2026-12-01 ~07:43 EST): a tap on Osiris's
+                // face turns the conversation to him — it does
+                // NOT surface Anubis's bar. Osiris's own box is
+                // his menu's toggle, under him.
+                applyAddressee("osiris");
+              }}
+              onDirectMessage={(text) => {
+                applyAddressee("osiris");
+                void sendCommand(text);
+              }}
+            />
+          </div>
+        )}
+      {/* THE OFFER CHIP (owner order 2026-12-01 ~07:43 EST):
+          while Osiris's offer stands, his words and the two
+          answers stand under his seat — small, gold, his.
+          The same answers ride the command line (yes / no). */}
+      {!clearScreen && worldScreen === "live" && presentOffer && (
+        <div className="present-offer" role="group" aria-label="Osiris's offer">
+          <span className="present-offer__line">Sir, I can pull up the window now.</span>
+          <button type="button" className="present-offer__yes" onClick={() => answerPresentOffer(true)}>
+            Pull it up
+          </button>
+          <button type="button" className="present-offer__no" onClick={() => answerPresentOffer(false)}>
+            Not now
+          </button>
         </div>
       )}
+      {/* OSIRIS'S TOP-LEFT CALL POP-UP MOUNT — RETIRED (owner
+          order 2026-12-01 ~06:40 EST): the mount stood here
+          until this round. Because his "call" was the addressee
+          state itself, it stood in nearly every working moment
+          and his center seat — the seat the Captain ordered as
+          his standing place — stood empty. The mount is gone;
+          the center seat above never hides for it again. (The
+          CalledGodPopUp seats for the other gods are untouched:
+          a called god still pops up beside the center, never
+          instead of it.) */}
       {/* THE ALLEGIANCE GREETING (the same round): while a god
           holds the call, his greeting stands on the stage —
           his name, his allegiance, his question. */}
@@ -5688,6 +6131,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             itself through the one fixed update path, with the
             plain result shown here. No terminal, no middleman. */}
         <UpdateControl />
+        {/* THE ANNOUNCEMENT CONTROL (owner order 2026-12-03):
+            his announcement button, under the Update control in
+            his Status panel — he writes, picks everyone or one
+            department, and sends; it lands in their
+            notifications. Operator-only, server-verified on
+            every call, like the button beside it. */}
+        <AnnouncementControl />
         {aiOffline && !clearScreen && (
           <div className="avatar-hud__offline" role="status">
             <span>OFFLINE</span>
@@ -5832,6 +6282,22 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         onClose={() => setBattleOpen(false)}
         onTurn={(turn) => aiRef.current?.speak(turn.outcome)}
       />
+      {osirisCameraOpen && (
+        <OsirisCameraWindow
+          mode={osirisCameraMode}
+          montuExtended={montuCameraExtended}
+          montuWatching={montuCameraExtended && frontGod === "montu"}
+          sharedStream={() =>
+            sensRef.current?.cameraIsActive
+              ? (sensRef.current.video.srcObject as MediaStream)
+              : null
+          }
+          onClose={() => setOsirisCameraOpen(false)}
+          onWake={() => setOsirisCameraMode("awake")}
+          onSleep={() => setOsirisCameraMode("asleep")}
+          onToggleMontu={() => setMontuCameraExtended((value) => !value)}
+        />
+      )}
       {cloudKeysOpen && <CloudKeysPanel onClose={() => setCloudKeysOpen(false)} />}
       {connectionsOpen && <ConnectionsPanel onClose={() => setConnectionsOpen(false)} />}
       {labOpen && <LabPanel onClose={() => setLabOpen(false)} />}
@@ -6015,18 +6481,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           </button>
           {quickMenuOpen && (
             <div className="stage-quick-menu__panel" role="menu" aria-label="Menu">
-              <button
-                type="button"
-                className="stage-quick-menu__row stage-quick-menu__row--lead"
-                role="menuitem"
-                onClick={() => {
-                  setQuickMenuOpen(false);
-                  setBuilderOpen(true);
-                }}
-              >
-                <ImageIcon aria-hidden="true" size={15} />
-                <span className="stage-quick-menu__label">Change wallpaper</span>
-              </button>
+              {/* NO "CHANGE WALLPAPER" ROW (owner order
+                  2026-12-01 ~07:47 EST): the option is REMOVED
+                  from Augie entirely — nobody changes the
+                  background, for anyone, ever; the Matrix stays
+                  what it is. The lead row that stood here is
+                  gone, and so is the picker in the chat menu
+                  (see its grave there). */}
               {quickMenuGroups.map((group) => (
                 <div key={group.label} className="stage-quick-menu__group">
                   <button

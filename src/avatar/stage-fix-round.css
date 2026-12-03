@@ -2229,3 +2229,571 @@
     transition: none;
   }
 }
+
+/* ================================================================
+   PC VISUAL STACK (owner orders 2026-12-01): the binary box is
+   the room; Maats picture is the background of the center
+   area (asset slot /backdrops/maat.webp — the layer hides
+   itself until the file lands, no substitute); Nighthawk
+   stands at the center as the main construct figure (TEST
+   placement) — a still figure, face whole, no left/right face
+   movement; Anubis rides small at the side as overseer (his
+   recede, now his resting state, in AvatarStage.tsx).
+   ================================================================ */
+.avatar-stage .stage-maat-center {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  width: min(64vw, 900px);
+  aspect-ratio: 4 / 3;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 58%, transparent 82%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, black 58%, transparent 82%);
+  opacity: 0.55;
+}
+.avatar-stage .stage-maat-center img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ================================================================
+   43) THE STAGE ARRANGEMENT — CORRECTED (owner order 2026-12-01,
+   the Captain's eye-check of the arrangement this section
+   first dressed; the overwatch seat and the center figure
+   that stood here are superseded):
+   - OSIRIS AT THE CENTER: his standing seat is the stage's
+     center — the spot the center figure held (left 50%, top
+     45%) — in his own animated medallion (OsirisMedallion:
+     his clips, his head moving and turning as he talks, the
+     working keyboard in front of him while he works), at
+     FULL LIVING SIZE: his face stands at min(300px, 36vh),
+     the center presence's measure — not the 104px of his
+     call pop-up's corner. The seat places him: inside it the
+     medallion is lifted off its own top-left dock (§32) and
+     stands relative; his pop-up keeps its dock untouched,
+     and the two never stand together (the stage's gates).
+   - ANUBIS IN HIS CORNER: no new dress — his overseer seat
+     at rest is the recede his called presence already wears
+     (§38); the stage mounts him there while no call stands.
+   - THE NIGHTHAWK CENTER FIGURE IS OUT: its mount, its seat
+     rules, and its eye overlays are removed — the class
+     stands nowhere on the stage now. His asset files stay
+     on disk unused; the stage's naming is untouched.
+   ================================================================ */
+.avatar-stage .stage-osiris-center {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+.avatar-stage .stage-osiris-center .osiris-medallion {
+  position: relative;
+  top: auto;
+  left: auto;
+  z-index: auto;
+}
+.avatar-stage .stage-osiris-center .osiris-medallion .augie-presence {
+  width: min(300px, 36vh);
+  height: min(300px, 36vh);
+}
+
+
+/* ================================================================
+   44) THE SECOND EYE-CHECK ROUND (owner orders 2026-12-01):
+   - ANUBIS'S CORNER IS GEOMETRY, NOT THE RECEDE: his overwatch
+     seat (anubisCornerGeometry — small, top-left, overwatch
+     only) positions him through the anchor like every seat;
+     the §38 recede transform belongs to his called form alone
+     and never rides the corner.
+   - OSIRIS'S FACE IS HIS RING'S ANCHOR: his medallion's ring
+     (the plain PresenceRing — the clean frame, no gold bar
+     segments) stands absolute around his face; the face div is
+     its positioned parent, so the ring frames the disc exactly,
+     as a sibling, never over the face — and his clips, head
+     movement, gaze, and blinking run untouched beneath it.
+   ================================================================ */
+.avatar-stage .anubis-presence.anubis-presence--corner {
+  transform: none;
+}
+.avatar-stage .osiris-medallion__face {
+  position: relative;
+}
+
+
+/* ================================================================
+   45) OSIRIS'S EYE EFFECTS (owner order 2026-12-01): his face
+   disc is the effects' anchor (position relative — the panel
+   face, which never carries the effects, is untouched). The
+   displays stand centered on his grounded pupils
+   (osirisEyes.ts), inside the eye, nowhere else: the battle
+   glow a deep super red screened over the eye; the processing
+   rain a small gold fall clipped to an eye-shaped ellipse on
+   black. Both ride his look layer with the disc — his eyes'
+   effects travel where his face turns.
+   ================================================================ */
+.avatar-stage .osiris-medallion .augie-presence {
+  position: relative;
+}
+.avatar-stage .osiris-eye-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.avatar-stage .osiris-eye-fx__glow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(255 36 22 / 95%) 0%,
+    rgb(208 10 4 / 60%) 46%,
+    rgb(160 0 0 / 0%) 74%
+  );
+  mix-blend-mode: screen;
+}
+.avatar-stage .osiris-eye-fx__rain {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #000;
+}
+
+
+/* ================================================================
+   46) OSIRIS'S CAMERA (owner order 2026-12-01): the window's
+   inside — a 4:3 viewport on black, the feed mirrored as a
+   self-view (the framing transform rides its wrapper, never
+   the video), quiet plates for sleep and for the dark, and
+   gold-on-black controls in the house dress. In the dark the
+   window shows the plate and nothing else: no controls stand
+   over it — the dark ends on its own word, not a button.
+   ================================================================ */
+.avatar-stage .osiris-camera__viewport {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #000;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(212 175 55 / 35%);
+}
+.avatar-stage .osiris-camera__feed {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.avatar-stage .osiris-camera__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.avatar-stage .osiris-camera__plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  text-align: center;
+  color: rgb(240 226 180 / 88%);
+}
+.avatar-stage .osiris-camera__plate-title {
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  color: #ffd94d;
+}
+.avatar-stage .osiris-camera__plate--dark {
+  background: #000;
+}
+.avatar-stage .osiris-camera__status {
+  margin: 0.55rem 0 0;
+  color: rgb(255 217 77 / 90%);
+}
+.avatar-stage .osiris-camera__access {
+  margin: 0.35rem 0 0;
+  color: rgb(240 226 180 / 75%);
+  font-size: 0.85rem;
+}
+.avatar-stage .osiris-camera__controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  flex-wrap: wrap;
+}
+.avatar-stage .osiris-camera__controls button {
+  padding: 0.4rem 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(212 175 55 / 55%);
+  background: rgb(10 12 20 / 90%);
+  color: #ffd94d;
+  cursor: pointer;
+}
+.avatar-stage .osiris-camera__note {
+  margin: 0.6rem 0 0;
+  font-size: 0.78rem;
+  color: rgb(240 226 180 / 55%);
+}
+
+
+/* ================================================================
+   47) THE THIRD EYE-CHECK ROUND (owner orders 2026-12-01
+   ~06:40–06:52 EST, from his 06:38 screenshot):
+
+   - THE BIG BLUE CHAT BOX IS GONE (his words: "the chatbots
+     problem came back... that needs to be fixed"; specified
+     ~06:52 EST: the big blue chat box panel at the bottom of
+     the stage must be removed and the chat restored to the
+     way it looked BEFORE). §35's dock geometry is struck
+     below: no full-width span, no flush bottom edge, no
+     CSS-owned panel height. The box is the WINDOW of the
+     pre-dock form again — its own inline geometry (CommandBox
+     boxStyle: anchored bottom-left home corner, its own
+     size), the Egyptian dress of §33 whole on every side.
+     His diagnosis stands in the record: the panel came back
+     anchored inside Osiris's chat aspects when Osiris took
+     the stand — the form is removed here, in the chat
+     presentation layer, and the window form stands in its
+     place. The phone bar (§17, higher specificity, fenced to
+     phone widths) is untouched, as is the folded bar's
+     clearance number the pop-ups and the circuit frame read.
+
+   - OSIRIS ANCHORED AT CENTER: this section first gave his
+     seat a presenting shift; the shift's form was corrected
+     twice the same morning (small shift, then shrink-left)
+     and then STRUCK ENTIRELY (~07:40 EST): Osiris never
+     moves off the anchor for any reason — the foot of this
+     section carries the no-move law, and presenting is by
+     offer now (§49).
+
+   - ANUBIS'S RING IS PLAIN IN BOTH MOUNTS (see
+     AnubisPresence.tsx): no gold bar segments anywhere on
+     his medallion, corner or called. (Both mounts themselves
+     were retired hours later — §48: Anubis is off the screen
+     entirely.)
+   ================================================================ */
+.avatar-stage .avatar-command-box {
+  border-left: 1px solid rgb(216 178 90 / 78%);
+  border-right: 1px solid rgb(216 178 90 / 78%);
+  border-bottom: 1px solid rgb(216 178 90 / 78%);
+  border-radius: 0.7rem;
+  max-height: min(76vh, 36rem);
+}
+.avatar-stage .avatar-command-box:not(.avatar-command-box--minimized) {
+  height: auto;
+}
+.avatar-stage .avatar-command-box--enlarged:not(.avatar-command-box--minimized) {
+  height: auto;
+}
+/* OSIRIS NEVER MOVES (owner order 2026-12-01 ~07:40 EST —
+   the FINAL word, superseding the small shift this section
+   first wrote and the shrink-left that replaced it at
+   ~07:32): the center seat carries NO transform but its
+   anchor (§43), in every state — presenting included. There
+   is deliberately no --presenting rule here and no
+   transition: nothing about the interface shifts, shakes, or
+   glides when Osiris turns, speaks, or works. Only his body
+   moves, inside his own medallion, as it always has. */
+
+/* ================================================================
+   48) THE FOURTH EYE-CHECK ROUND (owner orders 2026-12-01
+   ~07:31 EST, from his live screenshot of the build above):
+
+   - ANUBIS IS OFF THE SCREEN ENTIRELY: no figure, no
+     medallion — both stage mounts are removed in
+     AvatarStage.tsx; he works in the back end only, watching
+     over the Captain and Osiris. No CSS stands for him here:
+     there is nothing of his left to dress. (His component's
+     own rules elsewhere in this sheet stand unused, like
+     every superseded seat's dress before them.)
+
+   - OSIRIS'S RING: this section first wrote the GOLDEN
+     RING (the faded track off, solid gold on). SUPERSEDED
+     the same morning (~07:40 EST, §49): NO RING AT ALL
+     stands around Osiris — the golden rules written here
+     are struck below, the ring render is removed from
+     OsirisMedallion, and just Osiris stands in the middle
+     over the binary rain. His size is untouched (§43
+     stands).
+
+   - THE CHAT BAR IS ATTACHED TO THE BOTTOM EDGE: the
+     "Message Osiris" bar floated mid-screen over Osiris in
+     his screenshot — the window's saved free position from
+     before the restoration. The bar's anchored home is now
+     FLUSH on the bottom edge (CommandBox: the anchor record
+     re-opens at v2 under this order, and the anchored Y sits
+     at the viewport's bottom, no margin). The window form
+     and the earlier chat look stand exactly as §47 restored
+     them; the big blue box does not return.
+
+   - THE TOOLBAR INSIDE THE AVATAR WINDOW MATCHES THE THEME
+     (owner order 2026-12-01 ~07:37 EST): the app's own
+     toolbar — the title bar across the top of every tool
+     window inside the Avatar — Living AI Interface window
+     (FloatingWindow's bar: title, minimize, maximize, close)
+     — wore the blue chrome (oklch hue 255) of the old theme.
+     It takes the same treatment as his Linux top/bottom bars:
+     SOLID BLACK, with gold accents (its border and keys) and
+     a red accent on the close key. The stage's top bar (the
+     three round keys at the top-right) takes the exact solid
+     black too — it already wore near-black and gold; now it
+     is the same black, not a shade off. NOT the OS panels —
+     those are his to set, and not the chat window's §33
+     Egyptian dress, which stands as ordered.
+   ================================================================ */
+/* The golden ring rules stood here for one hour; they are
+   struck under §49's NO RING law — no selector for a ring
+   around Osiris stands in this sheet. */
+/* The window toolbar: solid black, gold border and keys, the
+   close key carrying the red accent. */
+.avatar-stage .floating-window__bar {
+  background: #000;
+  border-bottom: 1px solid rgb(255 217 77 / 55%);
+}
+.avatar-stage .floating-window__buttons .floating-window__button:last-child {
+  background: rgb(255 70 40 / 22%);
+  color: #ff8a70;
+}
+/* The stage's top bar in the same exact black. */
+.avatar-stage .stage-top-bar__button {
+  background: #000;
+  border: 1px solid rgb(255 217 77 / 55%);
+  color: #ffd94d;
+}
+.avatar-stage .stage-top-bar .stage-quick-menu__panel {
+  background: #000;
+}
+
+/* ================================================================
+   49) THE FIFTH EYE-CHECK ROUND (owner orders 2026-12-01
+   ~07:38–07:49 EST — the gate protocol's stage half, the
+   final stage form, Teardrop Mode, and the gap rule):
+
+   - NO RING AROUND OSIRIS (final, ~07:40 EST): the render is
+     removed from OsirisMedallion.tsx and §48's golden rules
+     are struck. Nothing stands around him: just Osiris in
+     the middle over the binary rain, his three-lines options
+     button and his own toggle chat box beneath him, and
+     Anubis's bar at the bottom.
+
+   - THE OFFER CHIP: Osiris's offer and its two answers stand
+     under his seat while an offer waits — one tight row, no
+     panel, no dead space: his line and two small keys.
+
+   - OSIRIS'S OWN CHAT BOX: his line stands over his message
+     field in one fitted column under his medallion; his name
+     rides the line in gold. The box is exactly its content.
+
+   - THE SIGN-OUT PROTOCOL form: one row — field and key —
+     inside the settings group, nothing more.
+
+   - TEARDROP KEY: in his menu, the droplet key reads gold
+     while the mode stands on.
+
+   - THE GAP RULE, AUDITED (his order: no extra empty gap
+     space in any tab or container box — content sized to
+     fit; he wears bifocals and this login is built for his
+     eyes): the stage's sheets were walked — command box
+     (grids at 0.3rem, settings at 0.35rem — already fitted),
+     quick menu (rows at his one-line 2.5rem law — kept),
+     floating windows (body at 0.55rem — tightened below),
+     status panel (column gap tightened below), auth card
+     (its 6rem bottom is the heart door's documented
+     clearance, NOT dead space — kept and recorded here so
+     no later pass "fixes" it blind). The tightenings below
+     are the audit's whole yield on the stage's own surfaces;
+     the learner side wears its own dress and was not in
+     this audit's scope.
+   ================================================================ */
+.avatar-stage .present-offer {
+  position: absolute;
+  left: 50%;
+  top: calc(45% + min(150px, 18vh) + 3.2rem);
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 999px;
+  background: rgb(5 4 3 / 92%);
+  color: #f5e7bd;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.avatar-stage .present-offer__yes,
+.avatar-stage .present-offer__no {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 999px;
+  background: rgb(255 217 77 / 12%);
+  color: #ffd94d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.avatar-stage .present-offer__no {
+  background: transparent;
+  color: #f5e7bd;
+}
+.avatar-stage .osiris-medallion__dm-box {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: min(19rem, 80vw);
+}
+.avatar-stage .osiris-medallion__dm-box .osiris-medallion__dm {
+  position: static;
+}
+.avatar-stage .osiris-medallion__dm-line {
+  margin: 0 0 0.35rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgb(255 217 77 / 40%);
+  border-radius: 0.55rem;
+  background: rgb(5 4 3 / 92%);
+  color: #f5e7bd;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+.avatar-stage .osiris-medallion__dm-name {
+  display: block;
+  color: #ffd94d;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.avatar-stage .sign-out-protocol {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.avatar-stage .sign-out-protocol input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid rgb(255 217 77 / 40%);
+  border-radius: 0.45rem;
+  background: rgb(5 4 3 / 90%);
+  color: #f5e7bd;
+}
+.avatar-stage .sign-out-protocol button {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 0.45rem;
+  background: rgb(255 217 77 / 12%);
+  color: #ffd94d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.avatar-stage .osiris-medallion__key--teardrop[aria-pressed="true"] {
+  color: #ffd94d;
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 65%);
+}
+/* The gap audit's tightenings — fitted, not squeezed: his
+   bifocals law is definition and size kept, dead space gone. */
+.avatar-stage .avatar-status-panel {
+  gap: 0.4rem;
+}
+.avatar-stage .floating-window__body {
+  padding: 0.45rem;
+}
+.avatar-stage .stage-quick-menu__section {
+  padding: 0.25rem 0.25rem 0.35rem;
+}
+
+/* THE ANNOUNCEMENT CONTROL (owner order 2026-12-03): his
+   announcement button under the Update control — same gold
+   record style, black field, red confirm. Static DOM, no
+   motion beyond the button's own press (performance law). */
+.avatar-stage .avatar-announce {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgb(212 175 55 / 30%);
+  margin-bottom: 0.55rem;
+  max-width: 21rem;
+}
+.avatar-stage .avatar-announce__title {
+  color: #ffd94d;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.3rem;
+}
+.avatar-stage .avatar-announce__line {
+  display: block;
+  color: rgb(245 231 189 / 85%);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin-top: 0.35rem;
+}
+.avatar-stage .avatar-announce__select,
+.avatar-stage .avatar-announce__text {
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid rgb(212 175 55 / 45%);
+  border-radius: 0.4rem;
+  background: #000;
+  color: #f5e7bd;
+  font-size: 0.85rem;
+}
+.avatar-stage .avatar-announce__text {
+  resize: vertical;
+}
+.avatar-stage .avatar-announce__button {
+  margin-top: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgb(212 175 55 / 65%);
+  border-radius: 0.5rem;
+  background: rgb(212 175 55 / 12%);
+  color: #ffd94d;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.avatar-stage .avatar-announce__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.avatar-stage .avatar-announce__button--confirm {
+  border-color: rgb(255 70 70 / 70%);
+  background: rgb(255 45 45 / 22%);
+  color: #fff3cf;
+}
+.avatar-stage .avatar-announce__sent {
+  margin-top: 0.5rem;
+}
+.avatar-stage .avatar-announce__sent-entry {
+  border-top: 1px solid rgb(212 175 55 / 18%);
+  padding: 0.35rem 0;
+}
+.avatar-stage .avatar-announce__sent-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #ffd94d;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+.avatar-stage .avatar-announce__sent-text {
+  color: rgb(245 231 189 / 90%);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.avatar-stage .avatar-announce__sent-read {
+  color: rgb(245 231 189 / 60%);
+  font-size: 0.72rem;
+}
