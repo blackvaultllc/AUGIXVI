@@ -22,7 +22,7 @@
  * pages pass variant="page" and their seat's role — ONE
  * INTERFACE FOR ALL, his order: the same wall everywhere).
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   GATE_WORD_HEAD_COLOR,
   GATE_WORD_TRAIL_COLOR,
@@ -31,6 +31,7 @@ import {
   MATRIX_ROLE_TUNING,
   MATRIX_WALL_STEP_MS,
   createGateGlyphSource,
+  createInsideGlyphSource,
   matrixColumnCenterX,
   matrixPlaneColumns,
   newMatrixDrop,
@@ -39,6 +40,28 @@ import {
   type MatrixPlaneId,
   type MatrixWallRole,
 } from "./matrixWall";
+import {
+  loadRainSettings,
+  rainColumnCount,
+  rainStepMs,
+  subscribeRainSettings,
+  type RainSettings,
+  type RainSurface,
+} from "./rainSettings";
+
+/**
+ * The standing rain settings for one surface, heard live: when
+ * the operator moves a rain control in his panel, every wall on
+ * that side takes the new fall at once.
+ */
+function useRainSettings(surface: RainSurface): RainSettings {
+  const [settings, setSettings] = useState<RainSettings>(() => loadRainSettings(surface));
+  useEffect(() => {
+    setSettings(loadRainSettings(surface));
+    return subscribeRainSettings(surface, () => setSettings(loadRainSettings(surface)));
+  }, [surface]);
+  return settings;
+}
 import "./phone-fix-pass.css";
 
 const CELL_PX = 18;
@@ -60,7 +83,7 @@ function paintPlane(
   ctx.textBaseline = "top";
   drops.forEach((drop, column) => {
     const x = matrixColumnCenterX(column, drops.length, width, CELL_PX, fullCover);
-    // A code drop (the gate's own, owner order 2026-12-03) burns
+    // A code drop (owner orders 2026-12-03 + 2026-12-04) burns
     // red; every other drop burns its seat's gold, as ever.
     const headColor = drop.word ? GATE_WORD_HEAD_COLOR : tuning.headColor;
     const trailColor = drop.word ? GATE_WORD_TRAIL_COLOR : tuning.trailColor;
@@ -82,6 +105,8 @@ function useRainCanvas(
   roomRef: React.RefObject<HTMLDivElement | null>,
   glyphSource: MatrixGlyphSource | undefined,
   fullCover: boolean,
+  settings: RainSettings,
+  landingPace: boolean,
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -98,8 +123,14 @@ function useRainCanvas(
     if (!ctx) return;
     const tuning = MATRIX_ROLE_TUNING[role];
     // The woven landing rain runs at the landing pace — fast,
-    // like rain and water drops (owner order 2026-11-27).
-    const stepMs = MATRIX_WALL_STEP_MS / (tuning.speed * (glyphSource ? LANDING_WALL_SPEED : 1));
+    // like rain and water drops (owner order 2026-11-27). The
+    // operator's rain settings ride over the standing pace:
+    // his speed multiplier quickens or slows the step, his
+    // density multiplier thickens or thins the columns below.
+    const stepMs = rainStepMs(
+      MATRIX_WALL_STEP_MS / (tuning.speed * (landingPace ? LANDING_WALL_SPEED : 1)),
+      settings.speed,
+    );
     let drops: ReturnType<typeof newMatrixDrop>[] = [];
     let raf = 0;
     let lastStep = 0;
@@ -116,7 +147,7 @@ function useRainCanvas(
       const height = Math.max(2, Math.floor(rect.height));
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
-      const columns = matrixPlaneColumns(plane, width, role);
+      const columns = rainColumnCount(matrixPlaneColumns(plane, width, role), settings.density);
       const rows = Math.ceil(height / CELL_PX);
       while (drops.length < columns)
         drops.push(newMatrixDrop(rows, tuning.trail, Math.random, glyphSource));
@@ -144,6 +175,7 @@ function useRainCanvas(
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!running || !visible || document.hidden) return;
+      if (settings.paused) return; // his pause: the rain stands as one still frame
       if (now - lastStep < stepMs) return;
       lastStep = now;
       const rows = Math.ceil(canvas.height / CELL_PX);
@@ -162,7 +194,7 @@ function useRainCanvas(
       visibility?.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [plane, role, roomRef, glyphSource, fullCover]);
+  }, [plane, role, roomRef, glyphSource, fullCover, settings.density, settings.speed, settings.paused]);
 
   return canvasRef;
 }
@@ -173,14 +205,18 @@ function MatrixPlane({
   roomRef,
   glyphSource,
   fullCover,
+  settings,
+  landingPace,
 }: {
   id: MatrixPlaneId;
   role: MatrixWallRole;
   roomRef: React.RefObject<HTMLDivElement | null>;
   glyphSource?: MatrixGlyphSource | undefined;
   fullCover: boolean;
+  settings: RainSettings;
+  landingPace: boolean;
 }) {
-  const canvasRef = useRainCanvas(id, role, roomRef, glyphSource, fullCover);
+  const canvasRef = useRainCanvas(id, role, roomRef, glyphSource, fullCover, settings, landingPace);
   return <canvas ref={canvasRef} className={`matrix-wall__plane matrix-wall__plane--${id}`} aria-hidden="true" />;
 }
 
@@ -207,6 +243,15 @@ export function MatrixWall({
    * spell his code words and his creed in red letters, the rest
    * stays the woven gold binary. The gate's own behavior is
    * untouched; only the rain it stands in changed.
+   *
+   * THE CODE EVERYWHERE (owner order 2026-12-04): the sandbox
+   * rain he approved is THE background of the live interface —
+   * the code rides the inside walls too, over plain binary, so
+   * the rain matches everywhere, gate and signed-in alike. And
+   * each side takes its fall from his rain settings (density,
+   * speed, pause), set in his operator panel for the inside and
+   * the outside separately; the weave wall is the outside, every
+   * other wall is the inside.
    */
   weave?: boolean;
   /**
@@ -221,11 +266,15 @@ export function MatrixWall({
   fullCover?: boolean;
 }) {
   const roomRef = useRef<HTMLDivElement | null>(null);
-  const glyphSourceRef = useRef<MatrixGlyphSource | undefined>(undefined);
-  if (weave && glyphSourceRef.current === undefined) {
-    glyphSourceRef.current = createGateGlyphSource();
+  const surface: RainSurface = weave ? "outside" : "inside";
+  const settings = useRainSettings(surface);
+  const glyphSourceRef = useRef<{ surface: RainSurface; source: MatrixGlyphSource } | null>(null);
+  if (!glyphSourceRef.current || glyphSourceRef.current.surface !== surface) {
+    glyphSourceRef.current = {
+      surface,
+      source: weave ? createGateGlyphSource() : createInsideGlyphSource(),
+    };
   }
-  if (!weave) glyphSourceRef.current = undefined;
   return (
     <div
       ref={roomRef}
@@ -233,6 +282,7 @@ export function MatrixWall({
       data-role={role}
       data-weave={weave ? "true" : undefined}
       data-full-cover={fullCover ? "true" : undefined}
+      data-rain-surface={surface}
       aria-hidden="true"
     >
       {MATRIX_PLANES.map((plane) => (
@@ -241,8 +291,10 @@ export function MatrixWall({
           id={plane.id}
           role={role}
           roomRef={roomRef}
-          glyphSource={glyphSourceRef.current}
+          glyphSource={glyphSourceRef.current!.source}
           fullCover={fullCover}
+          settings={settings}
+          landingPace={weave}
         />
       ))}
     </div>

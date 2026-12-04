@@ -13,11 +13,12 @@
  * readings and claims no data — it is the foundation made
  * visible, dress with a doctrine, and it invents nothing.
  *
- * ONE EXCEPTION, his order (2026-12-03): the FRONT DOOR's rain
- * alone carries his code — about a third of its streams spell
- * his code words and creed in red letters (see GATE_CODE_WORDS
- * below). Inside the door the alphabet stands as ever: 0s and
- * 1s only.
+ * ONE EXCEPTION, his orders (2026-12-03, widened 2026-12-04):
+ * the rain carries his code — first the front door's, then, by
+ * his word, EVERY wall's, inside and out alike: about a third
+ * of the streams spell his code words and creed in red letters
+ * (see GATE_CODE_WORDS below), the rest stays binary. The wall
+ * behind it — planes, tuning, pace — stands as ever.
  *
  * PERFORMANCE LAW (his, standing): the wall must run smooth on
  * a modest phone. The model therefore caps the total columns
@@ -139,12 +140,18 @@ export interface MatrixDrop {
   /** Rows per step this drop falls (1, occasionally 2). */
   speed: number;
   /**
-   * THE GATE'S CODE DROP (owner order 2026-12-03): on the front
-   * door only, some drops carry his code words as letters instead
-   * of binary, and paint red. Inside the door a drop is binary,
-   * always — this flag is only ever set by the gate glyph source.
+   * THE CODE DROP (owner orders 2026-12-03 + 2026-12-04): some
+   * drops carry his code words as letters instead of binary, and
+   * paint red — first on the front door, then, by his word, on
+   * every wall of the construct, inside and out alike.
    */
   word?: boolean;
+  /**
+   * A sealed drop's glyphs are never flipped by the stepping
+   * chance: the woven cover's bytes and the code words would
+   * tear. Plain binary drops stand unsealed and flip as ever.
+   */
+  sealed?: boolean;
 }
 
 function randomGlyphs(length: number, rng: () => number): string {
@@ -268,31 +275,41 @@ export const GATE_WORD_TRAIL_COLOR = "#e5322d";
 
 /**
  * What a glyph source hands a drop: either a plain glyph string
- * (binary, gold) or a marked chunk — the gate's code drops carry
- * their letters plus the word flag that paints them red.
+ * (binary, gold, sealed by the standing rule for sourced drops)
+ * or a marked chunk — the code drops carry their letters plus
+ * the word flag that paints them red, and a chunk may declare
+ * itself unsealed when its bits are plain rain that may flip.
  */
-export type MatrixGlyphChunk = string | { glyphs: string; word?: boolean };
+export type MatrixGlyphChunk = string | { glyphs: string; word?: boolean; sealed?: boolean };
 
 export type MatrixGlyphSource = (length: number) => MatrixGlyphChunk;
 
-/**
- * The gate rain's glyph source: the front door only. Most drops
- * draw from the woven byte stream exactly as before — gold binary
- * with the authorization cover in its bytes. About a third draw
- * his code instead: a code word cycled to the trail's length, or
- * the next chunk of the creed, which is served in order across
- * successive code drops so the whole creed rides through the rain
- * again and again. A word chunk is letters, never bits, and is
- * never flipped — a flipped letter would tear the word.
- */
-export function createGateGlyphSource(
+/** A plain binary source: fresh random bits, unsealed — they flip as rain does. */
+export function createPlainGlyphSource(
   rng: () => number = Math.random,
 ): MatrixGlyphSource {
-  const woven = createWovenGlyphSource(LANDING_WEAVE_MESSAGE, rng);
+  return (length: number) => ({ glyphs: randomGlyphs(length, rng), sealed: false });
+}
+
+/**
+ * The code rain's glyph source (owner orders 2026-12-03 +
+ * 2026-12-04): his code rides every wall, over whatever binary
+ * base the surface stands on. About a third of the drops draw
+ * his code instead of the base: a code word cycled to the
+ * trail's length, or the next chunk of the creed, which is
+ * served in order across successive code drops so the whole
+ * creed rides through the rain again and again. A word chunk is
+ * letters, never bits, and is never flipped — a flipped letter
+ * would tear the word.
+ */
+export function createCodeRainSource(
+  rng: () => number = Math.random,
+  base: MatrixGlyphSource,
+): MatrixGlyphSource {
   const creedCycle = `${GATE_CREED} `;
   let creedCursor = 0;
   return (length: number) => {
-    if (rng() >= GATE_WORD_SHARE) return woven(length);
+    if (rng() >= GATE_WORD_SHARE) return base(length);
     if (rng() < GATE_CREED_SHARE) {
       let glyphs = "";
       for (let i = 0; i < length; i++) {
@@ -308,6 +325,24 @@ export function createGateGlyphSource(
   };
 }
 
+/**
+ * The gate rain's glyph source: the front door's base is the
+ * woven byte stream — gold binary with the authorization cover
+ * in its bytes — and his code rides over it, as on every wall.
+ */
+export function createGateGlyphSource(
+  rng: () => number = Math.random,
+): MatrixGlyphSource {
+  return createCodeRainSource(rng, createWovenGlyphSource(LANDING_WEAVE_MESSAGE, rng));
+}
+
+/** The inside rain's glyph source: plain binary base, his code over it. */
+export function createInsideGlyphSource(
+  rng: () => number = Math.random,
+): MatrixGlyphSource {
+  return createCodeRainSource(rng, createPlainGlyphSource(rng));
+}
+
 /** A fresh drop entering above the plane. When a glyph source is
  *  given (the woven landing rain), the drop's trail is drawn from
  *  it instead of from chance. A source may hand back a marked
@@ -319,13 +354,25 @@ export function newMatrixDrop(
   glyphSource?: MatrixGlyphSource,
 ): MatrixDrop {
   const chunk = glyphSource ? glyphSource(trail) : undefined;
-  const glyphs = chunk === undefined ? randomGlyphs(trail, rng) : typeof chunk === "string" ? chunk : chunk.glyphs;
-  const word = typeof chunk === "object" && chunk.word ? true : undefined;
+  let glyphs: string;
+  let word: boolean | undefined;
+  let sealed: boolean | undefined;
+  if (chunk === undefined) {
+    glyphs = randomGlyphs(trail, rng);
+  } else if (typeof chunk === "string") {
+    glyphs = chunk;
+    sealed = true; // a sourced string stands sealed, as the woven rain always has
+  } else {
+    glyphs = chunk.glyphs;
+    word = chunk.word ? true : undefined;
+    sealed = chunk.sealed ?? true;
+  }
   return {
     head: -Math.floor(rng() * Math.max(2, rows / 2)),
     glyphs,
     speed: rng() < 0.18 ? 2 : 1,
     ...(word ? { word } : {}),
+    ...(sealed ? { sealed } : {}),
   };
 }
 
@@ -346,16 +393,22 @@ export function stepMatrixDrops(
     const head = drop.head + drop.speed;
     if (head - drop.glyphs.length > rows) return newMatrixDrop(rows, trail, rng, glyphSource);
     let glyphs = drop.glyphs;
-    // A woven drop is never flipped — a flipped bit would tear
-    // the message the rain is carrying. A code drop is never
-    // flipped either — its glyphs are letters, not bits. Chance
-    // governs the plain rain only.
-    if (!glyphSource && !drop.word && rng() < 0.12) {
+    // A sealed drop is never flipped — a flipped bit would tear
+    // the woven message the rain is carrying, and a code drop's
+    // glyphs are letters, not bits. Chance governs the plain,
+    // unsealed rain only.
+    if (!drop.word && !drop.sealed && rng() < 0.12) {
       const at = Math.floor(rng() * glyphs.length);
       const flipped = glyphs[at] === "1" ? "0" : "1";
       glyphs = glyphs.slice(0, at) + flipped + glyphs.slice(at + 1);
     }
-    return { head, glyphs, speed: drop.speed, ...(drop.word ? { word: true } : {}) };
+    return {
+      head,
+      glyphs,
+      speed: drop.speed,
+      ...(drop.word ? { word: true } : {}),
+      ...(drop.sealed ? { sealed: true } : {}),
+    };
   });
 }
 

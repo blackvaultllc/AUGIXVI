@@ -2797,3 +2797,31 @@
   color: rgb(245 231 189 / 60%);
   font-size: 0.72rem;
 }
+
+/* THE RAIN CONTROL (owner order 2026-12-04): his hand on the
+   Matrix rain, under the Announcement control — same gold record
+   style. Sliders for speed and density on each side of the door,
+   a pause button under each. Rain controls only: no theme, no
+   wallpaper, the colors never move. */
+.avatar-stage .avatar-rain {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgb(212 175 55 / 30%);
+  margin-bottom: 0.55rem;
+  max-width: 21rem;
+}
+.avatar-stage .avatar-rain__section {
+  margin-top: 0.45rem;
+}
+.avatar-stage .avatar-rain__section-title {
+  color: #ffd94d;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.avatar-stage .avatar-rain__slider {
+  width: 100%;
+  margin-top: 0.2rem;
+  accent-color: #c9a227;
+  cursor: pointer;
+}

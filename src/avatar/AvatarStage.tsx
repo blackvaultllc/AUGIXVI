@@ -296,6 +296,7 @@ import { FormationWindow } from "./FormationWindow";
 import { LogsWindow } from "./LogsWindow";
 import { UpdateControl } from "./UpdateControl";
 import { AnnouncementControl } from "./AnnouncementControl";
+import { RainControl } from "./RainControl";
 import { TestAreaWindow } from "./TestAreaWindow";
 import { ListeningWindow } from "./ListeningWindow";
 import { AnatomyWindow } from "./AnatomyWindow";
@@ -6138,6 +6139,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             notifications. Operator-only, server-verified on
             every call, like the button beside it. */}
         <AnnouncementControl />
+        {/* THE RAIN CONTROL (owner order 2026-12-04): his hand on
+            the Matrix rain — density, speed, and pause for the
+            outside (landing and gate) and the inside (this
+            interface) separately, the sandbox rain's controls
+            carried in. Rain controls only, never a theme change:
+            the theme is locked, black, gold, and red. */}
+        <RainControl />
         {aiOffline && !clearScreen && (
           <div className="avatar-hud__offline" role="status">
             <span>OFFLINE</span>
