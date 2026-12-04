@@ -198,7 +198,7 @@ async function askBrain(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: env["AUGIE_FLOWER_MODEL"]?.trim() || "llama3.1:8b",
+        model: env["AUGIE_FLOWER_MODEL"]?.trim() || "sentinel:latest",
         stream: false,
         messages: [
           { role: "system", content: FLOWER_SYSTEM },

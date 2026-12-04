@@ -116,7 +116,7 @@ async function askBrain(
   env: Record<string, string | undefined>,
 ): Promise<string | null> {
   const base = (env["OLLAMA_API_BASE_URL"]?.trim() || "http://127.0.0.1:11434").replace(/\/$/, "");
-  const model = env["AUGIE_LAW_MODEL"]?.trim() || "llama3.1:8b";
+  const model = env["AUGIE_LAW_MODEL"]?.trim() || "sentinel:latest";
   try {
     const response = await fetchFn(`${base}/api/chat`, {
       method: "POST",

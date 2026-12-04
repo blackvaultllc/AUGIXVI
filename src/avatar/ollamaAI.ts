@@ -137,7 +137,7 @@ export function getOllamaRetryDelay(retryCount: number): number {
 }
 
 export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {}): OllamaAI {
-  const model = opts.model || import.meta.env["VITE_OLLAMA_MODEL"] || "llama3.1:8b";
+  const model = opts.model || import.meta.env["VITE_OLLAMA_MODEL"] || "sentinel:latest";
   const baseUrl = (
     opts.baseUrl ||
     import.meta.env["VITE_OLLAMA_BASE_URL"] ||

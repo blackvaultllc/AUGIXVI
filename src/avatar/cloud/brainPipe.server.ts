@@ -35,7 +35,7 @@ export const PROVIDER_SECRETS = [
     provider: "Ollama",
     secret: "OLLAMA_URL",
     endpoint: "http://localhost:11434/api/chat",
-    defaultModel: "llama3.1:8b",
+    defaultModel: "sentinel:latest",
   },
 ] as const;
 

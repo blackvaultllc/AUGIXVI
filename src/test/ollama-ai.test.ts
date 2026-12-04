@@ -86,7 +86,7 @@ describe("Ollama AI speech notifications", () => {
       model: string;
       messages: { role: string; content: string }[];
     };
-    expect(request.model).toBe("llama3.1:8b");
+    expect(request.model).toBe("sentinel:latest");
     expect(request.messages[0]?.content).toContain("You are Osiris");
     expect(request.messages[0]?.content).toContain("Domenick Arlon Hall");
     expect(request.messages[0]?.content).toContain("Yes, operator.");
