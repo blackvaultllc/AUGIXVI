@@ -309,6 +309,7 @@ import { LibraryWindow } from "./LibraryWindow";
 import { DevicesWindow } from "./DevicesWindow";
 import { RemoteCodesWindow } from "./RemoteCodesWindow";
 import { CamerasWindow } from "./CamerasWindow";
+import { AgamossCapabilityWindow } from "./AgamossCapabilityWindow";
 import {
   WAND_GREETING,
   createHeartbeatCheckPacer,
@@ -1230,6 +1231,11 @@ export function AvatarStage({
   // his own network — both lenses live, PTZ under his grant. Opens
   // from Tools → Senses & analysis.
   const [camerasOpen, setCamerasOpen] = useState(false);
+  // AGAMOSS CAPABILITY MAP (owner order 2026-12-04): the fleet's
+  // standing record inside his command — what Agamoss can say,
+  // what it can do, and the negatives at the end. Operator
+  // surface, beside the Cameras door.
+  const [agamossMapOpen, setAgamossMapOpen] = useState(false);
   // OSIRIS'S CAMERA (owner order 2026-12-01): his eye on this
   // machine — the room's USB camera (a Logitech C920: a FIXED
   // camera; it cannot physically turn, and nothing here claims
@@ -4742,6 +4748,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     listeningOpen ||
     devicesOpen ||
     camerasOpen ||
+    agamossMapOpen ||
     assetTracersOpen ||
     remoteCodesOpen ||
     identifyOpen ||
@@ -4815,6 +4822,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       label: "Senses & analysis",
       rows: [
         { icon: Camera, label: "Cameras", open: () => setCamerasOpen(true) },
+        { icon: Camera, label: "Agamoss — Capability Map", open: () => setAgamossMapOpen(true) },
         { icon: Bluetooth, label: "Devices", open: () => setDevicesOpen(true) },
         { icon: Ear, label: "Listening Mode", open: () => setListeningOpen(true) },
         { icon: Radio, label: "Remote Codes", open: () => setRemoteCodesOpen(true) },
@@ -5178,6 +5186,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Camera}
                     label="Cameras"
                     onClick={() => setCamerasOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Camera}
+                    label="Agamoss Map"
+                    onClick={() => setAgamossMapOpen(true)}
                   />
                   <CommandAction
                     icon={ScanSearch}
@@ -6414,6 +6427,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         />
       )}
       {camerasOpen && <CamerasWindow onClose={() => setCamerasOpen(false)} />}
+      {agamossMapOpen && <AgamossCapabilityWindow onClose={() => setAgamossMapOpen(false)} />}
       {/* THE TOP BAR — THREE SYMBOLS (owner order 2026-11-27
           ~23:03 CST, phone fix pass 7 — superseding the left rail
           of 2026-11-26): "move the notification button make it

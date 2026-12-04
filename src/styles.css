@@ -11660,3 +11660,119 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* ------------------------------------------------------------------ */
+/* AGAMOSS CAPABILITY MAP (owner order 2026-12-04): his layout law     */
+/* stands — no scroll bars, no empty gap space. The window body is     */
+/* locked to hidden overflow; the three sections are switchable        */
+/* views, each a two-column grid sized to fit the window whole.        */
+/* Black, gold, and red only; type sized for bifocals.                 */
+/* ------------------------------------------------------------------ */
+.agamoss-map {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: #050505;
+  color: #f0e6c8;
+  font-family: var(--font-mono);
+}
+.agamoss-map__subtitle {
+  margin: 0;
+  padding: 0.45rem 0.2rem 0.35rem;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: #d4af37;
+}
+.agamoss-map__tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.2rem 0.2rem 0.55rem;
+}
+.agamoss-map__tab {
+  flex: 1;
+  padding: 0.55rem 0.4rem;
+  border: 1px solid #d4af37;
+  border-radius: 0.35rem;
+  background: #0a0a0a;
+  color: #f0e6c8;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.agamoss-map__tab--active {
+  background: #d4af37;
+  color: #050505;
+}
+.agamoss-map__panel {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 0.2rem 0.2rem;
+}
+.agamoss-map__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  height: 100%;
+  align-content: stretch;
+}
+.agamoss-map__row {
+  border: 1px solid #6d5a1f;
+  border-left: 0.3rem solid #d4af37;
+  border-radius: 0.35rem;
+  background: #0d0b06;
+  padding: 0.5rem 0.65rem;
+  overflow: hidden;
+}
+.agamoss-map__row--negative {
+  border-color: #6e1f1f;
+  border-left-color: #e0342b;
+}
+.agamoss-map__row-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.agamoss-map__name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #f5edd3;
+}
+.agamoss-map__chip {
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.agamoss-map__chip--live {
+  background: #d4af37;
+  color: #050505;
+}
+.agamoss-map__chip--build {
+  border: 1px solid #d4af37;
+  color: #d4af37;
+}
+.agamoss-map__chip--blocked,
+.agamoss-map__chip--negative {
+  background: #e0342b;
+  color: #ffffff;
+}
+.agamoss-map__detail {
+  margin: 0.3rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #e6d9ae;
+}
+.agamoss-map__reason {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: #ff7a70;
+}
