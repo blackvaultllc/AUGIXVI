@@ -98,7 +98,6 @@ import {
   answerWithGesture,
   assessHeardThreat,
   brainReplyToGesture,
-  cameraHasResponseMap,
   dangerLogText,
   describeCameraResponse,
   describeGesture,
@@ -513,14 +512,16 @@ export async function playCameraGesture(
 }
 
 /* ------------------------------------------------------------------ */
-/* BASTET'S RESPONSE MAP — execution (owner order 2026-12-04)          */
+/* THE AGAMOSS RESPONSE MAP — execution (owner orders 2026-12-04)      */
 /*                                                                     */
-/* The pure map stands in agamoss.ts (matchCameraResponse); this       */
-/* is the wire side. Every response stands behind the same gates       */
-/* as every camera send — the Permission Law on the card, the          */
-/* ALL-STOP, a movable lens — and every refusal is reported in         */
-/* plain words with nothing claimed. The movements are the             */
-/* EASED profiles: a head answering, not PTZ machinery stepping.       */
+/* One name for the whole fleet: the pure map stands in                */
+/* agamoss.ts (matchCameraResponse) and resolves at ANY hearing        */
+/* camera; this is the wire side. Every response stands behind         */
+/* the same gates as every camera send — the Permission Law on         */
+/* the card, the ALL-STOP, a movable lens — and every refusal is       */
+/* reported in plain words with nothing claimed. The movements         */
+/* are the EASED profiles: a head answering, not PTZ machinery         */
+/* stepping.                                                           */
 /* ------------------------------------------------------------------ */
 
 /** The trip home, through the same resolved PTZ door as every move. */
@@ -2131,14 +2132,15 @@ async function handleHeard(
           : `Heard your wake for Montu at ${camera.name}, Captain — it stands recorded on the security record under his name. The cameras keep their watch.`;
       if (sessionNote) acted = `${sessionNote} ${acted}`;
     }
-    /* BASTET'S RESPONSE MAP (owner order 2026-12-04): at a
-     * response-mapped post, her mapped phrases are answered
-     * by the map BEFORE the general command set is consulted —
-     * her "turn left" is the smooth swing, not the stepped
-     * nudge, and her head answers are direct commands. The
-     * matcher is pure; the gates stand in runCameraResponse,
-     * and this branch is reached only on the Captain's matched
-     * voice, exactly like every command below. */
+    /* THE AGAMOSS RESPONSE MAP (owner orders 2026-12-04):
+     * one name for the whole fleet — at ANY hearing camera,
+     * the mapped phrases are answered by the map BEFORE the
+     * general command set is consulted, so a "turn left" is
+     * the smooth swing, not the stepped nudge, and head
+     * answers are direct commands. The matcher is pure; the
+     * gates stand in runCameraResponse, and this branch is
+     * reached only on the Captain's matched voice, exactly
+     * like every command below. */
     if (!acted && state.commands) {
       const response = matchCameraResponse(
         text,
@@ -2175,28 +2177,24 @@ async function handleHeard(
             : "Agamoss had an answer standing on a real check, but the camera did not take the gesture — nothing is claimed.";
           if (sessionNote) acted = `${sessionNote} ${acted}`;
         } else if (readsAsQuestion(text)) {
-          if (cameraHasResponseMap(camera.name)) {
-            /* THE BRAIN ANSWERS (owner order 2026-12-04): at a
-             * response-mapped post, a question no real check
-             * can answer rides to the construct's brain — local
-             * SENTINEL first, the online brains behind it — and
-             * a clear yes or no comes back as an EASED gesture.
-             * No clear answer: neither gesture is made, and
-             * the record says exactly that. */
-            const brain = await askBrainYesNo(text);
-            if (brain.verdict !== null) {
-              kind = "command";
-              const gestureKind: CameraGestureKind = brain.verdict ? "yes" : "no";
-              const played = await playGesture(camera, easedGestureStepsFor(gestureKind));
-              acted = played
-                ? `${camera.name} answered with her head: ${describeGesture(gestureKind)} — ${brain.source ?? "the brain"} answered ${brain.verdict ? "yes" : "no"} to that question.`
-                : `${camera.name} had the brain's answer — ${brain.source ?? "the brain"} said ${brain.verdict ? "yes" : "no"} — but the camera did not take the gesture, so nothing is claimed.`;
-            } else {
-              acted = `The brain gave no clear yes or no to that question, so ${camera.name} did not move her head — it stands in the record as no clear answer.`;
-            }
+          /* THE BRAIN ANSWERS (owner orders 2026-12-04): one
+           * name for the whole fleet — at ANY hearing camera,
+           * a question no real check can answer rides to the
+           * construct's brain, the brain behind the Agamoss
+           * name: local SENTINEL first, the online brains
+           * behind it. A clear yes or no comes back as an
+           * EASED gesture. No clear answer: neither gesture
+           * is made, and the record says exactly that. */
+          const brain = await askBrainYesNo(text);
+          if (brain.verdict !== null) {
+            kind = "command";
+            const gestureKind: CameraGestureKind = brain.verdict ? "yes" : "no";
+            const played = await playGesture(camera, easedGestureStepsFor(gestureKind));
+            acted = played
+              ? `${camera.name} answered with her head: ${describeGesture(gestureKind)} — ${brain.source ?? "the brain"} answered ${brain.verdict ? "yes" : "no"} to that question.`
+              : `${camera.name} had the brain's answer — ${brain.source ?? "the brain"} said ${brain.verdict ? "yes" : "no"} — but the camera did not take the gesture, so nothing is claimed.`;
           } else {
-            acted =
-              "That question rides the system's own channel — the head has no honest gesture for it, so it waits in the record for Agamoss's full voice.";
+            acted = `The brain gave no clear yes or no to that question, so ${camera.name} did not move her head — it stands in the record as no clear answer.`;
           }
           if (sessionNote) acted = `${sessionNote} ${acted}`;
         }

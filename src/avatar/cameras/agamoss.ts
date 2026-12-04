@@ -524,32 +524,39 @@ export function readsAsQuestion(text: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Bastet's response map — her own vocabulary, the brain's answers,    */
-/* and a living head (owner order 2026-12-04: "map her with a bunch    */
-/* of things — if I say something to her, she knows how to respond.    */
-/* She is hooked to her own scheme but pulls from the resources we     */
-/* have, the online included. If I ask a question she shakes her       */
-/* head no or nods yes — elegantly, the way I can see it, not super    */
-/* slow like PTZ work. Give her some life.")                           */
+/* THE AGAMOSS RESPONSE MAP — one name for the whole fleet             */
+/* (owner orders 2026-12-04: "map her with a bunch of things — if I    */
+/* say something to her, she knows how to respond... If I ask a        */
+/* question she shakes her head no or nods yes — elegantly, the way    */
+/* I can see it, not super slow like PTZ work. Give her some life";    */
+/* and, the same day: ALL cameras are addressed by ONE name —          */
+/* Agamoss. He may have 100 cameras one day; he will not use 100       */
+/* names. When he says "Agamoss," the camera that HEARS him            */
+/* responds.)                                                          */
+/*                                                                     */
+/* So nothing in this section belongs to one camera. The responses     */
+/* attach to whichever camera hears the Captain and holds the          */
+/* session — the presence system's hearing-camera model. A unit's      */
+/* registered name (bedroom, front) is an INTERNAL identifier only:    */
+/* it tells units apart in the records, and it is never a spoken       */
+/* address he must remember.                                           */
 /*                                                                     */
 /* Three pieces, all pure:                                             */
 /*                                                                     */
-/*   · THE COMMAND MAP — spoken phrases at HER post resolve to a       */
-/*     physical response: attend, a smooth pan, a look-around          */
-/*     sweep, the trip home, or a direct head answer. The map is       */
-/*     wired per camera (CAMERA_RESPONSE_MAP) exactly like the         */
-/*     name-wake list: only Bastet stands in it, by the Captain's      */
-/*     order, one name at a time. The voice gate does not live         */
-/*     here — this is a matcher; the runtime runs it ONLY on the       */
-/*     Captain's matched voice, behind the same gates as every         */
-/*     camera send (commands on, control granted, no ALL-STOP).        */
+/*   · THE COMMAND MAP — spoken phrases at the hearing camera          */
+/*     resolve to a physical response: attend, a smooth pan, a         */
+/*     look-around sweep, the trip home, or a direct head answer.      */
+/*     The voice gate does not live here — this is a matcher;          */
+/*     the runtime runs it ONLY on the Captain's matched voice,        */
+/*     behind the same gates as every camera send (commands on,        */
+/*     control granted, no ALL-STOP).                                  */
 /*   · THE BRAIN'S ANSWERS — a yes/no question in an open session      */
 /*     that no real check can answer (answerWithGesture above            */
 /*     stays the first road, and its law is untouched) is put to       */
 /*     the construct's brain by the runtime. The brain is ordered        */
 /*     to answer YES, NO, or UNCLEAR as its first word; only a         */
 /*     clear verdict becomes a gesture. Anything else — hedging,       */
-/*     silence, a paragraph — is NO CLEAR ANSWER and her head          */
+/*     silence, a paragraph — is NO CLEAR ANSWER and the head          */
 /*     does not move. The classification stands here so it can be        */
 /*     pinned by tests; the dialing is the runtime's.                  */
 /*   · THE GESTURE PROFILES — the life requirement. A swing is no      */
@@ -559,7 +566,8 @@ export function readsAsQuestion(text: string): boolean {
 /*     counts stay the head code's (YES twice, NO three times);        */
 /*     the envelope is what changed. Every number lives in             */
 /*     GESTURE_PROFILE, one named block, so the Captain can have       */
-/*     her tuned faster/slower, bigger/smaller from one place.         */
+/*     the fleet tuned faster/slower, bigger/smaller from one          */
+/*     place.                                                          */
 /* ------------------------------------------------------------------ */
 
 /**
@@ -696,20 +704,6 @@ export type CameraResponse =
   | { kind: "home" }
   | { kind: "gesture"; gesture: CameraGestureKind };
 
-/**
- * The cameras wired with a response map, keyed by registered
- * name (lowercase) — only Bastet, by the Captain's order, one
- * name at a time, exactly like the name-wake list.
- */
-export const CAMERA_RESPONSE_MAP: Record<string, true> = {
-  bastet: true,
-};
-
-/** Does this camera stand in the response map? */
-export function cameraHasResponseMap(cameraName: string): boolean {
-  return CAMERA_RESPONSE_MAP[cameraName.trim().toLowerCase()] === true;
-}
-
 const RESPONSE_PHRASES: { response: CameraResponse; phrases: string[] }[] = [
   // Direct head answers first — "nod"/"shake" must never be
   // read as anything else.
@@ -726,16 +720,19 @@ const RESPONSE_PHRASES: { response: CameraResponse; phrases: string[] }[] = [
 ];
 
 /**
- * The response test: does this line carry one of the hearing
- * camera's mapped phrases? Returns the response or null.
+ * The response test: does this line carry one of the mapped
+ * phrases? Returns the response or null. The map belongs to
+ * the AGAMOSS scheme — it resolves at ANY hearing camera,
+ * because the one spoken name is Agamoss and the camera that
+ * hears him is the one that answers.
  *
- * The guards, in order: the hearing camera must stand in
- * CAMERA_RESPONSE_MAP (any other post returns null — the map
- * is hers, not every camera's); a line that names a DIFFERENT
- * camera returns null (that order belongs to the named post,
- * and the general command parser routes it); the bare name
- * alone is never a response. Matching is whole-phrase on the
- * normalized line, her name's STT spellings forgiven.
+ * The one guard: a line that names a DIFFERENT unit by its
+ * registered name returns null — registered names are
+ * internal identifiers, and a line carrying one belongs to
+ * that unit's business, which the general command parser
+ * routes. The bare fleet name alone is never a response.
+ * Matching is whole-phrase on the normalized line, the
+ * hearing unit's name spellings forgiven as STT hears them.
  */
 export function matchCameraResponse(
   text: string,
@@ -743,7 +740,6 @@ export function matchCameraResponse(
   otherCameraNames: string[] = [],
 ): CameraResponse | null {
   const key = cameraName.trim().toLowerCase();
-  if (!CAMERA_RESPONSE_MAP[key]) return null;
   const line = ` ${normalizeCameraNameLine(text, key)} `;
   for (const other of otherCameraNames) {
     const name = other.trim().toLowerCase();

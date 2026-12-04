@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   brainReplyToGesture,
-  cameraHasResponseMap,
   describeCameraResponse,
   easedGestureStepsFor,
   easedNoGesture,
@@ -16,86 +15,102 @@ import {
 } from "@/avatar/cameras/agamoss";
 
 /**
- * BASTET'S RESPONSE MAP (owner order 2026-12-04) — the pins:
- * every mapped phrase resolves to its response; the map is
- * hers alone; the gesture profiles are bounded and eased
- * (shoulder, swing, shoulder — never a flat slam); a stubbed
- * brain's replies route yes → nod, no → shake, unclear →
- * neither; and the voice gate the runtime wraps around the
- * map stands exactly as it always has.
+ * THE AGAMOSS RESPONSE MAP (owner orders 2026-12-04) — the
+ * pins: ONE name for the whole fleet. Every mapped phrase
+ * resolves at ANY hearing camera, because the camera that
+ * hears the Captain is the one that answers; a registered
+ * name is an internal identifier only, and a line naming a
+ * different unit is not the hearing camera's to answer. The
+ * gesture profiles are bounded and eased (shoulder, swing,
+ * shoulder — never a flat slam); a stubbed brain's replies
+ * route yes → nod, no → shake, unclear → neither; and the
+ * voice gate the runtime wraps around the map stands exactly
+ * as it always has.
  */
 
-const OTHERS = ["Bes", "Agamoss v1"];
+const FLEET = ["Bastet", "Bes", "Agamoss v1"];
+const othersFor = (hearing: string) => FLEET.filter((n) => n !== hearing);
 
-describe("the command map — every phrase resolves", () => {
+describe("the command map — every phrase resolves at any post in the fleet", () => {
   it("attend: look at me / turn to me / turn this way", () => {
-    expect(matchCameraResponse("look at me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("Bastet, look at me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("turn to me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("turn toward me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("turn this way", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("face me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
+    for (const post of FLEET) {
+      const others = othersFor(post);
+      expect(matchCameraResponse("look at me", post, others)).toEqual({ kind: "attend" });
+      expect(matchCameraResponse("turn to me", post, others)).toEqual({ kind: "attend" });
+      expect(matchCameraResponse("turn toward me", post, others)).toEqual({ kind: "attend" });
+      expect(matchCameraResponse("turn this way", post, others)).toEqual({ kind: "attend" });
+      expect(matchCameraResponse("face me", post, others)).toEqual({ kind: "attend" });
+    }
   });
 
-  it("her name's STT spellings are forgiven — Basset hears the same map", () => {
-    expect(matchCameraResponse("Basset, look at me", "Bastet", OTHERS)).toEqual({ kind: "attend" });
-    expect(matchCameraResponse("Bassett turn left", "Bastet", OTHERS)).toEqual({
+  it("the one spoken name works as a vocative at any post — 'Agamoss, look at me'", () => {
+    for (const post of FLEET) {
+      expect(matchCameraResponse("Agamoss, look at me", post, othersFor(post))).toEqual({ kind: "attend" });
+      expect(matchCameraResponse("Agamoss turn left", post, othersFor(post))).toEqual({
+        kind: "pan",
+        direction: -1,
+      });
+    }
+  });
+
+  it("a unit's own registered name in the line is forgiven — it is not an address anymore", () => {
+    expect(matchCameraResponse("Bastet, look at me", "Bastet", othersFor("Bastet"))).toEqual({ kind: "attend" });
+    expect(matchCameraResponse("Basset, look at me", "Bastet", othersFor("Bastet"))).toEqual({ kind: "attend" });
+    expect(matchCameraResponse("Bassett turn left", "Bastet", othersFor("Bastet"))).toEqual({
       kind: "pan",
       direction: -1,
     });
   });
 
   it("smooth pans: turn left / turn right by a set amount", () => {
-    expect(matchCameraResponse("turn left", "Bastet", OTHERS)).toEqual({ kind: "pan", direction: -1 });
-    expect(matchCameraResponse("turn to the left", "Bastet", OTHERS)).toEqual({
-      kind: "pan",
-      direction: -1,
-    });
-    expect(matchCameraResponse("turn right", "Bastet", OTHERS)).toEqual({ kind: "pan", direction: 1 });
-    expect(matchCameraResponse("look right", "Bastet", OTHERS)).toEqual({ kind: "pan", direction: 1 });
+    for (const post of FLEET) {
+      const others = othersFor(post);
+      expect(matchCameraResponse("turn left", post, others)).toEqual({ kind: "pan", direction: -1 });
+      expect(matchCameraResponse("turn to the left", post, others)).toEqual({ kind: "pan", direction: -1 });
+      expect(matchCameraResponse("turn right", post, others)).toEqual({ kind: "pan", direction: 1 });
+      expect(matchCameraResponse("look right", post, others)).toEqual({ kind: "pan", direction: 1 });
+    }
   });
 
   it("look around is the sweep, go home is the trip home", () => {
-    expect(matchCameraResponse("look around", "Bastet", OTHERS)).toEqual({ kind: "sweep" });
-    expect(matchCameraResponse("look around the room", "Bastet", OTHERS)).toEqual({ kind: "sweep" });
-    expect(matchCameraResponse("go home", "Bastet", OTHERS)).toEqual({ kind: "home" });
-    expect(matchCameraResponse("go back home", "Bastet", OTHERS)).toEqual({ kind: "home" });
+    for (const post of FLEET) {
+      const others = othersFor(post);
+      expect(matchCameraResponse("look around", post, others)).toEqual({ kind: "sweep" });
+      expect(matchCameraResponse("look around the room", post, others)).toEqual({ kind: "sweep" });
+      expect(matchCameraResponse("go home", post, others)).toEqual({ kind: "home" });
+      expect(matchCameraResponse("go back home", post, others)).toEqual({ kind: "home" });
+    }
   });
 
   it("direct head answers: nod yes / shake no as commands", () => {
-    expect(matchCameraResponse("nod yes", "Bastet", OTHERS)).toEqual({ kind: "gesture", gesture: "yes" });
-    expect(matchCameraResponse("say yes", "Bastet", OTHERS)).toEqual({ kind: "gesture", gesture: "yes" });
-    expect(matchCameraResponse("nod your head", "Bastet", OTHERS)).toEqual({
-      kind: "gesture",
-      gesture: "yes",
-    });
-    expect(matchCameraResponse("shake no", "Bastet", OTHERS)).toEqual({ kind: "gesture", gesture: "no" });
-    expect(matchCameraResponse("say no", "Bastet", OTHERS)).toEqual({ kind: "gesture", gesture: "no" });
-    expect(matchCameraResponse("shake your head", "Bastet", OTHERS)).toEqual({
-      kind: "gesture",
-      gesture: "no",
-    });
+    for (const post of FLEET) {
+      const others = othersFor(post);
+      expect(matchCameraResponse("nod yes", post, others)).toEqual({ kind: "gesture", gesture: "yes" });
+      expect(matchCameraResponse("say yes", post, others)).toEqual({ kind: "gesture", gesture: "yes" });
+      expect(matchCameraResponse("nod your head", post, others)).toEqual({ kind: "gesture", gesture: "yes" });
+      expect(matchCameraResponse("shake no", post, others)).toEqual({ kind: "gesture", gesture: "no" });
+      expect(matchCameraResponse("say no", post, others)).toEqual({ kind: "gesture", gesture: "no" });
+      expect(matchCameraResponse("shake your head", post, others)).toEqual({ kind: "gesture", gesture: "no" });
+    }
   });
 
-  it("the map is hers alone — another post resolves nothing", () => {
-    expect(cameraHasResponseMap("Bastet")).toBe(true);
-    expect(cameraHasResponseMap("Bes")).toBe(false);
-    expect(matchCameraResponse("look at me", "Bes", OTHERS)).toBeNull();
-    expect(matchCameraResponse("nod yes", "Agamoss v1", OTHERS)).toBeNull();
+  it("a line naming a DIFFERENT unit is not the hearing camera's to answer", () => {
+    expect(matchCameraResponse("Bes, turn left", "Bastet", othersFor("Bastet"))).toBeNull();
+    expect(matchCameraResponse("tell Bes to look at me", "Bastet", othersFor("Bastet"))).toBeNull();
+    expect(matchCameraResponse("Bastet, turn left", "Bes", othersFor("Bes"))).toBeNull();
   });
 
-  it("a line naming a different camera is not hers to answer", () => {
-    expect(matchCameraResponse("Bes, turn left", "Bastet", OTHERS)).toBeNull();
-    expect(matchCameraResponse("tell Bes to look at me", "Bastet", OTHERS)).toBeNull();
+  it("the bare fleet name and unmapped lines resolve nothing", () => {
+    for (const post of FLEET) {
+      const others = othersFor(post);
+      expect(matchCameraResponse("agamoss", post, others)).toBeNull();
+      expect(matchCameraResponse("bastet", post, others)).toBeNull();
+      expect(matchCameraResponse("what time is it", post, others)).toBeNull();
+      expect(matchCameraResponse("the weather is nice today", post, others)).toBeNull();
+    }
   });
 
-  it("the bare name and unmapped lines resolve nothing", () => {
-    expect(matchCameraResponse("bastet", "Bastet", OTHERS)).toBeNull();
-    expect(matchCameraResponse("what time is it", "Bastet", OTHERS)).toBeNull();
-    expect(matchCameraResponse("the weather is nice today", "Bastet", OTHERS)).toBeNull();
-  });
-
-  it("the record's words name what she did", () => {
+  it("the record's words name what the hearing camera did", () => {
     expect(describeCameraResponse({ kind: "attend" })).toContain("look at you");
     expect(describeCameraResponse({ kind: "pan", direction: -1 })).toContain("left");
     expect(describeCameraResponse({ kind: "pan", direction: 1 })).toContain("right");
