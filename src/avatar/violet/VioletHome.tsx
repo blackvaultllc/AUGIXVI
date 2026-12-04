@@ -315,10 +315,13 @@ function VioletSignIn({ onSignedIn }: { onSignedIn: (token: string) => void }) {
   return (
     <main className="violet-shell">
       <section className="violet-card" aria-labelledby="violet-signin-title">
+        {/* The door carries the ROLE only — no person's name
+            stands on a sign-in door (owner order 2026-12-04). */}
         <h1 id="violet-signin-title">Financial Advisor sign-in</h1>
         <p>
-          This is Violet's door — her own side of the system: her notepad, her calculator, the
-          finance records, and her email. Nobody else's tools are here, and nobody else sees it.
+          This is the Financial Advisor's door — her own side of the system: her notepad, her
+          calculator, the finance records, and her email. Nobody else's tools are here, and
+          nobody else sees it.
         </p>
         <form className="violet-form" onSubmit={(event) => void submit(event)}>
           <label>

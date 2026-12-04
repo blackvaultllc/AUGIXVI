@@ -221,6 +221,7 @@ export function OperatorGate() {
     setSavedLogin(saved);
     const match = resolveGodKey(saved.godName);
     if (match && match.door === "operator" && match.seat === saved.seat) {
+      savedDoorPassRef.current = true;
       setDoorMatch(match);
     }
   }, []);
@@ -314,6 +315,33 @@ export function OperatorGate() {
   const verifiedTokenRef = useRef("");
   const verifyingTokenRef = useRef("");
   const transitionTimeoutRef = useRef<number | null>(null);
+  // THE HALF-SESSION LAW (owner report 2026-12-04 — the sign-in
+  // loop): a session that has passed the password but not the
+  // code is a HALF-session. Two rules keep it from looping:
+  // (1) A cold load (INITIAL_SESSION) that resurrects an
+  // MFA-pending half-session does NOT walk back onto the code
+  // screen — that stored state is stale by definition (the
+  // laptop's 2026-12-01 loop was this same class), so it is
+  // signed out and the door stands. A fresh password flow in
+  // this tab, a live sign-in event, or the saved-login door
+  // pass are the only roads onto the code screen.
+  // (2) A rejected code ENDS the half-session — it is signed
+  // out, not left in the browser store to resurrect — and the
+  // failure is written in the gate record like every other
+  // concluded failure. The door shuts, and nothing stale is
+  // left behind it.
+  // freshFlow: a password sign-in or account setup ran in this
+  // tab. authArrival: how the token being verified arrived —
+  // "initial" for a cold-load resurrection, "live" for an
+  // in-tab sign-in or a verified challenge. savedDoorPass: the
+  // saved login on this device passed the name door.
+  // internalSignOut: a sign-out WE perform to end a
+  // half-session — it must not forget the saved login the way
+  // the Captain's own sign-out does.
+  const freshFlowRef = useRef(false);
+  const authArrivalRef = useRef<"initial" | "live">("initial");
+  const savedDoorPassRef = useRef(false);
+  const internalSignOutRef = useRef(false);
 
   // Part 8: ask (once) whether this device + IP is already confirmed,
   // so the sign-in card can say so honestly. Grants nothing by itself.
@@ -424,6 +452,25 @@ export function OperatorGate() {
         }
         if (result.requiresMfa) {
           verifyingTokenRef.current = "";
+          // THE HALF-SESSION LAW, rule 1 (see the refs above): a
+          // cold-load resurrection of an MFA-pending session is
+          // stale state, not a flow in progress — sign it out
+          // and let the door stand. Only a fresh password flow
+          // in this tab, a live sign-in, or the saved-login door
+          // pass may walk onto the code screen.
+          const staleHalfSession =
+            authArrivalRef.current === "initial" &&
+            !freshFlowRef.current &&
+            !savedDoorPassRef.current;
+          if (staleHalfSession) {
+            internalSignOutRef.current = true;
+            await client.auth.signOut();
+            if (activeAccessTokenRef.current === accessToken) {
+              activeAccessTokenRef.current = "";
+            }
+            setState("signed-out");
+            return;
+          }
           await beginMfa(accessToken);
           return;
         }
@@ -489,14 +536,24 @@ export function OperatorGate() {
         activeAccessTokenRef.current = "";
         verifiedTokenRef.current = "";
         verifyingTokenRef.current = "";
+        freshFlowRef.current = false;
+        authArrivalRef.current = "initial";
         // A real sign-out ends the saved login on this device —
         // "unless they sign out" (owner order 2026-11-27). A
         // mere empty session at load is not a sign-out and
-        // clears nothing.
+        // clears nothing. Neither is OUR sign-out of a stale
+        // half-session (the half-session law): the device record
+        // is the Captain's standing pass, not the half-session's
+        // to forfeit.
         if (event === "SIGNED_OUT") {
-          const storage = browserStorage();
-          if (storage) clearSavedLogin(storage);
-          setSavedLogin(null);
+          const internal = internalSignOutRef.current;
+          internalSignOutRef.current = false;
+          if (!internal) {
+            const storage = browserStorage();
+            if (storage) clearSavedLogin(storage);
+            setSavedLogin(null);
+            savedDoorPassRef.current = false;
+          }
           setDoorMatch(null);
         }
         gateOutcomeRef.current = null;
@@ -516,6 +573,15 @@ export function OperatorGate() {
         return;
       }
       activeAccessTokenRef.current = session.access_token;
+      // How this token arrived (the half-session law): a cold
+      // load's INITIAL_SESSION is a resurrection; a sign-in or a
+      // verified challenge in this tab is live. A token refresh
+      // never promotes a resurrection into a live arrival.
+      if (event === "SIGNED_IN" || event === "MFA_CHALLENGE_VERIFIED") {
+        authArrivalRef.current = "live";
+      } else if (event === "INITIAL_SESSION") {
+        authArrivalRef.current = "initial";
+      }
       if (
         event === "INITIAL_SESSION" ||
         event === "SIGNED_IN" ||
@@ -583,6 +649,7 @@ export function OperatorGate() {
         return;
       }
       activeAccessTokenRef.current = data.session.access_token;
+      freshFlowRef.current = true;
       await verifySession(data.session.access_token);
     } catch {
       setMessage("Sign-in is unavailable. Please try again.");
@@ -624,6 +691,7 @@ export function OperatorGate() {
         return;
       }
       activeAccessTokenRef.current = data.session.access_token;
+      freshFlowRef.current = true;
       await verifySession(data.session.access_token);
     } catch {
       setMessage("Operator account setup is unavailable. Please try again.");
@@ -646,8 +714,18 @@ export function OperatorGate() {
       if (error || !data.access_token) {
         // A rejected code is a concluded verification failure:
         // the door shuts and the rain stands (see returnToRain).
-        // The half-session is left unverified and authorizes
-        // nothing; the next sign-in runs the full gate again.
+        // THE HALF-SESSION LAW, rule 2: the half-session is
+        // ENDED, not left in the browser store — left in place
+        // it resurrected on the next load straight onto the
+        // code screen, and the failure became a loop with no
+        // trace (owner report 2026-12-04). The conclusion is
+        // recorded like every other concluded failure, the
+        // half-session is signed out (our sign-out, so the
+        // saved login on this device stands), and the next
+        // sign-in runs the full gate again from the password.
+        recordGateConclusion("sign-in-failed");
+        internalSignOutRef.current = true;
+        await client.auth.signOut();
         returnToRain();
         setState("signed-out");
         return;
@@ -1000,13 +1078,16 @@ export function OperatorGate() {
             </aside>
           )}
         </div>
-        {/* Violet's door: the Financial Advisor has her own login
-            and her own side (Captain's order 2026-11-26). A plain
-            link — her side lives at /violet, behind her own
-            credential, and grants nothing operator-side. */}
-        <p className="operator-auth__violet-door">
-          <a href="/violet">Financial Advisor sign-in — Violet's door</a>
-        </p>
+        {/* PER-SEAT DOORS (owner order 2026-12-04, superseding
+            the link that stood here under the 2026-11-26 order):
+            this is the OPERATOR's sign-in and it shows no other
+            seat's door. Each agent reaches their own sign-in the
+            same way the Captain reaches his — they name their
+            god at the front door and the door routes them
+            straight to their own side (Hathor to the Financial
+            Advisor's door at /violet, Osiris to the learner's
+            door at /learner; see loginDoor.ts). No door here
+            carries a person's name — role titles only. */}
         {/* SAVE MY LOGIN ON THIS DEVICE (owner order 2026-11-27
             ~23:18 CST): the button that makes a return visit
             straight. It records this device and its information

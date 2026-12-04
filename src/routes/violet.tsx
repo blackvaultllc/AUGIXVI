@@ -16,11 +16,13 @@ export const Route = createFileRoute("/violet")({
   component: VioletHome,
   head: () => ({
     meta: [
-      { title: "Violet's Side — Financial Advisor, I-E-M" },
+      // The door carries the role only — no person's name
+      // stands on a sign-in door (owner order 2026-12-04).
+      { title: "Financial Advisor — I-E-M" },
       {
         name: "description",
         content:
-          "Violet Hernandez's own side of the system: her notepad, her calculator, the company's finance records, and her email.",
+          "The Financial Advisor's own side of the system: her notepad, her calculator, the company's finance records, and her email.",
       },
     ],
   }),

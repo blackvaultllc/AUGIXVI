@@ -241,12 +241,14 @@ describe("operator sign-in gate", () => {
     expect(
       screen.getByRole("button", { name: "Set up first operator account" }),
     ).toBeInTheDocument();
-    // The ONE link allowed on this door (Captain's order 2026-11-26):
-    // the Financial Advisor's own door to her own side. No other link
-    // stands here before authorization — nothing into the stage.
-    const links = screen.getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute("href", "/violet");
+    // PER-SEAT DOORS (owner order 2026-12-04): the operator's
+    // sign-in shows NO other seat's door — the Financial Advisor
+    // reaches her own sign-in by naming her god at the front
+    // door, which routes her straight to /violet. No link to
+    // another seat's side stands here before authorization.
+    const links = screen.queryAllByRole("link");
+    expect(links.filter((link) => link.getAttribute("href") === "/violet")).toHaveLength(0);
+    expect(screen.queryByText(/Violet's door/)).toBeNull();
     expect(screen.queryByTestId("avatar-stage")).not.toBeInTheDocument();
     expect(mocks.createClient).toHaveBeenCalledWith(
       "https://project.invalid",
@@ -720,5 +722,60 @@ describe("operator sign-in gate", () => {
     expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Verify" })).toBeNull();
     expect(screen.queryByTestId("avatar-stage")).not.toBeInTheDocument();
+    // THE HALF-SESSION LAW, rule 2: the rejected code ENDS the
+    // half-session — it is signed out, not left in the browser
+    // store to resurrect onto the code screen next visit.
+    expect(auth.signOut).toHaveBeenCalled();
+  });
+
+  it("a cold load never resurrects an MFA-pending half-session onto the code screen", async () => {
+    // The 2026-12-04 loop, pinned: a stored session that passed
+    // the password but never the code is stale state. On a cold
+    // load it is signed out and the door stands — the code
+    // screen is reached only through a fresh sign-in.
+    auth.setInitialSession({ access_token: "stale-half-session" });
+    mocks.verifySession.mockResolvedValue({
+      configured: true,
+      authorized: false,
+      requiresMfa: true,
+      operatorName: null,
+      operatorFullName: null,
+    });
+    render(<OperatorGate />);
+
+    await waitFor(() => expect(auth.signOut).toHaveBeenCalled());
+    expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Two-step verification" })).toBeNull();
+    expect(auth.mfa.listFactors).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("avatar-stage")).not.toBeInTheDocument();
+  });
+
+  it("a saved login's door pass still lets a restored session reach the code screen", async () => {
+    // The exception to rule 1: the device record is the
+    // Captain's standing pass — a session restored behind it
+    // may continue to its code step, as a returning session
+    // always could.
+    localStorage.setItem(
+      "augi.saved-login.v1",
+      JSON.stringify({
+        seat: 0,
+        godName: "Anubis",
+        personName: "Domenick Arlon Hall",
+        savedAt: "2026-11-28T05:30:00.000Z",
+        device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },
+      }),
+    );
+    auth.setInitialSession({ access_token: "restored-half-session" });
+    mocks.verifySession.mockResolvedValue({
+      configured: true,
+      authorized: false,
+      requiresMfa: true,
+      operatorName: null,
+      operatorFullName: null,
+    });
+    render(<OperatorGate />);
+
+    expect(await screen.findByAltText("Authenticator setup QR code")).toBeInTheDocument();
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });
