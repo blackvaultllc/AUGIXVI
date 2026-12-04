@@ -96,29 +96,39 @@ import {
   alarmMayFire,
   answerWithGesture,
   assessHeardThreat,
+  brainReplyToGesture,
+  cameraHasResponseMap,
   dangerLogText,
+  describeCameraResponse,
   describeGesture,
+  easedGestureStepsFor,
+  easedPanGesture,
   gestureStepsFor,
   gradeDanger,
   interactionLight,
   isCameraNameWakeOnlyLine,
   isWakeOnlyLine,
   matchCameraNameWake,
+  matchCameraResponse,
   matchConstructWake,
   matchWakePhrase,
   newEscalation,
   noGesture,
   numberGesture,
   readsAsQuestion,
+  sweepGesture,
   voiceMayCommand,
   yesGesture,
   AGAMOSS_DANGER_ID_PREFIX,
+  BRAIN_YESNO_SYSTEM,
   type AgamossEscalation,
   type CameraGestureKind,
+  type CameraResponse,
   type GestureAnswer,
   type GestureChecks,
   type GestureStep,
 } from "./cameras/agamoss";
+import { BRAIN_ORDER, buildRequestBody } from "./brainOrder";
 
 /* ------------------------------------------------------------------ */
 /* Gates                                                               */
@@ -499,6 +509,193 @@ export async function playCameraGesture(
   return played
     ? { ok: true, note: `${camera.name} ${describeGesture(kind)}.` }
     : { ok: false, note: `${camera.name} did not take the gesture — nothing is claimed.` };
+}
+
+/* ------------------------------------------------------------------ */
+/* BASTET'S RESPONSE MAP — execution (owner order 2026-12-04)          */
+/*                                                                     */
+/* The pure map stands in agamoss.ts (matchCameraResponse); this       */
+/* is the wire side. Every response stands behind the same gates       */
+/* as every camera send — the Permission Law on the card, the          */
+/* ALL-STOP, a movable lens — and every refusal is reported in         */
+/* plain words with nothing claimed. The movements are the             */
+/* EASED profiles: a head answering, not PTZ machinery stepping.       */
+/* ------------------------------------------------------------------ */
+
+/** The trip home, through the same resolved PTZ door as every move. */
+async function drivePtzHome(camera: StoredCamera): Promise<boolean> {
+  const door = await resolvePtzDoor(camera);
+  if (!door) return false;
+  const { onvifPtzGotoHome } = await import("./cameras/onvifClient.server");
+  const result = await onvifPtzGotoHome(
+    door.ptzUrl,
+    camera.username,
+    camera.password ?? "",
+    door.profileToken,
+  );
+  return result.state === "ok";
+}
+
+/**
+ * Carry out one mapped response at the hearing camera and say
+ * what happened, in the record's plain words. The gates are
+ * checked here, once, for every kind — a response that cannot
+ * run says why and moves nothing.
+ */
+async function runCameraResponse(camera: StoredCamera, response: CameraResponse): Promise<string> {
+  const name = camera.name;
+  if (!cameraCanControl(camera)) {
+    return `Heard you at ${name}, Captain — but control is not granted on that camera, so she did not move. The Permission Law holds it to observation only.`;
+  }
+  if (await allStopInForce()) {
+    return `Heard you at ${name}, Captain — but the ALL-STOP is in force, so she did not move. ${ALL_STOP_NOTE}`;
+  }
+  if (response.kind === "attend") {
+    const turn = await executeCameraIntent({ type: "turn-to-speaker", cameraId: camera.id }, name);
+    return turn.ok ? `${name} ${describeCameraResponse(response)}.` : turn.note;
+  }
+  if (!ptzLens(camera)) return `${name} has no movable lens — she cannot move her head.`;
+  if (response.kind === "home") {
+    const ok = await drivePtzHome(camera);
+    return ok
+      ? `${name} ${describeCameraResponse(response)}.`
+      : `${name} did not take the trip home — her control door did not answer, or no home position is set on the unit. Nothing is claimed.`;
+  }
+  const steps =
+    response.kind === "pan"
+      ? easedPanGesture(response.direction)
+      : response.kind === "sweep"
+        ? sweepGesture()
+        : easedGestureStepsFor(response.gesture);
+  const played = await playGesture(camera, steps);
+  return played
+    ? `${name} ${describeCameraResponse(response)}.`
+    : `${name} did not take the movement — her control door did not answer. Nothing is claimed.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* THE BRAIN'S YES/NO — a session question no real check can           */
+/* answer rides to the construct's brain (owner order 2026-12-04).     */
+/*                                                                     */
+/* The road is the app's own brain routing, in the order the           */
+/* Captain set for a camera: the LOCAL brain first — SENTINEL on       */
+/* the core, asked on the same brain road the vision verdicts          */
+/* use (brainBaseUrl + the Ollama door) — and when the local brain     */
+/* cannot answer, the ONLINE brains in the construct's standing        */
+/* order (brainOrder.ts: Groq → Gemini → OpenRouter), asked with       */
+/* the pipe's own request shapes and the pipe's own default            */
+/* models. A provider with no key is skipped exactly as the pipe       */
+/* skips it. No new provider path is built here.                       */
+/*                                                                     */
+/* The brain is ordered to begin with YES, NO, or UNCLEAR               */
+/* (BRAIN_YESNO_SYSTEM); the verdict is read with the strict law       */
+/* (brainReplyToGesture). Only a clear verdict moves her head.         */
+/* Anything else is recorded as NO CLEAR ANSWER and she does           */
+/* neither gesture — the honesty is the feature.                       */
+/* ------------------------------------------------------------------ */
+
+export interface BrainYesNoAnswer {
+  /** True = yes, false = no, null = no clear answer from any brain. */
+  verdict: boolean | null;
+  /** Who answered, in plain words — null when nobody did. */
+  source: string | null;
+}
+
+/** The pipe's default models (brainPipe.server.ts), per online brain. */
+const BRAIN_YESNO_MODELS: Partial<Record<string, string>> = {
+  groq: "llama-3.1-8b-instant",
+  gemini: "gemini-2.0-flash",
+  openrouter: "meta-llama/llama-3.1-8b-instruct",
+};
+
+async function askLocalBrainYesNo(question: string): Promise<boolean | null> {
+  try {
+    const base = brainBaseUrl();
+    const tagsRes = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(8000) });
+    if (!tagsRes.ok) return null;
+    const tags = (await tagsRes.json()) as { models?: { name?: string }[] };
+    const installed = (tags.models ?? []).map((m) => m.name).filter((n): n is string => Boolean(n));
+    const model =
+      installed.find((n) => n === "sentinel:latest") ??
+      installed.find((n) => !/(llava|vision|moondream|bakllava|minicpm-v|gemma3|qwen[0-9.]*vl)/i.test(n));
+    if (!model) return null;
+    const res = await fetch(`${base}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify({
+        model,
+        stream: false,
+        messages: [
+          { role: "system", content: BRAIN_YESNO_SYSTEM },
+          { role: "user", content: question },
+        ],
+        options: { num_predict: 24 },
+      }),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { message?: { content?: string } };
+    const kind = brainReplyToGesture(data.message?.content ?? "");
+    return kind === null ? null : kind === "yes";
+  } catch {
+    return null;
+  }
+}
+
+async function askOnlineBrainYesNo(
+  question: string,
+): Promise<{ verdict: boolean | null; source: string | null }> {
+  const messages = [
+    { role: "system", content: BRAIN_YESNO_SYSTEM },
+    { role: "user", content: question },
+  ];
+  for (const brain of BRAIN_ORDER) {
+    if (brain === "ollama") continue; // the local brain was already asked on its own road
+    const model = BRAIN_YESNO_MODELS[brain];
+    if (!model) continue;
+    const request = buildRequestBody(brain, model, messages);
+    if (!request) continue; // no key for this brain — the pipe skips it the same way
+    try {
+      const res = await fetch(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body: request.body,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) continue;
+      const payload = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        choices?: { message?: { content?: string } }[];
+        message?: { content?: string };
+      };
+      const text =
+        payload.candidates?.[0]?.content?.parts?.[0]?.text ??
+        payload.choices?.[0]?.message?.content ??
+        payload.message?.content ??
+        "";
+      const kind = brainReplyToGesture(text);
+      if (kind !== null) return { verdict: kind === "yes", source: brain };
+    } catch {
+      // an unreachable brain is a skipped brain — the next one is asked
+    }
+  }
+  return { verdict: null, source: null };
+}
+
+/**
+ * Ask the construct's brain a yes/no question for a camera
+ * session: local SENTINEL first, the online brains when the
+ * local one cannot answer. Null verdict = no clear answer
+ * anywhere, and the caller moves nothing.
+ */
+export async function askBrainYesNo(question: string): Promise<BrainYesNoAnswer> {
+  const local = await askLocalBrainYesNo(question);
+  if (local !== null) return { verdict: local, source: "the local brain (SENTINEL)" };
+  const online = await askOnlineBrainYesNo(question);
+  if (online.verdict !== null && online.source) {
+    return { verdict: online.verdict, source: `the online brain (${online.source})` };
+  }
+  return { verdict: null, source: null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1875,6 +2072,27 @@ async function handleHeard(
           : `Heard your wake for Montu at ${camera.name}, Captain — it stands recorded on the security record under his name. The cameras keep their watch.`;
       if (sessionNote) acted = `${sessionNote} ${acted}`;
     }
+    /* BASTET'S RESPONSE MAP (owner order 2026-12-04): at a
+     * response-mapped post, her mapped phrases are answered
+     * by the map BEFORE the general command set is consulted —
+     * her "turn left" is the smooth swing, not the stepped
+     * nudge, and her head answers are direct commands. The
+     * matcher is pure; the gates stand in runCameraResponse,
+     * and this branch is reached only on the Captain's matched
+     * voice, exactly like every command below. */
+    if (!acted && state.commands) {
+      const response = matchCameraResponse(
+        text,
+        camera.name,
+        nameRefs.filter((r) => r.id !== camera.id).map((r) => r.name),
+      );
+      if (response) {
+        kind = "command";
+        touchAgamossSession(camera.id);
+        acted = await runCameraResponse(camera, response);
+        if (sessionNote) acted = `${sessionNote} ${acted}`;
+      }
+    }
     if (!acted) {
       const intent = state.commands ? parseCameraCommand(text, nameRefs, camera.id) : null;
       if (intent) {
@@ -1898,8 +2116,29 @@ async function handleHeard(
             : "Agamoss had an answer standing on a real check, but the camera did not take the gesture — nothing is claimed.";
           if (sessionNote) acted = `${sessionNote} ${acted}`;
         } else if (readsAsQuestion(text)) {
-          acted =
-            "That question rides the system's own channel — the head has no honest gesture for it, so it waits in the record for Agamoss's full voice.";
+          if (cameraHasResponseMap(camera.name)) {
+            /* THE BRAIN ANSWERS (owner order 2026-12-04): at a
+             * response-mapped post, a question no real check
+             * can answer rides to the construct's brain — local
+             * SENTINEL first, the online brains behind it — and
+             * a clear yes or no comes back as an EASED gesture.
+             * No clear answer: neither gesture is made, and
+             * the record says exactly that. */
+            const brain = await askBrainYesNo(text);
+            if (brain.verdict !== null) {
+              kind = "command";
+              const gestureKind: CameraGestureKind = brain.verdict ? "yes" : "no";
+              const played = await playGesture(camera, easedGestureStepsFor(gestureKind));
+              acted = played
+                ? `${camera.name} answered with her head: ${describeGesture(gestureKind)} — ${brain.source ?? "the brain"} answered ${brain.verdict ? "yes" : "no"} to that question.`
+                : `${camera.name} had the brain's answer — ${brain.source ?? "the brain"} said ${brain.verdict ? "yes" : "no"} — but the camera did not take the gesture, so nothing is claimed.`;
+            } else {
+              acted = `The brain gave no clear yes or no to that question, so ${camera.name} did not move her head — it stands in the record as no clear answer.`;
+            }
+          } else {
+            acted =
+              "That question rides the system's own channel — the head has no honest gesture for it, so it waits in the record for Agamoss's full voice.";
+          }
           if (sessionNote) acted = `${sessionNote} ${acted}`;
         }
       }

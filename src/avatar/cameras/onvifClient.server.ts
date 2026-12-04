@@ -293,6 +293,27 @@ export async function onvifPtzStop(
   );
 }
 
+/**
+ * Send the head back to the unit's own home position
+ * (GotoHomePosition). A unit with no home position set
+ * refuses — the refusal is the honest answer, and the caller
+ * reports it rather than claiming a trip that never happened.
+ */
+export async function onvifPtzGotoHome(
+  ptzUrl: string,
+  username: string,
+  password: string,
+  profileToken: string,
+): Promise<OnvifResult<true>> {
+  return soap(
+    ptzUrl,
+    username,
+    password,
+    `<tptz:GotoHomePosition><tptz:ProfileToken>${escapeXml(profileToken)}</tptz:ProfileToken></tptz:GotoHomePosition>`,
+    (xml) => (/GotoHomePositionResponse/.test(xml) ? true : null),
+  );
+}
+
 export { allTags };
 
 /* ------------------------------------------------------------------ */

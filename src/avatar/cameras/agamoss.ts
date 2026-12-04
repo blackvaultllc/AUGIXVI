@@ -524,6 +524,294 @@ export function readsAsQuestion(text: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
+/* Bastet's response map — her own vocabulary, the brain's answers,    */
+/* and a living head (owner order 2026-12-04: "map her with a bunch    */
+/* of things — if I say something to her, she knows how to respond.    */
+/* She is hooked to her own scheme but pulls from the resources we     */
+/* have, the online included. If I ask a question she shakes her       */
+/* head no or nods yes — elegantly, the way I can see it, not super    */
+/* slow like PTZ work. Give her some life.")                           */
+/*                                                                     */
+/* Three pieces, all pure:                                             */
+/*                                                                     */
+/*   · THE COMMAND MAP — spoken phrases at HER post resolve to a       */
+/*     physical response: attend, a smooth pan, a look-around          */
+/*     sweep, the trip home, or a direct head answer. The map is       */
+/*     wired per camera (CAMERA_RESPONSE_MAP) exactly like the         */
+/*     name-wake list: only Bastet stands in it, by the Captain's      */
+/*     order, one name at a time. The voice gate does not live         */
+/*     here — this is a matcher; the runtime runs it ONLY on the       */
+/*     Captain's matched voice, behind the same gates as every         */
+/*     camera send (commands on, control granted, no ALL-STOP).        */
+/*   · THE BRAIN'S ANSWERS — a yes/no question in an open session      */
+/*     that no real check can answer (answerWithGesture above            */
+/*     stays the first road, and its law is untouched) is put to       */
+/*     the construct's brain by the runtime. The brain is ordered        */
+/*     to answer YES, NO, or UNCLEAR as its first word; only a         */
+/*     clear verdict becomes a gesture. Anything else — hedging,       */
+/*     silence, a paragraph — is NO CLEAR ANSWER and her head          */
+/*     does not move. The classification stands here so it can be        */
+/*     pinned by tests; the dialing is the runtime's.                  */
+/*   · THE GESTURE PROFILES — the life requirement. A swing is no      */
+/*     longer one flat velocity held and cut: it is THREE segments     */
+/*     — a gentle shoulder, the full swing, a gentle shoulder —        */
+/*     so the head eases in and out the way a head does. The           */
+/*     counts stay the head code's (YES twice, NO three times);        */
+/*     the envelope is what changed. Every number lives in             */
+/*     GESTURE_PROFILE, one named block, so the Captain can have       */
+/*     her tuned faster/slower, bigger/smaller from one place.         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * THE GESTURE PROFILE — every motion number for the living
+ * head, in one named block (owner order 2026-12-04). Tune
+ * here and nowhere else: raise peakVelocity or shorten the
+ * half-swings and she answers quicker; lower them and she
+ * answers slower and smaller.
+ */
+export interface GestureProfile {
+  /** The full swing's speed (PTZ velocity, 0..1). */
+  peakVelocity: number;
+  /** The ease shoulders' speed — the head starts and lands soft. */
+  easeVelocity: number;
+  /** One direction of a nod (down or up), whole swing. */
+  nodHalfMs: number;
+  /** One direction of a shake (left or right), whole swing. */
+  shakeHalfMs: number;
+  /** A held-still beat between repeated swings. */
+  settleMs: number;
+  /** A commanded turn's whole travel, start to stop. */
+  panMs: number;
+  /** The look-around sweep's travel speed — slower than an answer. */
+  sweepVelocity: number;
+  /** The sweep shoulders' speed. */
+  sweepEaseVelocity: number;
+  /** One leg of the look-around sweep. */
+  sweepLegMs: number;
+  /** The pause at each end of the sweep. */
+  sweepHoldMs: number;
+}
+
+export const GESTURE_PROFILE: GestureProfile = {
+  peakVelocity: 0.5,
+  easeVelocity: 0.22,
+  nodHalfMs: 400,
+  shakeHalfMs: 430,
+  settleMs: 160,
+  panMs: 900,
+  sweepVelocity: 0.28,
+  sweepEaseVelocity: 0.12,
+  sweepLegMs: 1200,
+  sweepHoldMs: 350,
+};
+
+/**
+ * One eased swing: shoulder, full swing, shoulder — the three
+ * segments sum to the swing's whole duration, and the head is
+ * never slammed from a standstill to full speed or back.
+ */
+function easedSwing(
+  axis: GestureAxis,
+  direction: 1 | -1,
+  wholeMs: number,
+  peak: number,
+  ease: number,
+): GestureStep[] {
+  const shoulder = Math.round(wholeMs * 0.3);
+  return [
+    { axis, velocity: direction * ease, ms: shoulder },
+    { axis, velocity: direction * peak, ms: wholeMs - shoulder * 2 },
+    { axis, velocity: direction * ease, ms: shoulder },
+  ];
+}
+
+/** YES with life in it — the head code's two nods, eased. */
+export function easedYesGesture(profile: GestureProfile = GESTURE_PROFILE): GestureStep[] {
+  const nod = [
+    ...easedSwing("tilt", 1, profile.nodHalfMs, profile.peakVelocity, profile.easeVelocity),
+    ...easedSwing("tilt", -1, profile.nodHalfMs, profile.peakVelocity, profile.easeVelocity),
+  ];
+  return [...nod, { axis: "tilt", velocity: 0, ms: profile.settleMs }, ...nod];
+}
+
+/** NO with life in it — the head code's three shakes, eased. */
+export function easedNoGesture(profile: GestureProfile = GESTURE_PROFILE): GestureStep[] {
+  const shake = [
+    ...easedSwing("pan", -1, profile.shakeHalfMs, profile.peakVelocity, profile.easeVelocity),
+    ...easedSwing("pan", 1, profile.shakeHalfMs, profile.peakVelocity, profile.easeVelocity),
+  ];
+  const settle: GestureStep = { axis: "pan", velocity: 0, ms: profile.settleMs };
+  return [...shake, settle, ...shake, settle, ...shake];
+}
+
+/** The steps behind a named gesture, eased — the living form of gestureStepsFor. */
+export function easedGestureStepsFor(
+  kind: CameraGestureKind,
+  profile: GestureProfile = GESTURE_PROFILE,
+): GestureStep[] {
+  return kind === "yes" ? easedYesGesture(profile) : easedNoGesture(profile);
+}
+
+/**
+ * A commanded turn — ONE smooth swing by a set amount, eased
+ * at both ends. Not a patrol, not a nudge: she turns, and
+ * she is looking the new way.
+ */
+export function easedPanGesture(
+  direction: 1 | -1,
+  profile: GestureProfile = GESTURE_PROFILE,
+): GestureStep[] {
+  return easedSwing("pan", direction, profile.panMs, profile.peakVelocity, profile.easeVelocity);
+}
+
+/**
+ * LOOK AROUND — out to one side, a held beat, across to the
+ * other side, a held beat, and back to where she started.
+ * Slower than an answer: this is looking, not talking.
+ */
+export function sweepGesture(profile: GestureProfile = GESTURE_PROFILE): GestureStep[] {
+  const leg = (direction: 1 | -1, ms: number) =>
+    easedSwing("pan", direction, ms, profile.sweepVelocity, profile.sweepEaseVelocity);
+  const hold: GestureStep = { axis: "pan", velocity: 0, ms: profile.sweepHoldMs };
+  return [
+    ...leg(-1, profile.sweepLegMs),
+    hold,
+    ...leg(1, profile.sweepLegMs * 2),
+    hold,
+    ...leg(-1, profile.sweepLegMs),
+  ];
+}
+
+/** A sequence's whole running time — for the record and the tests. */
+export function gestureDurationMs(steps: GestureStep[]): number {
+  return steps.reduce((sum, s) => sum + s.ms, 0);
+}
+
+/* ------------------------- the command map ------------------------- */
+
+export type CameraResponse =
+  | { kind: "attend" }
+  | { kind: "pan"; direction: 1 | -1 }
+  | { kind: "sweep" }
+  | { kind: "home" }
+  | { kind: "gesture"; gesture: CameraGestureKind };
+
+/**
+ * The cameras wired with a response map, keyed by registered
+ * name (lowercase) — only Bastet, by the Captain's order, one
+ * name at a time, exactly like the name-wake list.
+ */
+export const CAMERA_RESPONSE_MAP: Record<string, true> = {
+  bastet: true,
+};
+
+/** Does this camera stand in the response map? */
+export function cameraHasResponseMap(cameraName: string): boolean {
+  return CAMERA_RESPONSE_MAP[cameraName.trim().toLowerCase()] === true;
+}
+
+const RESPONSE_PHRASES: { response: CameraResponse; phrases: string[] }[] = [
+  // Direct head answers first — "nod"/"shake" must never be
+  // read as anything else.
+  { response: { kind: "gesture", gesture: "yes" }, phrases: ["nod yes", "nod your head", "say yes", "answer yes", "nod"] },
+  { response: { kind: "gesture", gesture: "no" }, phrases: ["shake no", "shake your head", "say no", "answer no", "shake"] },
+  { response: { kind: "home" }, phrases: ["go home", "go back home", "return home", "back home", "go to your home", "home position"] },
+  { response: { kind: "sweep" }, phrases: ["look around", "scan the room", "scan around"] },
+  {
+    response: { kind: "attend" },
+    phrases: ["look at me", "turn to me", "turn toward me", "turn this way", "face me", "look here"],
+  },
+  { response: { kind: "pan", direction: -1 }, phrases: ["turn left", "turn to the left", "pan left", "look left"] },
+  { response: { kind: "pan", direction: 1 }, phrases: ["turn right", "turn to the right", "pan right", "look right"] },
+];
+
+/**
+ * The response test: does this line carry one of the hearing
+ * camera's mapped phrases? Returns the response or null.
+ *
+ * The guards, in order: the hearing camera must stand in
+ * CAMERA_RESPONSE_MAP (any other post returns null — the map
+ * is hers, not every camera's); a line that names a DIFFERENT
+ * camera returns null (that order belongs to the named post,
+ * and the general command parser routes it); the bare name
+ * alone is never a response. Matching is whole-phrase on the
+ * normalized line, her name's STT spellings forgiven.
+ */
+export function matchCameraResponse(
+  text: string,
+  cameraName: string,
+  otherCameraNames: string[] = [],
+): CameraResponse | null {
+  const key = cameraName.trim().toLowerCase();
+  if (!CAMERA_RESPONSE_MAP[key]) return null;
+  const line = ` ${normalizeCameraNameLine(text, key)} `;
+  for (const other of otherCameraNames) {
+    const name = other.trim().toLowerCase();
+    if (!name || name === key) continue;
+    const words = name.split(/\s+/).filter(Boolean);
+    const lastWord = words[words.length - 1];
+    for (const candidate of [name, ...(lastWord && lastWord.length >= 3 ? [lastWord] : [])]) {
+      if (line.includes(` ${candidate} `) || line.includes(` ${candidate},`) || line.includes(` ${candidate}.`)) {
+        return null;
+      }
+    }
+  }
+  for (const entry of RESPONSE_PHRASES) {
+    for (const phrase of entry.phrases) {
+      if (line.includes(` ${phrase} `) || line.includes(` ${phrase},`) || line.includes(` ${phrase}.`)) {
+        return entry.response;
+      }
+    }
+  }
+  return null;
+}
+
+/** Plain words for a response — the hearing record says what she did. */
+export function describeCameraResponse(response: CameraResponse): string {
+  switch (response.kind) {
+    case "attend":
+      return "turned to look at you";
+    case "pan":
+      return response.direction < 0
+        ? "turned left — one smooth swing"
+        : "turned right — one smooth swing";
+    case "sweep":
+      return "looked around the room and came back";
+    case "home":
+      return "went back to her home position";
+    case "gesture":
+      return describeGesture(response.gesture);
+  }
+}
+
+/* ------------------------- the brain's answers ------------------------- */
+
+/**
+ * The instruction the brain is asked under when a question
+ * rides to it from a camera session. The verdict word comes
+ * FIRST and alone decides the gesture; UNCLEAR is an honest
+ * answer the brain is allowed to give, and it moves nothing.
+ */
+export const BRAIN_YESNO_SYSTEM =
+  "You are the brain of a camera presence in the Captain's construct, answering a yes/no question he asked aloud. " +
+  "Begin your reply with exactly one word: YES if the answer is yes, NO if the answer is no, or UNCLEAR if you cannot answer clearly. " +
+  "After that first word you may add one short sentence. Never begin with anything else.";
+
+/**
+ * Classify a brain reply for the head — the same strict law
+ * as the vision verdicts: the reply must BEGIN with yes or
+ * no. Anything else (UNCLEAR, hedging, a paragraph, silence)
+ * is no clear answer, and her head does not move.
+ */
+export function brainReplyToGesture(reply: string | null | undefined): CameraGestureKind | null {
+  if (!reply) return null;
+  const clean = reply.trim().toLowerCase().replace(/^[^a-z]+/, "");
+  if (/^yes\b/.test(clean)) return "yes";
+  if (/^no\b/.test(clean)) return "no";
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
 /* The spotlight — derived from the listening state                    */
 /* ------------------------------------------------------------------ */
 
