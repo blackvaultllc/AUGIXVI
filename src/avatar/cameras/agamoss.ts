@@ -172,6 +172,94 @@ export function matchConstructWake(text: string): ConstructWake | null {
   return best;
 }
 
+/* ------------------------------------------------------------------ */
+/* Camera name wakes — a camera addressed by her OWN name              */
+/* (owner order 2026-12-04: "This is Bastet. When I say 'Bastet        */
+/* awaken' it should wake up, the light should come on, and it         */
+/* will look at me.").                                                 */
+/*                                                                     */
+/* The shape is the same law as every wake in this module: a FULL      */
+/* phrase carrying the camera's own name — never the bare name —       */
+/* and it wakes ONLY the camera it names, at her own post: the         */
+/* phrase is matched against the name of the camera whose ear          */
+/* heard the line. It opens the same session an Agamoss wake           */
+/* opens (spotlight as the listening proof, the turn toward the        */
+/* speaker, the YES nod), under the same gates — the Captain's         */
+/* matched voice, commands on, control granted, no ALL-STOP.           */
+/* Agamoss's own phrases and duties are untouched: this is an          */
+/* additional address, wired per camera below, not a rename.           */
+/* Only Bastet is wired — a camera joins this list by the              */
+/* Captain's order, one name at a time.                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The wired camera name-wakes, keyed by the camera's registered
+ * name (lowercase). "Awaken" is the address he used; "wake up"
+ * stands beside it, as it does for the constructs.
+ */
+export const CAMERA_NAME_WAKE_PHRASES: Record<string, string[]> = {
+  bastet: ["bastet awaken", "bastet wake up"],
+};
+
+/**
+ * Speech-to-text spells her name more than one way ("Bastet",
+ * "Basset", "Bassett"). All of them normalize to the one token
+ * her wake list is written against — the ear forgives the
+ * spelling, never the shape: a full phrase is still required.
+ */
+const BASTET_TOKEN = /^(bastet|basset|bassett|bastette)$/;
+
+export interface CameraNameWake {
+  /** The camera's registered name, as the record speaks it. */
+  cameraName: string;
+  /** The matched phrase, normalized. */
+  phrase: string;
+}
+
+/** Normalize a line for the camera-name test: standard speech
+ *  normalization, plus her name's spellings unified. */
+function normalizeCameraNameLine(text: string, key: string): string {
+  const base = normalizeSpeechText(text);
+  if (key !== "bastet") return base;
+  return base
+    .split(" ")
+    .map((tok) => (BASTET_TOKEN.test(tok) ? "bastet" : tok))
+    .join(" ");
+}
+
+/**
+ * The camera name-wake test: does this line carry a full wake
+ * phrase for the camera it names — and is that camera the one
+ * whose ear heard the line (cameraName is the hearing camera's
+ * registered name)? A name with no wired phrases, a phrase for
+ * a different camera, and the bare name all return null.
+ */
+export function matchCameraNameWake(text: string, cameraName: string): CameraNameWake | null {
+  const key = cameraName.trim().toLowerCase();
+  const phrases = CAMERA_NAME_WAKE_PHRASES[key];
+  if (!phrases) return null;
+  const line = ` ${normalizeCameraNameLine(text, key)} `;
+  let best: string | null = null;
+  for (const phrase of phrases) {
+    const p = normalizeCameraNameLine(phrase, key);
+    if (p && line.includes(` ${p} `) && (best === null || p.length > best.length)) best = p;
+  }
+  return best ? { cameraName, phrase: best } : null;
+}
+
+/** Is this line JUST a camera name-wake (the phrase and nothing
+ *  of substance after it)? Mirrors isWakeOnlyLine. */
+export function isCameraNameWakeOnlyLine(text: string, cameraName: string): boolean {
+  const matched = matchCameraNameWake(text, cameraName);
+  if (!matched) return false;
+  const key = cameraName.trim().toLowerCase();
+  const rest = normalizeCameraNameLine(text, key)
+    .replace(matched.phrase, "")
+    .replace(new RegExp(`\\b${key}\\b`, "g"), "")
+    .trim();
+  return rest.length === 0 || /^(please|now|hey|yo)$/.test(rest);
+}
+
 /** Plain words naming a construct as the record speaks of them. */
 export function constructLabel(construct: ConstructName): string {
   switch (construct) {

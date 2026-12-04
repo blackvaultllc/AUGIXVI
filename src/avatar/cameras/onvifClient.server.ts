@@ -14,8 +14,17 @@
  * Every call is time-bounded and reports an honest state: answered,
  * auth-refused, or unreachable — the caller (probe / PTZ pad)
  * shows him exactly which one happened.
+ *
+ * TRANSPORT (2026-12-04): the SOAP POST rides node:http directly,
+ * NOT fetch. The cameras serve ONVIF on port 10080, which the
+ * Fetch standard lists as a forbidden port — Node's fetch throws
+ * "bad port" before a byte leaves, so every call read as
+ * "unreachable" while the unit was answering curl fine. The
+ * direct transport carries the same envelope, the same timeout
+ * bound, and the same honest result states.
  */
 import { createHash, randomBytes } from "node:crypto";
+import { request as httpRequest } from "node:http";
 
 /** The ONVIF password digest, per the WS-Security UsernameToken profile. */
 export function onvifPasswordDigest(nonceBase64: string, created: string, password: string): string {
@@ -62,6 +71,55 @@ export type OnvifResult<T> =
   | { state: "unreachable"; detail: string }
   | { state: "bad-response"; detail: string };
 
+/**
+ * One SOAP POST over node:http (see TRANSPORT note above), with
+ * the same bound fetch carried: a socket that outlives the
+ * timeout is destroyed and the call reports unreachable.
+ */
+function soapPost(
+  url: string,
+  payload: string,
+  timeoutMs: number,
+): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    let target: URL;
+    try {
+      target = new URL(url);
+    } catch {
+      reject(new TypeError("invalid ONVIF url"));
+      return;
+    }
+    const req = httpRequest(
+      {
+        hostname: target.hostname,
+        port: target.port ? Number(target.port) : 80,
+        path: `${target.pathname}${target.search}`,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/soap+xml; charset=utf-8",
+          "Content-Length": Buffer.byteLength(payload),
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        res.on("end", () =>
+          resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }),
+        );
+        res.on("error", reject);
+      },
+    );
+    req.setTimeout(timeoutMs, () => {
+      const timeout = new Error(`ONVIF call exceeded ${timeoutMs}ms`);
+      timeout.name = "TimeoutError";
+      req.destroy(timeout);
+    });
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
 async function soap<T>(
   url: string,
   username: string,
@@ -70,25 +128,20 @@ async function soap<T>(
   parse: (xml: string) => T | null,
   timeoutMs = 6000,
 ): Promise<OnvifResult<T>> {
-  let response: Response;
+  let response: { status: number; text: string };
   try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/soap+xml; charset=utf-8" },
-      body: envelope(username, password, body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    response = await soapPost(url, envelope(username, password, body), timeoutMs);
   } catch (error) {
     return {
       state: "unreachable",
       detail: error instanceof Error ? error.name : "network error",
     };
   }
-  const text = await response.text().catch(() => "");
+  const text = response.text;
   if (response.status === 401 || response.status === 403 || /NotAuthorized|Sender.*Security|FailedAuthentication/i.test(text)) {
     return { state: "auth-refused" };
   }
-  if (!response.ok) {
+  if (response.status < 200 || response.status >= 300) {
     return { state: "bad-response", detail: `HTTP ${response.status}` };
   }
   const value = parse(text);

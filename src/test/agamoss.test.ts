@@ -12,7 +12,9 @@ import {
   dangerLogText,
   gradeDanger,
   interactionLight,
+  isCameraNameWakeOnlyLine,
   isWakeOnlyLine,
+  matchCameraNameWake,
   matchWakePhrase,
   newEscalation,
   noGesture,
@@ -102,6 +104,52 @@ describe("the wake — full phrases only", () => {
     expect(
       sanitizeWakePhrases(["Agamoss Rise", "agamoss rise", "no name here", 42]),
     ).toEqual(["agamoss rise"]);
+  });
+});
+
+describe("the camera name wake — Bastet, by her own name (2026-12-04)", () => {
+  it("accepts her full phrases at her own post", () => {
+    expect(matchCameraNameWake("Bastet awaken", "Bastet")).toEqual({
+      cameraName: "Bastet",
+      phrase: "bastet awaken",
+    });
+    expect(matchCameraNameWake("bastet wake up", "Bastet")?.phrase).toBe("bastet wake up");
+    expect(matchCameraNameWake("okay Bastet awaken please", "Bastet")?.phrase).toBe(
+      "bastet awaken",
+    );
+  });
+
+  it("forgives the STT spelling of her name — he says 'Basset' himself", () => {
+    expect(matchCameraNameWake("Basset awaken", "Bastet")?.phrase).toBe("bastet awaken");
+    expect(matchCameraNameWake("bassett wake up", "Bastet")?.phrase).toBe("bastet wake up");
+  });
+
+  it("rejects the bare name, in every dress", () => {
+    for (const line of ["bastet", "Bastet!", "hey bastet", "bastet is watching the room"]) {
+      expect(matchCameraNameWake(line, "Bastet")).toBeNull();
+    }
+  });
+
+  it("wakes ONLY the camera she names, at her own post", () => {
+    // Her phrase heard at another camera's post is not her wake.
+    expect(matchCameraNameWake("bastet awaken", "Bes")).toBeNull();
+    expect(matchCameraNameWake("bastet awaken", "Agagmoss v1")).toBeNull();
+    // Another camera's name carries no wired phrases anywhere.
+    expect(matchCameraNameWake("bes awaken", "Bes")).toBeNull();
+  });
+
+  it("leaves Agamoss's own wake exactly as it was", () => {
+    expect(matchCameraNameWake("agamoss awaken", "Bastet")).toBeNull();
+    expect(matchCameraNameWake("agamoss wake up", "Bastet")).toBeNull();
+    expect(matchWakePhrase("agamoss awaken", [...DEFAULT_WAKE_PHRASES, "agamoss awaken"])).toBe(
+      "agamoss awaken",
+    );
+  });
+
+  it("knows a name-wake-only line from a wake with words after it", () => {
+    expect(isCameraNameWakeOnlyLine("Bastet awaken", "Bastet")).toBe(true);
+    expect(isCameraNameWakeOnlyLine("basset wake up please", "Bastet")).toBe(true);
+    expect(isCameraNameWakeOnlyLine("bastet awaken and look at me", "Bastet")).toBe(false);
   });
 });
 

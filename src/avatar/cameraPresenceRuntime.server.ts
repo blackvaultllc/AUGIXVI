@@ -101,7 +101,9 @@ import {
   gestureStepsFor,
   gradeDanger,
   interactionLight,
+  isCameraNameWakeOnlyLine,
   isWakeOnlyLine,
+  matchCameraNameWake,
   matchConstructWake,
   matchWakePhrase,
   newEscalation,
@@ -654,11 +656,12 @@ function ensureAgamossSweeper(): void {
 async function startAgamossSession(
   camera: StoredCamera,
   state: CameraPresenceState,
+  wakeName: string = "Agamoss",
 ): Promise<string> {
   const existing = agamossSessions.get(camera.id);
   if (existing) {
     existing.lastHeardAt = Date.now();
-    return `Agamoss is already awake at ${camera.name} — spotlight on, listening.`;
+    return `${wakeName} is already awake at ${camera.name} — spotlight on, listening.`;
   }
   const session: AgamossSession = { startedAt: Date.now(), lastHeardAt: Date.now(), lightOwned: false };
   agamossSessions.set(camera.id, session);
@@ -685,8 +688,10 @@ async function startAgamossSession(
   // The wake confirmation — one YES nod.
   const nodded = await playGesture(camera, yesGesture());
   return (
-    `Agamoss woke at ${camera.name}. ${lightNote}${turnNote} ` +
-    (nodded ? "He nodded yes — awake and listening." : "The wake nod did not complete — the camera did not take the gesture.")
+    `${wakeName} woke at ${camera.name}. ${lightNote}${turnNote} ` +
+    (nodded
+      ? `${wakeName === "Agamoss" ? "He" : "She"} nodded yes — awake and listening.`
+      : "The wake nod did not complete — the camera did not take the gesture.")
   );
 }
 
@@ -1798,6 +1803,7 @@ async function handleHeard(
 
   const wake = matchWakePhrase(text, file.agamoss.wakePhrases);
   const constructWake = matchConstructWake(text);
+  const cameraWake = matchCameraNameWake(text, camera.name);
   const captain = voiceMayCommand(speaker);
 
   /* THE VOICE GATE — commands and activation belong to the
@@ -1806,10 +1812,10 @@ async function handleHeard(
     const commandShaped = state.commands ? parseCameraCommand(text, nameRefs, camera.id) : null;
     if (speaker === "another") {
       acted =
-        wake || constructWake || commandShaped
+        wake || constructWake || cameraWake || commandShaped
           ? "Heard — but the voice did not match the Captain's voiceprint. Logged only: nothing was activated, nothing moved, nothing lit."
           : "Heard and logged. The voice did not match the Captain's, so the line was not forwarded or acted on.";
-    } else if (wake || constructWake) {
+    } else if (wake || constructWake || cameraWake) {
       acted =
         "Heard a wake phrase, but the voiceprint gave no verdict — no activation. The constructs wake only for the Captain's matched voice.";
     } else if (commandShaped) {
@@ -1834,6 +1840,24 @@ async function handleHeard(
         sessionNote = await startAgamossSession(camera, state);
       }
       if (isWakeOnlyLine(text, file.agamoss.wakePhrases)) acted = sessionNote;
+    }
+    /* CAMERA NAME WAKE (owner order 2026-12-04): "Bastet
+     * awaken" / "Bastet wake up", spoken at Bastet's own post,
+     * wakes HER — the same session an Agamoss wake opens
+     * (spotlight as the listening proof, the turn toward the
+     * speaker, the YES nod), under the same gates, recorded
+     * under her name. Agamoss's own address stands untouched
+     * beside it; this door is the camera's. */
+    if (!acted && cameraWake && state.commands) {
+      kind = "command";
+      if (!cameraCanControl(camera)) {
+        sessionNote = `Heard your wake at ${camera.name}, Captain — but control is not granted on that camera, so ${cameraWake.cameraName} did not wake there: no light, no turn, no nod. The Permission Law holds it to observation only.`;
+      } else if (await allStopInForce()) {
+        sessionNote = `Heard your wake at ${camera.name}, Captain — but the ALL-STOP is in force, so ${cameraWake.cameraName} did not wake there. ${ALL_STOP_NOTE}`;
+      } else {
+        sessionNote = await startAgamossSession(camera, state, cameraWake.cameraName);
+      }
+      if (isCameraNameWakeOnlyLine(text, camera.name)) acted = sessionNote;
     }
     /* CONSTRUCT WAKES (owner order 2026-11-27): "Montu
      * awaken" and "Anubis awaken" are working addresses now.
