@@ -13,6 +13,12 @@
  * readings and claims no data — it is the foundation made
  * visible, dress with a doctrine, and it invents nothing.
  *
+ * ONE EXCEPTION, his order (2026-12-03): the FRONT DOOR's rain
+ * alone carries his code — about a third of its streams spell
+ * his code words and creed in red letters (see GATE_CODE_WORDS
+ * below). Inside the door the alphabet stands as ever: 0s and
+ * 1s only.
+ *
  * PERFORMANCE LAW (his, standing): the wall must run smooth on
  * a modest phone. The model therefore caps the total columns
  * across all five planes, steps on a fixed clock (the
@@ -132,6 +138,13 @@ export interface MatrixDrop {
   glyphs: string;
   /** Rows per step this drop falls (1, occasionally 2). */
   speed: number;
+  /**
+   * THE GATE'S CODE DROP (owner order 2026-12-03): on the front
+   * door only, some drops carry his code words as letters instead
+   * of binary, and paint red. Inside the door a drop is binary,
+   * always — this flag is only ever set by the gate glyph source.
+   */
+  word?: boolean;
 }
 
 function randomGlyphs(length: number, rng: () => number): string {
@@ -220,19 +233,99 @@ export function createWovenGlyphSource(
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* THE GATE'S CODE RAIN — his words ride the front door's rain        */
+/* (owner order 2026-12-03, the approved Matrix rain made the gate's   */
+/* own: about a third of the gate's streams spell his code in red,     */
+/* the creed rides through in order, the rest stays the woven gold     */
+/* binary — the authorization cover still threaded through its bytes)  */
+/* ------------------------------------------------------------------ */
+
+/** His code words, spelled letter by letter down the gate's red streams. */
+export const GATE_CODE_WORDS: readonly string[] = [
+  "KING ZERO",
+  "IEM",
+  "HEKA",
+  "ZERO",
+  "ONE",
+  "OSIRIS",
+  "ANUBIS",
+  "MAAT",
+];
+
+/** His creed, riding through the gate rain in order, chunk by chunk. */
+export const GATE_CREED = "TIME IS EVERYTHING AND EVERYTHING IS TIME";
+
+/** About a third of the gate's streams carry his code; the rest stay binary. */
+export const GATE_WORD_SHARE = 0.34;
+
+/** Of the code streams, about one in seven carries the creed instead of a word. */
+export const GATE_CREED_SHARE = 0.14;
+
+/** The red a code drop burns — head glyph first, trail behind it. */
+export const GATE_WORD_HEAD_COLOR = "#ffd9d2";
+export const GATE_WORD_TRAIL_COLOR = "#e5322d";
+
+/**
+ * What a glyph source hands a drop: either a plain glyph string
+ * (binary, gold) or a marked chunk — the gate's code drops carry
+ * their letters plus the word flag that paints them red.
+ */
+export type MatrixGlyphChunk = string | { glyphs: string; word?: boolean };
+
+export type MatrixGlyphSource = (length: number) => MatrixGlyphChunk;
+
+/**
+ * The gate rain's glyph source: the front door only. Most drops
+ * draw from the woven byte stream exactly as before — gold binary
+ * with the authorization cover in its bytes. About a third draw
+ * his code instead: a code word cycled to the trail's length, or
+ * the next chunk of the creed, which is served in order across
+ * successive code drops so the whole creed rides through the rain
+ * again and again. A word chunk is letters, never bits, and is
+ * never flipped — a flipped letter would tear the word.
+ */
+export function createGateGlyphSource(
+  rng: () => number = Math.random,
+): MatrixGlyphSource {
+  const woven = createWovenGlyphSource(LANDING_WEAVE_MESSAGE, rng);
+  const creedCycle = `${GATE_CREED} `;
+  let creedCursor = 0;
+  return (length: number) => {
+    if (rng() >= GATE_WORD_SHARE) return woven(length);
+    if (rng() < GATE_CREED_SHARE) {
+      let glyphs = "";
+      for (let i = 0; i < length; i++) {
+        glyphs += creedCycle[creedCursor % creedCycle.length];
+        creedCursor++;
+      }
+      return { glyphs, word: true };
+    }
+    const word = GATE_CODE_WORDS[Math.floor(rng() * GATE_CODE_WORDS.length)]!;
+    let glyphs = "";
+    for (let i = 0; i < length; i++) glyphs += word[i % word.length];
+    return { glyphs, word: true };
+  };
+}
+
 /** A fresh drop entering above the plane. When a glyph source is
  *  given (the woven landing rain), the drop's trail is drawn from
- *  it instead of from chance. */
+ *  it instead of from chance. A source may hand back a marked
+ *  chunk — the gate's code drops — and the mark rides the drop. */
 export function newMatrixDrop(
   rows: number,
   trail: number,
   rng: () => number = Math.random,
-  glyphSource?: (length: number) => string,
+  glyphSource?: MatrixGlyphSource,
 ): MatrixDrop {
+  const chunk = glyphSource ? glyphSource(trail) : undefined;
+  const glyphs = chunk === undefined ? randomGlyphs(trail, rng) : typeof chunk === "string" ? chunk : chunk.glyphs;
+  const word = typeof chunk === "object" && chunk.word ? true : undefined;
   return {
     head: -Math.floor(rng() * Math.max(2, rows / 2)),
-    glyphs: glyphSource ? glyphSource(trail) : randomGlyphs(trail, rng),
+    glyphs,
     speed: rng() < 0.18 ? 2 : 1,
+    ...(word ? { word } : {}),
   };
 }
 
@@ -247,21 +340,22 @@ export function stepMatrixDrops(
   rows: number,
   trail: number,
   rng: () => number = Math.random,
-  glyphSource?: (length: number) => string,
+  glyphSource?: MatrixGlyphSource,
 ): MatrixDrop[] {
   return drops.map((drop) => {
     const head = drop.head + drop.speed;
     if (head - drop.glyphs.length > rows) return newMatrixDrop(rows, trail, rng, glyphSource);
     let glyphs = drop.glyphs;
     // A woven drop is never flipped — a flipped bit would tear
-    // the message the rain is carrying. Chance governs the
-    // plain rain only.
-    if (!glyphSource && rng() < 0.12) {
+    // the message the rain is carrying. A code drop is never
+    // flipped either — its glyphs are letters, not bits. Chance
+    // governs the plain rain only.
+    if (!glyphSource && !drop.word && rng() < 0.12) {
       const at = Math.floor(rng() * glyphs.length);
       const flipped = glyphs[at] === "1" ? "0" : "1";
       glyphs = glyphs.slice(0, at) + flipped + glyphs.slice(at + 1);
     }
-    return { head, glyphs, speed: drop.speed };
+    return { head, glyphs, speed: drop.speed, ...(drop.word ? { word: true } : {}) };
   });
 }
 

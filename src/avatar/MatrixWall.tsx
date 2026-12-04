@@ -24,16 +24,18 @@
  */
 import { useEffect, useRef } from "react";
 import {
+  GATE_WORD_HEAD_COLOR,
+  GATE_WORD_TRAIL_COLOR,
   LANDING_WALL_SPEED,
-  LANDING_WEAVE_MESSAGE,
   MATRIX_PLANES,
   MATRIX_ROLE_TUNING,
   MATRIX_WALL_STEP_MS,
-  createWovenGlyphSource,
+  createGateGlyphSource,
   matrixColumnCenterX,
   matrixPlaneColumns,
   newMatrixDrop,
   stepMatrixDrops,
+  type MatrixGlyphSource,
   type MatrixPlaneId,
   type MatrixWallRole,
 } from "./matrixWall";
@@ -58,12 +60,16 @@ function paintPlane(
   ctx.textBaseline = "top";
   drops.forEach((drop, column) => {
     const x = matrixColumnCenterX(column, drops.length, width, CELL_PX, fullCover);
+    // A code drop (the gate's own, owner order 2026-12-03) burns
+    // red; every other drop burns its seat's gold, as ever.
+    const headColor = drop.word ? GATE_WORD_HEAD_COLOR : tuning.headColor;
+    const trailColor = drop.word ? GATE_WORD_TRAIL_COLOR : tuning.trailColor;
     for (let offset = 0; offset < drop.glyphs.length; offset++) {
       const row = drop.head - offset;
       if (row < 0 || row > rows) continue;
       const fade = 1 - offset / drop.glyphs.length;
       ctx.globalAlpha = offset === 0 ? 1 : 0.25 + 0.65 * fade;
-      ctx.fillStyle = offset === 0 ? tuning.headColor : tuning.trailColor;
+      ctx.fillStyle = offset === 0 ? headColor : trailColor;
       ctx.fillText(drop.glyphs[offset]!, x, row * CELL_PX);
     }
   });
@@ -74,7 +80,7 @@ function useRainCanvas(
   plane: MatrixPlaneId,
   role: MatrixWallRole,
   roomRef: React.RefObject<HTMLDivElement | null>,
-  glyphSource: ((length: number) => string) | undefined,
+  glyphSource: MatrixGlyphSource | undefined,
   fullCover: boolean,
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -171,7 +177,7 @@ function MatrixPlane({
   id: MatrixPlaneId;
   role: MatrixWallRole;
   roomRef: React.RefObject<HTMLDivElement | null>;
-  glyphSource?: ((length: number) => string) | undefined;
+  glyphSource?: MatrixGlyphSource | undefined;
   fullCover: boolean;
 }) {
   const canvasRef = useRainCanvas(id, role, roomRef, glyphSource, fullCover);
@@ -195,6 +201,12 @@ export function MatrixWall({
    * message inside the rain — and the pace quickens to falling
    * water. No surface inside the door weaves; this is the cover
    * for trying to get in, and it belongs to the front alone.
+   *
+   * THE GATE'S CODE (owner order 2026-12-03): the same front
+   * rain also carries his code — about a third of its streams
+   * spell his code words and his creed in red letters, the rest
+   * stays the woven gold binary. The gate's own behavior is
+   * untouched; only the rain it stands in changed.
    */
   weave?: boolean;
   /**
@@ -209,9 +221,9 @@ export function MatrixWall({
   fullCover?: boolean;
 }) {
   const roomRef = useRef<HTMLDivElement | null>(null);
-  const glyphSourceRef = useRef<((length: number) => string) | undefined>(undefined);
+  const glyphSourceRef = useRef<MatrixGlyphSource | undefined>(undefined);
   if (weave && glyphSourceRef.current === undefined) {
-    glyphSourceRef.current = createWovenGlyphSource(LANDING_WEAVE_MESSAGE);
+    glyphSourceRef.current = createGateGlyphSource();
   }
   if (!weave) glyphSourceRef.current = undefined;
   return (
