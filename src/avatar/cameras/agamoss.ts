@@ -260,6 +260,56 @@ export function isCameraNameWakeOnlyLine(text: string, cameraName: string): bool
   return rest.length === 0 || /^(please|now|hey|yo)$/.test(rest);
 }
 
+/* ------------------------------------------------------------------ */
+/* Sleep and going dark — the fleet's two standing-down orders        */
+/* (owner orders 2026-12-04).                                         */
+/*                                                                     */
+/* "Agamoss sleep" ends the open session and returns the camera        */
+/* to its regular mode — patrol on, sweeping, watching on its          */
+/* own. Sleep is not off: the watch continues, the conversation        */
+/* ends.                                                               */
+/*                                                                     */
+/* "Agamoss going dark" is the EXACT phrase, his name and all —        */
+/* the highest security value: the camera watches but does not         */
+/* watch HIM. It stops attending and following him, turns to the       */
+/* door (its home position), and stands patrol and the danger          */
+/* law at full, so nothing gets close to him while he focuses.         */
+/* The word "dark" alone is NEVER the order — "I like dark             */
+/* chocolate" is a sentence about chocolate, and it does nothing.      */
+/* Only the full phrase, whole and in order, falls the dark.           */
+/*                                                                     */
+/* Both orders stand behind the same voice gate as every command       */
+/* in this module: the Captain's matched voice alone. The dark         */
+/* also carries his standing definition (2026-11-27): while dark,      */
+/* the camera's history of his appearance is deleted. A wake           */
+/* ends the dark — and sleep alike.                                    */
+/* ------------------------------------------------------------------ */
+
+export const AGAMOSS_SLEEP_PHRASE = "agamoss sleep";
+export const AGAMOSS_GOING_DARK_PHRASE = "agamoss going dark";
+
+/**
+ * The sleep test: does this line carry the full sleep phrase,
+ * whole and in order? His name's STT spellings are forgiven
+ * (normalizeSpeechText), the shape never is — "sleep" alone,
+ * or "go to sleep" with no summons, returns false.
+ */
+export function matchAgamossSleep(text: string): boolean {
+  const line = ` ${normalizeSpeechText(text)} `;
+  return line.includes(` ${AGAMOSS_SLEEP_PHRASE} `);
+}
+
+/**
+ * The going-dark test: the EXACT phrase and nothing looser.
+ * "Agamoss going dark" matches. "I like dark chocolate" does
+ * not. "Going dark" without his name does not. "Agamoss is
+ * going dark" does not — the phrase is the phrase.
+ */
+export function matchAgamossGoingDark(text: string): boolean {
+  const line = ` ${normalizeSpeechText(text)} `;
+  return line.includes(` ${AGAMOSS_GOING_DARK_PHRASE} `);
+}
+
 /** Plain words naming a construct as the record speaks of them. */
 export function constructLabel(construct: ConstructName): string {
   switch (construct) {

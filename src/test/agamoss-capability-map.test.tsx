@@ -50,6 +50,31 @@ describe("agamoss capability map — the record", () => {
     expect(say).toContain("Agamoss, can you hear me?");
     expect(say).toContain("Bastet awaken");
   });
+
+  it("the truth flip (2026-12-04): the response map and the wake snapshot stand LIVE, nothing stands IN BUILD", () => {
+    for (const row of [...AGAMOSS_CAN_SAY, ...AGAMOSS_CAN_DO]) {
+      expect(row.status, `row "${row.name}" must no longer read IN BUILD`).not.toBe("IN BUILD");
+    }
+    const doText = AGAMOSS_CAN_DO.map((r) => `${r.name}:${r.status}`).join("\n");
+    expect(doText).toContain("Snapshot on wake:LIVE");
+    expect(doText).toContain("Answer from the whole construct:LIVE");
+    // Gesture EXECUTION keeps its own BLOCKED rows, reason in the open.
+    const attend = AGAMOSS_CAN_DO.find((r) => r.name.startsWith("Attend"));
+    const head = AGAMOSS_CAN_DO.find((r) => r.name === "Answer with the head");
+    expect(attend?.status).toBe("BLOCKED");
+    expect(head?.status).toBe("BLOCKED");
+    expect(head?.reason).toMatch(/ONVIF password/);
+  });
+
+  it("sleep and going dark stand on the page, LIVE, in both sections", () => {
+    const say = AGAMOSS_CAN_SAY.map((r) => `${r.name}:${r.status}`).join("\n");
+    expect(say).toContain("Agamoss sleep");
+    expect(say).toContain("Agamoss going dark");
+    const doRows = AGAMOSS_CAN_DO.filter((r) => /Sleep back|Go dark/.test(r.name));
+    expect(doRows.map((r) => r.status)).toEqual(["LIVE", "LIVE"]);
+    const darkSay = AGAMOSS_CAN_SAY.find((r) => r.name.includes("going dark"));
+    expect(darkSay?.detail).toMatch(/dark chocolate/);
+  });
 });
 
 describe("agamoss capability map — the window", () => {

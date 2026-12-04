@@ -72,29 +72,39 @@ export const AGAMOSS_CAN_SAY: CapabilityRow[] = [
     status: "LIVE",
   },
   {
+    name: "“Agamoss sleep”",
+    detail: "Ends the session and returns the camera to its regular mode — patrol on, sweeping, watching on its own. Sleep is not off.",
+    status: "LIVE",
+  },
+  {
+    name: "“Agamoss going dark”",
+    detail: "The exact phrase only — the word “dark” alone does nothing (“I like dark chocolate” is just a sentence). The camera stops watching him, turns to the door, and stands its highest watch. His wake ends it.",
+    status: "LIVE",
+  },
+  {
     name: "“Look at me”",
     detail: "Turn to the speaker and attend to him.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
   {
     name: "“Turn this way” · “Turn left” · “Turn right”",
     detail: "Smooth turns on his word — a head answering, not a patrol sweep.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
   {
     name: "“Look around”",
     detail: "A slow sweep of the room and back to him.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
   {
     name: "“Go home”",
     detail: "Return to the home position and rest.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
   {
     name: "“Nod yes” · “Shake no”",
     detail: "The gestures as direct commands, on his word alone.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
   {
     name: "A question a real check can answer",
@@ -104,7 +114,7 @@ export const AGAMOSS_CAN_SAY: CapabilityRow[] = [
   {
     name: "A question for the brain",
     detail: "Any other yes/no question: the construct's brain answers — local first, online when needed — and the head signs the answer.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
 ];
 
@@ -134,7 +144,12 @@ export const AGAMOSS_CAN_DO: CapabilityRow[] = [
   {
     name: "Snapshot on wake",
     detail: "On waking, the camera takes his picture and files it to the session record — the record shows who she is talking to.",
-    status: "IN BUILD",
+    status: "LIVE",
+  },
+  {
+    name: "Sleep back to the regular watch",
+    detail: "“Agamoss sleep” ends the session and the camera returns to its own patrol — sweeping, watching, relaxed. It is never switched off by sleep.",
+    status: "LIVE",
   },
   {
     name: "Attend — turn toward the speaker",
@@ -164,9 +179,14 @@ export const AGAMOSS_CAN_DO: CapabilityRow[] = [
     status: "LIVE",
   },
   {
+    name: "Go dark — the highest watch, eyes off him",
+    detail: "On “Agamoss going dark”: attending and following stop, the head turns to the door, patrol and the danger law stand at full, and the camera's history of his appearance is deleted — so nothing gets close to him while he focuses. Only his wake ends the dark.",
+    status: "LIVE",
+  },
+  {
     name: "Answer from the whole construct",
     detail: "Questions pull the construct's intelligence — the local brain first, the online resources when the local cannot answer.",
-    status: "IN BUILD",
+    status: "LIVE",
   },
 ];
 

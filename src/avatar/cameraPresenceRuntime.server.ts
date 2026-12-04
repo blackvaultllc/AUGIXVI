@@ -39,7 +39,10 @@ import { getCameraStore, type StoredCamera } from "./cameraStore.server";
 import { getCameraPresenceStore } from "./cameraPresenceStore.server";
 import { cameraCanControl, findCameraBySerial, redetectCamera, type CameraLens, type CameraSighting } from "./cameras/cameraRegistry";
 import {
+  appearancePurgeFor,
   describeIntent,
+  enterDarkState,
+  exitDarkState,
   followMaySteer,
   followVelocity,
   hearsAnubisName,
@@ -49,6 +52,8 @@ import {
   parseStrictYesNo,
   patrolVelocityAt,
   presenceFor,
+  purgeAppearanceHistory,
+  sleepPatrolState,
   speakerLabelFromVerdict,
   streamFollowsPtzFromCoverage,
   streamProbeNote,
@@ -108,6 +113,8 @@ import {
   interactionLight,
   isCameraNameWakeOnlyLine,
   isWakeOnlyLine,
+  matchAgamossGoingDark,
+  matchAgamossSleep,
   matchCameraNameWake,
   matchCameraResponse,
   matchConstructWake,
@@ -292,6 +299,13 @@ export async function executeCameraIntent(
       return { ok: true, note: describeIntent(intent, name) };
     }
     case "follow-start": {
+      const darkFile = await presenceStore.read();
+      if (presenceFor(darkFile, intent.cameraId).dark.active) {
+        return {
+          ok: false,
+          note: `Agamoss is dark at ${name} — it does not follow him while dark. His wake ends the dark.`,
+        };
+      }
       await stopPatrol(intent.cameraId, "follow replaced it");
       await presenceStore.update((file) => {
         const state = presenceFor(file, intent.cameraId);
@@ -310,6 +324,12 @@ export async function executeCameraIntent(
     }
     case "turn-to-speaker": {
       const loaded = await loadPresence();
+      if (loaded && presenceFor(loaded.file, intent.cameraId).dark.active) {
+        return {
+          ok: false,
+          note: `Agamoss is dark at ${name} — it does not turn to him while dark. His wake ends the dark.`,
+        };
+      }
       const centroid = loaded ? presenceFor(loaded.file, intent.cameraId).follow.lastCentroid : null;
       if (!centroid) {
         return { ok: false, note: `Heard his name through ${name}, but that camera has no last-seen position to turn to.` };
@@ -914,6 +934,19 @@ async function startAgamossSession(
   const session: AgamossSession = { startedAt: Date.now(), lastHeardAt: Date.now(), lightOwned: false };
   agamossSessions.set(camera.id, session);
   ensureAgamossSweeper();
+  // A WAKE ENDS THE DARK (owner order 2026-12-04): every road
+  // into a session passes through here, so the dark lifts
+  // here — on his wake, and only on his wake.
+  {
+    const presenceStore = await getCameraPresenceStore();
+    if (presenceStore) {
+      await presenceStore.update((f) => {
+        const s = presenceFor(f, camera.id);
+        if (!s.dark.active) return f;
+        return { ...f, cameras: { ...f.cameras, [camera.id]: exitDarkState(s) } };
+      });
+    }
+  }
   // The wake files its snapshot — attributed, on his voice.
   void captureWakeSnapshot(camera, "captain", true);
   // THE SPOTLIGHT IS THE LISTENING PROOF — derived, not toggled:
@@ -953,6 +986,113 @@ export async function endAgamossSession(cameraId: string): Promise<void> {
     const camera = await loadCamera(cameraId);
     if (camera) await setSpotlight(camera, false);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* SLEEP AND GOING DARK (owner orders 2026-12-04) — the fleet's two    */
+/* standing-down orders, executed at the hearing camera. Both ride     */
+/* the Captain's matched voice alone: handleHeard reaches these        */
+/* only inside the Captain branch, behind voiceMayCommand.             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * "Agamoss sleep": the session ends and the camera returns
+ * to its regular mode — the patrol armed by his word,
+ * sweeping and watching on its own. Sleep is not off. The
+ * patrol arm rides the same gates as every send (control
+ * granted, no ALL-STOP); the session's end does not — a
+ * conversation is the core's to close on his word regardless.
+ * Sleep does NOT lift the dark: the dark ends on a wake.
+ */
+async function agamossSleep(camera: StoredCamera, state: CameraPresenceState): Promise<string> {
+  await endAgamossSession(camera.id);
+  const presenceStore = await getCameraPresenceStore();
+  if (!presenceStore) {
+    return `Agamoss's session at ${camera.name} is ended, Captain — but there is no presence store on this surface, so the patrol arm is not claimed.`;
+  }
+  let patrolNote: string;
+  if (!cameraCanControl(camera)) {
+    patrolNote =
+      "control is not granted on that camera, so the patrol could not be armed from here — the camera keeps the watch state it already stands in";
+  } else if (await allStopInForce()) {
+    patrolNote = `the ALL-STOP is in force, so the patrol stands down with everything else. ${ALL_STOP_NOTE}`;
+  } else {
+    await presenceStore.update((f) => {
+      const s = sleepPatrolState(presenceFor(f, camera.id), Date.now());
+      return { ...f, cameras: { ...f.cameras, [camera.id]: s } };
+    });
+    ensurePatrolLoop(camera.id);
+    patrolNote =
+      "the camera is back on its regular watch — patrolling, sweeping, watching on its own. It is not off";
+  }
+  const darkNote = state.dark.active
+    ? " The dark still stands over this post — it ends on your wake, not on sleep."
+    : "";
+  return `Agamoss sleeps at ${camera.name} — the session is ended, and ${patrolNote}.${darkNote}`;
+}
+
+/**
+ * "Agamoss going dark" — the exact phrase. The dark falls in
+ * this order: the session ends; the follow stands down; a
+ * live recording is stopped so its footage joins the purge;
+ * his appearance history at this camera is DELETED from the
+ * record and from disk (the standing definition, 2026-11-27);
+ * the dark state is set with the follow's picture of him
+ * wiped; then — through the control gates, like every send —
+ * the head turns to the door (the unit's home position) and
+ * the patrol stands at full. The privacy half (session,
+ * follow, purge, the dark itself) is core-side and stands on
+ * his word alone; the movement half reports plainly when a
+ * gate holds it. The danger law never sleeps: it stands in
+ * front of the hearing pipeline, dark or not.
+ */
+async function enterAgamossDark(camera: StoredCamera): Promise<string> {
+  const presenceStore = await getCameraPresenceStore();
+  if (!presenceStore) {
+    return `Heard you at ${camera.name}, Captain — but there is no presence store on this surface, so the dark could not be set or recorded. Nothing is claimed.`;
+  }
+  await endAgamossSession(camera.id);
+  await stopFollow(camera.id, "going dark — the camera no longer follows him");
+  if (recordingLive(camera.id)) await stopRecording(camera);
+
+  const canControl = cameraCanControl(camera);
+  const stopped = await allStopInForce();
+  const armPatrol = canControl && !stopped;
+
+  const before = await presenceStore.read();
+  const purge = appearancePurgeFor(before, camera.id);
+  const now = Date.now();
+  await presenceStore.update((f) => {
+    const purged = purgeAppearanceHistory(f, camera.id);
+    const s = enterDarkState(presenceFor(purged, camera.id), now, armPatrol);
+    return { ...purged, cameras: { ...purged.cameras, [camera.id]: s } };
+  });
+  const fs = await import("node:fs/promises");
+  for (const name of purge.recordingFiles) {
+    await fs.unlink(`${presenceStore.dataDirectory}/camera-recordings/${name}`).catch(() => undefined);
+  }
+  for (const name of purge.snapshotFiles) {
+    await fs.unlink(`${presenceStore.dataDirectory}/wake-snapshots/${name}`).catch(() => undefined);
+  }
+  if (armPatrol) ensurePatrolLoop(camera.id);
+
+  const purgeNote =
+    purge.recordingsRemoved + purge.snapshotsRemoved > 0
+      ? ` His appearance history at this camera is deleted — ${purge.recordingsRemoved} recording${purge.recordingsRemoved === 1 ? "" : "s"} and ${purge.snapshotsRemoved} wake snapshot${purge.snapshotsRemoved === 1 ? "" : "s"} removed from the record and from disk.`
+      : " No recordings or wake snapshots of him stood at this camera — the purge had nothing to delete, and the follow's picture of him is wiped.";
+  let aimNote: string;
+  if (!canControl) {
+    aimNote =
+      "Control is not granted on this camera, so the turn to the door and the patrol arm were held — the dark itself stands: no attending, no following.";
+  } else if (stopped) {
+    aimNote = `The ALL-STOP is in force, so the turn to the door and the patrol arm were held. ${ALL_STOP_NOTE} The dark itself stands: no attending, no following.`;
+  } else {
+    const home = ptzLens(camera) ? await drivePtzHome(camera) : false;
+    aimNote = home
+      ? "She turned to the door — her home position — and the patrol stands at full, the danger law with it. Nothing gets close to him while he focuses."
+      : "Her turn to the door did not complete — the control door did not answer, and nothing about the turn is claimed. The dark stands regardless: no attending, no following, the patrol record armed at full.";
+  }
+  return `Agamoss is dark at ${camera.name}. The camera watches but does not watch him. ${aimNote}${purgeNote} His wake ends the dark.`;
 }
 
 /* ------------------------- gesture checks ------------------------- */
@@ -1317,6 +1457,12 @@ export function ensureFollowLoop(cameraId: string): void {
       const file = await presenceStore.read();
       const state = presenceFor(file, cameraId);
       if (!state.follow.active) return endLoop();
+      if (state.dark.active) {
+        // THE DARK: the follow never steers toward him while
+        // dark stands — it stands itself down, once.
+        await stopFollow(cameraId, "the dark ended it — the camera does not follow him while dark");
+        return;
+      }
       const camera = await cameraStore.get(cameraId);
       if (!camera || !cameraCanControl(camera)) return endLoop();
       if (await allStopInForce()) {
@@ -2087,7 +2233,21 @@ async function handleHeard(
    * word executes at once; it never enters the alarm chain. */
   if (!acted && captain) {
     let sessionNote: string | null = null;
-    if (wake && state.commands) {
+    /* SLEEP AND GOING DARK (owner orders 2026-12-04) stand
+     * FIRST in his branch — ahead of the wake, the map, and
+     * every command. The matchers are exact-phrase: the word
+     * "dark" alone never reaches the dark ("I like dark
+     * chocolate" falls through to plain speech below and does
+     * nothing), and a voice that is not his never reaches this
+     * branch at all — the gate above saw to that. */
+    if (state.commands && matchAgamossGoingDark(text)) {
+      kind = "command";
+      acted = await enterAgamossDark(camera);
+    } else if (state.commands && matchAgamossSleep(text)) {
+      kind = "command";
+      acted = await agamossSleep(camera, state);
+    }
+    if (!acted && wake && state.commands) {
       kind = "command";
       if (!cameraCanControl(camera)) {
         sessionNote = `Heard your wake at ${camera.name}, Captain — but control is not granted on that camera, so Agamoss did not wake there: no light, no turn, no nod. The Permission Law holds it to observation only.`;
@@ -2131,6 +2291,20 @@ async function handleHeard(
           ? `Heard your wake at ${camera.name}, Captain — Anubis is the one listening at every camera, and he stands awake to you here. The wake is on the record under his name.`
           : `Heard your wake for Montu at ${camera.name}, Captain — it stands recorded on the security record under his name. The cameras keep their watch.`;
       if (sessionNote) acted = `${sessionNote} ${acted}`;
+    }
+    /* WHILE DARK, NOTHING ATTENDS HIM (owner order
+     * 2026-12-04): if the dark stands over this camera and no
+     * session just opened (a wake lifts the dark inside
+     * startAgamossSession — a live session is the proof it
+     * lifted), his lines are heard and recorded, and that is
+     * all: no response map, no command, no gesture answer,
+     * no turn toward him. The camera keeps its watch on the
+     * door until he wakes it. */
+    if (!acted && state.dark.active && !agamossSessionLive(camera.id)) {
+      kind = "command";
+      acted =
+        `Agamoss is dark at ${camera.name} — the line stands in the record, and the camera keeps its watch on the door. ` +
+        "It does not attend him, follow him, or take commands until he wakes it.";
     }
     /* THE AGAMOSS RESPONSE MAP (owner orders 2026-12-04):
      * one name for the whole fleet — at ANY hearing camera,
@@ -2432,7 +2606,7 @@ export async function reconcilePresence(): Promise<void> {
     const state = presenceFor(file, camera.id);
     if (state.hearing) await ensureListener(camera);
     if (state.patrol.active) ensurePatrolLoop(camera.id);
-    if (state.follow.active) ensureFollowLoop(camera.id);
+    if (state.follow.active && !state.dark.active) ensureFollowLoop(camera.id);
     if (
       autonomyOn &&
       !stopAll &&

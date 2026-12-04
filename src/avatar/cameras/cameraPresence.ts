@@ -111,6 +111,22 @@ export interface TrackingState {
   note: string;
 }
 
+/**
+ * THE DARK (owner orders 2026-11-27 + 2026-12-04): "Agamoss
+ * going dark" — the exact phrase — puts a camera at its
+ * highest security value: it watches but does not watch HIM.
+ * While dark stands: no attending, no following, the head
+ * rests on the door (the home position), patrol and the
+ * danger law stand at full, and the camera's history of his
+ * appearance stands deleted (see appearancePurgeFor). A wake
+ * ends the dark; nothing else does.
+ */
+export interface DarkState {
+  active: boolean;
+  /** When the dark fell, or null while it stands lifted. */
+  sinceAt: number | null;
+}
+
 export interface CameraPresenceState {
   /** The camera's audio is being pulled and transcribed on the core. */
   hearing: boolean;
@@ -123,6 +139,8 @@ export interface CameraPresenceState {
   commands: boolean;
   patrol: PatrolState;
   follow: FollowState;
+  /** The dark — see DarkState. Off unless his exact phrase fell it. */
+  dark: DarkState;
   spotlight: SpotlightState;
   tracking: TrackingState;
   /**
@@ -354,6 +372,7 @@ export function defaultPresenceState(): CameraPresenceState {
     commands: false,
     patrol: { active: false, startedAt: null, sweepMs: 6000, autonomous: false },
     follow: { active: false, startedAt: null, basis: null, lastCentroid: null, lastPersonAt: null },
+    dark: { active: false, sinceAt: null },
     spotlight: { door: null, on: null, probedAt: null, note: "Not probed yet — run the presence probe." },
     tracking: { door: null, on: null, probedAt: null, note: "Not probed yet — run the presence probe." },
     streamFollowsPtz: null,
@@ -412,6 +431,7 @@ export function sanitizePresenceState(v: unknown): CameraPresenceState {
   if (!isRecord(v)) return base;
   const patrol = isRecord(v["patrol"]) ? v["patrol"] : {};
   const follow = isRecord(v["follow"]) ? v["follow"] : {};
+  const dark = isRecord(v["dark"]) ? v["dark"] : {};
   const spotlight = isRecord(v["spotlight"]) ? v["spotlight"] : {};
   const tracking = isRecord(v["tracking"]) ? v["tracking"] : {};
   const sweep = patrol["sweepMs"];
@@ -431,6 +451,10 @@ export function sanitizePresenceState(v: unknown): CameraPresenceState {
       basis: follow["basis"] === "person" || follow["basis"] === "movement" ? follow["basis"] : null,
       lastCentroid: sanitizeCentroid(follow["lastCentroid"]),
       lastPersonAt: cleanTime(follow["lastPersonAt"]),
+    },
+    dark: {
+      active: dark["active"] === true,
+      sinceAt: cleanTime(dark["sinceAt"]),
     },
     spotlight: {
       door: cleanString(spotlight["door"], 80) ?? null,
@@ -636,6 +660,106 @@ export function effectiveHousehold(file: CameraPresenceFile): HouseholdEnrollmen
 }
 
 /** The state for one camera, born at the honest default when absent. */
+/* ------------------------------------------------------------------ */
+/* Sleep, the dark, and the appearance purge — the pure transitions    */
+/* (owner orders 2026-12-04, on the standing definition of             */
+/* 2026-11-27). The runtime executes these; the shapes are pinned      */
+/* here so the record can be tested without a camera.                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The dark falls: dark active from `now`; the follow stands
+ * DOWN and its picture of him — the last-seen position, the
+ * person basis, the last-person time — is wiped in the same
+ * stroke (the camera no longer holds where he stands). The
+ * patrol stands at full when `armPatrol` — armed by his word,
+ * never by autonomy, so it reads autonomous: false.
+ */
+export function enterDarkState(
+  state: CameraPresenceState,
+  now: number,
+  armPatrol: boolean,
+): CameraPresenceState {
+  return {
+    ...state,
+    dark: { active: true, sinceAt: now },
+    follow: { active: false, startedAt: null, basis: null, lastCentroid: null, lastPersonAt: null },
+    patrol: armPatrol
+      ? {
+          ...state.patrol,
+          active: true,
+          startedAt: state.patrol.active ? state.patrol.startedAt : now,
+          autonomous: false,
+        }
+      : state.patrol,
+  };
+}
+
+/** The dark lifts — on his wake, and only on his wake. */
+export function exitDarkState(state: CameraPresenceState): CameraPresenceState {
+  return { ...state, dark: { active: false, sinceAt: null } };
+}
+
+/**
+ * Sleep's rest state: the session is the runtime's to end;
+ * the record's half is the regular watch — the patrol armed
+ * by his word (an already-running patrol keeps its start).
+ */
+export function sleepPatrolState(state: CameraPresenceState, now: number): CameraPresenceState {
+  return {
+    ...state,
+    patrol: state.patrol.active
+      ? state.patrol
+      : { ...state.patrol, active: true, startedAt: now, autonomous: false },
+  };
+}
+
+/**
+ * HIS APPEARANCE HISTORY at one camera — the standing
+ * definition of going dark (2026-11-27): any camera he
+ * appears on deletes the history of his appearance. In this
+ * record that history is: the camera's recordings (the pulled
+ * footage files), his ATTRIBUTED wake snapshots at that
+ * camera (the pictures filed as him, on his voice), and the
+ * follow's picture of where he stands (wiped by
+ * enterDarkState). An UNattributed snapshot is a stranger's
+ * picture, not his appearance — it stands. Other cameras'
+ * records are untouched: the dark falls per camera, on the
+ * camera that heard the phrase.
+ */
+export interface AppearancePurge {
+  /** File names inside the core's camera-recordings folder. */
+  recordingFiles: string[];
+  /** File names inside the core's wake-snapshots folder. */
+  snapshotFiles: string[];
+  recordingsRemoved: number;
+  snapshotsRemoved: number;
+}
+
+/** What the dark deletes at this camera — the plan, before it runs. */
+export function appearancePurgeFor(file: CameraPresenceFile, cameraId: string): AppearancePurge {
+  const recordings = file.recordings.filter((r) => r.cameraId === cameraId);
+  const snapshots = file.wakeSnapshots.filter((s) => s.cameraId === cameraId && s.attributed);
+  return {
+    recordingFiles: recordings.map((r) => r.file),
+    snapshotFiles: snapshots.map((s) => s.file),
+    recordingsRemoved: recordings.length,
+    snapshotsRemoved: snapshots.length,
+  };
+}
+
+/** The record with this camera's appearance history removed. */
+export function purgeAppearanceHistory(
+  file: CameraPresenceFile,
+  cameraId: string,
+): CameraPresenceFile {
+  return {
+    ...file,
+    recordings: file.recordings.filter((r) => r.cameraId !== cameraId),
+    wakeSnapshots: file.wakeSnapshots.filter((s) => !(s.cameraId === cameraId && s.attributed)),
+  };
+}
+
 export function presenceFor(file: CameraPresenceFile, cameraId: string): CameraPresenceState {
   return file.cameras[cameraId] ?? defaultPresenceState();
 }
