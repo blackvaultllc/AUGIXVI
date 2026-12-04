@@ -61,6 +61,7 @@ import {
   type HearingEvent,
   type RecordingInfo,
   type SpeakerLabel,
+  type WakeSnapshot,
 } from "./cameras/cameraPresence";
 import { SoundEventDetector, type DetectedSound } from "./soundWatch";
 import {
@@ -850,6 +851,55 @@ function ensureAgamossSweeper(): void {
   }, 5000);
 }
 
+/**
+ * WAKE SNAPSHOT (owner order 2026-12-04): as a session opens
+ * — or as a voice that is not his tries to open one — one
+ * frame off the hearing camera's own stream is filed beside
+ * the record, so the record shows who the camera was
+ * attending to. The frame rides RTSP (grabSnapshot), never
+ * ONVIF, and the binding is the voiceprint's verdict plus
+ * this picture on HIS record: no face recognition, no
+ * template, no matching — the picture is stored, never
+ * analyzed. A frame that never comes back files no record:
+ * a snapshot is claimed only when it exists on disk.
+ */
+async function captureWakeSnapshot(
+  camera: StoredCamera,
+  speaker: SpeakerLabel | null,
+  attributed: boolean,
+): Promise<void> {
+  try {
+    const presenceStore = await getCameraPresenceStore();
+    if (!presenceStore) return;
+    const lens = ptzLens(camera);
+    if (!lens) return;
+    const { grabSnapshot } = await import("./cameras/cameraBridge.server");
+    const frame = await grabSnapshot(camera, lens, 10_000);
+    if (!frame) return;
+    const now = Date.now();
+    const fileName = `wake-${now}-${camera.id}.jpg`;
+    const dir = `${presenceStore.dataDirectory}/wake-snapshots`;
+    const fs = await import("node:fs/promises");
+    await fs.mkdir(dir, { recursive: true, mode: 0o700 });
+    await fs.writeFile(`${dir}/${fileName}`, frame, { mode: 0o600 });
+    const record: WakeSnapshot = {
+      id: `wake-${now}-${camera.id}`,
+      at: now,
+      cameraId: camera.id,
+      cameraName: camera.name,
+      file: fileName,
+      speaker,
+      attributed,
+      note: attributed
+        ? `Filed as ${camera.name} woke for the Captain — the frame that camera saw as his matched voice opened the session.`
+        : "Filed unattributed: a wake-shaped line in a voice that did not match the Captain's voiceprint, or drew no verdict. Nothing was activated, lit, or moved — the picture stands on the record only.",
+    };
+    await presenceStore.update((f) => ({ ...f, wakeSnapshots: [record, ...f.wakeSnapshots] }));
+  } catch {
+    // A snapshot is a passenger on the wake road, never its driver.
+  }
+}
+
 async function startAgamossSession(
   camera: StoredCamera,
   state: CameraPresenceState,
@@ -863,6 +913,8 @@ async function startAgamossSession(
   const session: AgamossSession = { startedAt: Date.now(), lastHeardAt: Date.now(), lightOwned: false };
   agamossSessions.set(camera.id, session);
   ensureAgamossSweeper();
+  // The wake files its snapshot — attributed, on his voice.
+  void captureWakeSnapshot(camera, "captain", true);
   // THE SPOTLIGHT IS THE LISTENING PROOF — derived, not toggled:
   // listening ⇒ on, driven through the door the probe found.
   // No door ⇒ the note says the proof cannot be shown here.
@@ -2007,6 +2059,13 @@ async function handleHeard(
    * Captain's matched voice alone. */
   if (!acted && !captain) {
     const commandShaped = state.commands ? parseCameraCommand(text, nameRefs, camera.id) : null;
+    if (wake || constructWake || cameraWake) {
+      // A wake-shaped line in a voice that is not his still
+      // files its picture — UNattributed, on the record only.
+      // No session opens, nothing lights, nothing moves: the
+      // gate's behavior is unchanged, plus the evidence.
+      void captureWakeSnapshot(camera, speaker, false);
+    }
     if (speaker === "another") {
       acted =
         wake || constructWake || cameraWake || commandShaped

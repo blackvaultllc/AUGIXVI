@@ -17,6 +17,9 @@
  *   · The heard-speech record: what a camera heard, which camera
  *     heard it (known truth — the audio came down that camera's
  *     own stream), and what was done about it.
+ *   · The wake snapshots: one stored frame per wake, attributed
+ *     only when the Captain's matched voice opened the session —
+ *     a picture on his own record, never an identification.
  *   · The deterministic camera-command parser: the small set of
  *     things the Captain can SAY to a camera. Anything outside
  *     the set is not a camera command — it is speech for Anubis
@@ -243,6 +246,37 @@ export interface RecordingInfo {
   bytes: number | null;
 }
 
+/**
+ * WAKE SNAPSHOT (owner order 2026-12-04): when a camera wakes
+ * for the Captain — or a voice that is not his tries to wake
+ * it — one frame off that camera's own stream is filed with
+ * the record, so the record shows who the camera was
+ * attending to. The binding is the voiceprint's verdict plus
+ * this picture on HIS record: the frame is stored, never
+ * analyzed — no face recognition, no template, no matching
+ * of any kind is built on it. `attributed` is true only when
+ * the session actually opened on his matched voice; a wake
+ * attempt in any other voice files its picture UNattributed,
+ * and nothing was lit, moved, or activated for it.
+ */
+export interface WakeSnapshot {
+  id: string;
+  at: number;
+  cameraId: string;
+  /** The camera's internal registry name — the record's own label. */
+  cameraName: string;
+  /** File name inside the core's wake-snapshots folder — the name only. */
+  file: string;
+  /** The voiceprint's verdict on the waking line — null = no verdict. */
+  speaker: SpeakerLabel | null;
+  /** True only when a session opened on the Captain's matched voice. */
+  attributed: boolean;
+  /** Plain words: what this snapshot stands for. */
+  note: string;
+}
+
+export const WAKE_SNAPSHOTS_MAX = 60;
+
 export interface CreatorEnrollment {
   cameraId: string;
   cameraName: string;
@@ -274,6 +308,13 @@ export interface CameraPresenceFile {
   cameras: Record<string, CameraPresenceState>;
   hearing: HearingEvent[];
   recordings: RecordingInfo[];
+  /**
+   * The wake snapshots (2026-12-04): one stored frame per
+   * wake — attributed when the Captain's matched voice opened
+   * the session, unattributed when a wake-shaped line arrived
+   * in any other voice. Newest first, capped.
+   */
+  wakeSnapshots: WakeSnapshot[];
   enrollment: CreatorEnrollment | null;
   /** The household faces Sector Watch checks against (may be empty). */
   household: HouseholdEnrollment[];
@@ -327,6 +368,7 @@ export function emptyPresenceFile(): CameraPresenceFile {
     cameras: {},
     hearing: [],
     recordings: [],
+    wakeSnapshots: [],
     enrollment: null,
     household: [],
     voiceStrengthening: { count: 0, lastAt: null },
@@ -449,6 +491,31 @@ export function sanitizeRecording(v: unknown): RecordingInfo | null {
   };
 }
 
+export function sanitizeWakeSnapshot(v: unknown): WakeSnapshot | null {
+  if (!isRecord(v)) return null;
+  const id = cleanString(v["id"], 64);
+  const cameraId = cleanString(v["cameraId"], 64);
+  const file = cleanString(v["file"], 200);
+  const at = cleanTime(v["at"]);
+  if (!id || !cameraId || !file || at === null) return null;
+  const speaker = v["speaker"];
+  const label: SpeakerLabel | null =
+    speaker === "captain" || speaker === "another" ? speaker : null;
+  return {
+    id,
+    at,
+    cameraId,
+    cameraName: cleanString(v["cameraName"], 80) ?? "Camera",
+    file,
+    speaker: label,
+    // Attribution is the session's fact, not a stored claim's:
+    // it stands only where the voiceprint's verdict on the
+    // same record says the Captain.
+    attributed: v["attributed"] === true && label === "captain",
+    note: cleanString(v["note"], 300) ?? "",
+  };
+}
+
 export function sanitizePresenceFile(v: unknown): CameraPresenceFile {
   if (!isRecord(v)) return emptyPresenceFile();
   const cameras: Record<string, CameraPresenceState> = {};
@@ -500,10 +567,17 @@ export function sanitizePresenceFile(v: unknown): CameraPresenceFile {
         : 0,
     lastAt: cleanTime(vs["lastAt"]),
   };
+  const wakeSnapshots = Array.isArray(v["wakeSnapshots"])
+    ? v["wakeSnapshots"]
+        .map(sanitizeWakeSnapshot)
+        .filter((s): s is WakeSnapshot => s !== null)
+        .slice(0, WAKE_SNAPSHOTS_MAX)
+    : [];
   return {
     cameras,
     hearing,
     recordings,
+    wakeSnapshots,
     enrollment,
     household,
     voiceStrengthening,

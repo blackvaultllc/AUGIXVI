@@ -15,14 +15,18 @@ import {
   patrolVelocityAt,
   presenceFor,
   resolveCommandCamera,
+  emptyPresenceFile,
   sanitizeHearingEvent,
   sanitizePresenceFile,
   sanitizePresenceState,
+  sanitizeWakeSnapshot,
   spotlightDoorFromAux,
   spotlightDoorFromImaging,
   trackingDoorFromAnalytics,
   PATROL_SPEED,
+  WAKE_SNAPSHOTS_MAX,
   type CameraNameRef,
+  type WakeSnapshot,
 } from "@/avatar/cameras/cameraPresence";
 
 /**
@@ -83,6 +87,60 @@ describe("presence state sanitize", () => {
     const file = sanitizePresenceFile({ cameras: { bed: { hearing: true, commands: true } } });
     expect(presenceFor(file, "bed").commands).toBe(true);
     expect(presenceFor(file, "nope").hearing).toBe(false);
+  });
+});
+
+describe("wake snapshots (owner order 2026-12-04)", () => {
+  const snap = (over: Partial<WakeSnapshot> = {}): WakeSnapshot => ({
+    id: "wake-1",
+    at: 1_700_000_000_000,
+    cameraId: "bed",
+    cameraName: "Bedroom",
+    file: "wake-1700000000000-bed.jpg",
+    speaker: "captain",
+    attributed: true,
+    note: "Filed as the session opened.",
+    ...over,
+  });
+
+  it("the empty file carries no wake snapshots", () => {
+    expect(emptyPresenceFile().wakeSnapshots).toEqual([]);
+    expect(sanitizePresenceFile(null).wakeSnapshots).toEqual([]);
+    expect(sanitizePresenceFile({}).wakeSnapshots).toEqual([]);
+  });
+
+  it("round-trips a well-formed attributed snapshot through the file sanitizer", () => {
+    const file = sanitizePresenceFile({ wakeSnapshots: [snap()] });
+    expect(file.wakeSnapshots).toEqual([snap()]);
+  });
+
+  it("attribution stands only on the Captain's verdict — never on another voice or none", () => {
+    // A snapshot from an unmatched voice is filed UNattributed:
+    // a stored claim of attribution cannot survive the read
+    // unless the same record's verdict says the Captain.
+    expect(sanitizeWakeSnapshot(snap({ speaker: "another", attributed: true }))?.attributed).toBe(false);
+    expect(sanitizeWakeSnapshot(snap({ speaker: null, attributed: true }))?.attributed).toBe(false);
+    expect(sanitizeWakeSnapshot(snap({ speaker: "captain", attributed: true }))?.attributed).toBe(true);
+    expect(sanitizeWakeSnapshot(snap({ speaker: "captain", attributed: false }))?.attributed).toBe(false);
+  });
+
+  it("drops shapeless snapshot claims and keeps the record's filename only", () => {
+    expect(sanitizeWakeSnapshot(null)).toBeNull();
+    expect(sanitizeWakeSnapshot({ id: "w", at: 5, cameraId: "bed" })).toBeNull();
+    expect(sanitizeWakeSnapshot(snap({ file: "" }))).toBeNull();
+    expect(sanitizeWakeSnapshot(snap({ at: -1 }))).toBeNull();
+    const kept = sanitizeWakeSnapshot(snap({ speaker: "stranger" as never }));
+    expect(kept?.speaker).toBeNull();
+    expect(kept?.attributed).toBe(false);
+  });
+
+  it("caps the filed snapshots at the standing maximum, newest first", () => {
+    const many = Array.from({ length: WAKE_SNAPSHOTS_MAX + 5 }, (_, i) =>
+      snap({ id: `wake-${i}`, file: `wake-${i}.jpg` }),
+    );
+    const file = sanitizePresenceFile({ wakeSnapshots: many });
+    expect(file.wakeSnapshots).toHaveLength(WAKE_SNAPSHOTS_MAX);
+    expect(file.wakeSnapshots[0]?.id).toBe("wake-0");
   });
 });
 
