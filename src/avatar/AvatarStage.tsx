@@ -290,6 +290,7 @@ import { PulseWindow } from "./PulseWindow";
 import { SoundWatchWindow } from "./SoundWatchWindow";
 import { AnalyticWindow } from "./AnalyticWindow";
 import { GateLogWindow } from "./GateLogWindow";
+import { GamesWindow } from "./GamesWindow";
 import { SignalMapWindow } from "./SignalMapWindow";
 import { IdentifyWindow } from "./IdentifyWindow";
 import { FormationWindow } from "./FormationWindow";
@@ -1372,6 +1373,7 @@ export function AvatarStage({
   // below); Prayer Time surfaces as a pill under the
   // notifications pill when a prayer slot comes due.
   const [learningOpen, setLearningOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
   const [trainingOpen, setTrainingOpen] = useState(false);
   const [sightLogOpen, setSightLogOpen] = useState(false);
   const [prayerDue, setPrayerDue] = useState<PrayerSlot | null>(null);
@@ -4856,6 +4858,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       label: "Workshop & study",
       rows: [
         { icon: GraduationCap, label: "My Learning", open: () => setLearningOpen(true) },
+        { icon: Gamepad2, label: "Games", open: () => setGamesOpen(true) },
         { icon: Sparkles, label: "Daily Training", open: () => setTrainingOpen(true) },
         { icon: Eye, label: "Sight Log", open: () => setSightLogOpen(true) },
         { icon: Bug, label: "Sandbox", open: () => setSandboxOpen(true) },
@@ -6393,6 +6396,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {analyzeOpen && <AnalyticWindow onClose={() => setAnalyzeOpen(false)} />}
       {gateLogOpen && <GateLogWindow onClose={() => setGateLogOpen(false)} />}
+      {gamesOpen && <GamesWindow onClose={() => setGamesOpen(false)} />}
       {signalMapOpen && <SignalMapWindow onClose={() => setSignalMapOpen(false)} />}
       {assetTracersOpen && <AssetTracersWindow onClose={() => setAssetTracersOpen(false)} />}
       {logsOpen && <LogsWindow onClose={() => setLogsOpen(false)} />}
