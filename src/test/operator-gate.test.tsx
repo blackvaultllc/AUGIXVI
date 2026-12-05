@@ -9,9 +9,9 @@ import { readSavedLogin } from "@/avatar/savedLogin";
  * anything else, the landing is the bare Matrix Wall — a click
  * opens a plain box, and the name of the visitor's god is the
  * key. This helper walks a test through the Captain's door:
- * click the rain, type "Anubis", and the secure screen opens.
+ * click the rain, type "Osiris", and the secure screen opens.
  */
-async function passDoor(name = "Anubis") {
+async function passDoor(name = "Osiris") {
   fireEvent.click(await screen.findByTestId("login-wall"));
   const input = await screen.findByLabelText("The name of your god");
   fireEvent.change(input, { target: { value: name } });
@@ -528,6 +528,73 @@ describe("operator sign-in gate", () => {
     });
   });
 
+  it("challenges the NEWEST verified factor, never the oldest (the factor law)", async () => {
+    // The 2026-12-05 lockout: listFactors answers in creation
+    // order, so totp[0] is the oldest enrollment on the account.
+    // An account that enrolled more than once holds the keeper's
+    // current authenticator secret on the newest factor —
+    // challenging the oldest rejects every true code, and the
+    // half-session law then resets the door to the rain.
+    const olderFactor = {
+      id: "factor-old",
+      factor_type: "totp",
+      status: "verified",
+      created_at: "2026-11-20T00:00:00.000Z",
+      updated_at: "2026-11-20T00:00:00.000Z",
+    };
+    const newerFactor = {
+      id: "factor-new",
+      factor_type: "totp",
+      status: "verified",
+      created_at: "2026-12-04T00:00:00.000Z",
+      updated_at: "2026-12-04T00:00:00.000Z",
+    };
+    auth.mfa.listFactors.mockResolvedValue({
+      data: { all: [olderFactor, newerFactor], totp: [olderFactor, newerFactor] },
+      error: null,
+    });
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: { access_token: "aal1-session" } },
+      error: null,
+    });
+    mocks.verifySession
+      .mockResolvedValueOnce({
+        configured: true,
+        authorized: false,
+        requiresMfa: true,
+      })
+      .mockResolvedValueOnce({
+        configured: true,
+        authorized: true,
+        operatorName: null,
+        operatorFullName: null,
+      });
+
+    render(<OperatorGate />);
+    await passDoor();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Continue with email and password" }),
+    );
+    const signInButton = await screen.findByRole("button", { name: "Sign in" });
+    fireEvent.submit(signInButton.closest("form")!);
+
+    // A verified factor already stands: no new enrollment, no QR.
+    expect(await screen.findByLabelText("Verification code")).toBeInTheDocument();
+    expect(auth.mfa.enroll).not.toHaveBeenCalled();
+    expect(screen.queryByAltText("Authenticator setup QR code")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Verification code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.submit(screen.getByRole("button", { name: "Verify" }).closest("form")!);
+
+    expect(await screen.findByTestId("avatar-stage", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
+      factorId: "factor-new",
+      code: "123456",
+    });
+  });
+
   it("allows first-account setup only while the registry is unclaimed", async () => {
     const password = crypto.randomUUID();
     const email = ["operator", "example.invalid"].join(String.fromCharCode(64));
@@ -563,7 +630,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Anubis",
+        godName: "Osiris",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },
@@ -595,7 +662,7 @@ describe("operator sign-in gate", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save my login on this device" }));
     const saved = readSavedLogin(localStorage);
     expect(saved?.seat).toBe(0);
-    expect(saved?.godName).toBe("Anubis");
+    expect(saved?.godName).toBe("Osiris");
     expect(saved?.personName).toBe("Domenick Arlon Hall");
     expect(saved?.device.userAgent.length).toBeGreaterThan(0);
     expect(await screen.findByRole("button", { name: "Forget this device" })).toBeInTheDocument();
@@ -648,7 +715,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Anubis",
+        godName: "Osiris",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },
@@ -759,7 +826,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Anubis",
+        godName: "Osiris",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },

@@ -146,12 +146,19 @@ export interface AgentSeat {
   god: GodRef | null;
   /** Standing-law notes that outrank any assignment. */
   note?: string;
+  /**
+   * The name this seat types at the front door when it is NOT
+   * the seat's god — One's key is her teacher's name (the
+   * Captain's word, 2026-12-05). Absent everywhere else: every
+   * other keyed seat names its god.
+   */
+  gateKeyName?: string;
 }
 
 const CAPTAINS_SEAT_NOTE =
-  "Anubis and Montu are the Captain's own, 110% — they stand with Zero by standing law, and are never assigned to any other seat or department.";
+  "Osiris is the Captain's god at the front door — his key (his word, 2026-12-05). Anubis and Montu are the Captain's own, 110% — Anubis stands in the back with Ma'at, Montu guards the gate — and they are never assigned to any other seat or department.";
 const ONES_SEAT_NOTE =
-  "Osiris is One's construct: he always protects Khadija, no matter what, with access to any tool he needs that can be provided.";
+  "One carries no seat god: Osiris is not her deity (the Captain's word, 2026-12-05). Osiris still protects her by the guardian record below — standing law, not a seat assignment and not her key. Her front-door key is her teacher's name: Augie the Flower, the AI of her own construct (his word, 2026-12-05).";
 
 function emptySeat(seat: number): AgentSeat {
   return {
@@ -175,7 +182,7 @@ export const AGENT_SEATS: AgentSeat[] = [
     designation: "Agent Zero",
     agentName: "Domenick Arlon Hall",
     companyFunction: "The Captain — the architect; the company is his.",
-    god: GOD_ANUBIS,
+    god: GOD_OSIRIS,
     note: CAPTAINS_SEAT_NOTE,
   },
   {
@@ -183,7 +190,8 @@ export const AGENT_SEATS: AgentSeat[] = [
     designation: "Agent One",
     agentName: "Khadija Leila Hall",
     companyFunction: "One — owner of DIJA'S Academy, with final say there.",
-    god: GOD_OSIRIS,
+    god: null,
+    gateKeyName: "Augie the Flower",
     note: ONES_SEAT_NOTE,
   },
   ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map(emptySeat),

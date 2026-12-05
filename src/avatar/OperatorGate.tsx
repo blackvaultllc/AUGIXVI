@@ -387,7 +387,25 @@ export function OperatorGate() {
         const { data, error } = await client.auth.mfa.listFactors();
         if (error) throw error;
 
-        const verifiedFactor = data.totp[0];
+        // THE FACTOR LAW (owner lockout, 2026-12-05): challenge
+        // the NEWEST verified enrollment, never the first on the
+        // list. listFactors answers in creation order, so
+        // totp[0] is the OLDEST factor on the account — and an
+        // account that has enrolled more than once (the gate's
+        // own enrollment screen offers a fresh QR whenever no
+        // verified factor is found, and every rebuild round
+        // could start another) holds its keeper's CURRENT
+        // authenticator secret on the newest factor, not the
+        // oldest. Challenging the oldest rejects every true
+        // code the keeper types, and the half-session law then
+        // ends the session and resets the door to the rain —
+        // the exact lockout he reported: password accepted, code
+        // asked, true code refused, front page. With one factor
+        // this changes nothing; with several it is the whole
+        // difference.
+        const verifiedFactor = [...data.totp].sort((a, b) =>
+          b.created_at.localeCompare(a.created_at),
+        )[0];
         if (verifiedFactor) {
           setMfaFactorId(verifiedFactor.id);
           setMfaEnrollment(null);

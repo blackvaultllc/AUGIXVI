@@ -31,29 +31,42 @@ import {
  * passes the name door on return.
  */
 describe("the god-name key", () => {
-  it("the Captain's key is Anubis, and it opens the operator door", () => {
-    expect(CAPTAIN_KEY_GOD_NAME).toBe("Anubis");
-    const match = resolveGodKey("Anubis");
+  it("the Captain's key is Osiris, and it opens the operator door", () => {
+    expect(CAPTAIN_KEY_GOD_NAME).toBe("Osiris");
+    const match = resolveGodKey("Osiris");
     expect(match).not.toBeNull();
     expect(match?.seat).toBe(0);
     expect(match?.door).toBe("operator");
     expect(godKeyDoorPath(match!.door)).toBeNull(); // opens in place
   });
 
-  it("Violet's god opens her own door, Khadija's god opens hers", () => {
+  it("Violet's god opens her own door; One's key is her teacher's name", () => {
     const violet = resolveGodKey("Hathor");
     expect(violet?.seat).toBe(11);
     expect(violet?.door).toBe("violet");
     expect(godKeyDoorPath(violet!.door)).toBe("/violet");
-    const khadija = resolveGodKey("Osiris");
+    // One's key is her teacher — the AI of her own construct —
+    // by the Captain's word (2026-12-05). Osiris is NOT her
+    // deity: he is the Captain's god, and he protects her by
+    // standing law without being her key.
+    const khadija = resolveGodKey("Augie the Flower");
     expect(khadija?.seat).toBe(1);
     expect(khadija?.door).toBe("learner");
     expect(godKeyDoorPath(khadija!.door)).toBe("/learner");
+    expect(resolveGodKey("Osiris")?.door).toBe("operator");
+  });
+
+  it("Anubis opens nothing — he stands in the back with Ma'at", () => {
+    // The Captain's word (2026-12-05), superseding the
+    // 2026-11-27 assignment: Anubis is not a front-door key.
+    expect(resolveGodKey("Anubis")).toBeNull();
+    expect(resolveGodKey("anubis")).toBeNull();
   });
 
   it("the key forgives case and stray spaces, nothing else", () => {
-    expect(resolveGodKey("  anubis ")?.door).toBe("operator");
+    expect(resolveGodKey("  osiris ")?.door).toBe("operator");
     expect(resolveGodKey("HATHOR")?.door).toBe("violet");
+    expect(resolveGodKey("augie   the   flower")?.door).toBe("learner");
     expect(normalizeGodKey("  A  B ")).toBe("a b");
   });
 
@@ -63,8 +76,11 @@ describe("the god-name key", () => {
       "   ",
       "Ra",
       "Zeus",
+      "Anubis",
       "Anubis2",
       "Anu",
+      "Augie",
+      "Flower",
       "Zero",
       "Domenick",
       "Captain",
@@ -77,7 +93,7 @@ describe("the god-name key", () => {
   it("a god with no seated person is not a key — Montu opens nothing here", () => {
     // Montu stands in the structure as the Captain's own and
     // guards the gate, but no seat carries him as its god; the
-    // Captain's key is Anubis by his own word.
+    // Captain's key is Osiris by his own word.
     expect(resolveGodKey("Montu")).toBeNull();
   });
 
@@ -169,7 +185,7 @@ describe("the saved login", () => {
 
   const record: SavedLogin = {
     seat: 0,
-    godName: "Anubis",
+    godName: "Osiris",
     personName: "Domenick Arlon Hall",
     savedAt: "2026-11-28T05:30:00.000Z",
     device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },

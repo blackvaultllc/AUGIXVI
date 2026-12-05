@@ -82,7 +82,10 @@ describe("department heads — the doctrine in code", () => {
   it("sixteen seats — Zero, One, and 011 filled; the rest wait on his word", () => {
     expect(AGENT_SEATS).toHaveLength(16);
     expect(seatByNumber(0)?.agentName).toBe("Domenick Arlon Hall");
-    expect(seatByNumber(0)?.god?.id).toBe("anubis");
+    // The Captain's god at his seat is Osiris — his key (his
+    // word, 2026-12-05). Anubis stands in the back with Ma'at
+    // and is no seat's front-door key.
+    expect(seatByNumber(0)?.god?.id).toBe("osiris");
     expect(seatByNumber(1)?.agentName).toBe("Khadija Leila Hall");
     expect(seatByNumber(11)?.agentName).toBe("Violet Hernandez");
     for (const seat of [2, 5, 9, 15]) {
@@ -95,7 +98,12 @@ describe("department heads — the doctrine in code", () => {
     for (const dept of GOD_DEPARTMENTS) {
       expect(dept.oversightGodId).toBe("osiris");
     }
-    expect(seatByNumber(1)?.god?.id).toBe("osiris");
+    // Osiris protects One by the guardian record — standing
+    // law, not her seat god and not her key (the Captain's
+    // word, 2026-12-05): her seat carries no god, and her
+    // front-door key is her teacher's name.
+    expect(seatByNumber(1)?.god).toBeNull();
+    expect(seatByNumber(1)?.gateKeyName).toBe("Augie the Flower");
     expect(OSIRIS_GUARDIAN_RECORD.godId).toBe("osiris");
     expect(OSIRIS_GUARDIAN_RECORD.protectsAgentSeat).toBe(1);
     expect(LEARNER_GUARDIAN_GOD).toBe("osiris");

@@ -19,25 +19,36 @@
  *
  * WHOSE NAME OPENS WHAT is resolved through the company's own
  * records — the sixteen seats in departmentHeads.ts. A name is
- * a key only when it is the god of a SEATED person:
+ * a key only when it is the god of a SEATED person — with one
+ * exception he spoke himself: One's key is not a god at all,
+ * but her teacher's name.
  *
- *   · "Anubis" — the Captain's own key (his word, this order).
- *     Opens the operator door: the gate check and the sign-in.
+ *   · "Osiris" — the Captain's own key (his word, 2026-12-05,
+ *     superseding the 2026-11-27 assignment that put Anubis
+ *     here and Osiris on his daughter's seat). Opens the
+ *     operator door: the gate check and the sign-in.
  *   · "Hathor" — Violet's god (seat 011). Her secure screen is
  *     her own door at /violet; the name routes her there, the
  *     same full-page crossing the heart door makes, so no
  *     operator state rides along.
- *   · "Osiris" — Khadija's construct (seat 1). Her secure
- *     screen is her own side at /learner; the name routes her
- *     there the same way.
+ *   · "Augie the Flower" — One's key (seat 1): her teacher,
+ *     the AI of her own construct (his word, 2026-12-05: "Her
+ *     key is her teacher. Whoever is her AI in her construct
+ *     is the name that she needs to type in to open her
+ *     door."). Her secure screen is her own side at /learner;
+ *     the name routes her there the same way. Osiris is NOT
+ *     her deity — he protects her by standing law (the
+ *     guardian record in departmentHeads.ts), but he is the
+ *     Captain's god, not hers.
  *
- * A god with no seated person is NOT a key: Montu stands in
- * the structure as the Captain's own and guards the gate, but
- * no seat carries him as its god, so his name opens nothing
- * here — the Captain's key is Anubis, as he ordered. Seats
- * whose god he has not named (the empty chairs, and the sons,
- * whose gods are HELD by his order) have no key at all: nothing
- * is invented for them, and their names open nothing until he
+ * A god with no seated person is NOT a key — and neither is
+ * Anubis: he stands in the back with Ma'at (his word,
+ * 2026-12-05), not at the front door, so his name opens
+ * nothing here. Montu guards the gate but no seat carries him
+ * as its god, so his name opens nothing either. Seats whose
+ * god he has not named (the empty chairs, and the sons, whose
+ * gods are HELD by his order) have no key at all: nothing is
+ * invented for them, and their names open nothing until he
  * speaks them.
  *
  * Plain TS, no I/O — the gate renders it, the tests pin it.
@@ -52,14 +63,23 @@ export interface GodKeyMatch {
   seat: number;
   /** The seated person's name, from the company's own record. */
   personName: string;
-  /** The god's name as the record carries it — the key that was typed. */
+  /** The key name as the record carries it — the name that was typed. */
   godName: string;
   /** The door this key opens. */
   door: GodKeyDoor;
 }
 
-/** The Captain's own key name — his word (owner order 2026-11-27 ~23:18 CST). */
-export const CAPTAIN_KEY_GOD_NAME = "Anubis";
+/** The Captain's own key name — his word (owner order 2026-12-05, superseding 2026-11-27). */
+export const CAPTAIN_KEY_GOD_NAME = "Osiris";
+
+/**
+ * One's key name — her teacher, the AI of her own construct
+ * (owner order 2026-12-05). The name the learner construct
+ * itself carries for her teacher (LearnerHome.tsx: "Augie the
+ * Flower — her own AI"). It is a key name, not a god: no seat
+ * carries it as a god, and it opens the learner door only.
+ */
+export const LEARNER_KEY_NAME = "Augie the Flower";
 
 /** Seat → the door its key opens. A seated person not listed here has no door yet. */
 const DOOR_BY_SEAT: Readonly<Record<number, GodKeyDoor>> = {
@@ -76,18 +96,24 @@ export function normalizeGodKey(typed: string): string {
 /**
  * Resolve a typed name to its key, or null. Null is the whole
  * answer for a wrong name: nothing opens, nothing is said.
- * Only a seated person with a named god has a key — the seats
- * are the record, and the record is the only source.
+ * Only a seated person with a key name has a key — the god's
+ * name, or the record's own gateKeyName where one stands (One's
+ * teacher). The seats are the record, and the record is the
+ * only source.
  */
 export function resolveGodKey(typed: string): GodKeyMatch | null {
   const wanted = normalizeGodKey(typed);
   if (!wanted) return null;
   for (const seat of AGENT_SEATS) {
-    if (!seat.agentName || !seat.god || !seat.god.name) continue;
+    if (!seat.agentName) continue;
+    // The key a seat names: its own gateKeyName where the record
+    // carries one (One's teacher), otherwise its god's name.
+    const keyName = seat.gateKeyName ?? seat.god?.name ?? null;
+    if (!keyName) continue;
     const door = DOOR_BY_SEAT[seat.seat];
     if (!door) continue;
-    if (normalizeGodKey(seat.god.name) === wanted) {
-      return { seat: seat.seat, personName: seat.agentName, godName: seat.god.name, door };
+    if (normalizeGodKey(keyName) === wanted) {
+      return { seat: seat.seat, personName: seat.agentName, godName: keyName, door };
     }
   }
   return null;
