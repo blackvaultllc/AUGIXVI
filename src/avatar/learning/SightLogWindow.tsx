@@ -82,7 +82,7 @@ export function SightLogWindow({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <FloatingWindow id="captains-sight-log" title="Sight Log — my record" onClose={onClose} initialWidth={600} initialHeight={560}>
+    <FloatingWindow fitContentHeight id="captains-sight-log" title="Sight Log — my record" onClose={onClose} initialWidth={600} initialHeight={560}>
       <div className="window-learning">
         <p className="window-learning__intro">
           What you saw, or what you picked up — in your words. The time is stamped for you. Later, mark what came of

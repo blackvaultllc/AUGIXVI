@@ -187,7 +187,7 @@ export function StopSafetyWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="stop-safety"
       title="Stop Safety — the law base & stop mode"
       onClose={onClose}

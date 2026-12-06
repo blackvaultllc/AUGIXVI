@@ -177,7 +177,7 @@ export function LogsWindow({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <FloatingWindow id="logs" title="Logs & Updates" onClose={onClose} initialWidth={520} initialHeight={460}>
+    <FloatingWindow fitContentHeight id="logs" title="Logs & Updates" onClose={onClose} initialWidth={520} initialHeight={460}>
       <div className="window-logs">
         <div className="window-logs__tabs" role="group" aria-label="Log source">
           <button

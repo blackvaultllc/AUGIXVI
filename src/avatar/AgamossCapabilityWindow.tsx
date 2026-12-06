@@ -76,7 +76,7 @@ function NegativeRows({ rows }: { rows: NegativeRow[] }) {
 export function AgamossCapabilityWindow({ onClose }: { onClose: () => void }) {
   const [section, setSection] = useState<AgamossMapSectionId>("say");
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="agamoss-capability-map"
       title="Agamoss — Capability Map"
       onClose={onClose}

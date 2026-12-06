@@ -10,7 +10,7 @@ import { PictureAnalysis } from "./PictureAnalysis";
 
 export function PictureAnalysisWindow({ onClose }: { onClose: () => void }) {
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="picture-analysis"
       title="Picture Analysis — Analytic Window"
       onClose={onClose}

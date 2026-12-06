@@ -120,7 +120,7 @@ export function ConnectionsPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="connections"
       title="Connections — APIs & data slots"
       onClose={onClose}

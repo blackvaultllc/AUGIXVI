@@ -127,7 +127,7 @@ export function IdentifyWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="identify"
       title="Identify — what is that?"
       onClose={onClose}

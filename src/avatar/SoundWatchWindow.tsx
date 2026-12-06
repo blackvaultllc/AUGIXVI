@@ -367,7 +367,7 @@ export function SoundWatchWindow({
   const watching = phase === "watching" || phase === "starting" || phase === "yielding";
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="sound-watch"
       title="Sound Watch — the room's ear"
       onClose={onClose}

@@ -44,7 +44,7 @@ import {
 
 export function DeitiesWindow({ onClose }: { onClose: () => void }) {
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="deities-hall"
       title="The Eight and the Gods — the Hall of the Deities"
       onClose={onClose}

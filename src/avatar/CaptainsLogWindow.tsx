@@ -133,7 +133,7 @@ export function CaptainsLogWindow({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <FloatingWindow id="captains-log" title="Captain's Log" onClose={onClose} initialWidth={460} initialHeight={500}>
+    <FloatingWindow fitContentHeight id="captains-log" title="Captain's Log" onClose={onClose} initialWidth={460} initialHeight={500}>
       <div className="window-logs">
         <video ref={videoRef} autoPlay muted playsInline style={{ width: "100%", background: "#000" }} />
         {previewUrl && (

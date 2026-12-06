@@ -316,7 +316,7 @@ export function BinaryWindow({ onClose }: { onClose: () => void }) {
   ).length;
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="binary"
       title="Binary — The Full Program"
       onClose={onClose}

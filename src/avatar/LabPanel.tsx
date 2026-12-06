@@ -65,7 +65,7 @@ export function LabPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="lab"
       title="Investigative Lab — operator only"
       onClose={onClose}

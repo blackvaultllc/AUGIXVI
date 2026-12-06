@@ -327,7 +327,7 @@ export function SandboxPanel() {
 
 export function SandboxWindow({ onClose }: { onClose: () => void }) {
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="sandbox"
       title="Sandbox"
       onClose={onClose}

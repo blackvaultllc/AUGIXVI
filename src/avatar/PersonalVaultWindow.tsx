@@ -190,7 +190,7 @@ export function PersonalVaultWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="personal-vault"
       title="Personal Vault — your papers, on the core"
       onClose={onClose}

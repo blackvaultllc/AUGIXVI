@@ -47,7 +47,7 @@ export function SignalMapWindow({ onClose }: { onClose: () => void }) {
   const model = loaded?.model;
 
   return (
-    <FloatingWindow id="signal-map" title="Signal Map" onClose={onClose} initialWidth={480} initialHeight={440}>
+    <FloatingWindow fitContentHeight id="signal-map" title="Signal Map" onClose={onClose} initialWidth={480} initialHeight={440}>
       <div className="window-logs">
         <p className="window-logs__note">
           This window never scans. It shows what the core's scanners report — the Parrot watcher

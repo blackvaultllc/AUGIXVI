@@ -6652,6 +6652,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {builderOpen && (
         <FloatingWindow
+          fitContentHeight
           id="environment-builder"
           title="Environment Builder — design the Room"
           onClose={() => setBuilderOpen(false)}
@@ -6730,6 +6731,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {mapOpen && (
         <FloatingWindow
+          fitContentHeight
           id="command-map"
           title="World Map — show a place"
           onClose={() => setMapOpen(false)}
@@ -6741,6 +6743,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {builtWorldMapOpen && (
         <FloatingWindow
+          fitContentHeight
           id="built-world-map"
           title="Built World — your world, mapped"
           onClose={() => setBuiltWorldMapOpen(false)}

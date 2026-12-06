@@ -62,7 +62,7 @@ export function RemoteCodesWindow({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="remote-codes"
       title="Remote Codes"
       onClose={onClose}

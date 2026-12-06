@@ -921,7 +921,7 @@ export function CamerasPanel() {
 
 export function CamerasWindow({ onClose }: { onClose: () => void }) {
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="cameras"
       title="Cameras"
       onClose={onClose}

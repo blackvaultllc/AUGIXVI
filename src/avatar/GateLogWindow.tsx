@@ -145,7 +145,7 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
   }, [load]);
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="gate-log"
       title="Gate Log"
       onClose={onClose}

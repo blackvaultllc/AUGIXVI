@@ -83,7 +83,7 @@ export function LearningWindow({ onClose, onSpeak }: { onClose: () => void; onSp
   const warChapter = ART_OF_WAR_CHAPTERS[chapter];
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="captains-learning"
       title="My Learning — Psychology, Dark Psychology, The Art of War"
       onClose={onClose}

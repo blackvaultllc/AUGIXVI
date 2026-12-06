@@ -143,7 +143,7 @@ export function LibraryWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="library"
       title="Library"
       onClose={onClose}

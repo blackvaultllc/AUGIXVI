@@ -78,7 +78,7 @@ export function SpecialCommandsWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="special-commands"
       title="Special Commands"
       onClose={onClose}

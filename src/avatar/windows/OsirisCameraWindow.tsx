@@ -248,7 +248,7 @@ export function OsirisCameraWindow({
   const watchers = cameraWatchers(montuExtended);
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="osiris-camera"
       title="Osiris's Camera — the room's eye"
       onClose={onClose}

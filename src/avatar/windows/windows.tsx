@@ -66,7 +66,7 @@ export function NotepadWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow id="notepad" title="Notepad — private" onClose={onClose} initialWidth={440}>
+    <FloatingWindow fitContentHeight id="notepad" title="Notepad — private" onClose={onClose} initialWidth={440}>
       <div className="window-notepad">
         <div className="window-notepad__sidebar">
           <button type="button" className="window-btn" onClick={createNote}>
@@ -350,6 +350,7 @@ export function PlayerWindow({
 
   return (
     <FloatingWindow
+      fitContentHeight
       id="player"
       title="Player — YouTube"
       onClose={onClose}
