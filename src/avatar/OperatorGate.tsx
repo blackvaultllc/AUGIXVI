@@ -14,11 +14,7 @@ import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
 import type { GateAttemptResult } from "./loginGate";
 import { postGateAttemptRecord } from "./loginGateClient";
 import { godKeyDoorPath, resolveGodKey, type GodKeyMatch } from "./loginDoor";
-import {
-  clearDoorStrikesForSession,
-  getDoorStatus,
-  recordDoorStrike,
-} from "./doorSecurity.server";
+import { clearDoorStrikesForSession, getDoorStatus, recordDoorStrike } from "./doorSecurity.server";
 import { CubeStrike } from "./CubeStrike";
 import {
   browserStorage,
@@ -33,6 +29,17 @@ import { confirmThisDevice, fetchDeviceStatus } from "./trustedDevice";
 type GateState =
   "checking" | "unconfigured" | "signed-out" | "verifying" | "mfa" | "transitioning" | "authorized";
 const AUTH_CLIENT_SLOT = "__augixviOperatorAuthClient";
+
+/**
+ * The owner's seat — seat 0, the Captain's own (loginDoor.ts:
+ * the seats are the record; departmentHeads.ts seat 0 is the
+ * owner of the company). The owner override (owner order
+ * 2026-12-06 ~16:05 CST) hangs on this seat and nothing else:
+ * a door pass for seat 0 — his god's name at the front door,
+ * or his saved login on his own device — is the only pass
+ * whose snapshot step is waived.
+ */
+const OWNER_SEAT = 0;
 type AuthWindow = Window & { [AUTH_CLIENT_SLOT]?: SupabaseClient | null };
 type MfaEnrollment = { qrCode: string; secret: string };
 
@@ -159,11 +166,19 @@ export function OperatorGate() {
   const [operatorFullName, setOperatorFullName] = useState<string | null>(null);
   const [deviceStatus, setDeviceStatus] = useState<{ trusted: boolean; ip: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // THE GATE SNAPSHOT (owner order 2026-12-06 ~15:20 CST): no
-  // check stands before the credentials anymore — the snapshot
-  // panel takes its one picture for the security log while the
-  // email and password fields stand, and bars nothing. The gate
-  // state that used to hide the fields is gone with the check.
+  // THE GATE SNAPSHOT (owner orders 2026-12-06: final spec
+  // ~15:20 CST, required step ~16:04 CST, owner override
+  // ~16:05 CST): the snapshot is a required step at this door
+  // for every account but the owner's — the fields stand only
+  // after the snapshot is submitted (snapshotSubmitted). For
+  // the owner's own door pass (seat 0), the step is waived:
+  // the fields stand from the start, the snapshot is taken
+  // and saved as usual when the camera gives one, and an
+  // entry made with no snapshot is written in the gate log
+  // as an owner entry (see recordGateConclusion). Montu's
+  // judgment check stays gone for everyone — the snapshot
+  // judges nothing, for him or for anyone.
+  const [snapshotSubmitted, setSnapshotSubmitted] = useState(false);
   // THE VERIFICATION LANDING (owner order 2026-11-27): the legal
   // text stands cascaded behind ONE button, and the register
   // question carries its turn-away answer — neither is printed on
@@ -281,12 +296,27 @@ export function OperatorGate() {
   const gatePhotoRef = useRef<Blob | null>(null);
   const gateArmedRef = useRef(false);
   const gateRecordedRef = useRef(false);
+  // The door pass, mirrored into a ref so the conclusion
+  // record (a stable callback) can tell whose door the flow
+  // came through.
+  const doorMatchRef = useRef<GodKeyMatch | null>(null);
+  useEffect(() => {
+    doorMatchRef.current = doorMatch;
+  }, [doorMatch]);
 
-  // The snapshot panel has settled — picture taken or plainly
-  // impossible on this device. Either way the attempt's
-  // conclusion will be recorded when the sign-in concludes.
+  // Owner mode: the snapshot panel has settled — picture taken
+  // or plainly impossible on this device. Either way the
+  // attempt's conclusion will be recorded when the sign-in
+  // concludes; the picture never stood in front of his fields.
   const handleSnapshotSettled = useCallback(() => {
     gateArmedRef.current = true;
+  }, []);
+
+  // Required mode: the snapshot was taken and submitted. The
+  // conclusion record is armed, and the credential fields open.
+  const handleSnapshotSubmitted = useCallback(() => {
+    gateArmedRef.current = true;
+    setSnapshotSubmitted(true);
   }, []);
 
   // The attempt's concluding record — success or failure — written
@@ -294,15 +324,32 @@ export function OperatorGate() {
   // the camera gave one. Only a flow that stood on the sign-in
   // card records one (the snapshot panel arms it); a returning
   // session (no fresh attempt) records nothing.
+  //
+  // THE OWNER ENTRY (owner order 2026-12-06 ~16:05 CST): when
+  // the flow came through the owner's own door (seat 0) and no
+  // snapshot rides the record — the camera could not give one,
+  // or he simply walked his waived road — the entry is written
+  // as an owner entry, so the log shows plainly that the owner
+  // came in under the override. His standing rule holds:
+  // nothing gets in without his knowledge, and this record is
+  // that knowledge. When his camera did give a snapshot, the
+  // entry is the ordinary one with the picture attached — the
+  // snapshot was taken and saved as usual, and no waiver was
+  // needed.
   const recordGateConclusion = useCallback((result: GateAttemptResult) => {
     if (!gateArmedRef.current || gateRecordedRef.current) return;
     gateRecordedRef.current = true;
+    const ownerWaived =
+      result === "credentials-fallback" &&
+      doorMatchRef.current?.seat === OWNER_SEAT &&
+      !gatePhotoRef.current;
     void postGateAttemptRecord({
       door: "operator",
-      result,
+      result: ownerWaived ? "owner-entry" : result,
       namedAs: null,
-      note:
-        result === "credentials-fallback"
+      note: ownerWaived
+        ? "Owner entry under the owner override: the snapshot step is waived for the owner, so his credentials carried the entry with no snapshot submitted. This record is the log of that entry."
+        : result === "credentials-fallback"
           ? gatePhotoRef.current
             ? "Credentials carried the entry. The gate snapshot was saved with this attempt in the security log."
             : "Credentials carried the entry. No camera picture could be taken on this device."
@@ -940,17 +987,23 @@ export function OperatorGate() {
     );
   }
 
-  // EMAIL AND PASSWORD ARE THE DOOR (owner order 2026-12-06
-  // ~15:20 CST, superseding the 2026-11-27 hidden-fields order):
-  // on the secure screen behind the god-name door, the credential
-  // fields stand from the start. Montu's gate check — picture,
-  // badge scan, ID upload, voice judgment — no longer stands in
-  // front of them; the gate snapshot on the card takes its one
-  // picture for the security log and bars nothing, and the
-  // authenticator is optional only, never required at this door
-  // (the server keeps the same law: operatorAuth.server.ts).
-  // Registration (the one-time first-account setup) keeps its
-  // own form, as before — the owner is never locked out.
+  // THE DOOR, WHOLE (owner orders 2026-12-06: final spec
+  // ~15:20 CST, required step ~16:04 CST, owner override
+  // ~16:05 CST): on the secure screen behind the god-name
+  // door, the gate snapshot stands first, with the legal
+  // disclosure on it. For every account but the owner's, the
+  // credential fields stand only after the snapshot is
+  // submitted — no snapshot, no entry — and Montu's judgment
+  // check (badge scan, ID upload, voice verdict) stays gone:
+  // the snapshot judges nothing. For the owner's own door
+  // pass (seat 0), the step is waived and the fields stand
+  // from the start; the authenticator is optional only, never
+  // required at this door (the server keeps the same law:
+  // operatorAuth.server.ts). Registration (the one-time
+  // first-account setup) keeps its own form, as before — the
+  // owner is never locked out.
+  const ownerDoor = doorMatch?.seat === OWNER_SEAT;
+  const fieldsOpen = registrationMode || ownerDoor || snapshotSubmitted;
 
   return (
     <DoorFrame>
@@ -965,55 +1018,59 @@ export function OperatorGate() {
         </p>
         {!registrationMode && (
           <GateSnapshot
+            mode={ownerDoor ? "owner" : "required"}
             onSnapshot={(photo) => {
               gatePhotoRef.current = photo;
             }}
+            onSubmitted={handleSnapshotSubmitted}
             onSettled={handleSnapshotSettled}
           />
         )}
-        <form
-          className="operator-auth__form"
-          onSubmit={(event) =>
-            void (registrationMode ? createOperatorAccount(event) : signIn(event))
-          }
-        >
-          <label>
-            Email
-            <input
-              autoComplete="username"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Password
-            <input
-              autoComplete={registrationMode ? "new-password" : "current-password"}
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={8}
-              required
-            />
-          </label>
-          {denied && !registrationMode && <MummyGuardianDeterrent />}
-          {message && (
-            <p className="operator-auth__error" role="alert">
-              {message}
-            </p>
-          )}
-          <button type="submit" disabled={busy}>
-            {busy
-              ? registrationMode
-                ? "Setting up…"
-                : "Signing in…"
-              : registrationMode
-                ? "Create operator account"
-                : "Sign in"}
-          </button>
-        </form>
+        {fieldsOpen && (
+          <form
+            className="operator-auth__form"
+            onSubmit={(event) =>
+              void (registrationMode ? createOperatorAccount(event) : signIn(event))
+            }
+          >
+            <label>
+              Email
+              <input
+                autoComplete="username"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                autoComplete={registrationMode ? "new-password" : "current-password"}
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={8}
+                required
+              />
+            </label>
+            {denied && !registrationMode && <MummyGuardianDeterrent />}
+            {message && (
+              <p className="operator-auth__error" role="alert">
+                {message}
+              </p>
+            )}
+            <button type="submit" disabled={busy}>
+              {busy
+                ? registrationMode
+                  ? "Setting up…"
+                  : "Signing in…"
+                : registrationMode
+                  ? "Create operator account"
+                  : "Sign in"}
+            </button>
+          </form>
+        )}
         {operatorClaimed === false && (
           <button
             className="operator-auth__mode"
@@ -1102,8 +1159,8 @@ export function OperatorGate() {
             {savedLogin && savedLogin.seat === doorMatch.seat ? (
               <>
                 <p className="operator-auth__device">
-                  Your login is saved on this device — next time, the door stands open for you
-                  here. Signing out forgets this device.
+                  Your login is saved on this device — next time, the door stands open for you here.
+                  Signing out forgets this device.
                 </p>
                 <button className="operator-auth__mode" type="button" onClick={forgetThisDevice}>
                   Forget this device

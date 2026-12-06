@@ -112,6 +112,14 @@ export type GateDoor = "operator" | "learner";
  *   credentials-fallback credentials carried the entry (the gate
  *                        snapshot, when the camera gave one, rides
  *                        the record into the security log)
+ *   owner-entry          the owner came through his own door under
+ *                        the owner override (owner order 2026-12-06
+ *                        ~16:05 CST): the snapshot step is waived
+ *                        for his own operator account, so his
+ *                        credentials carried the entry with no
+ *                        snapshot submitted — written in the log
+ *                        as an owner entry, like every entry, so
+ *                        nothing gets in without his knowledge
  *   voice-no-match       the voiceprint said plainly: not his voice — refused
  *   sign-in-failed       the credentials (or the registry) refused
  *   permission-denied    mic/camera permission was refused — no entry
@@ -121,6 +129,7 @@ export type GateDoor = "operator" | "learner";
 export type GateAttemptResult =
   | "voice-match"
   | "credentials-fallback"
+  | "owner-entry"
   | "voice-no-match"
   | "sign-in-failed"
   | "permission-denied"
@@ -130,6 +139,7 @@ export type GateAttemptResult =
 export const GATE_ATTEMPT_RESULTS: readonly GateAttemptResult[] = [
   "voice-match",
   "credentials-fallback",
+  "owner-entry",
   "voice-no-match",
   "sign-in-failed",
   "permission-denied",
@@ -178,6 +188,8 @@ export function gateAttemptResultWords(result: GateAttemptResult): string {
       return "His voice and his words opened the gate";
     case "credentials-fallback":
       return "Credentials carried the entry";
+    case "owner-entry":
+      return "The owner came through his own door — snapshot waived, entry recorded";
     case "voice-no-match":
       return "The voice was not the Captain's — refused";
     case "sign-in-failed":

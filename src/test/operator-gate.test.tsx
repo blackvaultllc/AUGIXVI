@@ -227,15 +227,27 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-    // Email and password are the door (owner order 2026-12-06):
-    // the fields stand on the card from the start — no gate check
-    // in front of them. The gate snapshot panel stands with them;
-    // in jsdom it cannot open a camera, says so plainly, and bars
-    // nothing.
+    // This test walks the Captain's own door — passDoor names
+    // Osiris, seat 0. Under the owner override (owner order
+    // 2026-12-06 ~16:05 CST) HIS fields stand on the card from
+    // the start: the snapshot step is waived for his own
+    // operator account, camera or no camera. (Every other
+    // account meets the required step — see gate-snapshot
+    // tests.) The gate snapshot panel stands with the fields;
+    // in jsdom it cannot open a camera, says so plainly, and
+    // bars nothing of his.
     expect(await screen.findByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByText("Gate snapshot")).toBeInTheDocument();
+    // THE DISCLOSURE (owner order 2026-12-06 ~16:03 CST): the
+    // short notice and the link to the full notice stand at
+    // the snapshot step, on his door like everyone's.
+    expect(screen.getByText(/IEM Corporation takes one photo/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy & sign-in photo notice" })).toHaveAttribute(
+      "href",
+      "/sign-in-photo-notice",
+    );
     expect(
       screen.getByRole("button", { name: "Set up first operator account" }),
     ).toBeInTheDocument();
@@ -258,11 +270,14 @@ describe("operator sign-in gate", () => {
   });
 
   it("email and password stand from the start — no gate check in front of them", async () => {
-    // Owner order 2026-12-06, superseding the 2026-11-27 hidden
-    // fields: even in a browser that CAN open a camera, the
-    // credential fields exist the moment the card stands. The
-    // snapshot panel may take its picture for the security log;
-    // it never hides, holds, or judges the fields.
+    // The owner's own door (Osiris, seat 0): even in a browser
+    // that CAN open a camera, his credential fields exist the
+    // moment the card stands — the owner override (owner order
+    // 2026-12-06 ~16:05 CST) waives the snapshot step for his
+    // own operator account. The snapshot panel may take its
+    // picture for the security log; it never hides, holds, or
+    // judges his fields. Montu's judgment check is gone for
+    // everyone.
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },
@@ -287,19 +302,19 @@ describe("operator sign-in gate", () => {
       expect(screen.getByText("Authorized access only")).toBeInTheDocument();
       // The register turn-away answers exactly as ordered.
       fireEvent.click(screen.getByRole("button", { name: "Do you need to register?" }));
-      expect(
-        screen.getByText("Registrations are down until further notice."),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Registrations are down until further notice.")).toBeInTheDocument();
     } finally {
       Reflect.deleteProperty(navigator, "mediaDevices");
     }
   });
 
   it("the gate snapshot panel stands on the card and bars nothing", async () => {
-    // Owner order 2026-12-06: the snapshot replaces the gate
-    // check on this door. It takes its picture for the security
-    // log — and the email and password fields stand beside it,
-    // usable whether or not a camera answers.
+    // The owner's door again (Osiris, seat 0): the snapshot
+    // takes its picture for the security log — and his email
+    // and password fields stand beside it, usable whether or
+    // not a camera answers. The bar it bars nothing against is
+    // HIS; every other account's fields wait for the submitted
+    // snapshot (gate-snapshot tests).
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },

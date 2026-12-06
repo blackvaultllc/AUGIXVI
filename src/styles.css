@@ -6146,6 +6146,62 @@
   display: none;
 }
 
+/* The sign-in photo notice link at the snapshot step (owner
+   order 2026-12-06): the disclosure stands where the picture
+   is taken, in the gold of the house, underlined so it reads
+   as what it is — words to read before the button. */
+.gate-check__notice-link {
+  color: oklch(0.78 0.14 82);
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+/* The sign-in photo notice page (owner order 2026-12-06):
+   the full disclosure on its own page — black ground, gold
+   headings, a red rule under the title, plain words at a
+   phone-readable measure. Nothing decorative beyond the
+   house colors; the words are the whole page. */
+.photo-notice {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  color: oklch(0.88 0.02 230);
+  line-height: 1.6;
+}
+.photo-notice__company {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: oklch(0.78 0.14 82);
+}
+.photo-notice h1 {
+  margin: 0 0 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 3px solid #cf3527;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: oklch(0.92 0.05 90);
+}
+.photo-notice h2 {
+  margin: 1.6rem 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: oklch(0.78 0.14 82);
+}
+.photo-notice p {
+  margin: 0 0 0.8rem;
+  font-size: 0.98rem;
+}
+.photo-notice__back {
+  margin-top: 2.2rem;
+}
+.photo-notice__back a {
+  color: oklch(0.78 0.14 82);
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
 /* The in-session photo check (2026-11-28) — Anubis's occasional
    ask, standing on the operator stage. The gate check's dress:
    one gold-ruled card, one small preview while the camera is

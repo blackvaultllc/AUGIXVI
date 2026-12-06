@@ -14,6 +14,7 @@ import { Route as AvatarRouteImport } from './routes/avatar'
 import { Route as LearnerRouteImport } from './routes/learner'
 import { Route as ManualRouteImport } from './routes/manual'
 import { Route as PhoneBridgeRouteImport } from './routes/phone-bridge'
+import { Route as SignInPhotoNoticeRouteImport } from './routes/sign-in-photo-notice'
 import { Route as VioletRouteImport } from './routes/violet'
 import { Route as ApiSayRouteImport } from './routes/api.say'
 import { Route as ApiTranscribeRouteImport } from './routes/api.transcribe'
@@ -78,6 +79,11 @@ const ManualRoute = ManualRouteImport.update({
 const PhoneBridgeRoute = PhoneBridgeRouteImport.update({
   id: '/phone-bridge',
   path: '/phone-bridge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInPhotoNoticeRoute = SignInPhotoNoticeRouteImport.update({
+  id: '/sign-in-photo-notice',
+  path: '/sign-in-photo-notice',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VioletRoute = VioletRouteImport.update({
@@ -289,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/learner': typeof LearnerRoute
   '/manual': typeof ManualRoute
   '/phone-bridge': typeof PhoneBridgeRoute
+  '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -336,6 +343,7 @@ export interface FileRoutesByTo {
   '/learner': typeof LearnerRoute
   '/manual': typeof ManualRoute
   '/phone-bridge': typeof PhoneBridgeRoute
+  '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -384,6 +392,7 @@ export interface FileRoutesById {
   '/learner': typeof LearnerRoute
   '/manual': typeof ManualRoute
   '/phone-bridge': typeof PhoneBridgeRoute
+  '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
@@ -433,6 +442,7 @@ export interface FileRouteTypes {
     | '/learner'
     | '/manual'
     | '/phone-bridge'
+    | '/sign-in-photo-notice'
     | '/violet'
     | '/api/say'
     | '/api/transcribe'
@@ -480,6 +490,7 @@ export interface FileRouteTypes {
     | '/learner'
     | '/manual'
     | '/phone-bridge'
+    | '/sign-in-photo-notice'
     | '/violet'
     | '/api/say'
     | '/api/transcribe'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/learner'
     | '/manual'
     | '/phone-bridge'
+    | '/sign-in-photo-notice'
     | '/violet'
     | '/api/say'
     | '/api/transcribe'
@@ -575,6 +587,7 @@ export interface RootRouteChildren {
   LearnerRoute: typeof LearnerRoute
   ManualRoute: typeof ManualRoute
   PhoneBridgeRoute: typeof PhoneBridgeRoute
+  SignInPhotoNoticeRoute: typeof SignInPhotoNoticeRoute
   VioletRoute: typeof VioletRoute
   ApiSayRoute: typeof ApiSayRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
@@ -652,6 +665,13 @@ declare module '@tanstack/react-router' {
       path: '/phone-bridge'
       fullPath: '/phone-bridge'
       preLoaderRoute: typeof PhoneBridgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in-photo-notice': {
+      id: '/sign-in-photo-notice'
+      path: '/sign-in-photo-notice'
+      fullPath: '/sign-in-photo-notice'
+      preLoaderRoute: typeof SignInPhotoNoticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/violet': {
@@ -943,6 +963,7 @@ const rootRouteChildren: RootRouteChildren = {
   LearnerRoute: LearnerRoute,
   ManualRoute: ManualRoute,
   PhoneBridgeRoute: PhoneBridgeRoute,
+  SignInPhotoNoticeRoute: SignInPhotoNoticeRoute,
   VioletRoute: VioletRoute,
   ApiSayRoute: ApiSayRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,

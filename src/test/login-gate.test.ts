@@ -151,6 +151,10 @@ describe("attempt records", () => {
     expect(gateAttemptFlagged(record({ result: "no-camera", photoFile: null }))).toBe(true);
     expect(gateAttemptFlagged(record({ result: "voice-match" }))).toBe(false);
     expect(gateAttemptFlagged(record({ result: "credentials-fallback" }))).toBe(false);
+    // The owner entry (owner order 2026-12-06 ~16:05 CST) is a
+    // record, not an alarm: the owner's own entry under the
+    // override is never flagged for review.
+    expect(gateAttemptFlagged(record({ result: "owner-entry", photoFile: null }))).toBe(false);
   });
 
   it("never flags Khadija's own entries — she is One", () => {
