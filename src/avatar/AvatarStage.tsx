@@ -182,6 +182,7 @@ import {
 } from "./godStage";
 import { CalledGodPopUp } from "./CalledGodPopUp";
 import { SpeechBubble } from "./SpeechBubble";
+import { loadWordBox, saveWordBox } from "./speechBubble";
 import {
   COUNCIL_BACKGROUND,
   COUNCIL_CLOSE_LINE,
@@ -736,6 +737,11 @@ export function AvatarStage({
   const [responseSource, setResponseSource] = useState("awaiting response");
   const [aiOffline, setAiOffline] = useState(false);
   const [clearScreen, setClearScreen] = useState(loadClearScreenPreference);
+  // THE WORD BOX (owner order 2026-12-06): the speech bubble
+  // beside the speaking god is OFF by default; "/wordbox on"
+  // and "/wordbox off" in the chat box toggle it, persisted
+  // (speechBubble.ts, loadWordBox/saveWordBox).
+  const [wordBoxOn, setWordBoxOn] = useState(loadWordBox);
   const [listeningFlash, setListeningFlash] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
   const [memoryCount, setMemoryCount] = useState(0);
@@ -2908,6 +2914,31 @@ export function AvatarStage({
         setQuickMenuOpen(true);
         setQuickMenuGroup("Commands");
         say("Every command is in the Menu, under Commands — nothing hidden.");
+        return;
+      }
+      // THE WORD BOX SWITCH (owner order 2026-12-06): "/wordbox
+      // on" brings the speech bubble back beside the speaking
+      // god; "/wordbox off" hides it. Default OFF, persisted
+      // with his other stage settings (speechBubble.ts). The
+      // bubble's state rule and component stand untouched —
+      // this only governs whether the stage renders it.
+      if (/^\/wordbox\b/i.test(commandText)) {
+        const arg = commandText.replace(/^\/wordbox\s*/i, "").trim().toLowerCase();
+        if (arg === "on") {
+          saveWordBox(true);
+          setWordBoxOn(true);
+          say("The word box is on, Captain.");
+        } else if (arg === "off") {
+          saveWordBox(false);
+          setWordBoxOn(false);
+          say("The word box is off, Captain.");
+        } else {
+          say(
+            loadWordBox()
+              ? "The word box is on. \"/wordbox off\" hides it."
+              : "The word box is off. \"/wordbox on\" brings it back.",
+          );
+        }
         return;
       }
       // THE BUILDER AND THE MAP, BY NAME (owner order 2026-11-22).
@@ -5894,8 +5925,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           face rises for a reply (the 2026-11-24 removal
           stands). The state rule is speechBubbleFor
           (godPresence.ts): the bridge must be SPEAKING, so a
-          muted or written-only line never bubbles. */}
+          muted or written-only line never bubbles.
+          THE WORD BOX LAW (owner order 2026-12-06): the bubble
+          renders only while the operator's word box is ON —
+          default OFF, toggled by "/wordbox on" / "/wordbox
+          off" in the chat box, persisted (speechBubble.ts). */}
       {!clearScreen &&
+        wordBoxOn &&
         worldScreen === "live" &&
         // THE SEND POP-UP DEFECT, CLOSED (phone fix pass
         // 2026-11-27, item 2): on his phone, hitting send raised

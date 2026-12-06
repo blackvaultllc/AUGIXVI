@@ -197,6 +197,20 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
     voice: false,
   },
   {
+    command: "/wordbox on",
+    description:
+      "Bring back the word box — the speech bubble beside the speaking god, with the quote of the day and status lines. Off by default (owner order 2026-12-06); the choice is saved.",
+    category: "interface",
+    voice: false,
+  },
+  {
+    command: "/wordbox off",
+    description:
+      "Hide the word box. Replies come by voice and the chat thread only. This is the default.",
+    category: "interface",
+    voice: false,
+  },
+  {
     command: "/help",
     description: "Open the full capability document — every command, tab and setting.",
     category: "interface",
