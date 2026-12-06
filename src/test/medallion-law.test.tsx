@@ -185,8 +185,11 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     expect(root!.querySelector(".augie-presence")).not.toBeNull();
     expect(container.querySelector(".avatar-command-box")).toBeNull();
     expect(root!.className).not.toMatch(/panel|box|console/);
-    // At rest the menu and the message screen are closed.
+    // At rest the menu is closed. THE BAR stands under him
+    // (owner order 2026-12-06: a bar, not a box — it is his
+    // typing line, never a panel around his face).
     expect(container.querySelector(".osiris-medallion__menu")).toBeNull();
+    expect(container.querySelector(".osiris-medallion__bar")).not.toBeNull();
     expect(container.querySelector(".osiris-medallion__dm")).toBeNull();
   });
 
@@ -238,24 +241,39 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     ).toBeInTheDocument();
   });
 
-  it("the message option opens his message screen under him, and the line goes to Osiris", () => {
-    const { container, props } = renderOsiris();
+  it("his bar stands under him: he types there, the line goes to Osiris, and the response stands in the bar", () => {
+    const { container, props } = renderOsiris({
+      line: "I stand watch, Captain.",
+    });
+    const bar = container.querySelector(".osiris-medallion__bar");
+    expect(bar).not.toBeNull();
+    // The bar stands under him — its sheet dresses it below
+    // the medallion (top offset past his face), never over him,
+    // in the Matrix dress: black ground, no blue.
+    const barRule = ruleBodies(fixCss, ".osiris-medallion__bar {")[0];
+    expect(barRule).toContain("position: absolute");
+    expect(barRule).toContain("rgb(0 0 0");
+    expect(barRule).not.toContain("rgb(5 8 16");
+    // His latest response stands in the bar, under his name.
+    const line = container.querySelector(".osiris-medallion__bar-line");
+    expect(line).not.toBeNull();
+    expect(line!.textContent).toContain("I stand watch, Captain.");
+    // The menu's message key turns his eyes to the bar.
     fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris directly" }));
-    const dm = container.querySelector(".osiris-medallion__dm");
-    expect(dm).not.toBeNull();
-    // The screen stands under him — its sheet dresses it below
-    // the medallion (top offset past his face), never over him.
-    const dmRule = ruleBodies(fixCss, ".osiris-medallion__dm {")[0];
-    expect(dmRule).toContain("position: absolute");
     const input = screen.getByPlaceholderText("Message Osiris directly");
+    expect(document.activeElement).toBe(input);
+    // He types in the bar and the line goes to Osiris; the
+    // field clears, ready for the next one, and the bar stays.
     fireEvent.change(input, { target: { value: "Osiris, stand watch." } });
     fireEvent.click(screen.getByRole("button", { name: "Send the message to Osiris" }));
     expect(props.onDirectMessage).toHaveBeenCalledWith("Osiris, stand watch.");
-    // The line is sent and the field clears, ready for the next
-    // one — the screen folds away with his menu discipline
-    // (outside press / Escape), not on its own.
     expect((input as HTMLInputElement).value).toBe("");
-    expect(container.querySelector(".osiris-medallion__dm")).not.toBeNull();
+    expect(container.querySelector(".osiris-medallion__bar")).not.toBeNull();
+    // A typed command rides the same line out of the bar —
+    // /wordbox off reaches the same command path as any words.
+    fireEvent.change(input, { target: { value: "/wordbox off" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send the message to Osiris" }));
+    expect(props.onDirectMessage).toHaveBeenCalledWith("/wordbox off");
   });
 });

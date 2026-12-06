@@ -18,11 +18,19 @@
  * - A THREE-LINES button stands on his medallion. Tapping it
  *   pops his menu open: the four keys in one HORIZONTAL row of
  *   round icons, and a MESSAGE option beside them.
- * - The MESSAGE option opens a SMALL MESSAGE SCREEN directly
- *   under Osiris: the Captain types there and the line goes to
- *   Osiris directly — his own direct-message path, separate
- *   from the main chat window (the reply is spoken and stands
- *   in the record like every reply).
+ * - The MESSAGE option turns his eyes to his BAR (below).
+ *
+ * THE BAR, NOT A BOX (owner order 2026-12-06, superseding the
+ * message screen above): "get rid of the box and put a bar on
+ * the screen and i can do it that way and when he responds
+ * back i see it there." A single slim BAR stands under Osiris:
+ * the Captain types in it and the line goes to Osiris directly
+ * (his own direct-message path, separate from the main chat
+ * window), and Osiris's latest response stands IN the bar,
+ * readable there — no panel, no box window. The bar wears the
+ * Matrix dress: black, gold, red — no blue anywhere. Typed
+ * commands (including /wordbox on and /wordbox off) ride the
+ * same command line as every other line he sends.
  * - Tapping his FACE turns the conversation to Osiris and
  *   opens the chat window addressed to him (every god his own
  *   chat — the clean-screen law, kept): he is reached in the
@@ -54,6 +62,7 @@ export function OsirisMedallion({
   onMinimizeWindow,
   onSelectFace,
   onDirectMessage,
+  line,
 }: {
   /** His living face's signals — the same the panel face read. */
   ready: boolean;
@@ -75,13 +84,16 @@ export function OsirisMedallion({
   /** His face tapped: the conversation turns to Osiris and his
    *  chat window opens, addressed to him. */
   onSelectFace: () => void;
-  /** A line sent from his own message screen under him. */
+  /** A line sent from his bar under him. */
   onDirectMessage: (text: string) => void;
+  /** Osiris's latest response — it stands in his bar, where
+   *  the Captain reads it (the 2026-12-06 bar law). */
+  line?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [dmOpen, setDmOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const barInputRef = useRef<HTMLInputElement>(null);
 
   // His menu folds away on an outside press or Escape.
   useEffect(() => {
@@ -209,29 +221,43 @@ export function OsirisMedallion({
             className="osiris-medallion__key osiris-medallion__key--message"
             role="menuitem"
             aria-label="Message Osiris directly"
-            aria-expanded={dmOpen}
-            title="Message Osiris directly — a small screen opens under him"
+            title="Message Osiris directly — his bar stands under him"
             onClick={() => {
               setMenuOpen(false);
-              setDmOpen((open) => !open);
+              barInputRef.current?.focus();
             }}
           >
             <MessageSquare aria-hidden="true" />
           </button>
         </div>
       )}
-      {dmOpen && (
+      {/* THE BAR (owner order 2026-12-06): one slim bar under
+          Osiris — he types here, and Osiris's latest response
+          stands in the bar above the typing line. No box, no
+          panel. Matrix dress: black, gold, red. */}
+      <div className="osiris-medallion__bar">
+        {line && (
+          <p
+            className="osiris-medallion__bar-line"
+            role="status"
+            aria-label={`Osiris said: ${line}`}
+          >
+            <span className="osiris-medallion__bar-name">Osiris</span>
+            {line}
+          </p>
+        )}
         <form
-          className="osiris-medallion__dm"
+          className="osiris-medallion__bar-form"
           onSubmit={sendDirect}
           aria-label="Message Osiris directly"
         >
-          <label className="sr-only" htmlFor="osiris-dm-input">
+          <label className="sr-only" htmlFor="osiris-bar-input">
             Message for Osiris
           </label>
           <input
-            id="osiris-dm-input"
-            className="osiris-medallion__dm-input"
+            id="osiris-bar-input"
+            ref={barInputRef}
+            className="osiris-medallion__bar-input"
             placeholder="Message Osiris directly"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -239,7 +265,7 @@ export function OsirisMedallion({
           />
           <button
             type="submit"
-            className="osiris-medallion__dm-send"
+            className="osiris-medallion__bar-send"
             disabled={!draft.trim()}
             aria-label="Send the message to Osiris"
             title="Send to Osiris"
@@ -247,7 +273,7 @@ export function OsirisMedallion({
             <Send aria-hidden="true" />
           </button>
         </form>
-      )}
+      </div>
     </div>
   );
 }

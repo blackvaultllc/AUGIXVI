@@ -4822,7 +4822,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     const target = event.target as HTMLElement | null;
     if (
       target?.closest?.(
-        ".avatar-command-box, .floating-window, .medallion-menu__panel, .osiris-medallion__menu, .osiris-medallion__dm, .avatar-status-panel, .builder-selection-cluster",
+        ".avatar-command-box, .floating-window, .medallion-menu__panel, .osiris-medallion__menu, .osiris-medallion__bar, .avatar-status-panel, .builder-selection-cluster",
       )
     ) {
       return;
