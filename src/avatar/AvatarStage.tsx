@@ -252,7 +252,7 @@ import {
 import { findWorkers, parseWorkerCall, callWorkerLine, TOTAL_WORKERS } from "./world/workers";
 import { OfficeScene } from "./world/OfficeScene";
 import { parseTransformRequest, isTransformBackRequest, type TransformShape } from "./transforms";
-import { askCloud } from "./cloudBrain";
+import { askCloud, fetchCloudKeyLights } from "./cloudBrain";
 import { CloudKeysPanel } from "./CloudKeysPanel";
 import { ConnectionsPanel } from "./ConnectionsPanel";
 import { LabPanel } from "./LabPanel";
@@ -4046,6 +4046,15 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         if (text.startsWith("Yes, ")) rendRef.current?.faceOperator();
       },
       onOfflineChange: setAiOffline,
+      // OFFLINE BADGE TRUTH (owner order 2026-12-06): the badge follows
+      // the SERVER's word, not this browser's probe of an address it
+      // cannot reach. A green light on any real provider in the pipe —
+      // above all the home Ollama through the core bridge — means the
+      // brain is alive, whatever localhost says.
+      serverProbe: async () => {
+        const lights = await fetchCloudKeyLights();
+        return lights.some((l) => l.light === "green" && l.secretName !== "(built in)");
+      },
       onResponseSource: setResponseSource,
       cloudFallback: async (text) => {
         const cloud = await askCloud(text);

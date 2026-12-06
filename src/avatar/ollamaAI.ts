@@ -25,6 +25,17 @@ export type OllamaAIOptions = {
   /** Override TTS in tests or alternative embeddings. */
   voice?: VoiceProvider;
   onOfflineChange?: (offline: boolean) => void;
+  /**
+   * SERVER TRUTH PROBE (owner order 2026-12-06): when the direct brain
+   * address cannot answer from this device — a phone on the public
+   * internet can NEVER reach the core's Ollama itself, so the direct
+   * probe latching OFFLINE there measured the phone, not the core —
+   * retry() asks the server pipe whether a real brain answers on the
+   * server side (the core bridge home). Resolves true when the server
+   * reports a live brain. The OFFLINE badge is earned from that answer,
+   * never from the browser probing its own localhost.
+   */
+  serverProbe?: () => Promise<boolean>;
   findOfflineAnswer?: (
     text: string,
   ) => { answer: string; source: "saved memory" | "local knowledge" } | null;
@@ -382,6 +393,16 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     } catch (error) {
       if (!timedOut && !(error instanceof DOMException && error.name === "AbortError")) {
         console.error("Ollama retry failed.", error);
+      }
+      // The direct address failing proves nothing on a surface that
+      // cannot reach the core itself (the phone on the public internet).
+      // Ask the server before latching OFFLINE (2026-12-06).
+      if (opts.serverProbe) {
+        const serverOk = await opts.serverProbe().catch(() => false);
+        if (serverOk && !disposed) {
+          setOffline(false);
+          return true;
+        }
       }
       scheduleRetry();
       return false;
