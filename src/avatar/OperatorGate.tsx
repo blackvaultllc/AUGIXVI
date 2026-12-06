@@ -7,11 +7,11 @@ import {
 } from "./operatorAuth.server";
 import { AvatarStage } from "./AvatarStage";
 import { LOGIN_DISCLAIMER } from "./loginDisclaimer";
-import { GateCheckPanel } from "./GateCheckPanel";
+import { GateSnapshot } from "./GateSnapshot";
 import { MatrixWall } from "./MatrixWall";
 import { MummyGuardianDeterrent } from "./MummyGuardian";
 import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
-import { CAPTAIN_GATE_NAME, type GateAttemptResult, type GateVoiceOutcome } from "./loginGate";
+import type { GateAttemptResult } from "./loginGate";
 import { postGateAttemptRecord } from "./loginGateClient";
 import { godKeyDoorPath, resolveGodKey, type GodKeyMatch } from "./loginDoor";
 import {
@@ -159,13 +159,11 @@ export function OperatorGate() {
   const [operatorFullName, setOperatorFullName] = useState<string | null>(null);
   const [deviceStatus, setDeviceStatus] = useState<{ trusted: boolean; ip: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // THE LOGIN GATE (owner order 2026-11-26): Montu's gate check runs
-  // before the credentials. "passed" means the voice layer is
-  // satisfied — his voice matched, or the check gave no verdict and
-  // credentials carry the entry (never locked out of his own house).
-  // A plain voice no-match leaves the gate shut for that attempt;
-  // the attempt itself is already recorded by the panel.
-  const [gatePass, setGatePass] = useState<"pending" | "passed" | "refused">("pending");
+  // THE GATE SNAPSHOT (owner order 2026-12-06 ~15:20 CST): no
+  // check stands before the credentials anymore — the snapshot
+  // panel takes its one picture for the security log while the
+  // email and password fields stand, and bars nothing. The gate
+  // state that used to hide the fields is gone with the check.
   // THE VERIFICATION LANDING (owner order 2026-11-27): the legal
   // text stands cascaded behind ONE button, and the register
   // question carries its turn-away answer — neither is printed on
@@ -280,20 +278,21 @@ export function OperatorGate() {
     setSavedLogin(null);
   }, []);
 
-  const gateOutcomeRef = useRef<GateVoiceOutcome | null>(null);
   const gatePhotoRef = useRef<Blob | null>(null);
   const gateArmedRef = useRef(false);
   const gateRecordedRef = useRef(false);
 
-  const handleGateOutcome = useCallback((outcome: GateVoiceOutcome) => {
-    gateOutcomeRef.current = outcome;
+  // The snapshot panel has settled — picture taken or plainly
+  // impossible on this device. Either way the attempt's
+  // conclusion will be recorded when the sign-in concludes.
+  const handleSnapshotSettled = useCallback(() => {
     gateArmedRef.current = true;
-    setGatePass(outcome === "no-match" ? "refused" : "passed");
   }, []);
 
   // The attempt's concluding record — success or failure — written
-  // once per gate flow, with the gate's snapshot attached. Only a
-  // flow that actually ran the gate check records one; a returning
+  // once per sign-in flow, with the gate snapshot attached when
+  // the camera gave one. Only a flow that stood on the sign-in
+  // card records one (the snapshot panel arms it); a returning
   // session (no fresh attempt) records nothing.
   const recordGateConclusion = useCallback((result: GateAttemptResult) => {
     if (!gateArmedRef.current || gateRecordedRef.current) return;
@@ -301,13 +300,13 @@ export function OperatorGate() {
     void postGateAttemptRecord({
       door: "operator",
       result,
-      namedAs: result === "voice-match" ? CAPTAIN_GATE_NAME : null,
+      namedAs: null,
       note:
-        result === "voice-match"
-          ? "His voice and his words matched at the gate check."
-          : result === "credentials-fallback"
-            ? "The voice check gave no verdict; credentials carried the entry."
-            : "The sign-in was refused after the gate check.",
+        result === "credentials-fallback"
+          ? gatePhotoRef.current
+            ? "Credentials carried the entry. The gate snapshot was saved with this attempt in the security log."
+            : "Credentials carried the entry. No camera picture could be taken on this device."
+          : "The sign-in was refused after the credentials were presented.",
       photo: gatePhotoRef.current,
     });
   }, []);
@@ -503,13 +502,12 @@ export function OperatorGate() {
           setMessage("This account is not authorized for operator access.");
           return;
         }
-        recordGateConclusion(
-          gateOutcomeRef.current === "match" ? "voice-match" : "credentials-fallback",
-        );
+        recordGateConclusion("credentials-fallback");
         setOperatorName(result.operatorName ?? null);
         setOperatorFullName(result.operatorFullName ?? null);
         setOperatorClaimed(true);
-        // Part 8: a FULLY verified sign-in (password + MFA + registry)
+        // Part 8: a FULLY verified sign-in (password + registry —
+        // the authenticator is optional, owner order 2026-12-06)
         // confirms this device + IP for next time. Best-effort — the
         // confirmation layer never blocks entry.
         void confirmThisDevice(accessToken);
@@ -574,11 +572,9 @@ export function OperatorGate() {
           }
           setDoorMatch(null);
         }
-        gateOutcomeRef.current = null;
         gatePhotoRef.current = null;
         gateArmedRef.current = false;
         gateRecordedRef.current = false;
-        setGatePass("pending");
         if (transitionTimeoutRef.current !== null) {
           window.clearTimeout(transitionTimeoutRef.current);
           transitionTimeoutRef.current = null;
@@ -632,11 +628,9 @@ export function OperatorGate() {
   // a strike when it is right. The owner is never locked out:
   // his name opens the door again, as it always has.
   const returnToRain = useCallback(() => {
-    gateOutcomeRef.current = null;
     gatePhotoRef.current = null;
     gateArmedRef.current = false;
     gateRecordedRef.current = false;
-    setGatePass("pending");
     setDenied(false);
     setMessage("");
     setEmail("");
@@ -946,12 +940,17 @@ export function OperatorGate() {
     );
   }
 
-  // HIDDEN FIELDS (owner order 2026-11-27): on the secure screen
-  // behind the god-name door, the credential fields do not exist
-  // until Montu's gate check passes. Registration (the one-time
-  // first-account setup) keeps its own form, as before — the
-  // owner is never locked out.
-  const showCredentials = registrationMode || gatePass === "passed";
+  // EMAIL AND PASSWORD ARE THE DOOR (owner order 2026-12-06
+  // ~15:20 CST, superseding the 2026-11-27 hidden-fields order):
+  // on the secure screen behind the god-name door, the credential
+  // fields stand from the start. Montu's gate check — picture,
+  // badge scan, ID upload, voice judgment — no longer stands in
+  // front of them; the gate snapshot on the card takes its one
+  // picture for the security log and bars nothing, and the
+  // authenticator is optional only, never required at this door
+  // (the server keeps the same law: operatorAuth.server.ts).
+  // Registration (the one-time first-account setup) keeps its
+  // own form, as before — the owner is never locked out.
 
   return (
     <DoorFrame>
@@ -965,71 +964,56 @@ export function OperatorGate() {
             : "Sign in to continue."}
         </p>
         {!registrationMode && (
-          <GateCheckPanel
-            door="operator"
+          <GateSnapshot
             onSnapshot={(photo) => {
               gatePhotoRef.current = photo;
             }}
-            onOperatorOutcome={handleGateOutcome}
+            onSettled={handleSnapshotSettled}
           />
         )}
-        {/* A refused voice keeps the fields hidden; the refusal
-            stands here, on the landing, where the visitor reads it. */}
-        {!registrationMode && gatePass === "refused" && (
-          <p className="operator-auth__error" role="alert">
-            The gate refused that voice. Run the gate check again to sign in.
-          </p>
-        )}
-        {!showCredentials && message && (
-          <p className="operator-auth__error" role="alert">
-            {message}
-          </p>
-        )}
-        {showCredentials && (
-          <form
-            className="operator-auth__form"
-            onSubmit={(event) =>
-              void (registrationMode ? createOperatorAccount(event) : signIn(event))
-            }
-          >
-            <label>
-              Email
-              <input
-                autoComplete="username"
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-            </label>
-            <label>
-              Password
-              <input
-                autoComplete={registrationMode ? "new-password" : "current-password"}
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                minLength={8}
-                required
-              />
-            </label>
-            {denied && !registrationMode && <MummyGuardianDeterrent />}
-            {message && (
-              <p className="operator-auth__error" role="alert">
-                {message}
-              </p>
-            )}
-            <button type="submit" disabled={busy || (!registrationMode && gatePass !== "passed")}>
-              {busy
-                ? registrationMode
-                  ? "Setting up…"
-                  : "Signing in…"
-                : registrationMode
-                  ? "Create operator account"
-                  : "Sign in"}
-            </button>
-          </form>
-        )}
+        <form
+          className="operator-auth__form"
+          onSubmit={(event) =>
+            void (registrationMode ? createOperatorAccount(event) : signIn(event))
+          }
+        >
+          <label>
+            Email
+            <input
+              autoComplete="username"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Password
+            <input
+              autoComplete={registrationMode ? "new-password" : "current-password"}
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={8}
+              required
+            />
+          </label>
+          {denied && !registrationMode && <MummyGuardianDeterrent />}
+          {message && (
+            <p className="operator-auth__error" role="alert">
+              {message}
+            </p>
+          )}
+          <button type="submit" disabled={busy}>
+            {busy
+              ? registrationMode
+                ? "Setting up…"
+                : "Signing in…"
+              : registrationMode
+                ? "Create operator account"
+                : "Sign in"}
+          </button>
+        </form>
         {operatorClaimed === false && (
           <button
             className="operator-auth__mode"

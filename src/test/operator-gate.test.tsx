@@ -222,22 +222,20 @@ describe("operator sign-in gate", () => {
     );
   });
 
-  it("shows only the sign-in form before authorization", async () => {
+  it("shows the sign-in form before authorization, fields standing from the start", async () => {
     render(<OperatorGate />);
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-    // Hidden fields (2026-11-27): the Sign in button renders only
-    // once the gate check reports. In jsdom the panel cannot run —
-    // and it no longer reports a no-verdict by itself (that was the
-    // automatic bypass): the fields stay hidden until the visitor
-    // presses the gate's continue button, which records the
-    // attempt first.
-    expect(screen.queryByLabelText("Email")).toBeNull();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
-    expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    // Email and password are the door (owner order 2026-12-06):
+    // the fields stand on the card from the start — no gate check
+    // in front of them. The gate snapshot panel stands with them;
+    // in jsdom it cannot open a camera, says so plainly, and bars
+    // nothing.
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByText("Gate snapshot")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Set up first operator account" }),
     ).toBeInTheDocument();
@@ -259,32 +257,29 @@ describe("operator sign-in gate", () => {
     );
   });
 
-  it("hides the credential fields until Montu's gate check passes", async () => {
-    // A browser that CAN open camera and microphone: the gate check
-    // sits idle until it is run, so no outcome is reported and the
-    // credential fields must not exist yet (owner order 2026-11-27 —
-    // the landing is a verification page, fields hidden until pass).
-    vi.stubGlobal(
-      "MediaRecorder",
-      class {
-        static isTypeSupported() {
-          return false;
-        }
-      },
-    );
+  it("email and password stand from the start — no gate check in front of them", async () => {
+    // Owner order 2026-12-06, superseding the 2026-11-27 hidden
+    // fields: even in a browser that CAN open a camera, the
+    // credential fields exist the moment the card stands. The
+    // snapshot panel may take its picture for the security log;
+    // it never hides, holds, or judges the fields.
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
-      value: { getUserMedia: vi.fn() },
+      value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },
     });
     try {
       render(<OperatorGate />);
       await passDoor();
 
       expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Run the gate check" })).toBeInTheDocument();
-      expect(screen.queryByLabelText("Email")).toBeNull();
-      expect(screen.queryByLabelText("Password")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+      expect(screen.getByLabelText("Email")).toBeInTheDocument();
+      expect(screen.getByLabelText("Password")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+      // Montu's gate check is gone from this door: no run button,
+      // no badge scan, no ID upload.
+      expect(screen.queryByRole("button", { name: "Run the gate check" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Scan my badge" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Upload my ID" })).toBeNull();
       // The disclaimer stands cascaded behind its one button — its
       // words are not printed on the landing surface.
       expect(screen.queryByText("Authorized access only")).toBeNull();
@@ -296,80 +291,45 @@ describe("operator sign-in gate", () => {
         screen.getByText("Registrations are down until further notice."),
       ).toBeInTheDocument();
     } finally {
-      vi.unstubAllGlobals();
       Reflect.deleteProperty(navigator, "mediaDevices");
     }
   });
 
-  it("stands the Run the gate check button in its own run box", async () => {
-    // Owner order 2026-11-28: "where it says run the gate check,
-    // make sure you put that in like its own little container box
-    // maybe gold and red." The button stands inside
-    // .gate-check__runbox (gold-ruled, red top edge, in
-    // styles.css) — presentation only; the check is untouched.
-    vi.stubGlobal(
-      "MediaRecorder",
-      class {
-        static isTypeSupported() {
-          return false;
-        }
-      },
-    );
+  it("the gate snapshot panel stands on the card and bars nothing", async () => {
+    // Owner order 2026-12-06: the snapshot replaces the gate
+    // check on this door. It takes its picture for the security
+    // log — and the email and password fields stand beside it,
+    // usable whether or not a camera answers.
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
-      value: { getUserMedia: vi.fn() },
+      value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },
     });
     try {
       render(<OperatorGate />);
       await passDoor();
-      const run = await screen.findByRole("button", { name: "Run the gate check" });
-      expect(run.closest(".gate-check__runbox")).not.toBeNull();
+      expect(await screen.findByText("Gate snapshot")).toBeInTheDocument();
+      expect(screen.getByText(/takes one picture of whoever is signing in/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Email")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     } finally {
-      vi.unstubAllGlobals();
       Reflect.deleteProperty(navigator, "mediaDevices");
     }
   });
 
-  it("offers badge scan and ID upload at the gate before any sign-in field", async () => {
-    // The three verification paths (owner order 2026-11-27): picture,
-    // badge QR scan, ID upload — all before the credential fields.
-    vi.stubGlobal(
-      "MediaRecorder",
-      class {
-        static isTypeSupported() {
-          return false;
-        }
-      },
-    );
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: { getUserMedia: vi.fn() },
-    });
-    try {
-      render(<OperatorGate />);
-      await passDoor();
+  it("offers no badge scan and no ID upload at this door", async () => {
+    // Owner order 2026-12-06: the three verification paths are
+    // gone. Email and password are the whole door; the snapshot
+    // is a record, not a path.
+    render(<OperatorGate />);
+    await passDoor();
 
-      expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-      // Badge path: jsdom has no BarcodeDetector, so the gate says so
-      // plainly and the fields stay hidden — no fake scan, no pass.
-      fireEvent.click(screen.getByRole("button", { name: "Scan my badge" }));
-      fireEvent.click(screen.getByRole("button", { name: "Start the badge scan" }));
-      expect(screen.getByText(/cannot read QR codes live/)).toBeInTheDocument();
-      expect(screen.queryByLabelText("Email")).toBeNull();
-      // Upload path: an ID picture is received, logged, and only then
-      // do the credential fields appear.
-      fireEvent.click(screen.getByRole("button", { name: "Upload my ID" }));
-      const fileInput = screen.getByLabelText("Upload a picture of your ID or badge");
-      fireEvent.change(fileInput, {
-        target: { files: [new File(["badge"], "badge.png", { type: "image/png" })] },
-      });
-      expect(await screen.findByText(/Picture received/)).toBeInTheDocument();
-      expect(await screen.findByLabelText("Email")).toBeInTheDocument();
-      expect(screen.getByLabelText("Password")).toBeInTheDocument();
-    } finally {
-      vi.unstubAllGlobals();
-      Reflect.deleteProperty(navigator, "mediaDevices");
-    }
+    expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Take my picture" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Scan my badge" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Upload my ID" })).toBeNull();
+    expect(screen.queryByLabelText("Upload a picture of your ID or badge")).toBeNull();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
   it("mounts the avatar only after the server authorizes a restored session", async () => {
@@ -408,11 +368,8 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    // jsdom cannot run the gate check: the visitor continues by the
-    // gate's button (which records the attempt), then signs in.
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
+    // The fields stand from the start (owner order 2026-12-06) —
+    // straight to the form.
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
 
     fireEvent.submit(signInButton.closest("form")!);
@@ -444,9 +401,6 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const form = await screen.findByRole("button", { name: "Sign in" });
 
     fireEvent.submit(form.closest("form")!);
@@ -506,9 +460,6 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -572,9 +523,6 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -667,9 +615,6 @@ describe("operator sign-in gate", () => {
     expect(saved?.device.userAgent.length).toBeGreaterThan(0);
     expect(await screen.findByRole("button", { name: "Forget this device" })).toBeInTheDocument();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
     expect(await screen.findByTestId("avatar-stage", {}, { timeout: 3000 })).toBeInTheDocument();
@@ -735,9 +680,6 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "operator@example.invalid" },
@@ -774,9 +716,6 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Continue with email and password" }),
-    );
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 

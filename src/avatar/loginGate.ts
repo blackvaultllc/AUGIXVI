@@ -1,6 +1,15 @@
 /**
  * THE LOGIN GATE — pure core (no I/O, unit-testable).
  *
+ * SUPERSEDED AT THE OPERATOR DOOR (owner order 2026-12-06
+ * ~15:20 CST): the gate check described below no longer stands
+ * in front of the operator's sign-in — email and password are
+ * the door, the gate snapshot (GateSnapshot.tsx) saves its one
+ * picture into this log without any judgment, and the
+ * authenticator is optional. This module still serves
+ * Khadija's door and the attempt-record format the security
+ * log is written in.
+ *
  * Montu's gate check (Captain's order, 2026-11-26): Montu already
  * stands on the login surface; now the gate itself works. A regular
  * login asks for the microphone and the camera, takes ONE snapshot
@@ -100,7 +109,9 @@ export type GateDoor = "operator" | "learner";
 /**
  * How an attempt ended, in plain words:
  *   voice-match          his voice + his words opened the gate check
- *   credentials-fallback the voice check gave no verdict; credentials carried it
+ *   credentials-fallback credentials carried the entry (the gate
+ *                        snapshot, when the camera gave one, rides
+ *                        the record into the security log)
  *   voice-no-match       the voiceprint said plainly: not his voice — refused
  *   sign-in-failed       the credentials (or the registry) refused
  *   permission-denied    mic/camera permission was refused — no entry
@@ -166,7 +177,7 @@ export function gateAttemptResultWords(result: GateAttemptResult): string {
     case "voice-match":
       return "His voice and his words opened the gate";
     case "credentials-fallback":
-      return "The voice check gave no verdict — credentials carried the entry";
+      return "Credentials carried the entry";
     case "voice-no-match":
       return "The voice was not the Captain's — refused";
     case "sign-in-failed":

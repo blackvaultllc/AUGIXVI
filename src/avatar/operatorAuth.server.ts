@@ -218,9 +218,14 @@ export const verifySupabaseOperatorSession = createServerFn({ method: "POST" })
     if (registryState.claimed && !registryState.isOwner) {
       return { configured: true, authorized: false, requiresMfa: false };
     }
-    if (claims.assuranceLevel !== "aal2") {
-      return { configured: true, authorized: false, requiresMfa: true };
-    }
+    // THE AUTHENTICATOR IS OPTIONAL (owner order 2026-12-06
+    // ~15:20 CST): email and password are the door. A password
+    // session (aal1) is authorized on credentials + this registry
+    // alone — the server never sends a keeper to the code screen,
+    // so requiresMfa is never returned from this door again. An
+    // enrolled authenticator still raises a session to aal2 when
+    // its owner chooses to use one; nothing here objects to it.
+    // It is simply never required.
 
     const registryResponse = await requestOperatorRegistry("/authorize", {
       method: "POST",
