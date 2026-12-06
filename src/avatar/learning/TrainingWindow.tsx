@@ -226,7 +226,7 @@ export function TrainingWindow({ onClose }: { onClose: () => void }) {
       : 0;
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="captains-training"
       title="The Training Hall — Daily Training"
       onClose={onClose}

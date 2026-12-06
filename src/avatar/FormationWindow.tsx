@@ -116,7 +116,7 @@ export function FormationWindow({ onClose }: { onClose: () => void }) {
   const rows = probe ? formationRows(probe) : [];
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="formation"
       title="The Formation — every surface of the one core"
       onClose={onClose}

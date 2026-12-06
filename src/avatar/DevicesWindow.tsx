@@ -519,7 +519,7 @@ export function DevicesWindow({
   const knownServices = selected?.declaredServices.filter((s) => s.known) ?? [];
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="devices"
       title="Devices — what Augie understands"
       onClose={onClose}

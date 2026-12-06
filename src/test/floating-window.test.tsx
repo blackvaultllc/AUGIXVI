@@ -89,6 +89,30 @@ describe("floating window controls", () => {
     expect(win?.style.top).toBe("4px");
   });
 
+  it("a fit-content window carries no fixed height — it sizes to its content under a viewport cap", () => {
+    // Owner report 2026-12-06: the Pulse window on Watch stood
+    // nearly full-screen over three short paragraphs, and its X was
+    // covered by the stage's top bar. The fit branch is the gap
+    // half of the fix: no inline height at all, only the dvh cap,
+    // and the --fit class that closes the CSS percentage trap
+    // (styles.css: body takes content height, the body's child may
+    // not demand a percentage height). The cover half is the
+    // shell's z-index standing above the top bar (styles.css).
+    const onClose = vi.fn();
+    const { container } = render(
+      <FloatingWindow id="win-fit" title="Pulse" onClose={onClose} fitContentHeight>
+        <p>short content</p>
+      </FloatingWindow>,
+    );
+    const win = container.querySelector<HTMLElement>(".floating-window");
+    expect(win?.classList.contains("floating-window--fit")).toBe(true);
+    expect(win?.style.height).toBe("");
+    expect(win?.style.maxHeight).toBe("calc(100dvh - 16px)");
+    // The close button still does its own job in a fit window.
+    fireEvent.click(screen.getByRole("button", { name: "Close Pulse" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("pulls the window back inside when the viewport itself shrinks", () => {
     const { container } = render(
       <FloatingWindow id="win-shrink" title="Notes" onClose={vi.fn()}>

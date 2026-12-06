@@ -95,7 +95,7 @@ export function GamesWindow({ onClose }: { onClose: () => void }) {
   const [selectedId, setSelectedId] = useState<string>(firstGame.id);
   const selected = GAMES_ROSTER.find((game) => game.id === selectedId) ?? firstGame;
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="games"
       title="Games — the training ground"
       onClose={onClose}

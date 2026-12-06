@@ -23,7 +23,7 @@ export function CloudKeysPanel({ onClose }: { onClose: () => void }) {
   useEffect(refresh, []);
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="cloud-keys"
       title="Cloud Keys — operator only"
       onClose={onClose}

@@ -338,7 +338,7 @@ export function TestAreaWindow({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <FloatingWindow id="test-area" title="Test Area" onClose={onClose} initialWidth={520} initialHeight={480}>
+    <FloatingWindow fitContentHeight id="test-area" title="Test Area" onClose={onClose} initialWidth={520} initialHeight={480}>
       <div className="window-logs">
         <div className="window-logs__tabs">
           <button type="button" className="window-btn" onClick={() => void runAll()} disabled={running !== null}>

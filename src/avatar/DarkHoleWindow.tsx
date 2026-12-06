@@ -243,7 +243,7 @@ export function DarkHoleWindow({ onClose }: { onClose: () => void }) {
     ).length;
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="dark-hole"
       title="The Dark Hole — your library"
       onClose={onClose}

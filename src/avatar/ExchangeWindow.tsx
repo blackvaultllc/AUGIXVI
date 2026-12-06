@@ -188,7 +188,7 @@ export function ExchangeWindow({ onClose }: { onClose: () => void }) {
     : "";
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="grid-down-exchange"
       title="Grid-Down Exchange — the secure file door"
       onClose={onClose}

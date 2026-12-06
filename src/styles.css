@@ -1462,6 +1462,11 @@
 }
 .avatar-stage .avatar-cube-close {
   cursor: pointer;
+  /* 40px touch target (owner report 2026-12-06). */
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .avatar-stage .avatar-cube-note {
   margin: 0.75rem 0 1rem;
@@ -1643,7 +1648,12 @@
 }
 .room-analyzer__close {
   display: inline-flex;
-  padding: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  /* 40px touch target (owner report 2026-12-06). */
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: oklch(0.78 0.12 205 / 80%);
@@ -3412,7 +3422,13 @@
    ========================================================================== */
 .floating-window {
   position: fixed;
-  z-index: 60;
+  /* Above the stage top bar (z-index 60) and the office fade (70):
+     the top bar renders later in the stage and used to paint its
+     round buttons over the window's own −/▢/X, leaving the owner
+     no way to close a window on his phone (owner report
+     2026-12-06, the Pulse window). Below the snap guides (90)
+     and the battle overlay (110). */
+  z-index: 80;
   display: flex;
   flex-direction: column;
   min-width: 260px;
@@ -3431,6 +3447,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* The bar never shrinks away and stays pinned to the window's
+     top, so the close button is always inside the visible area
+     (owner report 2026-12-06). */
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 2;
   padding: 0.4rem 0.55rem;
   border-bottom: 1px solid var(--avatar-hud-line);
   background: oklch(0.14 0.04 255 / 90%);
@@ -3454,7 +3477,11 @@
 .floating-window__button {
   display: grid;
   place-items: center;
-  padding: 0.2rem;
+  /* A real touch target: the buttons were ~18px, untappable on a
+     phone (owner report 2026-12-06). 2.5rem = 40px now. */
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
   border: 1px solid var(--avatar-hud-line);
   border-radius: 0.3rem;
   background: transparent;
@@ -3462,8 +3489,8 @@
   cursor: pointer;
 }
 .floating-window__button svg {
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 1rem;
+  height: 1rem;
 }
 .floating-window__button:hover {
   border-color: var(--avatar-hud-accent);
@@ -4154,6 +4181,8 @@
 }
 .office-scene__exit {
   margin-left: auto;
+  /* 40px touch target (owner report 2026-12-06). */
+  min-height: 2.5rem;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--avatar-hud-line);
   border-radius: 0.4rem;
@@ -4291,6 +4320,9 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+  /* 40px touch target (owner report 2026-12-06). */
+  min-width: 2.5rem;
+  min-height: 2.5rem;
   padding: 0 0.4rem;
 }
 .battle-box__columns {
@@ -11775,4 +11807,28 @@
   font-size: 0.9rem;
   line-height: 1.35;
   color: #ff7a70;
+}
+
+/* FIT WINDOWS SIZED BY THEIR CONTENT — the percentage trap closed
+   (owner report 2026-12-06: the Pulse window on Watch stood nearly
+   full-screen over three short paragraphs, the 2026-11-22 gap back
+   again). The fit shell carries no fixed height, but a content
+   wrapper demanding height:100% / min-height:100% inside the body
+   (the Pulse wrap and panel did exactly this) re-stretches the
+   window through the percentage chain in WebKit. In a fit window
+   the body therefore takes its content's own height (no flex grow),
+   and the body's direct child may not demand a percentage height
+   at all — short content makes a short window, structurally.
+   Deliberate fills are untouched: a stretched or maximized window
+   carries no --fit class, and fill surfaces (AR cube iframe, the
+   construct dock, the chalk canvas) never opt into fit. */
+.avatar-stage .floating-window--fit .floating-window__body {
+  flex: 0 1 auto;
+}
+.avatar-stage .floating-window--fit .floating-window__body > * {
+  height: auto;
+  min-height: 0;
+}
+.avatar-stage .floating-window--fit .window-pulse {
+  min-height: 0;
 }

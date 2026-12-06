@@ -46,7 +46,7 @@ export function OfficeAnalyticsWindow({ onClose }: { onClose: () => void }) {
   }, [load]);
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="office-analytics"
       title="Office Analytics — every department"
       onClose={onClose}

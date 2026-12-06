@@ -108,7 +108,7 @@ export function DepartmentsWindow({ onClose }: { onClose: () => void }) {
   }, [load]);
 
   return (
-    <FloatingWindow id="departments" title="Departments" onClose={onClose} initialWidth={480} initialHeight={420}>
+    <FloatingWindow fitContentHeight id="departments" title="Departments" onClose={onClose} initialWidth={480} initialHeight={420}>
       <div className="window-logs">
         {!rows && <p className="window-logs__note">Reading department status…</p>}
         {rows && (

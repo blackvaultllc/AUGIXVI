@@ -265,7 +265,7 @@ export function ProjectsWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="projects-websites"
       title="Projects — your websites, inside IEM"
       onClose={onClose}

@@ -230,7 +230,7 @@ export function FloatingWindow({
   return (
     <section
       ref={winRef}
-      className={`floating-window${minimized ? " floating-window--minimized" : ""}${maximized ? " floating-window--maximized" : ""}`}
+      className={`floating-window${minimized ? " floating-window--minimized" : ""}${maximized ? " floating-window--maximized" : ""}${fitContentHeight && !minimized && !maximized ? " floating-window--fit" : ""}`}
       style={
         maximized
           ? maximizedStyle

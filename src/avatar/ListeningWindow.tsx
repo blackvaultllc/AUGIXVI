@@ -210,7 +210,7 @@ export function ListeningWindow({ onClose }: { onClose: () => void }) {
   const armed = status?.armed === true;
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="listening"
       title="Listening Mode — Silent Until Osiris"
       onClose={onClose}

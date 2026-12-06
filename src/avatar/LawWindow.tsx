@@ -42,7 +42,7 @@ export function LawWindow({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <FloatingWindow
+    <FloatingWindow fitContentHeight
       id="law-desk"
       title="Law Desk — answers from the books, cited"
       onClose={onClose}
