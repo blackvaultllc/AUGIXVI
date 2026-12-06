@@ -53,11 +53,21 @@
  *   waits behind it; Khadija's line does not wait — it
  *   stands over the Study too, as it stands over everything
  *   in this room. Leaving the Study returns the room.
+ * - THE CASE ROOM (owner order 2026-12-06): a very private
+ *   room inside this room — his custody case: documents he
+ *   uploads, a timeline, his notes. A "Case Room" button
+ *   opens it in the room's own layer, under the same quiet
+ *   law as the Study (the door's business waits behind it;
+ *   Khadija's line does not). It stands nowhere else: no
+ *   route, no other menu, and its contents answer only his
+ *   verified operator session through the case endpoints —
+ *   the room is built empty and he fills it himself.
  */
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { MatrixWall } from "./MatrixWall";
 import { StudyView } from "./study/StudyView";
+import { CaseRoomView } from "./CaseRoomView";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -91,10 +101,11 @@ export function CaptainsOfficeView({
   onClose: () => void;
 }) {
   const [studyOpen, setStudyOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen;
+  const [caseRoomOpen, setCaseRoomOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen;
   return (
     <div
-      className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}`}
+      className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
       role="dialog"
       aria-label="Captain Zero's Office — your private office"
     >
@@ -117,6 +128,8 @@ export function CaptainsOfficeView({
 
         {studyOpen && <StudyView onClose={() => setStudyOpen(false)} />}
 
+        {caseRoomOpen && <CaseRoomView onClose={() => setCaseRoomOpen(false)} />}
+
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
             <p className="captains-office__call-line">Khadija is calling.</p>
@@ -134,7 +147,7 @@ export function CaptainsOfficeView({
           </div>
         )}
 
-        {!studyOpen && guest && (
+        {!studyOpen && !caseRoomOpen && guest && (
           <div
             className="captains-office__guest"
             role="status"
@@ -165,6 +178,7 @@ export function CaptainsOfficeView({
         )}
 
         {!studyOpen &&
+          !caseRoomOpen &&
           !guest &&
           knocks.map((knock) => (
             <div
@@ -201,8 +215,15 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !guest && (
           <div className="captains-office__knock-row">
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setCaseRoomOpen(true)}
+            >
+              Case Room
+            </button>
             <button
               type="button"
               className="captains-office__btn captains-office__btn--gold"

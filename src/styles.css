@@ -4823,6 +4823,162 @@
   font-size: 1rem;
   font-weight: 700;
 }
+/* THE CASE ROOM (owner order 2026-12-06): a very private
+   room inside the Office. Same gold-on-black law as the
+   Study; the room's content rides high and scrolls so long
+   document lists read top-down on a phone. Red appears
+   only on removal — the destructive act — nowhere else. */
+.captains-office--case-room .captains-office__content {
+  justify-content: flex-start;
+  padding-top: 5.25rem;
+}
+.office-case-room {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 36rem;
+  text-align: center;
+}
+.office-case-room__plate {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.office-case-room__law {
+  margin: 0;
+  max-width: 32rem;
+  color: rgb(226 232 244 / 82%);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+.office-case-room__note {
+  margin: 0;
+  color: rgb(226 232 244 / 60%);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+.office-case-room__error {
+  margin: 0;
+  color: #ff8a7a;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.office-case-room__section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(212 175 55 / 35%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 82%);
+}
+.office-case-room__heading {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.office-case-room__file-input {
+  display: none;
+}
+.office-case-room__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.office-case-room__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgb(212 175 55 / 25%);
+  border-radius: 0.5rem;
+  background: rgb(8 12 22 / 60%);
+  text-align: left;
+}
+.office-case-room__item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.office-case-room__item-name {
+  color: rgb(226 232 244 / 95%);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.office-case-room__item-meta {
+  color: rgb(226 232 244 / 55%);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+.office-case-room__entry-text {
+  color: rgb(226 232 244 / 88%);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.office-case-room__item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.office-case-room__btn--danger {
+  border-color: rgb(224 49 49 / 45%);
+  color: rgb(255 178 164 / 90%);
+}
+.office-case-room__form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.office-case-room__date,
+.office-case-room__text {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgb(212 175 55 / 40%);
+  border-radius: 0.5rem;
+  background: rgb(8 12 22 / 60%);
+  color: rgb(226 232 244 / 95%);
+  font: inherit;
+  font-size: 0.83rem;
+  color-scheme: dark;
+}
+.office-case-room__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.office-case-room__notes {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(212 175 55 / 40%);
+  border-radius: 0.5rem;
+  background: rgb(8 12 22 / 60%);
+  color: rgb(226 232 244 / 95%);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  resize: vertical;
+}
 
 /* THE CONVERSATION STANDS INSIDE THE OFFICE (same order):
    while a god is in the Office, the chat box — the
