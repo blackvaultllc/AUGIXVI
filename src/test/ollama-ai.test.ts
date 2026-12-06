@@ -264,6 +264,46 @@ describe("Ollama AI speech notifications", () => {
     ai.dispose();
   });
 
+  it("clears OFFLINE on the server's word when the direct address is unreachable", async () => {
+    // The phone-on-the-public-internet case: the direct probe can never
+    // answer, but the server pipe reports a live brain — the badge must
+    // follow the server (owner order 2026-12-06).
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("unreachable from here")));
+    const serverProbe = vi.fn(async () => true);
+    const onOfflineChange = vi.fn();
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice: { speak: vi.fn(), stop: vi.fn() },
+      onOfflineChange,
+      serverProbe,
+    });
+
+    await ai.handleText("Hello");
+    expect(ai.isOffline()).toBe(true);
+
+    await expect(ai.retry()).resolves.toBe(true);
+    expect(serverProbe).toHaveBeenCalled();
+    expect(ai.isOffline()).toBe(false);
+    expect(onOfflineChange.mock.calls).toEqual([[true], [false]]);
+    ai.dispose();
+  });
+
+  it("stays OFFLINE when the server also reports no live brain", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("unreachable from here")));
+    const serverProbe = vi.fn(async () => false);
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice: { speak: vi.fn(), stop: vi.fn() },
+      serverProbe,
+    });
+
+    await ai.handleText("Hello");
+    expect(ai.isOffline()).toBe(true);
+
+    await expect(ai.retry()).resolves.toBe(false);
+    expect(serverProbe).toHaveBeenCalled();
+    expect(ai.isOffline()).toBe(true);
+    ai.dispose();
+  });
+
   it("never repeats the same offline response twice in a row (rapid-fire loop fix)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     const voice = { speak: vi.fn(), stop: vi.fn() };

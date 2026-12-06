@@ -6,6 +6,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { CORE_BRIDGE_TOKEN_HEADER } from "../coreBridge.server";
 
 type RequestWithCloudflareEnv = Request & {
   runtime?: { cloudflare?: { env?: Record<string, unknown> } };
@@ -75,6 +76,19 @@ function ollamaChatUrl(entry: (typeof PROVIDER_SECRETS)[number]): string {
   return raw.endsWith("/api/chat") ? raw : `${raw.replace(/\/+$/, "")}/api/chat`;
 }
 
+/**
+ * Ollama call headers. When OLLAMA_URL points home through the CORE
+ * BRIDGE (2026-12-06), the bridge door on the core machine demands the
+ * shared bridge token — presented here, server-side only. Against a
+ * direct local Ollama no token is configured and no header is sent.
+ */
+function ollamaHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const bridgeToken = readEnv("CORE_BRIDGE_TOKEN");
+  if (bridgeToken) headers[CORE_BRIDGE_TOKEN_HEADER] = bridgeToken;
+  return headers;
+}
+
 /** Probe one provider with a trivial completion. Returns ok/error — no values. */
 async function probe(
   entry: (typeof PROVIDER_SECRETS)[number],
@@ -83,7 +97,12 @@ async function probe(
   if (entry.provider !== "Ollama" && !key)
     return { ok: false, detail: `${entry.secret} is not set in the Worker secrets` };
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
+  // Ollama gets a longer probe: a cold 8B model loads in seconds, and a
+  // 6s cap would call a healthy home core dead on first touch.
+  const timer = setTimeout(
+    () => controller.abort(),
+    entry.provider === "Ollama" ? 30_000 : 6_000,
+  );
   try {
     let url: string;
     let init: RequestInit;
@@ -100,7 +119,7 @@ async function probe(
       url = ollamaChatUrl(entry);
       init = {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: ollamaHeaders(),
         signal: controller.signal,
         body: JSON.stringify({
           model: entry.defaultModel,
@@ -193,7 +212,13 @@ export const askCloudBrain = createServerFn({ method: "POST" })
         continue;
       }
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 20_000);
+      // Ollama gets the chat budget the local client uses (90s): the home
+      // 8B loads cold in seconds and generates slowly — a 20s cap would
+      // kill nearly every real answer on the bridge (measured, Part 30).
+      const timer = setTimeout(
+        () => controller.abort(),
+        entry.provider === "Ollama" ? 90_000 : 20_000,
+      );
       try {
         let answer: string | null = null;
         if (entry.provider === "Gemini") {
@@ -220,7 +245,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
         } else if (entry.provider === "Ollama") {
           const res = await fetch(ollamaChatUrl(entry), {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: ollamaHeaders(),
             signal: controller.signal,
             body: JSON.stringify({
               model: entry.defaultModel,

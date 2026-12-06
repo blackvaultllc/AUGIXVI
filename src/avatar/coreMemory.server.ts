@@ -7,10 +7,12 @@
  * before a single record is written or read. Anything unverified gets
  * authorized:false and nothing moves.
  *
- * Where the store does not exist (the Cloudflare Worker — no local
- * filesystem), the view says available:false, which the client renders
- * as NOT CONFIGURED. The status is earned by a real round trip, never
- * painted on.
+ * Where the store does not exist locally (the Cloudflare Worker — no
+ * local filesystem), the store layer reaches the home core through the
+ * CORE BRIDGE (2026-12-06) with this same verified token; only when
+ * neither the local store nor the bridge answers does the view say
+ * available:false, which the client renders as NOT CONFIGURED. The
+ * status is earned by a real round trip, never painted on.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { verifySupabaseOperatorSession } from "./operatorAuth.server";
@@ -60,7 +62,7 @@ export const getCoreStatus = createServerFn({ method: "POST" })
     if (!auth.authorized) {
       return { ...auth, available: false, exchanges: 0, facts: 0, lastWriteAt: null };
     }
-    const { available, records } = await readCoreRecords();
+    const { available, records } = await readCoreRecords(data.accessToken);
     if (!available) {
       return { configured: true, authorized: true, available: false, exchanges: 0, facts: 0, lastWriteAt: null };
     }
@@ -122,7 +124,7 @@ export const appendCoreExchange = createServerFn({ method: "POST" })
       ...(data.exchangeId ? { id: data.exchangeId } : {}),
     });
     if (data.exchangeId) {
-      const { available, records } = await readCoreRecords();
+      const { available, records } = await readCoreRecords(data.accessToken);
       if (!available) {
         return { configured: true, authorized: true, available: false, written: false, factsWritten: 0 };
       }
@@ -131,7 +133,7 @@ export const appendCoreExchange = createServerFn({ method: "POST" })
       }
     }
     const facts = extractFacts(exchange);
-    const ok = await appendCoreRecords([exchange, ...facts]);
+    const ok = await appendCoreRecords([exchange, ...facts], data.accessToken);
     return {
       configured: true,
       authorized: true,
@@ -162,7 +164,7 @@ export const recallCore = createServerFn({ method: "POST" })
     if (!auth.authorized) {
       return { ...auth, available: false, records: [] };
     }
-    const { available, records } = await readCoreRecords();
+    const { available, records } = await readCoreRecords(data.accessToken);
     if (!available) {
       return { configured: true, authorized: true, available: false, records: [] };
     }
@@ -197,7 +199,7 @@ export const listCoreFacts = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<FactListView> => {
     const auth = await authorize(data.accessToken);
     if (!auth.authorized) return { ...auth, available: false, facts: [] };
-    const { available, records } = await readCoreRecords();
+    const { available, records } = await readCoreRecords(data.accessToken);
     if (!available) return { configured: true, authorized: true, available: false, facts: [] };
     return {
       configured: true,

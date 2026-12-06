@@ -28,6 +28,8 @@ import { Route as LearnerRacingRouteImport } from './routes/learner_.racing'
 import { Route as LearnerSquishyRouteImport } from './routes/learner_.squishy'
 import { Route as ApiCamerasSnapshotRouteImport } from './routes/api.cameras.snapshot'
 import { Route as ApiCamerasStreamRouteImport } from './routes/api.cameras.stream'
+import { Route as ApiCoreBridgeAppendRouteImport } from './routes/api.core-bridge.append'
+import { Route as ApiCoreBridgeRecordsRouteImport } from './routes/api.core-bridge.records'
 import { Route as ApiDevicesBridgeRouteImport } from './routes/api.devices.bridge'
 import { Route as ApiDevicesPhoneSightingsRouteImport } from './routes/api.devices.phone-sightings'
 import { Route as ApiDevicesScanStateRouteImport } from './routes/api.devices.scan-state'
@@ -55,6 +57,8 @@ import { Route as ApiVoiceprintResetRouteImport } from './routes/api.voiceprint.
 import { Route as ApiVoiceprintStatusRouteImport } from './routes/api.voiceprint.status'
 import { Route as ApiVoiceprintVerifyRouteImport } from './routes/api.voiceprint.verify'
 import { Route as GamesSquishyMakerActionsRouteImport } from './routes/games.squishy-maker.actions'
+import { Route as ApiCoreBridgeOllamaApiChatRouteImport } from './routes/api.core-bridge.ollama.api.chat'
+import { Route as ApiCoreBridgeOllamaApiTagsRouteImport } from './routes/api.core-bridge.ollama.api.tags'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -149,6 +153,16 @@ const ApiCamerasSnapshotRoute = ApiCamerasSnapshotRouteImport.update({
 const ApiCamerasStreamRoute = ApiCamerasStreamRouteImport.update({
   id: '/api/cameras/stream',
   path: '/api/cameras/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCoreBridgeAppendRoute = ApiCoreBridgeAppendRouteImport.update({
+  id: '/api/core-bridge/append',
+  path: '/api/core-bridge/append',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCoreBridgeRecordsRoute = ApiCoreBridgeRecordsRouteImport.update({
+  id: '/api/core-bridge/records',
+  path: '/api/core-bridge/records',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDevicesBridgeRoute = ApiDevicesBridgeRouteImport.update({
@@ -288,6 +302,18 @@ const GamesSquishyMakerActionsRoute =
     path: '/games/squishy-maker/actions',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiCoreBridgeOllamaApiChatRoute =
+  ApiCoreBridgeOllamaApiChatRouteImport.update({
+    id: '/api/core-bridge/ollama/api/chat',
+    path: '/api/core-bridge/ollama/api/chat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiCoreBridgeOllamaApiTagsRoute =
+  ApiCoreBridgeOllamaApiTagsRouteImport.update({
+    id: '/api/core-bridge/ollama/api/tags',
+    path: '/api/core-bridge/ollama/api/tags',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -309,6 +335,8 @@ export interface FileRoutesByFullPath {
   '/learner/squishy': typeof LearnerSquishyRoute
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
+  '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -336,6 +364,8 @@ export interface FileRoutesByFullPath {
   '/api/voiceprint/status': typeof ApiVoiceprintStatusRoute
   '/api/voiceprint/verify': typeof ApiVoiceprintVerifyRoute
   '/games/squishy-maker/actions': typeof GamesSquishyMakerActionsRoute
+  '/api/core-bridge/ollama/api/chat': typeof ApiCoreBridgeOllamaApiChatRoute
+  '/api/core-bridge/ollama/api/tags': typeof ApiCoreBridgeOllamaApiTagsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -357,6 +387,8 @@ export interface FileRoutesByTo {
   '/learner/squishy': typeof LearnerSquishyRoute
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
+  '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -384,6 +416,8 @@ export interface FileRoutesByTo {
   '/api/voiceprint/status': typeof ApiVoiceprintStatusRoute
   '/api/voiceprint/verify': typeof ApiVoiceprintVerifyRoute
   '/games/squishy-maker/actions': typeof GamesSquishyMakerActionsRoute
+  '/api/core-bridge/ollama/api/chat': typeof ApiCoreBridgeOllamaApiChatRoute
+  '/api/core-bridge/ollama/api/tags': typeof ApiCoreBridgeOllamaApiTagsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -406,6 +440,8 @@ export interface FileRoutesById {
   '/learner_/squishy': typeof LearnerSquishyRoute
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
+  '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -433,6 +469,8 @@ export interface FileRoutesById {
   '/api/voiceprint/status': typeof ApiVoiceprintStatusRoute
   '/api/voiceprint/verify': typeof ApiVoiceprintVerifyRoute
   '/games/squishy-maker/actions': typeof GamesSquishyMakerActionsRoute
+  '/api/core-bridge/ollama/api/chat': typeof ApiCoreBridgeOllamaApiChatRoute
+  '/api/core-bridge/ollama/api/tags': typeof ApiCoreBridgeOllamaApiTagsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -456,6 +494,8 @@ export interface FileRouteTypes {
     | '/learner/squishy'
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
+    | '/api/core-bridge/append'
+    | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -483,6 +523,8 @@ export interface FileRouteTypes {
     | '/api/voiceprint/status'
     | '/api/voiceprint/verify'
     | '/games/squishy-maker/actions'
+    | '/api/core-bridge/ollama/api/chat'
+    | '/api/core-bridge/ollama/api/tags'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -504,6 +546,8 @@ export interface FileRouteTypes {
     | '/learner/squishy'
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
+    | '/api/core-bridge/append'
+    | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -531,6 +575,8 @@ export interface FileRouteTypes {
     | '/api/voiceprint/status'
     | '/api/voiceprint/verify'
     | '/games/squishy-maker/actions'
+    | '/api/core-bridge/ollama/api/chat'
+    | '/api/core-bridge/ollama/api/tags'
   id:
     | '__root__'
     | '/'
@@ -552,6 +598,8 @@ export interface FileRouteTypes {
     | '/learner_/squishy'
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
+    | '/api/core-bridge/append'
+    | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -579,6 +627,8 @@ export interface FileRouteTypes {
     | '/api/voiceprint/status'
     | '/api/voiceprint/verify'
     | '/games/squishy-maker/actions'
+    | '/api/core-bridge/ollama/api/chat'
+    | '/api/core-bridge/ollama/api/tags'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -601,6 +651,8 @@ export interface RootRouteChildren {
   LearnerSquishyRoute: typeof LearnerSquishyRoute
   ApiCamerasSnapshotRoute: typeof ApiCamerasSnapshotRoute
   ApiCamerasStreamRoute: typeof ApiCamerasStreamRoute
+  ApiCoreBridgeAppendRoute: typeof ApiCoreBridgeAppendRoute
+  ApiCoreBridgeRecordsRoute: typeof ApiCoreBridgeRecordsRoute
   ApiDevicesBridgeRoute: typeof ApiDevicesBridgeRoute
   ApiDevicesPhoneSightingsRoute: typeof ApiDevicesPhoneSightingsRoute
   ApiDevicesScanStateRoute: typeof ApiDevicesScanStateRoute
@@ -628,6 +680,8 @@ export interface RootRouteChildren {
   ApiVoiceprintStatusRoute: typeof ApiVoiceprintStatusRoute
   ApiVoiceprintVerifyRoute: typeof ApiVoiceprintVerifyRoute
   GamesSquishyMakerActionsRoute: typeof GamesSquishyMakerActionsRoute
+  ApiCoreBridgeOllamaApiChatRoute: typeof ApiCoreBridgeOllamaApiChatRoute
+  ApiCoreBridgeOllamaApiTagsRoute: typeof ApiCoreBridgeOllamaApiTagsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -763,6 +817,20 @@ declare module '@tanstack/react-router' {
       path: '/api/cameras/stream'
       fullPath: '/api/cameras/stream'
       preLoaderRoute: typeof ApiCamerasStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/core-bridge/append': {
+      id: '/api/core-bridge/append'
+      path: '/api/core-bridge/append'
+      fullPath: '/api/core-bridge/append'
+      preLoaderRoute: typeof ApiCoreBridgeAppendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/core-bridge/records': {
+      id: '/api/core-bridge/records'
+      path: '/api/core-bridge/records'
+      fullPath: '/api/core-bridge/records'
+      preLoaderRoute: typeof ApiCoreBridgeRecordsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/devices/bridge': {
@@ -954,6 +1022,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesSquishyMakerActionsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/core-bridge/ollama/api/chat': {
+      id: '/api/core-bridge/ollama/api/chat'
+      path: '/api/core-bridge/ollama/api/chat'
+      fullPath: '/api/core-bridge/ollama/api/chat'
+      preLoaderRoute: typeof ApiCoreBridgeOllamaApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/core-bridge/ollama/api/tags': {
+      id: '/api/core-bridge/ollama/api/tags'
+      path: '/api/core-bridge/ollama/api/tags'
+      fullPath: '/api/core-bridge/ollama/api/tags'
+      preLoaderRoute: typeof ApiCoreBridgeOllamaApiTagsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -977,6 +1059,8 @@ const rootRouteChildren: RootRouteChildren = {
   LearnerSquishyRoute: LearnerSquishyRoute,
   ApiCamerasSnapshotRoute: ApiCamerasSnapshotRoute,
   ApiCamerasStreamRoute: ApiCamerasStreamRoute,
+  ApiCoreBridgeAppendRoute: ApiCoreBridgeAppendRoute,
+  ApiCoreBridgeRecordsRoute: ApiCoreBridgeRecordsRoute,
   ApiDevicesBridgeRoute: ApiDevicesBridgeRoute,
   ApiDevicesPhoneSightingsRoute: ApiDevicesPhoneSightingsRoute,
   ApiDevicesScanStateRoute: ApiDevicesScanStateRoute,
@@ -1004,6 +1088,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVoiceprintStatusRoute: ApiVoiceprintStatusRoute,
   ApiVoiceprintVerifyRoute: ApiVoiceprintVerifyRoute,
   GamesSquishyMakerActionsRoute: GamesSquishyMakerActionsRoute,
+  ApiCoreBridgeOllamaApiChatRoute: ApiCoreBridgeOllamaApiChatRoute,
+  ApiCoreBridgeOllamaApiTagsRoute: ApiCoreBridgeOllamaApiTagsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
