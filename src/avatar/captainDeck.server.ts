@@ -62,6 +62,33 @@ async function authorize(
   return { configured: verification.configured, authorized: verification.authorized };
 }
 
+export interface HardwareMeters {
+  /** RAM in use, percent of total — the meter that would
+   *  have shown the 2026-12-06 OOM crash coming (Part H-3). */
+  ramUsedPct: number | null;
+  cpuTempC: number | null;
+  diskUsedPct: number | null;
+  /** Models Ollama holds loaded right now (/api/ps). */
+  loadedModels: string[];
+}
+
+export interface OverwatchView {
+  /** One estate under Agamoss: honest state per device —
+   *  a device that reports nothing says so (EDITH item). */
+  cameras: string;
+  machines: string;
+  phone: string;
+  drones: string;
+}
+
+export interface BrainBenchmark {
+  at: string;
+  /** Each brain in the standing order: answered or not,
+   *  and how long it took — a measurement, not a claim
+   *  (Part H-5). */
+  rows: { provider: string; answered: boolean; latencyMs: number | null; note: string }[];
+}
+
 export interface CaptainDeckView {
   configured: boolean;
   authorized: boolean;
@@ -73,6 +100,16 @@ export interface CaptainDeckView {
   sector: SectorSummary | null;
   ollama: { version: string; models: number } | null;
   juggernaut: JuggernautFile | null;
+  /** Part H-3: the home core's real meters (null off-core). */
+  hardware: HardwareMeters | null;
+  /** The Overwatch view: the estate under Agamoss. */
+  overwatch: OverwatchView;
+  /** Part H-5: the last measured brain check on record. */
+  benchmark: BrainBenchmark | null;
+  /** The chain (CHO item): probability → consequences →
+   *  karma → justice → truth, carried on the defense
+   *  picture with the recorded counts. */
+  probabilityChain: string[];
 }
 
 const CLOSED_VIEW: CaptainDeckView = {
@@ -85,7 +122,84 @@ const CLOSED_VIEW: CaptainDeckView = {
   sector: null,
   ollama: null,
   juggernaut: null,
+  hardware: null,
+  overwatch: {
+    cameras: "Unavailable on this copy.",
+    machines: "Unavailable on this copy.",
+    phone: "No report on record.",
+    drones: "No report on record.",
+  },
+  benchmark: null,
+  probabilityChain: [],
 };
+
+/** HARDWARE METERS (Part H-3): read the home core's real
+ *  meters — /proc and /sys on the machine itself, Ollama's
+ *  own loaded list. Off the core (the Worker) every source
+ *  fails closed and the deck says unavailable. */
+async function readHardware(ollamaUp: boolean): Promise<HardwareMeters | null> {
+  try {
+    const fs = await import("node:fs/promises");
+    let ramUsedPct: number | null = null;
+    try {
+      const mem = await fs.readFile("/proc/meminfo", "utf8");
+      const total = Number(/MemTotal:\s+(\d+)/.exec(mem)?.[1] ?? NaN);
+      const avail = Number(/MemAvailable:\s+(\d+)/.exec(mem)?.[1] ?? NaN);
+      if (Number.isFinite(total) && Number.isFinite(avail) && total > 0) {
+        ramUsedPct = Math.round((1 - avail / total) * 100);
+      }
+    } catch { /* the meter stays null — stated, not faked */ }
+    let cpuTempC: number | null = null;
+    try {
+      for (let zone = 0; zone < 8 && cpuTempC === null; zone++) {
+        try {
+          const raw = await fs.readFile(`/sys/class/thermal/thermal_zone${zone}/temp`, "utf8");
+          const milli = Number(raw.trim());
+          if (Number.isFinite(milli) && milli > 0) cpuTempC = Math.round(milli / 100) / 10;
+        } catch { /* next zone */ }
+      }
+    } catch { /* no thermal source on this machine */ }
+    let diskUsedPct: number | null = null;
+    try {
+      const statfs = (fs as unknown as { statfs?: (p: string) => Promise<{ blocks: number; bfree: number }> }).statfs;
+      if (statfs) {
+        const st = await statfs("/");
+        if (st.blocks > 0) diskUsedPct = Math.round((1 - st.bfree / st.blocks) * 100);
+      }
+    } catch { /* stated, not faked */ }
+    let loadedModels: string[] = [];
+    if (ollamaUp) {
+      try {
+        const res = await fetch("http://127.0.0.1:11434/api/ps", { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = (await res.json()) as { models?: { name?: unknown }[] };
+          loadedModels = (data.models ?? []).map((m) => (typeof m.name === "string" ? m.name : "unknown"));
+        }
+      } catch { /* the loaded list stays empty — the version line still stands */ }
+    }
+    if (ramUsedPct === null && cpuTempC === null && diskUsedPct === null && loadedModels.length === 0) return null;
+    return { ramUsedPct, cpuTempC, diskUsedPct, loadedModels };
+  } catch {
+    return null;
+  }
+}
+
+/** THE BRAIN BENCHMARK'S KEEPING PLACE: the last measured
+ *  run, in the core data directory beside the deck's own
+ *  records (written by runBrainBenchmark). */
+async function readBenchmark(): Promise<BrainBenchmark | null> {
+  const dir = captainDeckDataDir();
+  if (!dir) return null;
+  const text = await readTextFile(`${dir}/brain-benchmark.json`);
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text) as BrainBenchmark;
+    if (typeof parsed.at !== "string" || !Array.isArray(parsed.rows)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 async function readTextFile(path: string): Promise<string | null> {
   try {
@@ -169,6 +283,31 @@ async function buildView(auth: { configured: boolean; authorized: boolean }): Pr
   const store = await getCaptainDeckStore();
   const juggernaut = store ? await store.readJuggernaut() : null;
   const available = captainDeckDataDir() !== null && (facts.gate !== null || juggernaut !== null);
+  const hardware = await readHardware(facts.ollama !== null);
+  const benchmark = await readBenchmark();
+  const overwatch: OverwatchView = {
+    cameras: facts.sector
+      ? `Sector Watch reporting — ${facts.sector.events} events, ${facts.sector.judgments} judgments on record.`
+      : "No sector report on this copy.",
+    machines: facts.ollama
+      ? `The home core answers — Ollama ${facts.ollama.version}, ${facts.ollama.models} models on the core.`
+      : "The home core does not answer from this copy.",
+    phone: "No report on record.",
+    drones: "No report on record — the Sentinel and AUGIBOT lines report nothing to the Deck yet.",
+  };
+  // THE CHAIN (his reasoning, taught 2026-12-07): probability
+  // stated from the recorded counts where numbers exist,
+  // marked as judgment where they do not.
+  const probabilityChain: string[] = [];
+  if (facts.gate) {
+    probabilityChain.push(
+      `Probability — from the record: ${facts.gate.total} gate attempts on file, ${facts.gate.probePaths} of them probes at secrets/admin surfaces. The measured share of probes is ${facts.gate.total > 0 ? Math.round((facts.gate.probePaths / facts.gate.total) * 100) : 0}% — a number from the log, not a guess.`,
+      "Consequences — a probe that lands costs the house its records; a probe turned away costs the prober only time. The defense is built for the first case.",
+      "Karma — every attempt is recorded and answered by the record: the log is the return.",
+      "Justice — what the record proves is what Juggernaut prepares for ic3.gov, for the owner's own filing. Nothing files itself.",
+      "Truth — the counts above are the whole claim. Where the record is silent, this chain says judgment, not fact.",
+    );
+  }
   return {
     configured: true,
     authorized: true,
@@ -179,6 +318,10 @@ async function buildView(auth: { configured: boolean; authorized: boolean }): Pr
     sector: facts.sector,
     ollama: facts.ollama,
     juggernaut,
+    hardware,
+    overwatch,
+    benchmark,
+    probabilityChain,
   };
 }
 

@@ -26,7 +26,10 @@ export type OsirisLookDirection =
   | "right"
   | "up"
   | "up-left"
-  | "up-right";
+  | "up-right"
+  | "down"
+  | "down-left"
+  | "down-right";
 
 /** The tilt each look wears, as a CSS transform on his face disc. */
 const LOOK_TRANSFORMS: Record<OsirisLookDirection, string> = {
@@ -38,6 +41,15 @@ const LOOK_TRANSFORMS: Record<OsirisLookDirection, string> = {
     "perspective(880px) rotateY(-6deg) rotateX(-5deg) translateX(-5px) translateY(-3px)",
   "up-right":
     "perspective(880px) rotateY(6deg) rotateX(-5deg) translateX(5px) translateY(-3px)",
+  // THE DOWNWARD LOOKS (Part I, owner order 2026-12-07):
+  // his gaze travels in ALL directions now — down at his
+  // work, down-left, down-right — with the same restrained
+  // measure as the upward family.
+  down: "perspective(880px) rotateX(6deg) translateY(3px)",
+  "down-left":
+    "perspective(880px) rotateY(-6deg) rotateX(4deg) translateX(-5px) translateY(2px)",
+  "down-right":
+    "perspective(880px) rotateY(6deg) rotateX(4deg) translateX(5px) translateY(2px)",
 };
 
 export function osirisLookTransform(direction: OsirisLookDirection): string {
@@ -46,13 +58,36 @@ export function osirisLookTransform(direction: OsirisLookDirection): string {
 
 /** How often each look comes up — center is home and outweighs the rest. */
 const LOOK_WEIGHTS: readonly (readonly [OsirisLookDirection, number])[] = [
-  ["center", 34],
-  ["left", 16],
-  ["right", 16],
-  ["up-left", 12],
-  ["up-right", 12],
-  ["up", 10],
+  ["center", 30],
+  ["left", 13],
+  ["right", 13],
+  ["up-left", 10],
+  ["up-right", 10],
+  ["up", 8],
+  ["down", 6],
+  ["down-left", 5],
+  ["down-right", 5],
 ];
+
+/**
+ * THE HEAD TILT (Part I): a slight, dignified tilt of the
+ * head — a degree or two either way, never more — drawn on
+ * its own slower clock than the gaze, so the two never fall
+ * into a pattern together. Returns rotateZ degrees.
+ */
+export function nextOsirisTilt(random: () => number = Math.random): number {
+  return Math.round((random() * 4 - 2) * 10) / 10;
+}
+
+/** How long a tilt is held: ~7–13s, unrelated to the gaze clock. */
+export function osirisTiltHoldMs(random: () => number = Math.random): number {
+  return 7000 + Math.floor(random() * 6000);
+}
+
+/** One breath's full cycle: ~3.4–5.2s, re-drawn every cycle. */
+export function osirisBreathCycleMs(random: () => number = Math.random): number {
+  return 3400 + Math.floor(random() * 1800);
+}
 
 /**
  * The next look — a weighted draw among every direction EXCEPT

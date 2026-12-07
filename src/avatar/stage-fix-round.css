@@ -3769,3 +3769,36 @@
   color: #ffd74d;
   margin: 0;
 }
+
+/* ================================================================
+   57) MAXIMUM IDLE LIFE (Part I, owner order 2026-12-07): the
+   aura shimmers BEHIND his disc — a diffuse gold-red glow
+   with no edge, no line, no ring (the gold lining stays
+   gone; light is not lining). His presence wrapper anchors
+   it; the disc itself stands above it, unaltered in form.
+   ================================================================ */
+.avatar-stage .osiris-presence {
+  position: relative;
+}
+.avatar-stage .augie-presence__aura {
+  position: absolute;
+  inset: -16%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(255 215 94 / 55%) 0%,
+    rgb(229 50 45 / 18%) 45%,
+    rgb(0 0 0 / 0%) 72%
+  );
+  filter: blur(6px);
+  pointer-events: none;
+}
+.avatar-stage .osiris-medallion .augie-presence {
+  position: relative;
+  z-index: 1;
+  /* The standing law rides the final rule too (Part A
+     revision): no gold border, no ring — the gold lining
+     is gone and stays gone. */
+  border: none;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 55%);
+}

@@ -20,6 +20,12 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getCaptainDeck, setJuggernaut, type CaptainDeckView as DeckView } from "./captainDeck.server";
+import { runBrainBenchmark } from "./brainBenchmark.server";
+import {
+  getWatchProposals,
+  decideWatchProposal,
+  type WatchView,
+} from "./superintelligenceWatch.server";
 import { getOperatorAccessToken } from "./trustedDevice";
 
 type DeckState =
@@ -77,6 +83,56 @@ export function CaptainDeckView({ onClose }: { onClose: () => void }) {
       setState({ kind: "open", view });
     } catch {
       setError("Juggernaut did not answer. Nothing was changed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const [watch, setWatch] = useState<WatchView | null>(null);
+  const [benchNote, setBenchNote] = useState("");
+  const loadWatch = useCallback(async () => {
+    try {
+      const token = await getOperatorAccessToken();
+      if (!token) return;
+      const result = await getWatchProposals({ data: { accessToken: token } });
+      if (result.authorized) setWatch(result);
+    } catch {
+      // The watch section states its own unavailability below.
+    }
+  }, []);
+  useEffect(() => {
+    void loadWatch();
+  }, [loadWatch]);
+
+  const runBenchmark = async () => {
+    setBusy(true);
+    setBenchNote("");
+    try {
+      const token = await getOperatorAccessToken();
+      if (!token) return;
+      const result = await runBrainBenchmark({ data: { accessToken: token } });
+      setBenchNote(result.note);
+      void load();
+    } catch {
+      setBenchNote("The benchmark did not answer. Nothing was recorded.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const decide = async (id: string, decision: "approved" | "denied") => {
+    setBusy(true);
+    try {
+      const token = await getOperatorAccessToken();
+      if (!token) return;
+      const reason = window.prompt(
+        decision === "approved"
+          ? "Approved — your reason, for the record (approval builds nothing by itself; the one-build path does):"
+          : "Denied — your reason, for the record:",
+      );
+      if (reason === null) return;
+      const result = await decideWatchProposal({ data: { accessToken: token, id, decision, reason } });
+      if (result.authorized) setWatch(result);
     } finally {
       setBusy(false);
     }
@@ -173,6 +229,147 @@ export function CaptainDeckView({ onClose }: { onClose: () => void }) {
               </p>
             )}
           </section>
+
+          <section className="office-captain-deck__section" aria-label="Hardware meters">
+            <h3 className="office-captain-deck__heading">Hardware — the Home Core</h3>
+            {view.hardware ? (
+              <ul className="office-captain-deck__stats">
+                <li>RAM in use: {view.hardware.ramUsedPct === null ? "no reading" : `${view.hardware.ramUsedPct}%`}</li>
+                <li>CPU temperature: {view.hardware.cpuTempC === null ? "no reading" : `${view.hardware.cpuTempC}°C`}</li>
+                <li>Disk in use: {view.hardware.diskUsedPct === null ? "no reading" : `${view.hardware.diskUsedPct}%`}</li>
+                <li>
+                  Models loaded now:{" "}
+                  {view.hardware.loadedModels.length > 0 ? view.hardware.loadedModels.join(", ") : "none loaded"}
+                </li>
+              </ul>
+            ) : (
+              <p className="office-captain-deck__note">
+                The meters read the home core itself — this copy is not the core, so they stand
+                unavailable here.
+              </p>
+            )}
+          </section>
+
+          <section className="office-captain-deck__section" aria-label="Overwatch">
+            <h3 className="office-captain-deck__heading">Overwatch — the Estate under Agamoss</h3>
+            <ul className="office-captain-deck__stats">
+              <li>Cameras: {view.overwatch.cameras}</li>
+              <li>His machines: {view.overwatch.machines}</li>
+              <li>His phone: {view.overwatch.phone}</li>
+              <li>Drones (Sentinel / AUGIBOT): {view.overwatch.drones}</li>
+            </ul>
+          </section>
+
+          <section className="office-captain-deck__section" aria-label="Agamoss and the SIS">
+            <h3 className="office-captain-deck__heading">Agamoss &amp; the SIS</h3>
+            <p className="office-captain-deck__note">
+              Agamoss is king of the serpents and holds the full defensive knowledge. His SIS
+              serpents stand posted at the owner&apos;s other websites — watch, defend, protect;
+              offense by emergency standards only, under the owner&apos;s authority, the lawful
+              way. Each serpent carries only its assignment (need-to-know); Agamoss deploys what
+              the situation calls for, never all at once.
+            </p>
+            <p className="office-captain-deck__note">
+              Serpent reports on record in this construct: none — no site has a serpent reporting
+              here yet, and the board says so rather than inventing coverage.
+            </p>
+          </section>
+
+          <section className="office-captain-deck__section" aria-label="Brain benchmark">
+            <h3 className="office-captain-deck__heading">Brain Benchmark — Measured, Not Claimed</h3>
+            {view.benchmark ? (
+              <>
+                <p className="office-captain-deck__note">Last measured run: {view.benchmark.at}</p>
+                <ul className="office-captain-deck__stats">
+                  {view.benchmark.rows.map((row) => (
+                    <li key={row.provider}>
+                      {row.provider}: {row.answered ? `answered in ${row.latencyMs}ms` : "did not answer"} —{" "}
+                      {row.note}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="office-captain-deck__note">No measured run on record yet.</p>
+            )}
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              disabled={busy}
+              onClick={() => void runBenchmark()}
+            >
+              Measure the brains now
+            </button>
+            {benchNote && <p className="office-captain-deck__note">{benchNote}</p>}
+          </section>
+
+          <section className="office-captain-deck__section" aria-label="Superintelligence watch">
+            <h3 className="office-captain-deck__heading">Superintelligence Watch — Proposals</h3>
+            <p className="office-captain-deck__note">
+              The watch files proposals; it adds nothing on its own. Montu flags first — a flag
+              advises, it never blocks you. Your decision is the only door, and you may bypass
+              Montu at any time. Approval builds nothing by itself: the one-build path does,
+              online and offline together.
+            </p>
+            {watch === null && (
+              <p className="office-captain-deck__note">The watch&apos;s record has not answered yet.</p>
+            )}
+            {watch && !watch.storageAvailable && (
+              <p className="office-captain-deck__note">
+                The proposals live on the home core — not reachable on this copy.
+              </p>
+            )}
+            {watch && watch.storageAvailable && watch.proposals.length === 0 && (
+              <p className="office-captain-deck__note">No proposals on record.</p>
+            )}
+            {watch &&
+              watch.proposals.map((proposal) => (
+                <div key={proposal.id} className="office-captain-deck__proposal">
+                  <p className="office-captain-deck__note">
+                    <strong>{proposal.found}</strong> — {proposal.at.slice(0, 10)} — status:{" "}
+                    {proposal.status}
+                  </p>
+                  <ul className="office-captain-deck__stats">
+                    <li>Why it matters: {proposal.relevance}</li>
+                    <li>What it would add: {proposal.addition}</li>
+                    <li>Where it would sit: {proposal.seat}</li>
+                    {proposal.montuFlag && <li>Montu&apos;s flag: {proposal.montuFlag}</li>}
+                    {proposal.decisionReason && <li>Your recorded reason: {proposal.decisionReason}</li>}
+                  </ul>
+                  {proposal.status === "proposed" && (
+                    <div className="captains-office__knock-row">
+                      <button
+                        type="button"
+                        className="captains-office__btn captains-office__btn--gold"
+                        disabled={busy}
+                        onClick={() => void decide(proposal.id, "approved")}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        className="captains-office__btn"
+                        disabled={busy}
+                        onClick={() => void decide(proposal.id, "denied")}
+                      >
+                        Deny
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+          </section>
+
+          {view.probabilityChain.length > 0 && (
+            <section className="office-captain-deck__section" aria-label="The chain">
+              <h3 className="office-captain-deck__heading">The Chain — Probability to Truth</h3>
+              <ul className="office-captain-deck__stats">
+                {view.probabilityChain.map((line) => (
+                  <li key={line.slice(0, 24)}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="office-captain-deck__section" aria-label="Juggernaut">
             <h3 className="office-captain-deck__heading">Juggernaut — Agamoss&apos;s Full Defense</h3>

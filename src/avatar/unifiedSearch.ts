@@ -33,6 +33,9 @@ export interface SearchRecord {
   text: string;
   /** ISO time of the record, when it carries one. */
   at: string | null;
+  /** The record's confidence label (Part H-1), where the
+   *  record carries a class — core memory records do. */
+  label?: string;
 }
 
 export interface SearchHit extends SearchRecord {

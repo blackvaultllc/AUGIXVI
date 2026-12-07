@@ -11,9 +11,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   nextOsirisLook,
+  nextOsirisTilt,
   osirisLookHoldMs,
   osirisLookTransform,
   osirisLookTransitionMs,
+  osirisTiltHoldMs,
   type OsirisLookDirection,
 } from "./osirisLook";
 
@@ -97,8 +99,32 @@ export function useOsirisLook(
     };
   }, [enabled, gesture]);
 
+  // THE HEAD TILT'S OWN CLOCK (Part I, owner order
+  // 2026-12-07): a slight tilt drawn and held on a slower,
+  // unrelated clock — the gaze and the tilt never sync into
+  // a loop the eye can learn.
+  const [tiltDeg, setTiltDeg] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let alive = true;
+    let timer = 0;
+    const step = () => {
+      if (!alive) return;
+      setTiltDeg(nextOsirisTilt());
+      timer = window.setTimeout(step, osirisTiltHoldMs());
+    };
+    timer = window.setTimeout(step, osirisTiltHoldMs());
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [enabled]);
+
   return {
-    transform: gestureTransform ?? osirisLookTransform(direction),
+    transform:
+      gestureTransform ?? `${osirisLookTransform(direction)} rotateZ(${tiltDeg}deg)`,
     transitionMs: gestureTransform ? 0 : transitionMs,
     direction,
   };

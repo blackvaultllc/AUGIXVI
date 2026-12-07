@@ -26,6 +26,8 @@ import {
 } from "./unifiedSearch";
 import { buildPeopleBoard, type PeopleBoardPerson } from "./peopleBoard";
 import { composeStartupLine } from "./startupLine";
+import { CONSTRUCT_KNOWLEDGE } from "./constructKnowledge";
+import { confidenceLabel } from "./confidence";
 
 type TokenInput = { accessToken: string };
 
@@ -89,6 +91,7 @@ export const searchConstruct = createServerFn({ method: "POST" })
             title: record.content.slice(0, 120),
             text: record.content,
             at: record.at,
+            label: confidenceLabel(record),
           });
         } else {
           records.push({
@@ -96,9 +99,23 @@ export const searchConstruct = createServerFn({ method: "POST" })
             title: record.question.slice(0, 120),
             text: `${record.question} ${record.answer}`,
             at: record.at,
+            label: confidenceLabel(record),
           });
         }
       }
+    }
+
+    // Owner-taught knowledge (2026-12-07): held in the repo,
+    // so BOTH copies carry it identically, class-tagged as
+    // his teaching — it stands with core memory in the pull.
+    for (const entry of CONSTRUCT_KNOWLEDGE) {
+      records.push({
+        room: "Core memory",
+        title: entry.title,
+        text: entry.text,
+        at: "2026-12-07T06:20:00.000Z",
+        label: `PROVEN — ${entry.memoryClass}`,
+      });
     }
 
     // The Ledger: the construct's event ledger.

@@ -6,6 +6,47 @@ import {
   PRESENCE_POSTER,
   presenceKindFor,
 } from "./presenceState";
+import { useOsirisLook } from "./useOsirisLook";
+import { osirisBreathCycleMs } from "./osirisLook";
+
+/**
+ * THE IDLE LIFE'S BREATH AND AURA (Part I, owner order
+ * 2026-12-07): a breath — the figure's scale rising and
+ * falling by a breath's measure (1 → 1.012, never more) —
+ * and the aura's shimmer behind him, each on its own
+ * re-drawn cycle so no loop repeats for the eye to learn.
+ * Amplitudes are a pharaoh's: dignified, barely-there.
+ * Reduced motion stands both down. The clip's own life
+ * (his blinking, his turns inside the frame) is untouched —
+ * this layer rides the disc, never the picture in it, so
+ * his form, proportions, and look do not change.
+ */
+function useIdleLife(): { breath: number; aura: number } {
+  const [phase, setPhase] = useState({ breath: 1, aura: 0.14 });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    let cycleStart = performance.now();
+    let cycleMs = osirisBreathCycleMs();
+    const tick = (now: number) => {
+      const t = (now - cycleStart) / cycleMs;
+      if (t >= 1) {
+        cycleStart = now;
+        cycleMs = osirisBreathCycleMs();
+      }
+      const wave = Math.sin(Math.min(t, 1) * Math.PI * 2);
+      setPhase({
+        breath: 1 + 0.012 * (0.5 + 0.5 * wave),
+        aura: 0.14 + 0.07 * (0.5 + 0.5 * Math.sin(Math.min(t, 1) * Math.PI * 2 + 1.3)),
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return phase;
+}
 
 /**
  * OSIRIS IN THE PANEL (owner orders 2026-11-22): the chat panel's
@@ -66,14 +107,32 @@ export function AugiePresence({
   });
   const asset = PRESENCE_ASSETS[kind];
 
+  // MAXIMUM IDLE LIFE (Part I): his gaze travels in every
+  // direction on a varied clock, his head tilts on a slower
+  // unrelated clock, he breathes, and his aura shimmers —
+  // all randomized, none of it a loop. While he speaks he
+  // holds center, as ever. The motion rides the disc's
+  // transform; his picture, form, and anchor never change.
+  const look = useOsirisLook(true, avatarState === "SPEAKING");
+  const idle = useIdleLife();
+
   return (
     <div className="osiris-presence">
+      <div
+        className="augie-presence__aura"
+        aria-hidden="true"
+        style={{ opacity: idle.aura }}
+      />
       <div
         className="augie-presence"
         data-presence={kind}
         role="img"
         aria-label={`Osiris — the construct, ${asset.label}`}
         title={`Osiris — the construct, ${asset.label}`}
+        style={{
+          transform: `${look.transform} scale(${idle.breath.toFixed(4)})`,
+          transition: `transform ${look.transitionMs}ms cubic-bezier(0.22, 0.8, 0.3, 1)`,
+        }}
       >
         <video
           key={asset.video}

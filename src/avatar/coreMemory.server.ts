@@ -23,6 +23,9 @@ import {
   type CoreRecord,
 } from "./coreMemory";
 import { appendCoreRecords, readCoreRecords } from "./coreMemoryStore.server";
+import { detectContradiction } from "./confidence";
+import { appendAugieEvent } from "./eventsLog.server";
+import type { CoreFact } from "./coreMemory";
 
 type TokenInput = { accessToken: string };
 
@@ -82,6 +85,10 @@ export type AppendExchangeInput = TokenInput & {
 };
 
 export interface AppendExchangeView {
+  /** Part H-1: new facts that conflict with stored ones are
+   *  FLAGGED (counted here, detailed in the Ledger) — never
+   *  silently overwritten. */
+  contradictions?: number;
   configured: boolean;
   authorized: boolean;
   available: boolean;
@@ -133,6 +140,31 @@ export const appendCoreExchange = createServerFn({ method: "POST" })
       }
     }
     const facts = extractFacts(exchange);
+    // CONTRADICTION FLAGS (Part H-1): a new fact that
+    // conflicts with a stored one is flagged to the owner in
+    // the Ledger — the stored record is never overwritten
+    // in silence, and the new one is never hidden either.
+    let contradictions = 0;
+    if (facts.length > 0) {
+      const existing = await readCoreRecords(data.accessToken).catch(() => null);
+      if (existing?.available) {
+        const storedFacts = existing.records.filter(
+          (r): r is CoreFact => r.kind === "fact",
+        );
+        for (const fact of facts) {
+          const flag = detectContradiction(storedFacts, fact);
+          if (flag) {
+            contradictions += 1;
+            await appendAugieEvent({
+              at: new Date().toISOString(),
+              type: "note",
+              summary: `Contradiction flagged in core memory: ${flag.reason}.`,
+              detail: `Stored: "${flag.existingContent}" — New: "${fact.content}". Both stand on the record for the owner's eye; nothing was overwritten.`,
+            }).catch(() => undefined);
+          }
+        }
+      }
+    }
     const ok = await appendCoreRecords([exchange, ...facts], data.accessToken);
     return {
       configured: true,
@@ -140,6 +172,7 @@ export const appendCoreExchange = createServerFn({ method: "POST" })
       available: ok,
       written: ok,
       factsWritten: ok ? facts.length : 0,
+      contradictions,
     };
   });
 

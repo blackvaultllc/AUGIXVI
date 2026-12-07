@@ -251,6 +251,11 @@ describe("no placeholder in the thread (owner order 2026-11-24 ~11:00 EST)", () 
     expect(stageSource).not.toContain("<CommandBox");
     expect(stageSource).not.toContain("responseLine={");
     expect(stageSource).not.toContain("?? lastWords");
-    expect(stageSource).toContain('line={addressee === "osiris" && lastWords !== "No response yet." ? lastWords : undefined}');
+    // SUPERSEDED IN FORM AGAIN (Part G-4, owner order
+    // 2026-12-07): before his first real answer, the bubble
+    // carries the fresh STARTUP LINE instead of standing
+    // empty — the sentinel is still never passed as his
+    // words; the fallback is the startup line or nothing.
+    expect(stageSource).toContain('line={addressee === "osiris" ? (lastWords !== "No response yet." ? lastWords : (startupLine ?? undefined)) : undefined}');
   });
 });

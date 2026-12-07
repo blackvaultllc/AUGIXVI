@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { FloatingWindow } from "./windows/FloatingWindow";
 import { getOperatorAccessToken } from "./trustedDevice";
 import { searchConstruct, type SearchView } from "./constructSearch.server";
+import { semanticSearch, type SemanticView } from "./semanticRecall.server";
 
 export function UnifiedSearchWindow({
   seedQuery,
@@ -25,8 +26,34 @@ export function UnifiedSearchWindow({
 }) {
   const [query, setQuery] = useState(seedQuery ?? "");
   const [view, setView] = useState<SearchView | null>(null);
+  const [meaning, setMeaning] = useState<SemanticView | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+
+  const runMeaning = async (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    setNote(null);
+    setView(null);
+    try {
+      const token = await getOperatorAccessToken().catch(() => null);
+      if (!token) {
+        setNote("The operator session is gone — sign in again.");
+        return;
+      }
+      const result = await semanticSearch({ data: { accessToken: token, query: trimmed } });
+      if (!result.authorized) {
+        setNote("The operator session is gone — sign in again.");
+        return;
+      }
+      setMeaning(result);
+    } catch {
+      setNote("The meaning search could not run on this copy.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const run = async (text: string) => {
     const trimmed = text.trim();
@@ -89,7 +116,38 @@ export function UnifiedSearchWindow({
           <button type="submit" className="unified-search__go" disabled={busy || !query.trim()}>
             {busy ? "Searching…" : "Search"}
           </button>
+          <button
+            type="button"
+            className="unified-search__go"
+            disabled={busy || !query.trim()}
+            onClick={() => void runMeaning(query)}
+            title="Recall by meaning — the home core's embedding models (Part H-2)"
+          >
+            By meaning
+          </button>
         </form>
+        {meaning && (
+          <>
+            <p className="unified-search__note" role="status">
+              {meaning.note}
+            </p>
+            {meaning.hits.length > 0 && (
+              <ul className="unified-search__hits">
+                {meaning.hits.map((hit, index) => (
+                  <li key={`meaning-${index}`} className="unified-search__hit">
+                    <span className="unified-search__room">
+                      Core memory — {hit.grade} · {hit.memoryClass}
+                    </span>
+                    <span className="unified-search__title">{hit.title}</span>
+                    <span className="unified-search__at">
+                      {hit.at.slice(0, 10)} — closeness {hit.score}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
         {note && (
           <p className="unified-search__note" role="status">
             {note}
@@ -105,7 +163,10 @@ export function UnifiedSearchWindow({
               <ul className="unified-search__hits">
                 {view.hits.map((hit, index) => (
                   <li key={`${hit.room}-${index}`} className="unified-search__hit">
-                    <span className="unified-search__room">{hit.room}</span>
+                    <span className="unified-search__room">
+                      {hit.room}
+                      {hit.label ? ` — ${hit.label}` : ""}
+                    </span>
                     <span className="unified-search__title">{hit.title}</span>
                     <span className="unified-search__excerpt">{hit.excerpt}</span>
                     {hit.at && <span className="unified-search__at">{hit.at.slice(0, 10)}</span>}
