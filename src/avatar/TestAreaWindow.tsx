@@ -227,7 +227,7 @@ const PROBES: Probe[] = [
   },
   {
     id: "provider-failover",
-    label: "Provider failover (Groq → Gemini → OpenRouter → Ollama → on-phone → simulated)",
+    label: "Provider failover (Groq → Gemini → OpenRouter → Mistral → NVIDIA → Ollama → on-phone → simulated)",
     run: async () => {
       try {
         const result = await askCloud("ping — reply with one word");

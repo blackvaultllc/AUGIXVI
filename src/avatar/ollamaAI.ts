@@ -41,7 +41,7 @@ export type OllamaAIOptions = {
   ) => { answer: string; source: "saved memory" | "local knowledge" } | null;
   /**
    * CLOUD FAILOVER: when the local brain is unreachable, ask the server pipe
-   * (Groq → Gemini → OpenRouter → server-side Ollama → the on-phone brain,
+   * (Groq → Gemini → OpenRouter → Mistral → NVIDIA → server-side Ollama → the on-phone brain,
    * which the pipe's client tries before falling to simulated). Resolves
    * with the answer + the provider that actually spoke, or null to go
    * simulated. When a fallback answers, the provider is NAMED through

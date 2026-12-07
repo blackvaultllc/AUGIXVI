@@ -36,7 +36,7 @@ export const ANATOMY_NODES: AnatomyNode[] = [
   { id: "ear", label: "Ear", detail: "faster-whisper, on this machine", x: 480, y: 24 },
   { id: "voice-gate", label: "Voice Gate", detail: "WeSpeaker — his voice only", x: 480, y: 130 },
   { id: "core", label: "OSIRIS CORE", detail: "one core, one memory, one command", x: 270, y: 130 },
-  { id: "providers", label: "Provider Failover", detail: "Groq → Gemini → OpenRouter → Ollama", x: 60, y: 130 },
+  { id: "providers", label: "Provider Failover", detail: "Groq → Gemini → OpenRouter → Mistral → NVIDIA → Ollama", x: 60, y: 130 },
   { id: "watcher", label: "Watcher", detail: "Wi-Fi sightings — wand, phone, Parrot radio", x: 60, y: 250 },
   { id: "library", label: "Library", detail: "offline books on this machine", x: 270, y: 250 },
   { id: "devices", label: "Devices", detail: "registry — mapped ≠ controlled", x: 480, y: 250 },

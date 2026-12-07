@@ -1,8 +1,10 @@
 /**
  * SERVER-ONLY BRAIN PIPE + CLOUD KEY STATUS (owner order).
  * Keys NEVER leave the server: providers are called here, keyed from the
- * Worker env secrets. Failover order: Groq → Gemini → OpenRouter → Ollama →
- * simulatedAI. If one dies, the next answers. Status names only — no values.
+ * Worker env secrets. Failover order: Groq → Gemini → OpenRouter → Mistral →
+ * NVIDIA → Ollama → simulatedAI. If one dies, the next answers. Status names
+ * only — no values. (Mistral and NVIDIA added as the fourth and fifth
+ * brains, owner order 2026-12-06.)
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -31,6 +33,18 @@ export const PROVIDER_SECRETS = [
     secret: "OPENROUTER_API_KEY",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
     defaultModel: "meta-llama/llama-3.1-8b-instruct",
+  },
+  {
+    provider: "Mistral",
+    secret: "MISTRAL_API_KEY",
+    endpoint: "https://api.mistral.ai/v1/chat/completions",
+    defaultModel: "mistral-large-latest",
+  },
+  {
+    provider: "NVIDIA",
+    secret: "NVIDIA_API_KEY",
+    endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
+    defaultModel: "meta/llama-3.3-70b-instruct",
   },
   {
     provider: "Ollama",

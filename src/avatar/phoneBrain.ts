@@ -10,7 +10,7 @@
  * offline — no core, no cloud, no network at all.
  *
  * WHERE IT SITS: the failover chain is Groq → Gemini → OpenRouter →
- * Ollama (the Parrot) → ON-PHONE BRAIN → simulatedAI. It is wired in
+ * Mistral → NVIDIA → Ollama (the Parrot) → ON-PHONE BRAIN → simulatedAI. It is wired in
  * at exactly that spot: cloudBrain.ts tries it when the server pipe
  * falls through to simulated, and ollamaAI.ts tries it in the latched
  * offline state. It never outranks a real brain.

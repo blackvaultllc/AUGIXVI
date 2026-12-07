@@ -22,6 +22,10 @@ interface NodeProcessEnvAugi {
   GEMINI_API_BASE_URL?: string;
   OPENROUTER_API_KEY?: string;
   OPENROUTER_API_BASE_URL?: string;
+  MISTRAL_API_KEY?: string;
+  MISTRAL_API_BASE_URL?: string;
+  NVIDIA_API_KEY?: string;
+  NVIDIA_API_BASE_URL?: string;
   OLLAMA_API_BASE_URL?: string;
   ELEVENLABS_API_KEY?: string;
   ELEVENLABS_API_BASE_URL?: string;

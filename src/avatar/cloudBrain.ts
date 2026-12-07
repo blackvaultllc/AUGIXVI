@@ -1,7 +1,7 @@
 /**
  * CLOUD BRAIN CLIENT — calls the server pipe, shows which provider answered.
- * Failover happens server-side (Groq → Gemini → OpenRouter → Ollama →
- * simulatedAI); this surface reports the truth plainly: ONLINE/OFFLINE +
+ * Failover happens server-side (Groq → Gemini → OpenRouter → Mistral →
+ * NVIDIA → Ollama → simulatedAI); this surface reports the truth plainly: ONLINE/OFFLINE +
  * source. Never invents — if all providers die, says so.
  *
  * THE ON-PHONE LEG (owner order 2026-11-22): when the pipe falls

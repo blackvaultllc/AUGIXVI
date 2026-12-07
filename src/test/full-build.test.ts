@@ -33,7 +33,15 @@ import {
   resolveFollow,
   followIsActive,
 } from "@/avatar/bodyCapabilities";
-import { BRAIN_ORDER, describeBrainOrder } from "@/avatar/brainOrder";
+import {
+  BRAIN_ORDER,
+  buildRequestBody,
+  cloudApiKey,
+  cloudEndpoint,
+  describeBrainOrder,
+} from "@/avatar/brainOrder";
+import { PROVIDER_SECRETS } from "@/avatar/cloud/brainPipe.server";
+import { connectionSlot } from "@/avatar/connections";
 
 class MemoryStorage {
   private map = new Map<string, string>();
@@ -342,8 +350,83 @@ describe("full body, hands, free will", () => {
 });
 
 describe("brain order", () => {
-  it("is Groq → Gemini → OpenRouter → Ollama → simulatedAI", () => {
-    expect(BRAIN_ORDER).toEqual(["groq", "gemini", "openrouter", "ollama"]);
+  it("is Groq → Gemini → OpenRouter → Mistral → NVIDIA → Ollama → simulatedAI", () => {
+    expect(BRAIN_ORDER).toEqual(["groq", "gemini", "openrouter", "mistral", "nvidia", "ollama"]);
     expect(describeBrainOrder()).toContain("simulatedAI");
+    expect(describeBrainOrder()).toBe(
+      "groq → gemini → openrouter → mistral → nvidia → ollama → simulatedAI",
+    );
+  });
+
+  it("mistral rides the OpenAI-compatible shape on its own endpoint and key", () => {
+    expect(cloudEndpoint("mistral")).toBe("https://api.mistral.ai/v1");
+    const saved = process.env["MISTRAL_API_KEY"];
+    delete process.env["MISTRAL_API_KEY"];
+    try {
+      // No key, no request — the pipe skips mistral exactly like the others.
+      expect(cloudApiKey("mistral")).toBeNull();
+      expect(
+        buildRequestBody("mistral", "mistral-large-latest", [{ role: "user", content: "hi" }]),
+      ).toBeNull();
+      process.env["MISTRAL_API_KEY"] = "test-key-not-a-secret";
+      expect(cloudApiKey("mistral")).toBe("test-key-not-a-secret");
+      const request = buildRequestBody("mistral", "mistral-large-latest", [
+        { role: "user", content: "hi" },
+      ]);
+      expect(request?.url).toBe("https://api.mistral.ai/v1/chat/completions");
+      expect(request?.headers["Authorization"]).toBe("Bearer test-key-not-a-secret");
+      expect(JSON.parse(request?.body ?? "{}").model).toBe("mistral-large-latest");
+    } finally {
+      if (saved === undefined) delete process.env["MISTRAL_API_KEY"];
+      else process.env["MISTRAL_API_KEY"] = saved;
+    }
+  });
+
+  it("nvidia rides the OpenAI-compatible shape on its own endpoint and key", () => {
+    expect(cloudEndpoint("nvidia")).toBe("https://integrate.api.nvidia.com/v1");
+    const saved = process.env["NVIDIA_API_KEY"];
+    delete process.env["NVIDIA_API_KEY"];
+    try {
+      // No key, no request — the pipe skips nvidia exactly like the others.
+      expect(cloudApiKey("nvidia")).toBeNull();
+      expect(
+        buildRequestBody("nvidia", "meta/llama-3.3-70b-instruct", [
+          { role: "user", content: "hi" },
+        ]),
+      ).toBeNull();
+      process.env["NVIDIA_API_KEY"] = "test-key-not-a-secret";
+      expect(cloudApiKey("nvidia")).toBe("test-key-not-a-secret");
+      const request = buildRequestBody("nvidia", "meta/llama-3.3-70b-instruct", [
+        { role: "user", content: "hi" },
+      ]);
+      expect(request?.url).toBe("https://integrate.api.nvidia.com/v1/chat/completions");
+      expect(request?.headers["Authorization"]).toBe("Bearer test-key-not-a-secret");
+      expect(JSON.parse(request?.body ?? "{}").model).toBe("meta/llama-3.3-70b-instruct");
+    } finally {
+      if (saved === undefined) delete process.env["NVIDIA_API_KEY"];
+      else process.env["NVIDIA_API_KEY"] = saved;
+    }
+  });
+
+  it("the server pipe carries mistral and nvidia after openrouter, before ollama", () => {
+    const names = PROVIDER_SECRETS.map((entry) => entry.provider);
+    expect(names).toEqual(["Groq", "Gemini", "OpenRouter", "Mistral", "NVIDIA", "Ollama"]);
+    const mistral = PROVIDER_SECRETS.find((entry) => entry.provider === "Mistral");
+    expect(mistral?.secret).toBe("MISTRAL_API_KEY");
+    expect(mistral?.endpoint).toBe("https://api.mistral.ai/v1/chat/completions");
+    expect(mistral?.defaultModel).toBe("mistral-large-latest");
+    const nvidia = PROVIDER_SECRETS.find((entry) => entry.provider === "NVIDIA");
+    expect(nvidia?.secret).toBe("NVIDIA_API_KEY");
+    expect(nvidia?.endpoint).toBe("https://integrate.api.nvidia.com/v1/chat/completions");
+    expect(nvidia?.defaultModel).toBe("meta/llama-3.3-70b-instruct");
+  });
+
+  it("the connections registry holds the mistral and nvidia slots for the same keys", () => {
+    const mistral = connectionSlot("mistral");
+    expect(mistral?.envName).toBe("MISTRAL_API_KEY");
+    expect(mistral?.consumer).toContain("brainPipe");
+    const nvidia = connectionSlot("nvidia");
+    expect(nvidia?.envName).toBe("NVIDIA_API_KEY");
+    expect(nvidia?.consumer).toContain("brainPipe");
   });
 });

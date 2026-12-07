@@ -604,10 +604,10 @@ async function runCameraResponse(camera: StoredCamera, response: CameraResponse)
 /* the core, asked on the same brain road the vision verdicts          */
 /* use (brainBaseUrl + the Ollama door) — and when the local brain     */
 /* cannot answer, the ONLINE brains in the construct's standing        */
-/* order (brainOrder.ts: Groq → Gemini → OpenRouter), asked with       */
-/* the pipe's own request shapes and the pipe's own default            */
-/* models. A provider with no key is skipped exactly as the pipe       */
-/* skips it. No new provider path is built here.                       */
+/* order (brainOrder.ts: Groq → Gemini → OpenRouter → Mistral →       */
+/* NVIDIA), asked with the pipe's own request shapes and the pipe's    */
+/* own default models. A provider with no key is skipped exactly as    */
+/* the pipe skips it. No new provider path is built here.              */
 /*                                                                     */
 /* The brain is ordered to begin with YES, NO, or UNCLEAR               */
 /* (BRAIN_YESNO_SYSTEM); the verdict is read with the strict law       */
@@ -628,6 +628,8 @@ const BRAIN_YESNO_MODELS: Partial<Record<string, string>> = {
   groq: "llama-3.1-8b-instant",
   gemini: "gemini-2.0-flash",
   openrouter: "meta-llama/llama-3.1-8b-instruct",
+  mistral: "mistral-large-latest",
+  nvidia: "meta/llama-3.3-70b-instruct",
 };
 
 async function askLocalBrainYesNo(question: string): Promise<boolean | null> {
