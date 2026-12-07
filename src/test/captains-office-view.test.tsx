@@ -165,4 +165,14 @@ describe("the stage wiring — the privacy gate and the guest, in the stage's ow
     expect(leaveBlock).toContain("setOfficeGuest(null)");
     expect(leaveBlock).not.toContain("setCaptainsOfficeOpen(false)");
   });
+
+  it("the Notifications stand in his Office too (owner order 2026-12-07) — the same panel as the bell", () => {
+    renderOffice();
+    expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    // The panel stands in the room (its way back shows); with
+    // no operator session in this test browser it can only
+    // say the session is gone — it never invents an inbox.
+    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+  });
 });

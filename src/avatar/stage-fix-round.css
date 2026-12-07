@@ -3309,3 +3309,198 @@
     animation: none;
   }
 }
+
+/* ================================================================
+   54) THE INBOX, REBUILT READABLE (owner order 2026-12-07:
+   "Fix it" — the bell was a dense data wall). The panel
+   stands the same in the bell's window and in his Office:
+   three sender tabs across the top, then BOLD ROWS — the
+   sender's name stands first and large, the role and time
+   under it, the title strong, a two-line preview — in the
+   house dress: black ground, gold lines, and the unread
+   mark in red. A row opens the thread: the whole message,
+   his replies under it, and the composer — words, with a
+   picture, an audio clip, or a video attached when he
+   wants one. Type runs large on purpose: this is the room
+   he reads his people's word in.
+   ================================================================ */
+.inbox-rebuilt .inbox-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0.9rem;
+}
+.inbox-rebuilt .inbox-tabs__tab {
+  flex: 1 1 auto;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgb(255 217 77 / 45%);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 72%);
+  color: rgb(255 233 168 / 92%);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.inbox-rebuilt .inbox-tabs__tab--active {
+  background: rgb(255 217 77 / 92%);
+  color: #000;
+  border-color: rgb(255 217 77 / 95%);
+}
+.inbox-rebuilt .inbox-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 0 0 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgb(255 217 77 / 38%);
+  border-left: 4px solid rgb(255 217 77 / 55%);
+  border-radius: 0.55rem;
+  background: rgb(0 0 0 / 78%);
+  color: rgb(255 240 200 / 96%);
+  cursor: pointer;
+}
+.inbox-rebuilt .inbox-row--unread {
+  border-color: rgb(229 72 77 / 65%);
+  border-left: 5px solid rgb(229 72 77 / 95%);
+  background: rgb(24 2 4 / 88%);
+}
+.inbox-rebuilt .inbox-row__sender {
+  display: block;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: rgb(255 217 77 / 98%);
+}
+.inbox-rebuilt .inbox-row__meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: rgb(255 233 168 / 75%);
+}
+.inbox-rebuilt .inbox-row--unread .inbox-row__meta {
+  color: rgb(255 150 150 / 92%);
+}
+.inbox-rebuilt .inbox-row__title {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: rgb(255 246 220 / 98%);
+}
+.inbox-rebuilt .inbox-row__preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgb(255 240 200 / 82%);
+}
+.inbox-rebuilt .inbox-thread__sender {
+  margin: 0.4rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: rgb(255 217 77 / 98%);
+}
+.inbox-rebuilt .inbox-thread__role {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: rgb(255 233 168 / 75%);
+}
+.inbox-rebuilt .inbox-thread__title {
+  margin: 0.7rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: rgb(255 246 220 / 98%);
+}
+.inbox-rebuilt .inbox-thread__text {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: rgb(255 240 200 / 92%);
+  white-space: pre-wrap;
+}
+.inbox-rebuilt .inbox-thread__replies {
+  margin-top: 1rem;
+  border-top: 1px solid rgb(255 217 77 / 35%);
+  padding-top: 0.7rem;
+}
+.inbox-rebuilt .inbox-thread__replies-head {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: rgb(255 217 77 / 95%);
+}
+.inbox-rebuilt .inbox-reply {
+  margin: 0 0 0.7rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(255 217 77 / 30%);
+  border-radius: 0.5rem;
+  background: rgb(10 8 2 / 85%);
+}
+.inbox-rebuilt .inbox-reply__meta {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(255 233 168 / 75%);
+}
+.inbox-rebuilt .inbox-reply__text {
+  margin: 0.3rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgb(255 240 200 / 94%);
+  white-space: pre-wrap;
+}
+.inbox-rebuilt .inbox-reply__delivery {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: rgb(255 233 168 / 65%);
+}
+.inbox-rebuilt .inbox-reply__attachment {
+  margin-top: 0.45rem;
+}
+.inbox-rebuilt .inbox-composer {
+  margin-top: 1rem;
+  border-top: 1px solid rgb(255 217 77 / 35%);
+  padding-top: 0.7rem;
+}
+.inbox-rebuilt .inbox-composer__label {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: rgb(255 217 77 / 95%);
+}
+.inbox-rebuilt .inbox-composer__text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.45rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgb(255 217 77 / 45%);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 85%);
+  color: rgb(255 240 200 / 96%);
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.inbox-rebuilt .inbox-composer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+.inbox-rebuilt .inbox-composer__file {
+  flex: 1 1 12rem;
+  color: rgb(255 233 168 / 85%);
+  font-size: 0.9rem;
+}
+.inbox-rebuilt .inbox-composer__send {
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 0.55rem 1.1rem;
+}

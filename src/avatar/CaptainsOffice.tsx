@@ -69,6 +69,7 @@ import { MatrixWall } from "./MatrixWall";
 import { StudyView } from "./study/StudyView";
 import { CaseRoomView } from "./CaseRoomView";
 import { CaptainDeckView } from "./CaptainDeckView";
+import { NotificationsPanel } from "./NotificationsWindow";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -104,7 +105,8 @@ export function CaptainsOfficeView({
   const [studyOpen, setStudyOpen] = useState(false);
   const [caseRoomOpen, setCaseRoomOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen;
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen;
   return (
     <div
       className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
@@ -134,6 +136,8 @@ export function CaptainsOfficeView({
 
         {deckOpen && <CaptainDeckView onClose={() => setDeckOpen(false)} />}
 
+        {inboxOpen && <NotificationsPanel onClose={() => setInboxOpen(false)} />}
+
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
             <p className="captains-office__call-line">Khadija is calling.</p>
@@ -151,7 +155,7 @@ export function CaptainsOfficeView({
           </div>
         )}
 
-        {!studyOpen && !caseRoomOpen && guest && (
+        {!studyOpen && !caseRoomOpen && !inboxOpen && guest && (
           <div
             className="captains-office__guest"
             role="status"
@@ -183,6 +187,7 @@ export function CaptainsOfficeView({
 
         {!studyOpen &&
           !caseRoomOpen &&
+          !inboxOpen &&
           !guest &&
           knocks.map((knock) => (
             <div
@@ -219,7 +224,7 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !deckOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !guest && (
           <div className="captains-office__knock-row">
             <button
               type="button"
@@ -227,6 +232,13 @@ export function CaptainsOfficeView({
               onClick={() => setDeckOpen(true)}
             >
               Captain&apos;s Deck
+            </button>
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setInboxOpen(true)}
+            >
+              Notifications
             </button>
             <button
               type="button"
