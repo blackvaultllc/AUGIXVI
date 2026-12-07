@@ -232,7 +232,17 @@ import {
   saveFullBodyHold,
 } from "./osirisPosition";
 import { ConstructControls } from "./ConstructControls";
-import { NotepadWindow, ChalkboardWindow, PlayerWindow } from "./windows/windows";
+import { NotepadWindow, ChalkboardWindow, PlayerWindow, BrowserWindow } from "./windows/windows";
+import {
+  parseActionCommand,
+  parsePlayCommand,
+  playReport,
+  searchReport,
+  openBrowserReport,
+  openYouTubeReport,
+  closeReport,
+} from "./actionCommands";
+import { extractYouTubeId } from "./windows/windows";
 import { BattleBox } from "./windows/BattleBox";
 import { OsirisCameraWindow } from "./windows/OsirisCameraWindow";
 import {
@@ -767,11 +777,21 @@ export function AvatarStage({
   // categories — the box is chat only, so no tab state remains.
   // Movable windows — the operator opens these himself, by command or tap.
   // Augie's idle life never opens them (owner order 2026-11-21).
-  const [openWindows, setOpenWindows] = useState<Set<"notepad" | "chalkboard" | "player">>(
-    new Set(),
-  );
+  const [openWindows, setOpenWindows] = useState<
+    Set<"notepad" | "chalkboard" | "player" | "browser">
+  >(new Set());
+  // The standing windows, mirrored into a ref so the command
+  // handler (a stable callback) can tell what stands when a
+  // "put it away" arrives (the action abilities, 2026-12-07).
+  const openWindowsRef = useRef(openWindows);
+  useEffect(() => {
+    openWindowsRef.current = openWindows;
+  }, [openWindows]);
   const [chalkboardText, setChalkboardText] = useState<string | null>(null);
   const [playerSeed, setPlayerSeed] = useState<string | null>(null);
+  // The browser view's seed (the action abilities, 2026-12-07):
+  // the site his "open …" command named, when it named one.
+  const [browserSeed, setBrowserSeed] = useState<{ url: string | null; name: string } | null>(null);
   // His world: the office walk-in and the battle box.
   const [officeOpen, setOfficeOpen] = useState(false);
   const [battleOpen, setBattleOpen] = useState(false);
@@ -1853,14 +1873,14 @@ export function AvatarStage({
   }, []);
 
   // WINDOW CONTROLS — movable windows he can open himself or on my order.
-  const openWindow = useCallback((which: "notepad" | "chalkboard" | "player") => {
+  const openWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser") => {
     setOpenWindows((current) => {
       const next = new Set(current);
       next.add(which);
       return next;
     });
   }, []);
-  const closeWindow = useCallback((which: "notepad" | "chalkboard" | "player") => {
+  const closeWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser") => {
     setOpenWindows((current) => {
       const next = new Set(current);
       next.delete(which);
@@ -3507,6 +3527,44 @@ export function AvatarStage({
       }
       // Movable windows: notepad, chalkboard, player.
       const windowRequest = commandText.toLowerCase().replace(/\s+/g, " ").trim();
+      // ACTION ABILITIES (owner orders 2026-12-07): the
+      // construct DOES — it opens its own browser view, it
+      // searches YouTube and plays, it puts a view away — on
+      // his command only, typed in the bar or spoken through
+      // the same voice input (both arrive as this same
+      // command text). The parsing and the report lines are
+      // actionCommands.ts; the views are the house's own
+      // windows, so the presentation (§53) stands for them.
+      const action = parseActionCommand(commandText);
+      if (action) {
+        if (action.kind === "open-browser") {
+          setBrowserSeed({ url: action.url, name: action.name });
+          openWindow("browser");
+          say(openBrowserReport(action.name));
+          return;
+        }
+        if (action.kind === "search-youtube") {
+          setPlayerSeed(action.query);
+          openWindow("player");
+          say(searchReport(action.query));
+          return;
+        }
+        // close-view: put away what stands; say plainly when
+        // nothing does.
+        const standing: ("player" | "browser")[] =
+          action.target === "any"
+            ? (["player", "browser"] as const).filter((w) => openWindowsRef.current.has(w))
+            : openWindowsRef.current.has(action.target)
+              ? [action.target]
+              : [];
+        if (standing.length === 0) {
+          say(closeReport(null));
+        } else {
+          for (const w of standing) closeWindow(w);
+          say(closeReport(standing.length === 2 ? "Both views" : standing[0] === "player" ? "The player" : "The browser"));
+        }
+        return;
+      }
       if (/^(?:open\s+)?(?:the\s+)?notepad$/i.test(windowRequest) || windowRequest === "/notepad") {
         openWindow("notepad");
         say("Notepad is up. It is private — only you read it.");
@@ -3525,7 +3583,11 @@ export function AvatarStage({
         windowRequest === "/player"
       ) {
         openWindow("player");
-        say("Player is up. Paste a link or say a song.");
+        say(
+          windowRequest.includes("youtube")
+            ? openYouTubeReport()
+            : "Player is up. Paste a link or say a song.",
+        );
         return;
       }
       // "write on the chalkboard: <text>" — he writes for me.
@@ -3538,14 +3600,17 @@ export function AvatarStage({
         say("Written on the board.");
         return;
       }
-      // Play a song: "play <name or link>" or "open player <thing>".
-      const playRequest =
-        commandText.match(/^(?:play|put on)\s+(?:some\s+)?(?:music\s+)?(.+)$/i) ??
-        commandText.match(/^(?:open\s+)?(?:player|youtube)\s+(.+)$/i);
-      if (playRequest?.[1]) {
-        setPlayerSeed(playRequest[1].trim());
+      // Play a song: "play <name or link>", "go play <name>",
+      // "open player <thing>" (the action abilities,
+      // 2026-12-07: the seed is typed into the player view's
+      // search, the top result plays, and he REPORTS what he
+      // did in the bubble — a name plays the top result for
+      // it, a link plays directly).
+      const playSeed = parsePlayCommand(commandText);
+      if (playSeed) {
+        setPlayerSeed(playSeed);
         openWindow("player");
-        say("On it now.");
+        say(playReport(playSeed, extractYouTubeId(playSeed) !== null));
         return;
       }
       // (The Metatron "My Cube" panel is routed with the rooms above —
@@ -6753,6 +6818,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {openWindows.has("player") && (
         <PlayerWindow onClose={() => closeWindow("player")} seedInput={playerSeed} />
+      )}
+      {openWindows.has("browser") && (
+        <BrowserWindow onClose={() => closeWindow("browser")} seed={browserSeed} />
       )}
       {constructOpen && (
         <FloatingWindow

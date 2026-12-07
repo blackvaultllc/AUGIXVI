@@ -3,6 +3,8 @@
  * 2026-11-11). Each is a FloatingWindow; notes persist locally and privately
  * (operator-only storage, never synced anywhere). The player stores links,
  * history and named playlists in localStorage — private to this browser.
+ * The Browser window joined them 2026-12-07 (the action
+ * abilities): the construct's own web view, on the same base.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Eraser, Pencil, Play, Plus, Save, Trash2 } from "lucide-react";
@@ -432,6 +434,116 @@ export function PlayerWindow({
             </ul>
           </section>
         </div>
+      </div>
+    </FloatingWindow>
+  );
+}
+
+/* ----------------------------- BROWSER ---------------------------------- */
+
+/**
+ * THE BROWSER WINDOW — the construct's own web view (owner
+ * orders 2026-12-07, the action abilities: "Open a browser.
+ * Open YouTube."). A FloatingWindow like every panel in the
+ * family, so the presentation stands for it too: it rises in
+ * its own container, the deity steps aside, and putting it
+ * away fades it back.
+ *
+ * The honesty of the frame: some sites refuse to stand
+ * inside another page (their own frame rules), and a frame
+ * cannot report its own refusal. So the window never pretends:
+ * under the frame stands the plain note and the DIRECT road
+ * to the same page, always. YouTube does not stand here at
+ * all — its view is the Player, on YouTube's own embeddable
+ * road (actionCommands.ts carries the routing).
+ */
+export function BrowserWindow({
+  onClose,
+  seed,
+}: {
+  onClose: () => void;
+  seed?: { url: string | null; name: string } | null;
+}) {
+  const [current, setCurrent] = useState<{ url: string; name: string } | null>(
+    seed?.url ? { url: seed.url, name: seed.name } : null,
+  );
+  const [draft, setDraft] = useState(seed?.url ?? "");
+
+  useEffect(() => {
+    if (seed?.url) {
+      setCurrent({ url: seed.url, name: seed.name });
+      setDraft(seed.url);
+    }
+  }, [seed]);
+
+  const go = (raw: string) => {
+    const t = raw.trim();
+    if (!t) return;
+    const url = /^https?:\/\//i.test(t)
+      ? t
+      : `https://${t.replace(/\s+/g, "")}`;
+    let name = t;
+    try {
+      name = new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      // The name stays as typed; the frame will say the rest.
+    }
+    setCurrent({ url, name });
+    setDraft(url);
+  };
+
+  return (
+    <FloatingWindow
+      id="browser"
+      title={current ? `Browser — ${current.name}` : "Browser"}
+      onClose={onClose}
+      initialWidth={640}
+      initialHeight={520}
+    >
+      <div className="window-browser">
+        <form
+          className="window-player__form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            go(draft);
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Type a site — wikipedia.org, a full link…"
+            aria-label="Site address"
+          />
+          <button type="submit" className="window-btn" disabled={!draft.trim()}>
+            Go
+          </button>
+        </form>
+        {current ? (
+          <iframe
+            className="window-browser__screen"
+            src={current.url}
+            title={`Browser — ${current.name}`}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            style={{ display: "block", width: "100%", height: 380, border: 0, background: "#000" }}
+          />
+        ) : (
+          <div
+            className="window-player__screen window-player__screen--empty"
+            style={{ minHeight: 200 }}
+          >
+            The browser is up. Name a site — “open wikipedia” — or type its
+            address above.
+          </div>
+        )}
+        <p className="window-hint">
+          Some sites refuse to stand inside another page. If the frame stays
+          blank, this site is one of them — nothing is broken.{" "}
+          {current && (
+            <a href={current.url} target="_blank" rel="noreferrer">
+              Open {current.name} directly
+            </a>
+          )}
+        </p>
       </div>
     </FloatingWindow>
   );
