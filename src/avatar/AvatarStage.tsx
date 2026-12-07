@@ -244,6 +244,7 @@ import {
   closeReport,
   constructSearchReport,
   translateReport,
+  securityRecordReport,
 } from "./actionCommands";
 import { UnifiedSearchWindow } from "./UnifiedSearchWindow";
 import { getStartupLine } from "./constructSearch.server";
@@ -1411,6 +1412,9 @@ export function AvatarStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [stopSafetyOpen, setStopSafetyOpen] = useState(false);
+  // SECURITY RECORD (owner order 2026-12-07): the typed
+  // command opens Stop Safety carrying the start intent.
+  const [stopSafetyAutoStart, setStopSafetyAutoStart] = useState(false);
   // Projects pass (owner order 2026-11-26): his websites inside
   // IEM — the registry, the editor view, and the marks he saves.
   const [projectsOpen, setProjectsOpen] = useState(false);
@@ -3595,6 +3599,16 @@ export function AvatarStage({
           setTranslateSeed({ text: action.text, language: action.language });
           openWindow("translate");
           say(translateReport(action.language));
+          return;
+        }
+        if (action.kind === "security-record") {
+          // SECURITY RECORD (owner order 2026-12-07): the
+          // typed command opens Stop Safety with the start
+          // intent riding; the recording itself still passes
+          // the guarded server path inside the window.
+          setStopSafetyAutoStart(true);
+          setStopSafetyOpen(true);
+          say(securityRecordReport());
           return;
         }
         // close-view: put away what stands; say plainly when
@@ -6871,7 +6885,15 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         />
       )}
       {projectsOpen && <ProjectsWindow onClose={() => setProjectsOpen(false)} />}
-      {stopSafetyOpen && <StopSafetyWindow onClose={() => setStopSafetyOpen(false)} />}
+      {stopSafetyOpen && (
+        <StopSafetyWindow
+          autoStart={stopSafetyAutoStart}
+          onClose={() => {
+            setStopSafetyOpen(false);
+            setStopSafetyAutoStart(false);
+          }}
+        />
+      )}
       {darkHoleOpen && <DarkHoleWindow onClose={() => setDarkHoleOpen(false)} />}
       {/* THE PRAYER TIME PILL STOOD HERE (owner orders
           2026-11-26) — REMOVED (owner order 2026-11-27, phone

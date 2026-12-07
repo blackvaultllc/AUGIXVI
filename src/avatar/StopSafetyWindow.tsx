@@ -84,7 +84,18 @@ function speakGuidance(text: string) {
   }
 }
 
-export function StopSafetyWindow({ onClose }: { onClose: () => void }) {
+export function StopSafetyWindow({
+  onClose,
+  autoStart = false,
+}: {
+  onClose: () => void;
+  /** The operator's typed "security record" command opened
+   *  this window carrying the start intent (owner order
+   *  2026-12-07). On first load the window presses its own
+   *  guarded start — the same server path, the same gates —
+   *  or states plainly why nothing is recording. */
+  autoStart?: boolean;
+}) {
   const [base, setBase] = useState<LawBaseView | null>(null);
   const [stop, setStop] = useState<StopModeView | null>(null);
   const [denied, setDenied] = useState(false);
@@ -161,7 +172,9 @@ export function StopSafetyWindow({ onClose }: { onClose: () => void }) {
     if (!token || !cameraId) return;
     setBusy(true);
     try {
-      const result = await startStopModeFromPanel({ data: { accessToken: token, cameraId } });
+      const result = await startStopModeFromPanel({
+        data: { accessToken: token, cameraId, via: autoStart ? "command" : "panel" },
+      });
       setNote(result.note);
     } catch {
       setNote("The core did not answer — stop mode was not started.");
@@ -170,6 +183,37 @@ export function StopSafetyWindow({ onClose }: { onClose: () => void }) {
       void refresh();
     }
   };
+
+  /** The typed command's start intent, attempted exactly
+   *  once, after the first load settles: start through the
+   *  preselected hearing-armed camera, or state plainly
+   *  why nothing is recording. Never retries on refresh. */
+  const autoStartTried = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoStartTried.current || denied || !stop) return;
+    if (stop.active) {
+      autoStartTried.current = true;
+      setNote(
+        `Security record: stop mode is already on — recording through ${stop.active.cameraName}.`,
+      );
+      return;
+    }
+    if (!stop.storageAvailable) return; // the standing off-core note covers it
+    if (stop.hearingCameras.length === 0) {
+      autoStartTried.current = true;
+      setNote(
+        "Security record: no camera has hearing armed — nothing is recording. Arm a camera's hearing in the Cameras window, then press Start stop mode here.",
+      );
+      return;
+    }
+    if (cameraId) {
+      autoStartTried.current = true;
+      void startStop();
+    }
+    // startStop is the window's own guarded start; it is
+    // stable enough for a once-only intent behind the ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, stop, cameraId, denied]);
 
   const endStop = async () => {
     const token = await accessToken().catch(() => null);

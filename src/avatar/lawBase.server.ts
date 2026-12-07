@@ -199,11 +199,23 @@ export const getStopMode = createServerFn({ method: "POST" })
 
 export type StopNoteResult = { authorized: boolean; ok: boolean; note: string };
 
-export type StartStopInput = TokenInput & { cameraId: string };
+export type StartStopInput = TokenInput & {
+  cameraId: string;
+  /** How the start was asked for: the panel's own button, or
+   *  the operator's typed "security record" command routed
+   *  through the window (owner order 2026-12-07). The gates
+   *  are identical either way; only the record's wording of
+   *  the trigger differs. */
+  via?: "panel" | "command";
+};
 
 export const startStopModeFromPanel = createServerFn({ method: "POST" })
   .validator((input: unknown): StartStopInput => {
     if (!isTokenInput(input) || typeof (input as StartStopInput).cameraId !== "string") {
+      throw new Error("Invalid stop start request.");
+    }
+    const via = (input as StartStopInput).via;
+    if (via !== undefined && via !== "panel" && via !== "command") {
       throw new Error("Invalid stop start request.");
     }
     return input as StartStopInput;
@@ -231,7 +243,10 @@ export const startStopModeFromPanel = createServerFn({ method: "POST" })
     const result = await runtime.startStopMode({
       camera,
       trigger: "panel",
-      triggerText: "Started from the Stop Safety panel.",
+      triggerText:
+        data.via === "command"
+          ? "Started by the operator's typed command — “security record”."
+          : "Started from the Stop Safety panel.",
     });
     return { authorized: true, ok: result.ok, note: result.note };
   });

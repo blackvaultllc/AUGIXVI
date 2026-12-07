@@ -78,6 +78,7 @@ import { CaptainDeckView } from "./CaptainDeckView";
 import { CommandDeckView } from "./CommandDeckView";
 import { NotificationsPanel } from "./NotificationsWindow";
 import { PeopleBoardPanel } from "./PeopleBoardWindow";
+import { GhostPoolPanel } from "./GhostPoolWindow";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -116,7 +117,8 @@ export function CaptainsOfficeView({
   const [commandOpen, setCommandOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen;
+  const [ghostOpen, setGhostOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen;
   return (
     <div
       className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
@@ -160,6 +162,20 @@ export function CaptainsOfficeView({
               onClick={() => setPeopleOpen(false)}
             >
               Close the board
+            </button>
+          </div>
+        )}
+
+        {ghostOpen && (
+          <div className="captains-office__people">
+            <p className="captains-office__people-plate">Ghost Pool — the agent numbers registry</p>
+            <GhostPoolPanel />
+            <button
+              type="button"
+              className="captains-office__btn"
+              onClick={() => setGhostOpen(false)}
+            >
+              Close the pool
             </button>
           </div>
         )}
@@ -250,7 +266,7 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen && !guest && (
           <div className="captains-office__knock-row">
             <button
               type="button"
@@ -286,6 +302,13 @@ export function CaptainsOfficeView({
               onClick={() => setPeopleOpen(true)}
             >
               People Board
+            </button>
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setGhostOpen(true)}
+            >
+              Ghost Pool
             </button>
             <button
               type="button"

@@ -21,6 +21,7 @@ import {
   parsePlayCommand,
   playReport,
   searchReport,
+  securityRecordReport,
 } from "../avatar/actionCommands";
 
 describe("open a browser / open a site", () => {
@@ -126,6 +127,41 @@ describe("the report lines — what he says he did", () => {
     expect(openYouTubeReport()).toContain("YouTube is up");
     expect(closeReport("The player")).toBe("The player is put away.");
     expect(closeReport(null)).toBe("Nothing is open to put away.");
+  });
+});
+
+describe("security record — the typed stop-safety trigger (owner order 2026-12-07)", () => {
+  it("the exact command and its standing forms parse to the trigger", () => {
+    expect(parseActionCommand("security record")).toEqual({ kind: "security-record" });
+    expect(parseActionCommand("Security record.")).toEqual({ kind: "security-record" });
+    expect(parseActionCommand("start security record")).toEqual({ kind: "security-record" });
+    expect(parseActionCommand("start the security recording")).toEqual({ kind: "security-record" });
+    expect(parseActionCommand("montu security record")).toEqual({ kind: "security-record" });
+    expect(parseActionCommand("Montu, start the security record")).toEqual({
+      kind: "security-record",
+    });
+    expect(parseActionCommand("security record now")).toEqual({ kind: "security-record" });
+  });
+
+  it("a line that merely mentions a security record starts nothing", () => {
+    expect(parseActionCommand("tell me about the security record")).toBeNull();
+    expect(parseActionCommand("what is a security record")).toBeNull();
+    expect(parseActionCommand("show me the security records")).toBeNull();
+    expect(parseActionCommand("the security record from last night was clear")).toBeNull();
+  });
+
+  it("the report line never claims a recording the gates did not pass", () => {
+    const line = securityRecordReport();
+    expect(line).toContain("Stop Safety window is up");
+    expect(line).toContain("hearing is armed");
+    expect(line).not.toMatch(/recording (has begun|is on|started)/i);
+  });
+
+  it("the stage routes the trigger to the Stop Safety window with the intent", () => {
+    const stage = readFileSync(resolve(process.cwd(), "src/avatar/AvatarStage.tsx"), "utf8");
+    expect(stage).toContain('action.kind === "security-record"');
+    expect(stage).toContain("setStopSafetyAutoStart(true)");
+    expect(stage).toContain("autoStart={stopSafetyAutoStart}");
   });
 });
 

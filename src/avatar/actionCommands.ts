@@ -42,6 +42,7 @@ export type ActionCommand =
   | { kind: "search-youtube"; query: string }
   | { kind: "search-construct"; query: string }
   | { kind: "translate"; text: string; language: string | null }
+  | { kind: "security-record" }
   | { kind: "close-view"; target: "player" | "browser" | "any" };
 
 /** Named sites the browser knows by name alone. YouTube is
@@ -84,6 +85,28 @@ function urlFromToken(token: string): { url: string; name: string } | null {
  */
 export function parseActionCommand(rawText: string): ActionCommand | null {
   const text = clean(rawText);
+
+  // SECURITY RECORD (owner order 2026-12-07): his typed
+  // command — "security record" — is a trigger for the
+  // standing Stop Safety recording (lawBase + stop mode,
+  // 2026-11-26). The parse is EXACT and anchored on
+  // purpose: the phrase must be the whole command (with at
+  // most a "start" / "montu" lead), so an ordinary line
+  // that merely mentions a security record stays with the
+  // ordinary chain and starts nothing. The stage opens the
+  // Stop Safety window carrying the start intent; the
+  // recording itself still starts only through the guarded
+  // server path — operator session re-verified, a camera
+  // whose hearing is armed, the ALL-STOP refusing — the
+  // same gates the panel button passes. The typed phrase
+  // opens the door; it does not pick the lock.
+  if (
+    /^(?:(?:start|begin)\s+(?:the\s+)?)?security\s+record(?:ing)?$/.test(text) ||
+    /^montu[,:]?\s+(?:start\s+(?:the\s+)?)?security\s+record(?:ing)?$/.test(text) ||
+    /^security\s+record\s+(?:on|now|start)$/.test(text)
+  ) {
+    return { kind: "security-record" };
+  }
 
   // PUT IT AWAY: "close the player", "close youtube", "close
   // the browser", "put it away", "put the player away".
@@ -202,6 +225,14 @@ export function closeReport(what: string | null): string {
 
 export function constructSearchReport(query: string): string {
   return `Searching every room for “${query}” — the results stand in the search window, each with its room named.`;
+}
+
+/** Security record: the window carries the start intent;
+ *  whether recording actually began is the window's own
+ *  note, from the guarded server path — this line never
+ *  claims a recording the gates did not pass. */
+export function securityRecordReport(): string {
+  return "Security record — the Stop Safety window is up and the start is going through its gates. Recording begins only through a camera whose hearing is armed; the window states which camera, or why not.";
 }
 
 export function translateReport(language: string | null): string {

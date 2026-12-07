@@ -27,6 +27,7 @@ import {
 import { buildPeopleBoard, type PeopleBoardPerson } from "./peopleBoard";
 import { composeStartupLine } from "./startupLine";
 import { CONSTRUCT_KNOWLEDGE } from "./constructKnowledge";
+import { FOUNDATIONAL_KNOWLEDGE } from "./foundationalKnowledge";
 import { confidenceLabel } from "./confidence";
 
 type TokenInput = { accessToken: string };
@@ -115,6 +116,20 @@ export const searchConstruct = createServerFn({ method: "POST" })
         text: entry.text,
         at: "2026-12-07T06:20:00.000Z",
         label: `PROVEN — ${entry.memoryClass}`,
+      });
+    }
+
+    // Foundational knowledge — the old books (owner order
+    // 2026-12-07, the tripling): classic-source reasoning
+    // held in the repo beside the owner's teachings, labeled
+    // as what it is — the library, never his teaching.
+    for (const entry of FOUNDATIONAL_KNOWLEDGE) {
+      records.push({
+        room: "Core memory",
+        title: entry.title,
+        text: `${entry.text} Source: ${entry.source}. Strengthens: ${entry.strengthens}.`,
+        at: "2026-12-07T12:20:00.000Z",
+        label: `${entry.grade} — classic-source reasoning`,
       });
     }
 
