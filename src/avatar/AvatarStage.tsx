@@ -242,7 +242,12 @@ import {
   openBrowserReport,
   openYouTubeReport,
   closeReport,
+  constructSearchReport,
+  translateReport,
 } from "./actionCommands";
+import { UnifiedSearchWindow } from "./UnifiedSearchWindow";
+import { getStartupLine } from "./constructSearch.server";
+import { TranslateWindow } from "./TranslateWindow";
 import { extractYouTubeId } from "./windows/windows";
 import { BattleBox } from "./windows/BattleBox";
 import { OsirisCameraWindow } from "./windows/OsirisCameraWindow";
@@ -737,6 +742,22 @@ export function AvatarStage({
   const [signOutProtocol, setSignOutProtocol] = useState("");
   const [signOutProtocolError, setSignOutProtocolError] = useState(false);
   const [lastWords, setLastWords] = useState("No response yet.");
+  // THE STARTUP LINE (Part G-4, L.Y.L.A.): one short "what
+  // changed" line, computed fresh at sign-in — never a
+  // replay of old conversation. It stands in Osiris's bubble
+  // only until his first real answer replaces it.
+  const [startupLine, setStartupLine] = useState<string | null>(null);
+  const startupFetchedRef = useRef(false);
+  useEffect(() => {
+    if (startupFetchedRef.current) return;
+    void (async () => {
+      const token = await operatorAccessToken().catch(() => null);
+      if (!token) return; // no operator session yet — a later mount/run tries again
+      startupFetchedRef.current = true;
+      const view = await getStartupLine({ data: { accessToken: token } }).catch(() => null);
+      if (view?.authorized && view.line) setStartupLine(view.line);
+    })();
+  }, []);
   // THE QUIET ACTIVITY LINE (owner eye-check 2026-11-23): idle
   // musings surface HERE — a small status line outside the
   // conversation — and nowhere else. They never enter the thread,
@@ -780,7 +801,7 @@ export function AvatarStage({
   // Movable windows — the operator opens these himself, by command or tap.
   // Augie's idle life never opens them (owner order 2026-11-21).
   const [openWindows, setOpenWindows] = useState<
-    Set<"notepad" | "chalkboard" | "player" | "browser">
+    Set<"notepad" | "chalkboard" | "player" | "browser" | "search" | "translate">
   >(new Set());
   // The standing windows, mirrored into a ref so the command
   // handler (a stable callback) can tell what stands when a
@@ -794,6 +815,12 @@ export function AvatarStage({
   // The browser view's seed (the action abilities, 2026-12-07):
   // the site his "open …" command named, when it named one.
   const [browserSeed, setBrowserSeed] = useState<{ url: string | null; name: string } | null>(null);
+  // The unified search's seed (Part G-1): the query his
+  // "search for …" command carried in.
+  const [searchSeed, setSearchSeed] = useState<string | null>(null);
+  // The translator's seed (Mother Box, comic amendment):
+  // the words and language his "translate …" command carried.
+  const [translateSeed, setTranslateSeed] = useState<{ text: string; language: string | null } | null>(null);
   // His world: the office walk-in and the battle box.
   const [officeOpen, setOfficeOpen] = useState(false);
   const [battleOpen, setBattleOpen] = useState(false);
@@ -1882,14 +1909,14 @@ export function AvatarStage({
   }, []);
 
   // WINDOW CONTROLS — movable windows he can open himself or on my order.
-  const openWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser") => {
+  const openWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser" | "search" | "translate") => {
     setOpenWindows((current) => {
       const next = new Set(current);
       next.add(which);
       return next;
     });
   }, []);
-  const closeWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser") => {
+  const closeWindow = useCallback((which: "notepad" | "chalkboard" | "player" | "browser" | "search" | "translate") => {
     setOpenWindows((current) => {
       const next = new Set(current);
       next.delete(which);
@@ -3556,6 +3583,18 @@ export function AvatarStage({
           setPlayerSeed(action.query);
           openWindow("player");
           say(searchReport(action.query));
+          return;
+        }
+        if (action.kind === "search-construct") {
+          setSearchSeed(action.query);
+          openWindow("search");
+          say(constructSearchReport(action.query));
+          return;
+        }
+        if (action.kind === "translate") {
+          setTranslateSeed({ text: action.text, language: action.language });
+          openWindow("translate");
+          say(translateReport(action.language));
           return;
         }
         // close-view: put away what stands; say plainly when
@@ -6198,7 +6237,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
               teardropOn={teardropOn}
               onToggleTeardrop={toggleTeardrop}
-              line={addressee === "osiris" && lastWords !== "No response yet." ? lastWords : undefined}
+              line={addressee === "osiris" ? (lastWords !== "No response yet." ? lastWords : (startupLine ?? undefined)) : undefined}
               onSelectFace={() => {
                 // THE BOTTOM BAR IS ANUBIS'S (owner order
                 // 2026-12-01 ~07:43 EST): a tap on Osiris's
@@ -6856,6 +6895,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {openWindows.has("browser") && (
         <BrowserWindow onClose={() => closeWindow("browser")} seed={browserSeed} />
+      )}
+      {openWindows.has("search") && (
+        <UnifiedSearchWindow onClose={() => closeWindow("search")} seedQuery={searchSeed ?? undefined} />
+      )}
+      {openWindows.has("translate") && (
+        <TranslateWindow onClose={() => closeWindow("translate")} seed={translateSeed} />
       )}
       {constructOpen && (
         <FloatingWindow

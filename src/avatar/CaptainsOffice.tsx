@@ -70,6 +70,7 @@ import { StudyView } from "./study/StudyView";
 import { CaseRoomView } from "./CaseRoomView";
 import { CaptainDeckView } from "./CaptainDeckView";
 import { NotificationsPanel } from "./NotificationsWindow";
+import { PeopleBoardPanel } from "./PeopleBoardWindow";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -106,7 +107,8 @@ export function CaptainsOfficeView({
   const [caseRoomOpen, setCaseRoomOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen;
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !peopleOpen;
   return (
     <div
       className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
@@ -137,6 +139,20 @@ export function CaptainsOfficeView({
         {deckOpen && <CaptainDeckView onClose={() => setDeckOpen(false)} />}
 
         {inboxOpen && <NotificationsPanel onClose={() => setInboxOpen(false)} />}
+
+        {peopleOpen && (
+          <div className="captains-office__people">
+            <p className="captains-office__people-plate">People Board — your agents and contracts</p>
+            <PeopleBoardPanel />
+            <button
+              type="button"
+              className="captains-office__btn"
+              onClick={() => setPeopleOpen(false)}
+            >
+              Close the board
+            </button>
+          </div>
+        )}
 
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
@@ -224,7 +240,7 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !peopleOpen && !guest && (
           <div className="captains-office__knock-row">
             <button
               type="button"
@@ -246,6 +262,13 @@ export function CaptainsOfficeView({
               onClick={() => setCaseRoomOpen(true)}
             >
               Case Room
+            </button>
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setPeopleOpen(true)}
+            >
+              People Board
             </button>
             <button
               type="button"

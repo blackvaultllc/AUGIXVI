@@ -3582,3 +3582,190 @@
     animation: none;
   }
 }
+
+/* ================================================================
+   56) PART G SURFACES (owner orders 2026-12-07): the unified
+   search window, the translator, and the People Board — the
+   house dress on all three: black ground, gold lines, red
+   marks, readable type, no scrollbars beyond the window's
+   own body, phone and desktop alike.
+   ================================================================ */
+.avatar-stage .unified-search__form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.avatar-stage .unified-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 45%);
+  background: rgb(0 0 0 / 85%);
+  color: rgb(255 240 200 / 96%);
+  font-size: 1rem;
+}
+.avatar-stage .unified-search__go {
+  flex: none;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 65%);
+  background: rgb(0 0 0 / 92%);
+  color: #ffd74d;
+  font-weight: 700;
+  cursor: pointer;
+}
+.avatar-stage .unified-search__hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.avatar-stage .unified-search__hit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 30%);
+  border-left: 3px solid rgb(255 217 77 / 80%);
+  background: rgb(0 0 0 / 70%);
+}
+.avatar-stage .unified-search__room {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5322d;
+  font-weight: 800;
+}
+.avatar-stage .unified-search__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: rgb(255 240 200 / 97%);
+}
+.avatar-stage .unified-search__excerpt {
+  font-size: 0.9rem;
+  color: rgb(255 233 168 / 82%);
+}
+.avatar-stage .unified-search__at {
+  font-size: 0.75rem;
+  color: rgb(255 233 168 / 60%);
+}
+.avatar-stage .unified-search__note,
+.avatar-stage .unified-search__rooms {
+  font-size: 0.9rem;
+  color: rgb(255 233 168 / 85%);
+}
+.avatar-stage .translate-window__label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffd74d;
+  margin-bottom: 0.3rem;
+}
+.avatar-stage .translate-window__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 45%);
+  background: rgb(0 0 0 / 85%);
+  color: rgb(255 240 200 / 96%);
+  font-size: 1rem;
+  resize: vertical;
+}
+.avatar-stage .translate-window__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.avatar-stage .translate-window__select {
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 45%);
+  background: rgb(0 0 0 / 90%);
+  color: rgb(255 240 200 / 96%);
+  font-size: 1rem;
+}
+.avatar-stage .translate-window__go {
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 65%);
+  background: rgb(0 0 0 / 92%);
+  color: #ffd74d;
+  font-weight: 700;
+  cursor: pointer;
+}
+.avatar-stage .translate-window__note {
+  font-size: 0.9rem;
+  color: #ff8a80;
+}
+.avatar-stage .translate-window__result {
+  margin-top: 0.8rem;
+  padding: 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 40%);
+  background: rgb(0 0 0 / 70%);
+}
+.avatar-stage .translate-window__result-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e5322d;
+  font-weight: 800;
+}
+.avatar-stage .translate-window__result-text {
+  margin: 0.3rem 0 0;
+  font-size: 1.1rem;
+  color: rgb(255 240 200 / 97%);
+}
+.avatar-stage .people-board__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.avatar-stage .people-board__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 30%);
+  border-left: 3px solid rgb(255 217 77 / 80%);
+  background: rgb(0 0 0 / 70%);
+}
+.avatar-stage .people-board__name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgb(255 240 200 / 97%);
+}
+.avatar-stage .people-board__role {
+  font-size: 0.85rem;
+  color: #ffd74d;
+}
+.avatar-stage .people-board__status {
+  font-size: 0.9rem;
+  color: rgb(255 233 168 / 85%);
+}
+.avatar-stage .people-board__note {
+  font-size: 0.95rem;
+  color: rgb(255 233 168 / 88%);
+}
+.captains-office__people {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.captains-office__people-plate {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffd74d;
+  margin: 0;
+}

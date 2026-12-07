@@ -40,6 +40,8 @@
 export type ActionCommand =
   | { kind: "open-browser"; url: string | null; name: string }
   | { kind: "search-youtube"; query: string }
+  | { kind: "search-construct"; query: string }
+  | { kind: "translate"; text: string; language: string | null }
   | { kind: "close-view"; target: "player" | "browser" | "any" };
 
 /** Named sites the browser knows by name alone. YouTube is
@@ -93,6 +95,38 @@ export function parseActionCommand(rawText: string): ActionCommand | null {
     /^put\s+(?:the\s+)?(player|youtube|browser|video|music|view|window)\s+away$/.exec(text);
   if (close?.[1]) {
     return { kind: "close-view", target: close[1] === "browser" ? "browser" : "player" };
+  }
+
+  // THE BATCOMPUTER PULL (Part G-1): "search for X", "search
+  // the construct for X", "find X", "look up X" — one search
+  // across every room, UNLESS the line names YouTube (its own
+  // road below) or a room of the house (those fall to the
+  // construct search too — every room is searched and the
+  // hits name their rooms). The plain "search X" form is NOT
+  // claimed: too many ordinary lines begin that way.
+  const constructSearch =
+    /^(?:search|find|look up)\s+(?:the\s+construct\s+)?for\s+(.+)$/.exec(text) ??
+    /^search\s+(?:memory|the ledger|the case room|notifications?|patrol|invoices?|everything)\s+for\s+(.+)$/.exec(text);
+  if (constructSearch?.[1] && !/youtube/.test(text)) {
+    return { kind: "search-construct", query: constructSearch[1].trim() };
+  }
+
+  // MOTHER BOX — TRANSLATION (comic amendment, 2026-12-07):
+  // "translate hello to spanish", "translate this: …",
+  // "how do you say … in french". His translator work is a
+  // first-class door, reachable from the bar like every
+  // other operator function.
+  const translateTo = /^translate\s+(.+?)\s+(?:in)?to\s+([a-z][a-z\s]*)$/.exec(text);
+  if (translateTo?.[1] && translateTo[2]) {
+    return { kind: "translate", text: translateTo[1].trim(), language: translateTo[2].trim() };
+  }
+  const translateBare = /^translate\s+(?:this\s*:\s*)?(.+)$/.exec(text);
+  if (translateBare?.[1]) {
+    return { kind: "translate", text: translateBare[1].trim(), language: null };
+  }
+  const howSay = /^how do you say\s+(.+?)\s+in\s+([a-z][a-z\s]*)$/.exec(text);
+  if (howSay?.[1] && howSay[2]) {
+    return { kind: "translate", text: howSay[1].trim(), language: howSay[2].trim() };
   }
 
   // SEARCH YOUTUBE: "search youtube for X", "search for X on
@@ -164,4 +198,14 @@ export function openYouTubeReport(): string {
 
 export function closeReport(what: string | null): string {
   return what ? `${what} is put away.` : "Nothing is open to put away.";
+}
+
+export function constructSearchReport(query: string): string {
+  return `Searching every room for “${query}” — the results stand in the search window, each with its room named.`;
+}
+
+export function translateReport(language: string | null): string {
+  return language
+    ? `Translating into ${language} — the translation stands in its window.`
+    : "The translator is up — give me the words and the language, and I will carry them across.";
 }
