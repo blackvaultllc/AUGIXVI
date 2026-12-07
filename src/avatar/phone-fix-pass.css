@@ -80,6 +80,34 @@
   transform: rotateY(-57deg);
   transform-origin: right center;
 }
+/* ---- THE SANDBOX MATRIX (owner order 2026-12-07 13:17 CST):
+   the rain from his Matrix Rain Sandbox stands as the login
+   background, the stage background, the Office's ground, and
+   the rain inside the Command Deck's boxes — one flat canvas,
+   gold and red streams on black, his code spelling down the
+   streams. It takes the same layers the wall stood on: fixed
+   behind the login page, the stage's background layer inside,
+   and a plain fill inside a box. Pure dress, behind
+   everything, never a surface anything can tap. */
+.sandbox-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  pointer-events: none;
+}
+.sandbox-rain--page {
+  position: fixed;
+  z-index: 0;
+}
+.sandbox-rain--stage {
+  z-index: 1;
+}
+.sandbox-rain__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 /* ---- THE FRONT DOOR (login redesign, owner order 2026-11-27
    ~23:18 CST): the landing is the wall itself — the whole
    screen is the hit surface; a click raises ONE plain box; the

@@ -12351,8 +12351,21 @@
   overflow-wrap: anywhere;
 }
 .office-command-deck__core {
+  position: relative;
+  overflow: hidden;
   padding-top: 1.2rem;
   padding-bottom: 1.2rem;
+}
+/* The sandbox Matrix rains inside the Osiris box, behind him
+   (owner order 2026-12-07 13:17 CST): the rain fills the box;
+   the plate, the name, and the clock stand over it. */
+.office-command-deck__core-rain {
+  position: absolute;
+  inset: 0;
+}
+.office-command-deck__core > :not(.office-command-deck__core-rain) {
+  position: relative;
+  z-index: 1;
 }
 .office-command-deck__disc {
   position: relative;
@@ -12409,7 +12422,7 @@
   overflow: hidden;
   background: #050403;
 }
-.office-command-deck__matrix .osiris-matrix-lining {
+.office-command-deck__matrix .sandbox-rain__canvas {
   display: block;
   width: 100%;
   height: 100%;

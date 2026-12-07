@@ -405,16 +405,17 @@ describe("his answer stands in a speech bubble at his mouth (owner order 2026-12
     expect(tailRule).toContain("left: -9px");
   });
 
-  it("on the phone the bubble stands above him, capped at the band's measure, tail down at his head", () => {
+  it("on the phone the bubble hangs below his chin, capped at the band's measure, tail up at his mouth (owner eye-check 2026-12-07 — the seat above his head was unreadable)", () => {
     const bodies = ruleBodies(fixCss, ".osiris-medallion__speech {");
     const phone = bodies[bodies.length - 1];
-    expect(phone).toContain("bottom: calc(100% + 12px)");
+    expect(phone).toContain("top: calc(100% + 12px)");
+    expect(phone).not.toContain("bottom: calc(100% + 12px)");
     expect(phone).toContain("max-height: 26vh");
     expect(phone).toContain("left: 50%");
     const tailBodies = ruleBodies(fixCss, ".osiris-medallion__speech-tail {");
     const phoneTail = tailBodies[tailBodies.length - 1];
-    expect(phoneTail).toContain("rotate(45deg)");
-    expect(phoneTail).toContain("bottom: -9px");
+    expect(phoneTail).toContain("rotate(225deg)");
+    expect(phoneTail).toContain("top: -9px");
   });
 
   it("the scroll follows his newest words to the bottom as the answer lands", () => {

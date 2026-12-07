@@ -71,7 +71,7 @@
  */
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { MatrixWall } from "./MatrixWall";
+import { SandboxRain } from "./SandboxRain";
 import { StudyView } from "./study/StudyView";
 import { CaseRoomView } from "./CaseRoomView";
 import { CaptainDeckView } from "./CaptainDeckView";
@@ -125,7 +125,9 @@ export function CaptainsOfficeView({
       role="dialog"
       aria-label="Captain Zero's Office — your private office"
     >
-      <MatrixWall role="owner" />
+      {/* The Office's ground is the same sandbox Matrix as the
+          login and the stage (owner order 2026-12-07 13:17 CST). */}
+      <SandboxRain surface="inside" variant="fill" />
       <button
         type="button"
         className="captains-office__leave"

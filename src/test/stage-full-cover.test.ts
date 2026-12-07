@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
 /**
  * THE RAIN COVERS THE WHOLE STAGE (owner order 2026-12-01, his
  * second eye-check): no dead black field anywhere in the rain —
- * the stage's wall takes full cover, and the corner/ring dress
+ * the stage's rain takes full cover, and the corner/ring dress
  * of the same round stands in the sheet.
+ *
+ * THE STAGE'S RAIN IS THE SANDBOX MATRIX (owner order
+ * 2026-12-07 13:17 CST): the component standing at that spot
+ * is the sandbox rain now, not the 3D wall.
  */
 const stageSource = readFileSync(
   resolve(process.cwd(), "src/avatar/AvatarStage.tsx"),
@@ -18,8 +22,8 @@ const fixCss = readFileSync(
 );
 
 describe("the second eye-check round — stage wiring", () => {
-  it("the stage's wall takes full cover — no dead zone anywhere", () => {
-    expect(stageSource).toContain('<MatrixWall role="owner" fullCover teardrop={teardropOn} />');
+  it("the stage's rain takes full cover — no dead zone anywhere", () => {
+    expect(stageSource).toContain('<SandboxRain surface="inside" variant="stage" />');
   });
 
   it("the stage mounts NO Anubis anywhere — he is off the screen entirely (owner order 2026-12-01 ~07:31 EST)", () => {

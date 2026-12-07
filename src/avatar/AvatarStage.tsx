@@ -453,7 +453,7 @@ import { getSectorAlertState } from "./sectorWatch.server";
 import { getInboxState, getNotifications } from "./notifications.server";
 import { isSeriousSystemEntry, seriousSpeechLine } from "./seriousSpeech";
 import { NotificationsWindow } from "./NotificationsWindow";
-import { MatrixWall } from "./MatrixWall";
+import { SandboxRain } from "./SandboxRain";
 import { OsirisMatrixLining } from "./OsirisMatrixLining";
 import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
@@ -5886,21 +5886,19 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       onTouchStart={onStageTouchStart}
       onTouchEnd={onStageTouchEnd}
     >
-      {/* THE MATRIX WALL (owner order 2026-11-27 — "always and
-          forever"): his gold binary rain, live and moving,
-          boxed in 3D, stands as the stage's ground whenever it
-          is the set backdrop — the default every fresh stage
-          opens on. It lies under the wallpaper layer and the
-          gods' own backgrounds, exactly where a foundation
-          belongs, and it never covers a face: every presence
-          stands above it. FULL COVER (owner order 2026-12-01,
-          his second eye-check): the rain runs across the WHOLE
-          stage — the same columns spread over every plane's
-          full width (MatrixWall's fullCover), so no dead black
-          field stands anywhere in the room, the center behind
-          Osiris included; his figure stands solid on top of
-          the rain like every presence. */}
-      {worldScreen === "live" && <MatrixWall role="owner" fullCover teardrop={teardropOn} />}
+      {/* THE STAGE'S MATRIX IS THE SANDBOX MATRIX (owner
+          order 2026-12-07 13:17 CST, superseding the 3D wall
+          on this surface): the rain from his Matrix Rain
+          Sandbox — gold and red streams on black, his code
+          spelling down the streams — stands as the stage's
+          ground whenever the live stage stands. It lies under
+          the wallpaper layer and the gods' own backgrounds,
+          exactly where a foundation belongs, and it never
+          covers a face: every presence stands above it. FULL
+          COVER, as ever: the rain runs across the WHOLE stage,
+          the center behind Osiris included; his figure stands
+          solid on top of the rain like every presence. */}
+      {worldScreen === "live" && <SandboxRain surface="inside" variant="stage" />}
       {/* MA'AT AT THE CENTER-BACK (owner order 2026-12-01): the
           center area of the room is laid out like the landing
           page, and Ma'at's picture is the background of that

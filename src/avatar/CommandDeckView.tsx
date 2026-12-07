@@ -37,7 +37,7 @@ import {
 import { runBrainBenchmark } from "./brainBenchmark.server";
 import { getNotifications, getInboxRequests } from "./notifications.server";
 import { categorizeNotifications } from "./notificationCategories";
-import { OsirisMatrixLining } from "./OsirisMatrixLining";
+import { SandboxRain } from "./SandboxRain";
 import { getOperatorAccessToken } from "./trustedDevice";
 import {
   COMMAND_ROSTER,
@@ -310,6 +310,15 @@ export function CommandDeckView({ onClose }: { onClose: () => void }) {
                 className="office-command-deck__panel office-command-deck__core"
                 aria-label="Osiris — the center core"
               >
+                {/* OSIRIS STANDS IN THE BOX, THE SANDBOX MATRIX
+                    RAINS INSIDE IT BEHIND HIM (owner order
+                    2026-12-07 13:17 CST): the center box holds
+                    Osiris, and inside the box, behind him, is
+                    the same color Matrix from his sandbox — not
+                    the lining, not another rain. */}
+                <div className="office-command-deck__core-rain" aria-hidden="true">
+                  <SandboxRain surface="inside" variant="fill" fontSize={15} />
+                </div>
                 <div className="office-command-deck__disc" aria-hidden="true">
                   <span className="office-command-deck__disc-ring" />
                 </div>
@@ -334,10 +343,11 @@ export function CommandDeckView({ onClose }: { onClose: () => void }) {
               <section className="office-command-deck__panel" aria-label="The Matrix window">
                 <h3 className="office-command-deck__heading">The Matrix Window</h3>
                 <div className="office-command-deck__matrix">
-                  <OsirisMatrixLining />
+                  <SandboxRain surface="inside" variant="fill" fontSize={14} />
                 </div>
                 <p className="office-command-deck__note">
-                  His binary — pure 0 and 1, the company&apos;s information carried in the bits.
+                  The sandbox Matrix — gold and red rain, his code and the company&apos;s words
+                  spelling down the streams, the same rain as the login and the stage.
                 </p>
               </section>
             </div>

@@ -137,11 +137,12 @@ describe("operator sign-in gate", () => {
     Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
     try {
       const html = renderToString(<OperatorGate />);
-      // The landing is the bare Matrix Wall: the wall and its
-      // tap surface render, and NO words stand on it — no
+      // The landing is the bare Matrix rain (the sandbox
+      // Matrix, owner order 2026-12-07): the rain and its tap
+      // surface render, and NO words stand on it — no
       // heading, no status line, no medallion name.
       expect(html).toContain("login-wall");
-      expect(html).toContain("matrix-wall");
+      expect(html).toContain("sandbox-rain");
       expect(html).not.toContain("Operator sign-in");
       expect(html).not.toContain("Checking operator session");
       expect(html).not.toContain("MONTU");

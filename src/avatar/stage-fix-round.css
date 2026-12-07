@@ -3092,11 +3092,16 @@
      line to the bottom as he speaks.
    - ON THE PHONE (max-width 700px) there is no room beside
      his head — the rails hold the top corners and his face
-     holds the middle — so the bubble stands in the free band
-     ABOVE him, centered on him, tail on its bottom edge
-     pointing down at his head, capped at the band's measure
-     (26% of the stage height) so it never leaves the screen
-     and never touches his face.
+     holds the middle. THE ABOVE-HIS-HEAD SEAT IS RETIRED
+     (owner eye-check 2026-12-07 13:17 CST): the band above
+     him runs into the top cluster and the screen's top edge,
+     and he could not read the words there — "I can't even
+     read the text because it's above his head." The bubble
+     now hangs BELOW his chin, centered on him, tail on its
+     top edge pointing UP at his mouth — the words stand
+     right under his mouth where his eyes already are,
+     capped at 26% of the stage height, clear of the top
+     cluster, clear of his face, and short of the bar.
    - Matrix dress only: black ground, gold border, red name —
      no blue anywhere. This is not the cream word box; that
      box and its /wordbox law stand untouched.
@@ -3173,19 +3178,19 @@
 @media (max-width: 700px) {
   .avatar-stage .osiris-medallion__speech {
     left: 50%;
-    top: auto;
-    bottom: calc(100% + 12px);
+    top: calc(100% + 12px);
+    bottom: auto;
     transform: translateX(-50%);
     width: min(21rem, 88vw);
     max-height: 26vh;
   }
   .avatar-stage .osiris-medallion__speech-tail {
     left: 50%;
-    top: auto;
-    bottom: -9px;
+    top: -9px;
+    bottom: auto;
     margin-top: 0;
     margin-left: -8px;
-    transform: rotate(45deg);
+    transform: rotate(225deg);
   }
 }
 

@@ -636,12 +636,14 @@ export function OsirisMedallion({
           its head, a tail pointing back at his mouth — anchored
           to THIS medallion so it rides his head at every size.
           The stylesheet caps its height and seats it beside him
-          on the wide stage, above him on the phone; his words
-          scroll inside it (the effect above follows the newest
-          line to the bottom). It folds with his bar — his chat
-          surface stands down whole, as it did when the answer
-          stood in the bar. Not the word box: that law is
-          untouched. */}
+          on the wide stage, and on the phone below his chin,
+          its tail up at his mouth (owner eye-check 2026-12-07:
+          the seat above his head was unreadable and is
+          retired); his words scroll inside it (the effect
+          above follows the newest line to the bottom). It
+          folds with his bar — his chat surface stands down
+          whole, as it did when the answer stood in the bar.
+          Not the word box: that law is untouched. */}
       {line && !barFolded && (
         <div
           className="osiris-medallion__speech"

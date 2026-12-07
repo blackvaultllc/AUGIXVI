@@ -8,7 +8,7 @@ import {
 import { AvatarStage } from "./AvatarStage";
 import { LOGIN_DISCLAIMER } from "./loginDisclaimer";
 import { GateSnapshot } from "./GateSnapshot";
-import { MatrixWall } from "./MatrixWall";
+import { SandboxRain } from "./SandboxRain";
 import { MummyGuardianDeterrent } from "./MummyGuardian";
 import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
 import type { GateAttemptResult } from "./loginGate";
@@ -93,25 +93,28 @@ async function loadAuthClientFromServer(): Promise<SupabaseClient | null> {
 
 /**
  * THE DOOR FRAME (owner order 2026-11-27 ~23:18 CST): every
- * surface before authorization stands on the Matrix Wall —
- * the landing is the wall itself, and the secure screen the
+ * surface before authorization stands on the Matrix rain —
+ * the landing is the rain itself, and the secure screen the
  * god-name key opens stands over the same rain. Montu's
  * medallion front has retired by this order; the verification
- * machinery behind the door is unchanged. `weave` is the front
- * cover only: the landing rain carries the authorization
- * message in its bytes and runs at the landing pace; inside
- * the door the wall is the plain gold rain.
+ * machinery behind the door is unchanged.
+ *
+ * THE LOGIN'S RAIN IS THE SANDBOX MATRIX (owner order
+ * 2026-12-07 13:17 CST, superseding the 3D wall on this
+ * surface): the rain from his Matrix Rain Sandbox — gold and
+ * red streams, his code spelling down them — is the login
+ * background, landing and secure screen alike, full cover
+ * across the whole width, behind the name box and the
+ * sign-in card, whose own solid grounds keep them readable.
+ * The front rain still carries his code, as it always has —
+ * now spelled in the streams themselves, the sandbox's way,
+ * and the rain's root keeps the data-weave marker the
+ * landing has always worn.
  */
 function DoorFrame({ weave = false, children }: { weave?: boolean; children?: ReactNode }) {
   return (
     <main className="login-door">
-      {/* THE LOGIN'S FULL COVER (owner order 2026-11-29 ~01:15
-          CST): every surface behind this frame is a login
-          surface, so the door's wall spreads its rain across
-          the full width — center included, behind the name box
-          and the sign-in card, whose own solid grounds keep
-          them readable. The stage's wall is untouched. */}
-      <MatrixWall role="owner" variant="page" weave={weave} fullCover />
+      <SandboxRain surface="outside" variant="page" weave={weave} />
       <div className="login-door__overlay">{children}</div>
       {/* Khadija's heart door lives on the app footer (her order/his
           order 2026-11-21): reachable with no sign-in, leads only to
@@ -870,10 +873,11 @@ export function OperatorGate() {
   }
 
   // THE LANDING (owner order 2026-11-27 ~23:18 CST): until the
-  // god-name key passes, the screen is the Matrix Wall and
-  // nothing else — black and gold rain at the landing pace, the
-  // authorization message woven into its bytes, no words, no
-  // names, no company information anywhere on it. A session
+  // god-name key passes, the screen is the Matrix rain and
+  // nothing else — the sandbox rain (owner order 2026-12-07:
+  // gold and red streams, his code in the streams), no words
+  // standing ON it, no names, no company information anywhere
+  // on the surface. A session
   // still resolving behind the door changes nothing the
   // visitor sees; a session that verifies never sees the box
   // at all. An MFA challenge already in flight means a live
