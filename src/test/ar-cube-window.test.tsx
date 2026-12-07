@@ -30,7 +30,7 @@ describe("AR Cube window", () => {
     );
   });
 
-  it("closes through the window's X button and minimizes to the title bar", () => {
+  it("closes through the window's X button and minimizes to the title bar", async () => {
     const onClose = vi.fn();
     const { container } = render(<ArCubeWindow onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Minimize AR Cube" }));
@@ -38,7 +38,8 @@ describe("AR Cube window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restore AR Cube" }));
     expect(container.querySelector("iframe")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close AR Cube" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // The fade back (§53) plays first, then the close lands.
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("opens at the contained default size, inside the viewport with margins", () => {

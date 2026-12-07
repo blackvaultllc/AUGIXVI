@@ -30,9 +30,9 @@ describe("floating window controls", () => {
     fireEvent(node, ev);
   }
 
-  it("closes when X is pressed — the press does not start a drag", () => {
+  it("closes when X is pressed — the press does not start a drag", async () => {
     const onClose = vi.fn();
-    render(
+    const { container } = render(
       <FloatingWindow id="win-close" title="Player — YouTube" onClose={onClose}>
         <p>body</p>
       </FloatingWindow>,
@@ -41,7 +41,13 @@ describe("floating window controls", () => {
     pointerDown(close);
     expect(captureSpy).not.toHaveBeenCalled();
     fireEvent.click(close);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // THE PRESENTATION (owner order 2026-12-07): the press
+    // first plays the fade back into the background (the
+    // --closing dress), then the close lands — the dismissal
+    // reverses the entrance instead of cutting out.
+    expect(container.querySelector(".floating-window--closing")).not.toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("dragging still starts from the title bar itself", () => {
@@ -89,7 +95,7 @@ describe("floating window controls", () => {
     expect(win?.style.top).toBe("4px");
   });
 
-  it("a fit-content window carries no fixed height — it sizes to its content under a viewport cap", () => {
+  it("a fit-content window carries no fixed height — it sizes to its content under a viewport cap", async () => {
     // Owner report 2026-12-06: the Pulse window on Watch stood
     // nearly full-screen over three short paragraphs, and its X was
     // covered by the stage's top bar. The fit branch is the gap
@@ -108,9 +114,10 @@ describe("floating window controls", () => {
     expect(win?.classList.contains("floating-window--fit")).toBe(true);
     expect(win?.style.height).toBe("");
     expect(win?.style.maxHeight).toBe("calc(100dvh - 16px)");
-    // The close button still does its own job in a fit window.
+    // The close button still does its own job in a fit window
+    // (through the fade back, like every window — §53).
     fireEvent.click(screen.getByRole("button", { name: "Close Pulse" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   it("pulls the window back inside when the viewport itself shrinks", () => {

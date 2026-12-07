@@ -116,7 +116,7 @@ describe("Pulse window", () => {
     expect(Number(presence![1])).toBeGreaterThanOrEqual(0.9);
   });
 
-  it("minimizes to the title bar and closes through the X button", () => {
+  it("minimizes to the title bar and closes through the X button", async () => {
     const onClose = vi.fn();
     const { container } = render(<PulseWindow onClose={onClose} />);
     fireEvent.click(screen.getByRole("button", { name: "Minimize Pulse" }));
@@ -124,6 +124,7 @@ describe("Pulse window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restore Pulse" }));
     expect(container.querySelector(".window-pulse")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close Pulse" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
+    // The fade back (§53) plays first, then the close lands.
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

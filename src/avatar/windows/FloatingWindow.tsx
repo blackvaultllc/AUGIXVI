@@ -4,6 +4,16 @@
  * (corner grip), closable and minimizable. Position and size persist in
  * localStorage per window id. Operator-only — rendered inside the signed-in
  * stage, never exposed publicly.
+ *
+ * THE PRESENTATION (owner order 2026-12-07): while a window
+ * stands, it is registered in the presentation store, and
+ * the stage moves its deity aside for it (presentation.ts,
+ * stage-fix-round.css §53). A window rises with the Matrix
+ * fade-in as it mounts; pressing X plays the fade back into
+ * the background first, then closes — the dismissal reverses
+ * the entrance, and the deity returns to center as the
+ * registration clears. Contents and the z-law (z-index 80,
+ * floating-window--fit) are untouched by the effect.
  */
 import {
   useCallback,
@@ -21,6 +31,7 @@ import {
   clampWindowPosition,
   clampWindowSize,
 } from "./windowGeometry";
+import { registerPanel } from "../presentation";
 
 type SavedGeometry = { x: number; y: number; w: number; h: number; minimized: boolean };
 
@@ -114,6 +125,28 @@ export function FloatingWindow({
   const [maximized, setMaximized] = useState(false);
   const drag = useRef<{ mode: "move" | "resize"; dx: number; dy: number } | null>(null);
   const winRef = useRef<HTMLElement>(null);
+
+  // THE PRESENTATION (owner order 2026-12-07): while this
+  // window stands, the stage's deity stands aside for it.
+  useEffect(() => registerPanel(id), [id]);
+
+  // THE FADE BACK (the same order): X does not cut the
+  // window out from under him — it plays the fade back into
+  // the background (the --closing dress, §53), then closes
+  // for real. A second press while it fades does nothing.
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+  const requestClose = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => onClose(), 220);
+  }, [closing, onClose]);
 
   useEffect(() => {
     saveGeometry(id, { ...position, ...size, minimized });
@@ -230,7 +263,7 @@ export function FloatingWindow({
   return (
     <section
       ref={winRef}
-      className={`floating-window${minimized ? " floating-window--minimized" : ""}${maximized ? " floating-window--maximized" : ""}${fitContentHeight && !minimized && !maximized ? " floating-window--fit" : ""}`}
+      className={`floating-window${minimized ? " floating-window--minimized" : ""}${maximized ? " floating-window--maximized" : ""}${fitContentHeight && !minimized && !maximized ? " floating-window--fit" : ""}${closing ? " floating-window--closing" : ""}`}
       style={
         maximized
           ? maximizedStyle
@@ -287,7 +320,7 @@ export function FloatingWindow({
           <button
             type="button"
             className="floating-window__button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={`Close ${title}`}
           >
             <X aria-hidden="true" />

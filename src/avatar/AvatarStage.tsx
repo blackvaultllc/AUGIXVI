@@ -75,6 +75,7 @@ import { backdropById as builderBackdropById } from "./builder/backdrops";
 import { DEFAULT_SYSTEM as DEFAULT_SYSTEM_PROMPT } from "./ollamaAI";
 import { COMMAND_BOX_PHONE_BREAKPOINT } from "./CommandBox";
 import { StageIconRail } from "./StageIconRail";
+import { useAnyPanelOpen } from "./presentation";
 import "./stage-fix-round.css";
 import "./god-presence.css";
 import { BuilderPanel } from "./builder/BuilderPanel";
@@ -733,6 +734,11 @@ export function AvatarStage({
   const [responseSource, setResponseSource] = useState("awaiting response");
   const [aiOffline, setAiOffline] = useState(false);
   const [clearScreen, setClearScreen] = useState(loadClearScreenPreference);
+  // THE PRESENTATION (owner order 2026-12-07): while any
+  // panel stands, the stage carries the presenting dress and
+  // its deity stands aside for what he is showing (the
+  // panels register themselves — presentation.ts, §53).
+  const presenting = useAnyPanelOpen();
   // THE WORD BOX (owner order 2026-12-06): the speech bubble
   // beside the speaking god is OFF by default; "/wordbox on"
   // and "/wordbox off" in the chat box toggle it, persisted
@@ -5730,7 +5736,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   return (
     <div
       ref={stageRootRef}
-      className={`avatar-stage${clearScreen ? " avatar-stage--clear-screen" : ""}${worldScreen !== "live" ? " avatar-stage--space" : ""}${osirisDragging ? " avatar-stage--dragging-osiris" : ""}${captainDriving ? " avatar-stage--captain-driving" : ""}${!constructAnchored ? " avatar-stage--construct-held" : ""}${framesArmed ? " avatar-stage--moving-frames" : ""}${captainsOfficeOpen && officeGuest ? " avatar-stage--office-guest" : ""}`}
+      className={`avatar-stage${clearScreen ? " avatar-stage--clear-screen" : ""}${worldScreen !== "live" ? " avatar-stage--space" : ""}${osirisDragging ? " avatar-stage--dragging-osiris" : ""}${captainDriving ? " avatar-stage--captain-driving" : ""}${!constructAnchored ? " avatar-stage--construct-held" : ""}${framesArmed ? " avatar-stage--moving-frames" : ""}${captainsOfficeOpen && officeGuest ? " avatar-stage--office-guest" : ""}${presenting ? " avatar-stage--presenting" : ""}`}
       data-scene-ready={ready ? "" : undefined}
       data-stage-look={stageLook}
       data-conversation-view={conversationView}
