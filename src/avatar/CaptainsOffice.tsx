@@ -68,6 +68,7 @@ import { ArrowLeft } from "lucide-react";
 import { MatrixWall } from "./MatrixWall";
 import { StudyView } from "./study/StudyView";
 import { CaseRoomView } from "./CaseRoomView";
+import { CaptainDeckView } from "./CaptainDeckView";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -102,7 +103,8 @@ export function CaptainsOfficeView({
 }) {
   const [studyOpen, setStudyOpen] = useState(false);
   const [caseRoomOpen, setCaseRoomOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen;
+  const [deckOpen, setDeckOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen;
   return (
     <div
       className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
@@ -129,6 +131,8 @@ export function CaptainsOfficeView({
         {studyOpen && <StudyView onClose={() => setStudyOpen(false)} />}
 
         {caseRoomOpen && <CaseRoomView onClose={() => setCaseRoomOpen(false)} />}
+
+        {deckOpen && <CaptainDeckView onClose={() => setDeckOpen(false)} />}
 
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
@@ -215,8 +219,15 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !guest && (
           <div className="captains-office__knock-row">
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setDeckOpen(true)}
+            >
+              Captain&apos;s Deck
+            </button>
             <button
               type="button"
               className="captains-office__btn captains-office__btn--gold"

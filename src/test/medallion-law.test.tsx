@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OsirisMedallion } from "@/avatar/OsirisMedallion";
 
@@ -213,7 +213,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     expect(menuRule).toContain("flex-direction: row");
     // The message option stands in the same menu.
     expect(
-      screen.getByRole("menuitem", { name: "Message Osiris directly" }),
+      screen.getByRole("menuitem", { name: "Message Osiris" }),
     ).toBeInTheDocument();
     // The four keys, same functions as they always had — each
     // one fires its act and folds the menu away behind it.
@@ -241,27 +241,31 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     ).toBeInTheDocument();
   });
 
-  it("his bar stands under him: he types there, the line goes to Osiris, and the response stands in the bar", () => {
+  it("his bar stands at the bottom of the screen: he types there, the line goes to Osiris, and the response stands in the bar", () => {
     const { container, props } = renderOsiris({
       line: "I stand watch, Captain.",
     });
     const bar = container.querySelector(".osiris-medallion__bar");
     expect(bar).not.toBeNull();
-    // The bar stands under him — its sheet dresses it below
-    // the medallion (top offset past his face), never over him,
-    // in the Matrix dress: black ground, no blue.
-    const barRule = ruleBodies(fixCss, ".osiris-medallion__bar {")[0];
-    expect(barRule).toContain("position: absolute");
-    expect(barRule).toContain("rgb(0 0 0");
-    expect(barRule).not.toContain("rgb(5 8 16");
+    // The bar stands at the BOTTOM OF THE SCREEN (placement
+    // corrected 2026-12-06 ~18:43 CST): portaled into the
+    // stage root, and the sheet's last word seats it on the
+    // bottom edge, in the Matrix dress: black ground, no blue.
+    const barRules = ruleBodies(fixCss, ".osiris-medallion__bar {");
+    expect(barRules[0]).toContain("position: absolute");
+    expect(barRules[0]).toContain("rgb(0 0 0");
+    expect(barRules[0]).not.toContain("rgb(5 8 16");
+    const seatRule = barRules[barRules.length - 1];
+    expect(seatRule).toContain("bottom: 14px");
+    expect(seatRule).toContain("top: auto");
     // His latest response stands in the bar, under his name.
     const line = container.querySelector(".osiris-medallion__bar-line");
     expect(line).not.toBeNull();
     expect(line!.textContent).toContain("I stand watch, Captain.");
     // The menu's message key turns his eyes to the bar.
     fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris directly" }));
-    const input = screen.getByPlaceholderText("Message Osiris directly");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris" }));
+    const input = screen.getByPlaceholderText("Message Osiris");
     expect(document.activeElement).toBe(input);
     // He types in the bar and the line goes to Osiris; the
     // field clears, ready for the next one, and the bar stays.
@@ -275,5 +279,175 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     fireEvent.change(input, { target: { value: "/wordbox off" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the message to Osiris" }));
     expect(props.onDirectMessage).toHaveBeenCalledWith("/wordbox off");
+  });
+});
+
+describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
+  function renderOsiris(over: Partial<Parameters<typeof OsirisMedallion>[0]> = {}) {
+    const props = {
+      ready: true,
+      avatarState: "IDLE" as const,
+      voiceListening: false,
+      acting: false,
+      speaking: false,
+      anchored: false,
+      onToggleAnchor: vi.fn(),
+      onResetWindow: vi.fn(),
+      onOpenMenu: vi.fn(),
+      onMinimizeWindow: vi.fn(),
+      onSelectFace: vi.fn(),
+      onDirectMessage: vi.fn(),
+      onBarControls: vi.fn(),
+      ...over,
+    };
+    const utils = render(<OsirisMedallion {...props} />);
+    return { ...utils, props };
+  }
+
+  it("the bar says just Message Osiris — no 'directly' anywhere", () => {
+    const { container } = renderOsiris();
+    expect(screen.getByPlaceholderText("Message Osiris")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("Message Osiris directly");
+  });
+
+  it("hitting / in the bar shows his commands, and Enter completes one", () => {
+    renderOsiris();
+    const input = screen.getByPlaceholderText("Message Osiris");
+    fireEvent.change(input, { target: { value: "/fl" } });
+    const list = screen.getByRole("listbox", { name: "Slash commands" });
+    expect(list).toBeInTheDocument();
+    expect(list.textContent).toContain("/fly");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect((input as HTMLInputElement).value).toBe("/fly ");
+    // Escape folds the token away without sending anything.
+    fireEvent.change(input, { target: { value: "/wa" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect((input as HTMLInputElement).value).toBe("");
+  });
+
+  it("the bar registers its controls for the rail, and clears them standing down", () => {
+    const { props, unmount } = renderOsiris();
+    expect(props.onBarControls).toHaveBeenCalled();
+    const controls = (props.onBarControls as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0];
+    expect(controls).not.toBeNull();
+    // The rail's sparkle: submit sends the bar's draft to Osiris.
+    const input = screen.getByPlaceholderText("Message Osiris");
+    fireEvent.change(input, { target: { value: "Stand watch." } });
+    act(() => controls.submit());
+    expect(props.onDirectMessage).toHaveBeenCalledWith("Stand watch.");
+    // The rail's smiley: insert lands in the draft.
+    act(() => controls.insertText("⭐"));
+    expect((input as HTMLInputElement).value).toBe("⭐");
+    unmount();
+    expect(props.onBarControls).toHaveBeenLastCalledWith(null);
+  });
+
+  it("the rail's dress is pinned: left edge, the top-right trio's black and gold", () => {
+    const railRule = ruleBodies(fixCss, ".stage-icon-rail {")[0];
+    expect(railRule).toContain("left: 14px");
+    expect(railRule).toContain("flex-direction: column");
+    const buttonRule = ruleBodies(fixCss, ".stage-icon-rail__button {")[0];
+    expect(buttonRule).toContain("background: #000");
+    expect(buttonRule).toContain("rgb(255 217 77");
+    expect(buttonRule).toContain("border-radius: 9999px");
+  });
+});
+
+describe("his abilities and his ledger live in his three-lines menu (owner orders 2026-12-06 ~18:42–18:43 CST)", () => {
+  const sensorsSource = readFileSync(
+    resolve(process.cwd(), "src/avatar/sensors.ts"),
+    "utf8",
+  );
+
+  function renderWithMenu(over: Partial<Parameters<typeof OsirisMedallion>[0]> = {}) {
+    const props = {
+      ready: true,
+      avatarState: "IDLE" as const,
+      voiceListening: false,
+      acting: false,
+      speaking: false,
+      anchored: false,
+      onToggleAnchor: vi.fn(),
+      onResetWindow: vi.fn(),
+      onOpenMenu: vi.fn(),
+      onMinimizeWindow: vi.fn(),
+      onSelectFace: vi.fn(),
+      onDirectMessage: vi.fn(),
+      abilities: { eyes: true, voice: false, ears: false, sensors: true },
+      onToggleAbility: vi.fn(),
+      ...over,
+    };
+    const utils = render(<OsirisMedallion {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
+    return { ...utils, props };
+  }
+
+  it("the four ability switches stand in the menu with their standing state, and each flip calls its own ability", () => {
+    const { props } = renderWithMenu();
+    const eyes = screen.getByRole("menuitemcheckbox", { name: /Eyes — camera vision/ });
+    expect(eyes.getAttribute("aria-checked")).toBe("true");
+    const voice = screen.getByRole("menuitemcheckbox", { name: /Voice — his speech/ });
+    expect(voice.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("menuitemcheckbox", { name: /Ears — mic listening/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: /Sensors — the sensor unit/ })).toBeInTheDocument();
+    fireEvent.click(voice);
+    expect(props.onToggleAbility).toHaveBeenCalledWith("voice");
+    fireEvent.click(eyes);
+    expect(props.onToggleAbility).toHaveBeenCalledWith("eyes");
+  });
+
+  it("the ledger stands in the same menu — the full command document, one tap in", () => {
+    renderWithMenu();
+    expect(document.querySelector(".avatar-command-doc")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ledger — what you can type" }));
+    const doc = document.querySelector(".avatar-command-doc");
+    expect(doc).not.toBeNull();
+    expect(doc!.textContent).toContain("nothing hidden");
+  });
+
+  it("the registered menu controls open the ledger from outside (/help rides them)", () => {
+    let controls: { openLedger: () => void } | null = null;
+    renderWithMenu({
+      onMenuControls: (c) => {
+        if (c) controls = c;
+      },
+    });
+    expect(controls).not.toBeNull();
+    act(() => controls!.openLedger());
+    expect(document.querySelector(".avatar-command-doc")).not.toBeNull();
+    // And the stage wires /help through exactly these controls,
+    // while its own menu no longer carries the ledger.
+    expect(stageSource).toContain("osirisMenuControlsRef.current?.openLedger()");
+    expect(stageSource).not.toContain('label: "Commands", content:');
+  });
+
+  it("the stage drives every switch to a real path: eyes, voice, ears, sensors", () => {
+    expect(stageSource).toContain("sensRef.current.startMic()");
+    expect(stageSource).toContain("s.startCameraOnly()");
+    expect(stageSource).toContain("sensRef.current?.stop()");
+    expect(stageSource).toContain("earRef.current?.toggle()");
+    expect(stageSource).toContain("saveSilentModePreference(next)");
+    expect(stageSource).toContain("aiRef.current?.setMuted(next)");
+    // The abilities the menu reads are the real states.
+    expect(stageSource).toContain("eyes: sensor?.camera ?? false");
+    expect(stageSource).toContain("voice: !silent");
+    expect(stageSource).toContain("ears: voiceListening");
+    expect(stageSource).toContain("sensors: sensor !== null");
+  });
+
+  it("his eyes open at login only when camera permission already stands granted — camera only, no prompt", () => {
+    expect(stageSource).toContain('name: "camera" as PermissionName');
+    expect(stageSource).toContain('permission?.state === "granted"');
+    // The login path is the camera-only start: no mic request
+    // can ride it (Sensors.startCameraOnly never touches the
+    // mic block), and the per-camera switch exists for his menu.
+    expect(sensorsSource).toContain("async startCameraOnly()");
+    expect(sensorsSource).toContain("async setCameraEnabled(");
+    const cameraOnly = sensorsSource.slice(
+      sensorsSource.indexOf("async startCameraOnly()"),
+      sensorsSource.indexOf("async setCameraEnabled("),
+    );
+    expect(cameraOnly).not.toContain("startMic");
+    expect(cameraOnly).not.toContain("audio");
   });
 });

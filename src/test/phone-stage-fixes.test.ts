@@ -144,7 +144,11 @@ describe("the top bar — three symbols at the top-right (owner order 2026-11-27
     // the Captain Zero's Office door among them, first in Tools.
     expect(stageSource).toContain("quickMenuSections");
     expect(stageSource).toContain("Captain Zero's Office");
-    expect(stageSource).toContain("CommandsDocument");
+    // THE LEDGER MOVED (owner order 2026-12-06 ~18:43 CST):
+    // the command document no longer stands in this menu — it
+    // lives in Osiris's three-lines menu, with his ability
+    // switches (pinned in medallion-law).
+    expect(stageSource).not.toContain("CommandsDocument");
   });
 
   it("STATUS is a small symbol in the bar — its panel keeps its top-right home", () => {

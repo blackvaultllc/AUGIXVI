@@ -164,7 +164,10 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(osirisSource).toContain("Reset the chat window to its home form");
     expect(osirisSource).toContain("Open the chat window's menu");
     expect(osirisSource).toContain("Minimize the chat window");
-    expect(osirisSource).toContain("Message Osiris directly");
+    expect(osirisSource).toContain("Message Osiris");
+    // No "directly" (owner order 2026-12-06 ~18:23 CST): it is
+    // just his message box.
+    expect(osirisSource).not.toContain("Message Osiris directly");
   });
 
   it("the window's home is the bottom-left corner again", () => {
@@ -191,10 +194,19 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
 });
 
 describe("clean-screen round — every god his own chat", () => {
-  it("the box registers its controls for the stage", () => {
+  it("the window is gone from the stage: the rail stands, and the stage takes no box registration", () => {
+    // SUPERSEDED (owner order 2026-12-06 ~18:23 CST): the box
+    // registered its controls for the stage while it stood.
+    // The window is off the stage now — the stage mounts no
+    // CommandBox and takes no registration from it; the left
+    // icon rail stands in its place, serving Osiris's bar.
+    expect(stageSource).not.toContain("<CommandBox");
+    expect(stageSource).not.toContain("onMinimizeShortcut={(controls) => {");
+    expect(stageSource).toContain("<StageIconRail");
+    expect(stageSource).toContain("osirisBarControlsRef");
+    // The component itself stays on disk — nothing of his is
+    // deleted; it simply never renders on the stage again.
     expect(boxSource).toContain("onMinimizeShortcut?.({ minimize: minimizeNow, restore: restoreNow })");
-    expect(stageSource).toContain("chatControlsRef");
-    expect(stageSource).toContain("onMinimizeShortcut={(controls) => {");
   });
 
   it("a called god's pop-up tap routes AND opens the chat", () => {
@@ -220,10 +232,15 @@ describe("no placeholder in the thread (owner order 2026-11-24 ~11:00 EST)", () 
     // The old wiring fell back to the raw "No response yet."
     // sentinel whenever a brain COULD answer — the exact line his
     // screenshot showed under his message while THINKING.
-    expect(stageSource).toContain("NO PLACEHOLDER IN THE THREAD");
+    // SUPERSEDED IN FORM (owner order 2026-12-06 ~18:23 CST):
+    // the thread itself is gone from the stage with the window.
+    // The law stands stronger now — the stage passes NO live
+    // line to any thread, because there is none; a reply's only
+    // standing place is Osiris's bar, and the "No response yet."
+    // sentinel is still never passed as his words there.
+    expect(stageSource).not.toContain("<CommandBox");
+    expect(stageSource).not.toContain("responseLine={");
     expect(stageSource).not.toContain("?? lastWords");
-    // While he has a message standing, the live line is empty —
-    // thinking shows in the status, not as a fake SYSTEM message.
-    expect(stageSource).toContain('? lastUserMessage\n                ? ""');
+    expect(stageSource).toContain('line={addressee === "osiris" && lastWords !== "No response yet." ? lastWords : undefined}');
   });
 });

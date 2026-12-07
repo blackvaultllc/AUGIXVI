@@ -40,14 +40,66 @@
  * he opens, never furniture (the MedallionMenu discipline).
  */
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
   type FormEvent,
 } from "react";
-import { Anchor, Menu, MessageSquare, Minus, RotateCcw, Send } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  Anchor,
+  BookOpen,
+  Ear,
+  Eye,
+  EyeOff,
+  Menu,
+  MessageSquare,
+  Minus,
+  Radar,
+  RotateCcw,
+  Send,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { AugiePresence } from "./AugiePresence";
+import { CommandsDocument } from "./CommandBox";
 import type { AvatarState } from "./AvatarBridge";
+import {
+  filterSlashCommands,
+  isSlashMenuActive,
+  slashQuery,
+  type SlashCommand,
+} from "./command/slashCommands";
+
+/** The bar's outward controls — the stage's left icon rail
+ *  (owner order 2026-12-06 ~18:23 CST) sends through these:
+ *  its sparkle key sends the bar's draft, its smiley key
+ *  inserts into it. Registered while the medallion stands. */
+export type OsirisBarControls = {
+  submit: () => void;
+  insertText: (text: string) => void;
+  /** Fold the bar away / bring it back — the chat surface's
+   *  minimize and restore since the window went (owner order
+   *  2026-12-06: the builder's fold, his minimize key, and a
+   *  god's tap all drive the bar through these now). */
+  minimize: () => void;
+  restore: () => void;
+};
+
+/** The direct abilities his three-lines menu switches
+ *  (owner order 2026-12-06 ~18:42 CST): eyes (camera vision),
+ *  voice (his speech), ears (mic listening), sensors (the
+ *  sensor unit). Each switch is wired to the real path. */
+export type OsirisAbility = "eyes" | "voice" | "ears" | "sensors";
+
+export type OsirisAbilities = Record<OsirisAbility, boolean>;
+
+/** The menu's outward controls — /help opens his ledger
+ *  through these (the ledger lives in this menu now). */
+export type OsirisMenuControls = {
+  openLedger: () => void;
+};
 
 export function OsirisMedallion({
   ready,
@@ -62,6 +114,10 @@ export function OsirisMedallion({
   onMinimizeWindow,
   onSelectFace,
   onDirectMessage,
+  onBarControls,
+  abilities = { eyes: false, voice: false, ears: false, sensors: false },
+  onToggleAbility,
+  onMenuControls,
   line,
 }: {
   /** His living face's signals — the same the panel face read. */
@@ -86,6 +142,20 @@ export function OsirisMedallion({
   onSelectFace: () => void;
   /** A line sent from his bar under him. */
   onDirectMessage: (text: string) => void;
+  /** The bar's outward controls, registered while he stands
+   *  (the left icon rail sends and inserts through them);
+   *  cleared with null when the seat hides. */
+  onBarControls?: (controls: OsirisBarControls | null) => void;
+  /** The abilities' standing state, read from the real paths
+   *  (his eyes, his voice, his ears, his sensors). The stage
+   *  always passes it; a bare render reads all-off. */
+  abilities?: OsirisAbilities;
+  /** A switch in his menu flipped: the stage drives the real
+   *  path the switch names. */
+  onToggleAbility?: (ability: OsirisAbility) => void;
+  /** The menu's outward controls (/help opens the ledger
+   *  through them); cleared with null when the seat hides. */
+  onMenuControls?: (controls: OsirisMenuControls | null) => void;
   /** Osiris's latest response — it stands in his bar, where
    *  the Captain reads it (the 2026-12-06 bar law). */
   line?: string;
@@ -112,13 +182,179 @@ export function OsirisMedallion({
     };
   }, [menuOpen]);
 
-  const sendDirect = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const text = draft.trim();
+  // The bar's submit reads the LATEST draft and door through
+  // refs, so the controls handed to the rail (below) are one
+  // stable pair for the seat's whole stand — never a stale
+  // closure over an older draft.
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const directMessageRef = useRef(onDirectMessage);
+  directMessageRef.current = onDirectMessage;
+  const submitDraft = useCallback(() => {
+    const text = draftRef.current.trim();
     if (!text) return;
     setDraft("");
-    onDirectMessage(text);
+    directMessageRef.current(text);
+  }, []);
+
+  const sendDirect = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    submitDraft();
   };
+
+  // THE BAR'S OUTWARD CONTROLS (owner order 2026-12-06 ~18:23
+  // CST): the bottom chat window is gone from the stage, and
+  // its four keys live on the left icon rail now. The rail's
+  // sparkle sends THIS bar's draft and its smiley inserts into
+  // it, so the bar stays the one place he writes to Osiris.
+  const insertText = useCallback((text: string) => {
+    setDraft((current) => current + text);
+    barInputRef.current?.focus();
+  }, []);
+  // THE BAR FOLDS (owner order 2026-12-06): minimized, the
+  // bar stands down entirely — the builder's fold, his
+  // minimize key, and the office fold all drive it through
+  // the registered controls; restore brings it back.
+  const [barFolded, setBarFolded] = useState(false);
+  const minimizeBar = useCallback(() => setBarFolded(true), []);
+  const restoreBar = useCallback(() => setBarFolded(false), []);
+  useEffect(() => {
+    if (!onBarControls) return;
+    onBarControls({ submit: submitDraft, insertText, minimize: minimizeBar, restore: restoreBar });
+    return () => onBarControls(null);
+  }, [onBarControls, submitDraft, insertText, minimizeBar, restoreBar]);
+
+  // THE LEDGER IN HIS MENU (owner orders 2026-12-06 ~18:42–
+  // 18:43 CST): his three-lines menu carries the ability
+  // switches AND his ledger — the reference of what he can
+  // type, moved out of the main settings to stand here, in
+  // one place, above his head. /help opens it through the
+  // registered menu controls.
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const openLedger = useCallback(() => {
+    setMenuOpen(true);
+    setLedgerOpen(true);
+  }, []);
+  useEffect(() => {
+    if (!onMenuControls) return;
+    onMenuControls({ openLedger });
+    return () => onMenuControls(null);
+  }, [onMenuControls, openLedger]);
+
+  // SLASH IN THE BAR (the same order): the window carried the
+  // slash menu; the bar carries it now — he hits / and sees
+  // his commands, the same list, the same keys (the command
+  // box's own discipline, moved, not reinvented).
+  const slashOpen = isSlashMenuActive(draft);
+  const slashFilter = slashOpen ? (slashQuery(draft) ?? "") : null;
+  const suggestions = slashFilter === null ? [] : filterSlashCommands(slashFilter);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [slashFilter]);
+  const applySuggestion = (command: SlashCommand) => {
+    setDraft((current) => current.replace(/(^|\s)\/[^\s]*$/, `$1${command.command} `));
+    barInputRef.current?.focus();
+  };
+  const onBarKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!slashOpen || suggestions.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHighlightedIndex((i) => (i + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlightedIndex((i) => (i - 1 + suggestions.length) % suggestions.length);
+    } else if (event.key === "Enter" && suggestions[highlightedIndex]) {
+      event.preventDefault();
+      applySuggestion(suggestions[highlightedIndex]!);
+    } else if (event.key === "Escape") {
+      setDraft((current) => current.replace(/(^|\s)\/[^\s]*$/, "$1"));
+    }
+  };
+
+  // THE BAR STANDS AT THE BOTTOM OF THE SCREEN (owner order
+  // 2026-12-06 ~18:43 CST, placement corrected): the medallion
+  // sits inside the transformed center wrapper, so the bar
+  // renders through a portal into the stage root (.avatar-
+  // stage, fixed inset 0) and the stylesheet seats it at the
+  // screen's bottom edge. Off-stage (unit tests, other hosts)
+  // it renders in place, unchanged.
+  const [barHost, setBarHost] = useState<Element | null>(null);
+  useEffect(() => {
+    setBarHost(document.querySelector(".avatar-stage"));
+  }, []);
+  const barElement = (
+    <>
+        {/* THE BAR (owner order 2026-12-06, placement corrected
+            ~18:43 CST): one slim typing bar — it stands at the
+            BOTTOM of the screen now (the stylesheet carries it
+            there), a plain typing window: he types here, and
+            Osiris's latest response stands in the bar above the
+            typing line. No box, no panel. Matrix dress: black,
+            gold, red. */}
+        <div className="osiris-medallion__bar">
+          {line && (
+            <p
+              className="osiris-medallion__bar-line"
+              role="status"
+              aria-label={`Osiris said: ${line}`}
+            >
+              <span className="osiris-medallion__bar-name">Osiris</span>
+              {line}
+            </p>
+          )}
+          {slashOpen && suggestions.length > 0 && (
+            <ul className="osiris-medallion__bar-slash" role="listbox" aria-label="Slash commands">
+              {suggestions.map((command, index) => (
+                <li
+                  key={command.command}
+                  role="option"
+                  aria-selected={index === highlightedIndex}
+                  className={`osiris-medallion__bar-slash-item${
+                    index === highlightedIndex ? " is-highlighted" : ""
+                  }`}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    applySuggestion(command);
+                  }}
+                >
+                  <span className="osiris-medallion__bar-slash-command">{command.command}</span>
+                  <span className="osiris-medallion__bar-slash-label">{command.description}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form
+            className="osiris-medallion__bar-form"
+            onSubmit={sendDirect}
+            aria-label="Message Osiris"
+          >
+            <label className="sr-only" htmlFor="osiris-bar-input">
+              Message for Osiris
+            </label>
+            <input
+              id="osiris-bar-input"
+              ref={barInputRef}
+              className="osiris-medallion__bar-input"
+              placeholder="Message Osiris"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={onBarKeyDown}
+              autoComplete="off"
+            />
+            <button
+              type="submit"
+              className="osiris-medallion__bar-send"
+              disabled={!draft.trim()}
+              aria-label="Send the message to Osiris"
+              title="Send to Osiris"
+            >
+              <Send aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+    </>
+  );
 
   return (
     <div
@@ -220,60 +456,80 @@ export function OsirisMedallion({
             type="button"
             className="osiris-medallion__key osiris-medallion__key--message"
             role="menuitem"
-            aria-label="Message Osiris directly"
-            title="Message Osiris directly — his bar stands under him"
+            aria-label="Message Osiris"
+            title="Message Osiris — his bar stands at the bottom of the screen"
             onClick={() => {
               setMenuOpen(false);
-              barInputRef.current?.focus();
+              // A folded bar comes back first, then his eyes
+              // are on it (the focus lands after it renders);
+              // a standing bar takes the focus at once.
+              if (barFolded) {
+                setBarFolded(false);
+                requestAnimationFrame(() => barInputRef.current?.focus());
+              } else {
+                barInputRef.current?.focus();
+              }
             }}
           >
             <MessageSquare aria-hidden="true" />
           </button>
         </div>
       )}
-      {/* THE BAR (owner order 2026-12-06): one slim bar under
-          Osiris — he types here, and Osiris's latest response
-          stands in the bar above the typing line. No box, no
-          panel. Matrix dress: black, gold, red. */}
-      <div className="osiris-medallion__bar">
-        {line && (
-          <p
-            className="osiris-medallion__bar-line"
-            role="status"
-            aria-label={`Osiris said: ${line}`}
-          >
-            <span className="osiris-medallion__bar-name">Osiris</span>
-            {line}
-          </p>
-        )}
-        <form
-          className="osiris-medallion__bar-form"
-          onSubmit={sendDirect}
-          aria-label="Message Osiris directly"
-        >
-          <label className="sr-only" htmlFor="osiris-bar-input">
-            Message for Osiris
-          </label>
-          <input
-            id="osiris-bar-input"
-            ref={barInputRef}
-            className="osiris-medallion__bar-input"
-            placeholder="Message Osiris directly"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            autoComplete="off"
-          />
+      {menuOpen && (
+        <div className="osiris-medallion__abilities" aria-label="Osiris's abilities and ledger">
+          {/* THE ABILITY SWITCHES (owner order 2026-12-06
+              ~18:42 CST): the things that give him his
+              abilities directly, one click from the stage —
+              no digging through windows and settings. Each
+              switch is wired to the real path it names. */}
+          {(
+            [
+              { ability: "eyes", label: "Eyes — camera vision", icon: abilities.eyes ? Eye : EyeOff },
+              { ability: "voice", label: "Voice — his speech", icon: abilities.voice ? Volume2 : VolumeX },
+              { ability: "ears", label: "Ears — mic listening", icon: Ear },
+              { ability: "sensors", label: "Sensors — the sensor unit", icon: Radar },
+            ] as const
+          ).map(({ ability, label, icon: Icon }) => (
+            <button
+              key={ability}
+              type="button"
+              className="osiris-medallion__ability"
+              role="menuitemcheckbox"
+              aria-checked={abilities[ability]}
+              aria-label={`${label}: ${abilities[ability] ? "on" : "off"}`}
+              title={`${label} — ${abilities[ability] ? "on" : "off"}`}
+              onClick={() => onToggleAbility?.(ability)}
+            >
+              <Icon aria-hidden="true" />
+              <span className="osiris-medallion__ability-label">{label}</span>
+              <span className="osiris-medallion__ability-state">
+                {abilities[ability] ? "On" : "Off"}
+              </span>
+            </button>
+          ))}
+          {/* THE LEDGER (owner order 2026-12-06 ~18:43 CST):
+              what he can type, in this same menu — out of the
+              main settings, one place only. */}
           <button
-            type="submit"
-            className="osiris-medallion__bar-send"
-            disabled={!draft.trim()}
-            aria-label="Send the message to Osiris"
-            title="Send to Osiris"
+            type="button"
+            className="osiris-medallion__ability"
+            aria-expanded={ledgerOpen}
+            aria-label="Ledger — what you can type"
+            title="Ledger — the reference of what you can type"
+            onClick={() => setLedgerOpen((open) => !open)}
           >
-            <Send aria-hidden="true" />
+            <BookOpen aria-hidden="true" />
+            <span className="osiris-medallion__ability-label">Ledger — what you can type</span>
+            <span className="osiris-medallion__ability-state">{ledgerOpen ? "Open" : ""}</span>
           </button>
-        </form>
-      </div>
+          {ledgerOpen && (
+            <div className="osiris-medallion__ledger">
+              <CommandsDocument highlighted={null} />
+            </div>
+          )}
+        </div>
+      )}
+      {!barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
     </div>
   );
 }

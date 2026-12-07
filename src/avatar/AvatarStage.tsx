@@ -73,11 +73,8 @@ import {
 import { AvatarBridge, type AvatarState } from "./AvatarBridge";
 import { backdropById as builderBackdropById } from "./builder/backdrops";
 import { DEFAULT_SYSTEM as DEFAULT_SYSTEM_PROMPT } from "./ollamaAI";
-import {
-  CommandBox,
-  COMMAND_BOX_PHONE_BREAKPOINT,
-  CommandsDocument,
-} from "./CommandBox";
+import { COMMAND_BOX_PHONE_BREAKPOINT } from "./CommandBox";
+import { StageIconRail } from "./StageIconRail";
 import "./stage-fix-round.css";
 import "./god-presence.css";
 import { BuilderPanel } from "./builder/BuilderPanel";
@@ -199,7 +196,7 @@ import {
   type PresenceGodId,
 } from "./godPresence";
 import { stashChatAttachment } from "./chatAttachment";
-import { OsirisMedallion } from "./OsirisMedallion";
+import { OsirisMedallion, type OsirisBarControls } from "./OsirisMedallion";
 // WallpaperPicker is NOT imported here anymore (owner order
 // 2026-12-01 ~07:47 EST): the "Change wallpaper" option is
 // removed from Augie entirely. The component stands in the
@@ -726,7 +723,6 @@ export function AvatarStage({
   const [signOutProtocolOpen, setSignOutProtocolOpen] = useState(false);
   const [signOutProtocol, setSignOutProtocol] = useState("");
   const [signOutProtocolError, setSignOutProtocolError] = useState(false);
-  const [chat, setChat] = useState("");
   const [lastWords, setLastWords] = useState("No response yet.");
   // THE QUIET ACTIVITY LINE (owner eye-check 2026-11-23): idle
   // musings surface HERE — a small status line outside the
@@ -1169,6 +1165,16 @@ export function AvatarStage({
   const openChatBox = useCallback(() => {
     chatControlsRef.current?.restore();
   }, []);
+  // OSIRIS'S BAR CONTROLS, HELD FOR THE LEFT RAIL (owner order
+  // 2026-12-06 ~18:23 CST): the medallion registers its bar's
+  // submit / insert here while it stands; the rail's sparkle
+  // and smiley keys drive the bar through this ref — the bar
+  // is the one place he writes, the rail only serves it.
+  const osirisBarControlsRef = useRef<OsirisBarControls | null>(null);
+  // His menu's outward controls (owner order 2026-12-06
+  // ~18:43 CST): /help opens the ledger in Osiris's three-
+  // lines menu through these — the ledger lives there now.
+  const osirisMenuControlsRef = useRef<{ openLedger: () => void } | null>(null);
   // THE WINDOW'S KEYS, HELD FOR OSIRIS (owner order 2026-11-24
   // ~16:57 EST): the chat window registers its anchor / reset /
   // menu machinery here, and Osiris's three-lines menu drives
@@ -1269,27 +1275,12 @@ export function AvatarStage({
   // ASSET TRACERS (phone fix pass 2026-11-27, item 13): the
   // tracker tags on the truck, the vest, and the gear.
   const [assetTracersOpen, setAssetTracersOpen] = useState(false);
-  // THE CHAT BOX'S FOLDED STATE + THE PHONE MEASURE (phone fix
-  // pass 2026-11-27, item 2): while the conversation box stands
-  // OPEN on a phone-width stage, the speech bubble does not
-  // render — the reply lives in the thread, and nothing paints
-  // over what he is reading. The box reports its state through
-  // onMinimizedChange; the phone measure follows the same
-  // breakpoint the box itself uses.
-  const [chatBoxMinimized, setChatBoxMinimized] = useState(true);
-  const [phoneStage, setPhoneStage] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia(`(max-width: ${COMMAND_BOX_PHONE_BREAKPOINT}px)`).matches,
-  );
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const query = window.matchMedia(`(max-width: ${COMMAND_BOX_PHONE_BREAKPOINT}px)`);
-    const onChange = (event: MediaQueryListEvent) => setPhoneStage(event.matches);
-    query.addEventListener?.("change", onChange);
-    return () => query.removeEventListener?.("change", onChange);
-  }, []);
+  // THE CHAT BOX'S FOLDED STATE + THE PHONE MEASURE stood here
+  // until the window itself retired (owner order 2026-12-06
+  // ~18:23 CST): the suppression they fed — no speech bubble
+  // while an open conversation window duplicated the reply —
+  // has no window left to protect. The bubble follows its own
+  // doctrine (the word-box law) on every width now.
   // THE MENU (owner order 2026-11-26 ~13:48 CST; renamed and
   // re-homed by owner order 2026-11-27 ~23:03 CST, phone fix
   // pass 7): the drop-down he calls brilliant — press the cog in
@@ -2908,12 +2899,13 @@ export function AvatarStage({
       // Slash forms route through the same parsers: "/fly" == "fly".
       // "/help" is special: it opens the full command document.
       if (/^\/help\b/i.test(commandText)) {
-        // THE COMMANDS LIVE IN THE MENU NOW (pass 7): /help opens
-        // the stage's MENU with its Commands category unfolded —
-        // the same full document the Commands tab carried.
-        setQuickMenuOpen(true);
-        setQuickMenuGroup("Commands");
-        say("Every command is in the Menu, under Commands — nothing hidden.");
+        // THE LEDGER LIVES IN OSIRIS'S MENU NOW (owner order
+        // 2026-12-06 ~18:43 CST): /help opens the three-lines
+        // menu above his head with his ledger unfolded — the
+        // same full document, moved out of the main settings
+        // to stand in one place, with his ability switches.
+        osirisMenuControlsRef.current?.openLedger();
+        say("Every command is in my menu, in the Ledger — nothing hidden.");
         return;
       }
       // THE WORD BOX SWITCH (owner order 2026-12-06): "/wordbox
@@ -4631,8 +4623,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     r.inputs.look.set(0, 0);
   }
 
-  async function enableSensors() {
-    if (sensRef.current) return;
+  function createSensorUnit(): Sensors {
     const s = new Sensors(
       bridgeRef.current,
       {
@@ -4658,8 +4649,95 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       },
     );
     sensRef.current = s;
-    setSensor(await s.start());
+    return s;
   }
+
+  /** The full unit: camera, mic, and hands (the manual path). */
+  async function enableSensors() {
+    if (sensRef.current) {
+      // The unit stands (perhaps eyes only, from login): the
+      // manual enable completes it with the mic.
+      setSensor({ ...(await sensRef.current.startMic()) });
+      return;
+    }
+    setSensor(await createSensorUnit().start());
+  }
+
+  /** Eyes only: camera + hands, no mic (the login path). */
+  async function enableEyes() {
+    const s = sensRef.current ?? createSensorUnit();
+    setSensor({ ...(await s.startCameraOnly()) });
+  }
+
+  /** The whole unit down: every track stops, the seat empties. */
+  function disableSensors() {
+    sensRef.current?.stop();
+    sensRef.current = null;
+    setSensor(null);
+  }
+
+  // OSIRIS'S EYES AT LOGIN (owner order 2026-12-06 ~18:41 CST):
+  // "when I log on, as long as I have camera access, he gets
+  // eyes automatically — as long as he's had permission
+  // before." When the operator's sign-in stands (operatorName
+  // arrives from the gate) and the browser ALREADY holds
+  // camera permission for this site, the eyes open on their
+  // own — camera only, so no prompt of any kind can appear.
+  // Permission not yet granted: nothing is asked at login; the
+  // manual enable (the menu's Camera key, his menu switch)
+  // stays the path. Operator surface only — this stage never
+  // stands behind the learner door.
+  const eyesAutoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!operatorName || eyesAutoStartedRef.current) return;
+    eyesAutoStartedRef.current = true;
+    void (async () => {
+      try {
+        const permission = await navigator.permissions?.query({
+          name: "camera" as PermissionName,
+        });
+        if (permission?.state === "granted") await enableEyes();
+      } catch {
+        /* no Permissions API here — the manual path stands */
+      }
+    })();
+    // enableEyes is the stage's own stable helper family.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [operatorName]);
+
+  /** His voice, on or off — the silent latch, both directions. */
+  const toggleSpeech = useCallback(() => {
+    const next = !silentRef.current;
+    silentRef.current = next;
+    setSilent(next);
+    saveSilentModePreference(next);
+    aiRef.current?.setMuted(next);
+  }, []);
+
+  /**
+   * THE ABILITY SWITCHES (owner order 2026-12-06 ~18:42 CST):
+   * Osiris's three-lines menu carries the direct switches for
+   * the abilities themselves — eyes, voice, ears, sensors —
+   * each wired to the real path it names, driven from here.
+   */
+  const toggleAbility = useCallback(
+    (ability: "eyes" | "voice" | "ears" | "sensors") => {
+      if (ability === "voice") {
+        toggleSpeech();
+      } else if (ability === "ears") {
+        earRef.current?.toggle();
+      } else if (ability === "sensors") {
+        if (sensRef.current) disableSensors();
+        else void enableSensors();
+      } else {
+        const s = sensRef.current;
+        if (!s) void enableEyes();
+        else if (s.status.camera) void s.setCameraEnabled(false).then((st) => setSensor({ ...st }));
+        else void s.setCameraEnabled(true).then((st) => setSensor({ ...st }));
+      }
+    },
+    [toggleSpeech],
+  );
 
   function update<K extends keyof Settings>(k: K, v: Settings[K]) {
     const next = { ...settings, [k]: v };
@@ -4919,9 +4997,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // Motion / Tools tabs and its Settings panel moved into the
   // stage's MENU — the top-right cog — each as its own category,
   // carrying their full content, tile for tile. These are the
-  // very blocks the tabs rendered, moved, not rewritten; the
-  // Commands category renders the same CommandsDocument the
-  // Commands tab carried. The box itself is chat only now.
+  // very blocks the tabs rendered, moved, not rewritten. (The
+  // Commands ledger stood here until 2026-12-06 ~18:43 CST,
+  // when the owner moved it into Osiris's three-lines menu —
+  // one place, with his ability switches.)
   const sceneSection = (
 <>
 
@@ -5624,7 +5703,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     { label: "Scene", content: sceneSection },
     { label: "Motion", content: motionSection },
     { label: "Tools", content: toolsSection },
-    { label: "Commands", content: <CommandsDocument highlighted={null} /> },
     { label: "Settings", content: settingsSection },
   ];
 
@@ -5929,21 +6007,16 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           THE WORD BOX LAW (owner order 2026-12-06): the bubble
           renders only while the operator's word box is ON —
           default OFF, toggled by "/wordbox on" / "/wordbox
-          off" in the chat box, persisted (speechBubble.ts). */}
+          off" in Osiris's bar, persisted (speechBubble.ts). */}
       {!clearScreen &&
         wordBoxOn &&
         worldScreen === "live" &&
-        // THE SEND POP-UP DEFECT, CLOSED (phone fix pass
-        // 2026-11-27, item 2): on his phone, hitting send raised
-        // the bubble over the open conversation — a reply he was
-        // trying to READ, covered by the same words standing
-        // beside the god's head. While the chat box stands open
-        // on a phone-width stage the bubble does not render at
-        // all: the reply lives in the thread, whole, and the
-        // stage stays clean. On the desktop, and on the phone
-        // with the box folded to its bar, the bubble keeps its
-        // doctrine — beside the speaker's head, while he speaks.
-        !(phoneStage && !chatBoxMinimized) &&
+        // THE SEND POP-UP DEFECT (phone fix pass 2026-11-27,
+        // item 2) suppressed this bubble while an open chat
+        // window duplicated the reply on a phone-width stage.
+        // The window retired on 2026-12-06 (~18:23 CST) —
+        // nothing duplicates the reply anymore, so the bubble
+        // follows the word-box law alone, on every width.
         (() => {
           const bubble = speechBubbleFor({ bridgeState: state, addressee, words: lastWords });
           return bubble ? <SpeechBubble god={bubble.god} text={bubble.text} /> : null;
@@ -6048,6 +6121,26 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onDirectMessage={(text) => {
                 applyAddressee("osiris");
                 void sendCommand(text);
+              }}
+              onBarControls={(controls) => {
+                osirisBarControlsRef.current = controls;
+                // THE BAR IS THE CHAT SURFACE NOW (owner order
+                // 2026-12-06): the fold/restore holders the
+                // builder and the gods' medallions drive are
+                // registered from the bar's controls — the
+                // window's registrations, carried to the bar.
+                chatBoxControlsRef.current = controls;
+                chatControlsRef.current = controls;
+              }}
+              abilities={{
+                eyes: sensor?.camera ?? false,
+                voice: !silent,
+                ears: voiceListening,
+                sensors: sensor !== null,
+              }}
+              onToggleAbility={toggleAbility}
+              onMenuControls={(controls) => {
+                osirisMenuControlsRef.current = controls;
               }}
             />
           </div>
@@ -6283,66 +6376,29 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       </div>
       </div>
       )}
+      {/* THE BOTTOM CHAT WINDOW IS GONE (owner order 2026-12-06
+          ~18:23 CST): "we're not going to use this big ugly thing
+          anymore... I'm tired of seeing things covering up my
+          construct." The CommandBox mount stood here from the
+          first build; the component stays on disk (nothing of
+          his is deleted) but it never renders on the stage
+          again. Its four keys — paperclip, smiley, mic,
+          sparkles — stand on the LEFT ICON RAIL in the top-right
+          trio's dress, serving Osiris's bar, the one place he
+          writes now. Commands reach him by / in the bar and by
+          the stage menu, exactly as he ordered. The box's other
+          doors keep their own openers: Reply history stands in
+          the menu and on its slash command; the thread's record
+          lives in History; attachments ride the rail's clip
+          through the same router (handleChatAttachment). */}
       {!clearScreen && (
-        <CommandBox
-          accent={themeAccent}
-          onOpenMenu={() => setQuickMenuOpen(true)}
-          chat={chat}
-          onChatChange={setChat}
-          onSubmit={(text) => void sendCommand(text)}
+        <StageIconRail
           voiceAvailable={voiceAvailable}
           voiceListening={voiceListening}
           onToggleVoice={() => earRef.current?.toggle()}
-          responseLine={
-            // NO PLACEHOLDER IN THE THREAD (owner order 2026-11-24
-            // ~11:00 EST, from his screenshot of the Parrot build —
-            // superseding the standing-line half of the 2026-11-23
-            // brain-state order): under his typed message a line
-            // read "SYSTEM: No response yet." while the status
-            // showed THINKING. His words: "It doesn't need to give
-            // me that notification in the chat window." The thread
-            // holds his words and the construct's ACTUAL replies,
-            // nothing else — while a construct thinks, the thinking
-            // shows in the status (STATUS: THINKING, the intensity
-            // readout), never as a fake SYSTEM message. Before the
-            // first exchange, the no-brain signpost may still stand
-            // (the 2026-11-23 order's case: a surface where nothing
-            // can answer says so in plain words); the moment he
-            // sends, it steps aside with the placeholder, and the
-            // reply machinery's own words are the next line.
-            lastWords === "No response yet."
-              ? lastUserMessage
-                ? ""
-                : (brainStateLine({ core: coreStatus, phoneBrain: phoneBrainState }) ?? "")
-              : lastWords
-          }
-          responseSource={responseSource}
-          speakerName={ADDRESSEE_NAMES[addressee]}
-          userLine={lastUserMessage}
-          userSource={lastUserSource}
-          history={transcript}
-          partnerSpeaking={state === "SPEAKING"}
-          away={worldScreen !== "live"}
-          onReturnToChat={returnToChat}
-          onMinimizedChange={setChatBoxMinimized}
-          onMinimizeShortcut={(controls) => {
-            // ONE REGISTRATION, TWO HOLDERS (merge of the two
-            // 2026-11-24 rounds): the builder fold (sibling pass)
-            // and the god-medallion chat opener (clean-screen
-            // round) both drive the same box controls.
-            chatBoxControlsRef.current = controls;
-            chatControlsRef.current = controls;
-          }}
-          onOpenHistory={() => setHistoryOpen(true)}
           onAttachFile={handleChatAttachment}
-          onWindowControls={(controls) => {
-            // Osiris's keys (owner order 2026-11-24 ~16:57 EST):
-            // the window hands its anchor / reset / menu
-            // machinery to the stage, and the stage wires it to
-            // Osiris's three-lines menu on his own medallion.
-            chatWindowControlsRef.current = controls;
-            setChatWindowAnchored(controls.anchored);
-          }}
+          onSend={() => osirisBarControlsRef.current?.submit()}
+          onInsertEmoji={(emoji) => osirisBarControlsRef.current?.insertText(emoji)}
         />
       )}
       <OfficeScene active={officeOpen} onExit={() => setOfficeOpen(false)} />

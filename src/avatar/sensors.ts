@@ -95,10 +95,14 @@ export class Sensors {
     );
   }
 
-  async start(): Promise<SensorStatus> {
+  private videoStream: MediaStream | null = null;
+
+  /** The camera alone: open the video stream and stand it up. */
+  private async openCamera(): Promise<void> {
     try {
       const v = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
       this.streams.push(v);
+      this.videoStream = v;
       this.video.srcObject = v;
       this.video.muted = true;
       this.video.playsInline = true;
@@ -107,6 +111,11 @@ export class Sensors {
     } catch (e) {
       this.status.error = "Camera unavailable — using mouse/touch.";
     }
+  }
+
+  /** The mic alone (snap/onset listening). No-op once it stands. */
+  async startMic(): Promise<SensorStatus> {
+    if (this.status.mic || this.audioCtx) return this.status;
     try {
       const a = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } });
       this.streams.push(a);
@@ -119,7 +128,57 @@ export class Sensors {
     } catch {
       this.snap.opts.requireAudio = false;
     }
-    if (this.status.camera) {
+    return this.status;
+  }
+
+  /**
+   * EYES ONLY (owner order 2026-12-06 ~18:41 CST): the camera
+   * and hand tracking WITHOUT the mic — the login auto-start
+   * rides this path when camera permission already stands
+   * granted, so no permission prompt of any kind can appear.
+   */
+  async startCameraOnly(): Promise<SensorStatus> {
+    if (!this.status.camera) await this.openCamera();
+    await this.initHands();
+    return this.status;
+  }
+
+  /**
+   * THE EYES SWITCH (owner order 2026-12-06 ~18:42 CST): turn
+   * the camera off or on while the unit stands — off stops the
+   * video tracks and the hand loop with them; the mic and the
+   * rest of the unit are untouched.
+   */
+  async setCameraEnabled(on: boolean): Promise<SensorStatus> {
+    if (!on) {
+      if (this.videoStream) {
+        this.videoStream.getTracks().forEach((t) => t.stop());
+        this.streams = this.streams.filter((s) => s !== this.videoStream);
+        this.videoStream = null;
+      }
+      this.video.srcObject = null;
+      this.status.camera = false;
+      this.status.hands = false;
+      cancelAnimationFrame(this.raf);
+      return this.status;
+    }
+    if (!this.status.camera) {
+      await this.openCamera();
+      await this.initHands();
+    }
+    return this.status;
+  }
+
+  async start(): Promise<SensorStatus> {
+    await this.openCamera();
+    await this.startMic();
+    await this.initHands();
+    return this.status;
+  }
+
+  /** Hand tracking over the standing camera; no-op once it stands. */
+  private async initHands(): Promise<SensorStatus> {
+    if (this.status.camera && !this.landmarker) {
       try {
         const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
         const candidates = getVisionAssetCandidates(
