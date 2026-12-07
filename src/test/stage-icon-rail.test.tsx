@@ -3,12 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { StageIconRail } from "@/avatar/StageIconRail";
 
 /**
- * THE LEFT ICON RAIL (owner order 2026-12-06 ~18:23 CST): the
- * bottom chat window's four keys — paperclip, smiley, mic,
- * sparkles — stand in the top-left corner of the stage as
- * round buttons in the top-right trio's dress, serving Osiris's
- * bar. These pins hold their wiring: each key fires the same
- * act it fired on the window.
+ * THE MESSAGE TOOLS (owner order 2026-12-07, superseding the
+ * stage rail of 2026-12-06): the bottom chat window's four
+ * keys — paperclip, smiley, mic, sparkles — stand NOWHERE on
+ * the stage. They live inside Osiris's three-lines menu as a
+ * labeled section, in the same black/gold round dress,
+ * serving Osiris's bar. These pins hold their wiring: each
+ * key fires the same act it fired on the window and the rail.
  */
 function renderRail(over: Partial<Parameters<typeof StageIconRail>[0]> = {}) {
   const props = {
@@ -24,7 +25,16 @@ function renderRail(over: Partial<Parameters<typeof StageIconRail>[0]> = {}) {
   return { ...utils, props };
 }
 
-describe("the left icon rail", () => {
+describe("the message tools inside Osiris's menu", () => {
+  it("each key is captioned so its purpose is plain", () => {
+    renderRail();
+    expect(screen.getByText("Attach")).toBeInTheDocument();
+    expect(screen.getByText("Emoji")).toBeInTheDocument();
+    expect(screen.getByText("Voice")).toBeInTheDocument();
+    expect(screen.getByText("Send")).toBeInTheDocument();
+    expect(screen.getByText("Message tools")).toBeInTheDocument();
+  });
+
   it("stands with the four keys: clip, smiley, mic, sparkles", () => {
     renderRail();
     expect(screen.getByRole("button", { name: "Attach a picture or file" })).toBeInTheDocument();

@@ -50,6 +50,21 @@
  *
  * The menu folds away on an outside press or Escape — a tool
  * he opens, never furniture (the MedallionMenu discipline).
+ *
+ * THE MENU STACK + THE FOUR KEYS INSIDE IT (owner orders
+ * 2026-12-07): the four keys that stood on the stage's left
+ * side — paperclip, smiley, mic, sparkles — are OFF the
+ * screen: "put that inside those three little lines and get
+ * rid of it from the screen. I don't want to see it there."
+ * They render inside this menu (the stage passes them as
+ * menuTools), above the ability switches. And the whole
+ * menu — key row, tools, switches, ledger — stands in ONE
+ * stack portaled to the stage root and seated by the sheet
+ * in clear space at every width, capped and scrolling
+ * inside itself: his snapshot showed the old downward menu
+ * with its lower rows cut off behind the chat bar, and on
+ * the phone he "can't see anything." Every row of the menu
+ * is visible when it is open — that is the law now.
  */
 import {
   useCallback,
@@ -57,6 +72,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -84,9 +100,10 @@ import {
   type SlashCommand,
 } from "./command/slashCommands";
 
-/** The bar's outward controls — the stage's left icon rail
- *  (owner order 2026-12-06 ~18:23 CST) sends through these:
- *  its sparkle key sends the bar's draft, its smiley key
+/** The bar's outward controls — the message tools inside
+ *  his three-lines menu (owner order 2026-12-07; the keys
+ *  stood on a stage rail before that) send through these:
+ *  the sparkle key sends the bar's draft, the smiley key
  *  inserts into it. Registered while the medallion stands. */
 export type OsirisBarControls = {
   submit: () => void;
@@ -130,6 +147,7 @@ export function OsirisMedallion({
   abilities = { eyes: false, voice: false, ears: false, sensors: false },
   onToggleAbility,
   onMenuControls,
+  menuTools,
   line,
 }: {
   /** His living face's signals — the same the panel face read. */
@@ -168,6 +186,12 @@ export function OsirisMedallion({
   /** The menu's outward controls (/help opens the ledger
    *  through them); cleared with null when the seat hides. */
   onMenuControls?: (controls: OsirisMenuControls | null) => void;
+  /** The message tools — the four keys (attach, emoji, voice,
+   *  send) that stood on the stage's rail until the owner
+   *  ordered them off the screen (2026-12-07): the stage
+   *  builds the section and it renders HERE, inside his
+   *  three-lines menu, above the ability switches. */
+  menuTools?: ReactNode;
   /** Osiris's latest response — it stands in his speech
    *  bubble at his mouth, where the Captain reads it (the
    *  2026-12-06 speech-bubble law; the bar is input only). */
@@ -176,6 +200,7 @@ export function OsirisMedallion({
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuStackRef = useRef<HTMLDivElement>(null);
   const barInputRef = useRef<HTMLInputElement>(null);
   const speechScrollRef = useRef<HTMLDivElement>(null);
 
@@ -189,11 +214,15 @@ export function OsirisMedallion({
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [line]);
 
-  // His menu folds away on an outside press or Escape.
+  // His menu folds away on an outside press or Escape. The
+  // menu stack renders through a portal into the stage root
+  // (below), so "inside" means the medallion OR the stack.
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || menuStackRef.current?.contains(target)) return;
+      setMenuOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);
@@ -228,7 +257,8 @@ export function OsirisMedallion({
 
   // THE BAR'S OUTWARD CONTROLS (owner order 2026-12-06 ~18:23
   // CST): the bottom chat window is gone from the stage, and
-  // its four keys live on the left icon rail now. The rail's
+  // its four keys live inside his three-lines menu now (owner
+  // order 2026-12-07 — off the screen entirely). The menu's
   // sparkle sends THIS bar's draft and its smiley inserts into
   // it, so the bar stays the one place he writes to Osiris.
   const insertText = useCallback((text: string) => {
@@ -372,6 +402,162 @@ export function OsirisMedallion({
     </>
   );
 
+  // THE MENU STACK (owner orders 2026-12-07): his key row,
+  // the message tools, the ability switches, and the ledger
+  // stand in ONE stack, rendered through a portal into the
+  // stage root — the bar's own road — so the stylesheet
+  // seats the whole menu in clear space at every width: on
+  // the phone it opens as a sheet under the top cluster,
+  // capped in height and scrolling inside itself, and no row
+  // of it can ever be buried under the bar, the speech
+  // bubble, or his face again (his snapshot: the menu opened
+  // downward from him and its lower rows were cut off
+  // behind the chat bar — Sensors half-buried). Off-stage
+  // (unit tests, other hosts) it renders in place, unchanged.
+  const menuStack = (
+    <div className="osiris-medallion__menu-stack" ref={menuStackRef}>
+      <div className="osiris-medallion__menu" role="menu" aria-label="Osiris's keys">
+        <button
+          type="button"
+          className="osiris-medallion__key"
+          role="menuitem"
+          aria-label={anchored ? "Unanchor the chat window" : "Anchor the chat window"}
+          aria-pressed={anchored}
+          title={
+            anchored
+              ? "The chat window is anchored at its home — tap to unanchor it"
+              : "Anchor the chat window at its home corner"
+          }
+          onClick={() => {
+            setMenuOpen(false);
+            onToggleAnchor();
+          }}
+        >
+          <Anchor aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="osiris-medallion__key"
+          role="menuitem"
+          aria-label="Reset the chat window to its home form"
+          title="Reset — the chat window back to its home form"
+          onClick={() => {
+            setMenuOpen(false);
+            onResetWindow();
+          }}
+        >
+          <RotateCcw aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="osiris-medallion__key"
+          role="menuitem"
+          aria-label="Open the chat window's menu"
+          title="Menu — the chat window's tools and settings"
+          onClick={() => {
+            setMenuOpen(false);
+            onOpenMenu();
+          }}
+        >
+          <Menu aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="osiris-medallion__key"
+          role="menuitem"
+          aria-label="Minimize the chat window"
+          title="Minimize — fold the chat window to its bar"
+          onClick={() => {
+            setMenuOpen(false);
+            onMinimizeWindow();
+          }}
+        >
+          <Minus aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="osiris-medallion__key osiris-medallion__key--message"
+          role="menuitem"
+          aria-label="Message Osiris"
+          title="Message Osiris — his bar stands at the bottom of the screen"
+          onClick={() => {
+            setMenuOpen(false);
+            // A folded bar comes back first, then his eyes
+            // are on it (the focus lands after it renders);
+            // a standing bar takes the focus at once.
+            if (barFolded) {
+              setBarFolded(false);
+              requestAnimationFrame(() => barInputRef.current?.focus());
+            } else {
+              barInputRef.current?.focus();
+            }
+          }}
+        >
+          <MessageSquare aria-hidden="true" />
+        </button>
+      </div>
+      <div className="osiris-medallion__abilities" aria-label="Osiris's abilities and ledger">
+        {/* THE MESSAGE TOOLS (owner order 2026-12-07): the
+            four keys that stood on the stage's left side —
+            attach, emoji, voice, send — live in this menu
+            now, above the ability switches. The stage builds
+            the section; it renders only while his menu is
+            open, and nothing of it stands on the stage. */}
+        {menuTools}
+        {/* THE ABILITY SWITCHES (owner order 2026-12-06
+            ~18:42 CST): the things that give him his
+            abilities directly, one click from the stage —
+            no digging through windows and settings. Each
+            switch is wired to the real path it names. */}
+        {(
+          [
+            { ability: "eyes", label: "Eyes — camera vision", icon: abilities.eyes ? Eye : EyeOff },
+            { ability: "voice", label: "Voice — his speech", icon: abilities.voice ? Volume2 : VolumeX },
+            { ability: "ears", label: "Ears — mic listening", icon: Ear },
+            { ability: "sensors", label: "Sensors — the sensor unit", icon: Radar },
+          ] as const
+        ).map(({ ability, label, icon: Icon }) => (
+          <button
+            key={ability}
+            type="button"
+            className="osiris-medallion__ability"
+            role="menuitemcheckbox"
+            aria-checked={abilities[ability]}
+            aria-label={`${label}: ${abilities[ability] ? "on" : "off"}`}
+            title={`${label} — ${abilities[ability] ? "on" : "off"}`}
+            onClick={() => onToggleAbility?.(ability)}
+          >
+            <Icon aria-hidden="true" />
+            <span className="osiris-medallion__ability-label">{label}</span>
+            <span className="osiris-medallion__ability-state">
+              {abilities[ability] ? "On" : "Off"}
+            </span>
+          </button>
+        ))}
+        {/* THE LEDGER (owner order 2026-12-06 ~18:43 CST):
+            what he can type, in this same menu — out of the
+            main settings, one place only. */}
+        <button
+          type="button"
+          className="osiris-medallion__ability"
+          aria-expanded={ledgerOpen}
+          aria-label="Ledger — what you can type"
+          title="Ledger — the reference of what you can type"
+          onClick={() => setLedgerOpen((open) => !open)}
+        >
+          <BookOpen aria-hidden="true" />
+          <span className="osiris-medallion__ability-label">Ledger — what you can type</span>
+          <span className="osiris-medallion__ability-state">{ledgerOpen ? "Open" : ""}</span>
+        </button>
+        {ledgerOpen && (
+          <div className="osiris-medallion__ledger">
+            <CommandsDocument highlighted={null} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div
       className={`osiris-medallion${speaking ? " osiris-medallion--speaking" : ""}`}
@@ -434,142 +620,7 @@ export function OsirisMedallion({
       >
         <Menu aria-hidden="true" />
       </button>
-      {menuOpen && (
-        <div className="osiris-medallion__menu" role="menu" aria-label="Osiris's keys">
-          <button
-            type="button"
-            className="osiris-medallion__key"
-            role="menuitem"
-            aria-label={anchored ? "Unanchor the chat window" : "Anchor the chat window"}
-            aria-pressed={anchored}
-            title={
-              anchored
-                ? "The chat window is anchored at its home — tap to unanchor it"
-                : "Anchor the chat window at its home corner"
-            }
-            onClick={() => {
-              setMenuOpen(false);
-              onToggleAnchor();
-            }}
-          >
-            <Anchor aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="osiris-medallion__key"
-            role="menuitem"
-            aria-label="Reset the chat window to its home form"
-            title="Reset — the chat window back to its home form"
-            onClick={() => {
-              setMenuOpen(false);
-              onResetWindow();
-            }}
-          >
-            <RotateCcw aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="osiris-medallion__key"
-            role="menuitem"
-            aria-label="Open the chat window's menu"
-            title="Menu — the chat window's tools and settings"
-            onClick={() => {
-              setMenuOpen(false);
-              onOpenMenu();
-            }}
-          >
-            <Menu aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="osiris-medallion__key"
-            role="menuitem"
-            aria-label="Minimize the chat window"
-            title="Minimize — fold the chat window to its bar"
-            onClick={() => {
-              setMenuOpen(false);
-              onMinimizeWindow();
-            }}
-          >
-            <Minus aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="osiris-medallion__key osiris-medallion__key--message"
-            role="menuitem"
-            aria-label="Message Osiris"
-            title="Message Osiris — his bar stands at the bottom of the screen"
-            onClick={() => {
-              setMenuOpen(false);
-              // A folded bar comes back first, then his eyes
-              // are on it (the focus lands after it renders);
-              // a standing bar takes the focus at once.
-              if (barFolded) {
-                setBarFolded(false);
-                requestAnimationFrame(() => barInputRef.current?.focus());
-              } else {
-                barInputRef.current?.focus();
-              }
-            }}
-          >
-            <MessageSquare aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      {menuOpen && (
-        <div className="osiris-medallion__abilities" aria-label="Osiris's abilities and ledger">
-          {/* THE ABILITY SWITCHES (owner order 2026-12-06
-              ~18:42 CST): the things that give him his
-              abilities directly, one click from the stage —
-              no digging through windows and settings. Each
-              switch is wired to the real path it names. */}
-          {(
-            [
-              { ability: "eyes", label: "Eyes — camera vision", icon: abilities.eyes ? Eye : EyeOff },
-              { ability: "voice", label: "Voice — his speech", icon: abilities.voice ? Volume2 : VolumeX },
-              { ability: "ears", label: "Ears — mic listening", icon: Ear },
-              { ability: "sensors", label: "Sensors — the sensor unit", icon: Radar },
-            ] as const
-          ).map(({ ability, label, icon: Icon }) => (
-            <button
-              key={ability}
-              type="button"
-              className="osiris-medallion__ability"
-              role="menuitemcheckbox"
-              aria-checked={abilities[ability]}
-              aria-label={`${label}: ${abilities[ability] ? "on" : "off"}`}
-              title={`${label} — ${abilities[ability] ? "on" : "off"}`}
-              onClick={() => onToggleAbility?.(ability)}
-            >
-              <Icon aria-hidden="true" />
-              <span className="osiris-medallion__ability-label">{label}</span>
-              <span className="osiris-medallion__ability-state">
-                {abilities[ability] ? "On" : "Off"}
-              </span>
-            </button>
-          ))}
-          {/* THE LEDGER (owner order 2026-12-06 ~18:43 CST):
-              what he can type, in this same menu — out of the
-              main settings, one place only. */}
-          <button
-            type="button"
-            className="osiris-medallion__ability"
-            aria-expanded={ledgerOpen}
-            aria-label="Ledger — what you can type"
-            title="Ledger — the reference of what you can type"
-            onClick={() => setLedgerOpen((open) => !open)}
-          >
-            <BookOpen aria-hidden="true" />
-            <span className="osiris-medallion__ability-label">Ledger — what you can type</span>
-            <span className="osiris-medallion__ability-state">{ledgerOpen ? "Open" : ""}</span>
-          </button>
-          {ledgerOpen && (
-            <div className="osiris-medallion__ledger">
-              <CommandsDocument highlighted={null} />
-            </div>
-          )}
-        </div>
-      )}
+      {menuOpen && (barHost ? createPortal(menuStack, barHost) : menuStack)}
       {!barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
     </div>
   );

@@ -6142,6 +6142,16 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMenuControls={(controls) => {
                 osirisMenuControlsRef.current = controls;
               }}
+              menuTools={
+                <StageIconRail
+                  voiceAvailable={voiceAvailable}
+                  voiceListening={voiceListening}
+                  onToggleVoice={() => earRef.current?.toggle()}
+                  onAttachFile={handleChatAttachment}
+                  onSend={() => osirisBarControlsRef.current?.submit()}
+                  onInsertEmoji={(emoji) => osirisBarControlsRef.current?.insertText(emoji)}
+                />
+              }
             />
           </div>
         )}
@@ -6383,24 +6393,20 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           first build; the component stays on disk (nothing of
           his is deleted) but it never renders on the stage
           again. Its four keys — paperclip, smiley, mic,
-          sparkles — stand on the LEFT ICON RAIL in the top-right
-          trio's dress, serving Osiris's bar, the one place he
-          writes now. Commands reach him by / in the bar and by
-          the stage menu, exactly as he ordered. The box's other
-          doors keep their own openers: Reply history stands in
-          the menu and on its slash command; the thread's record
-          lives in History; attachments ride the rail's clip
-          through the same router (handleChatAttachment). */}
-      {!clearScreen && (
-        <StageIconRail
-          voiceAvailable={voiceAvailable}
-          voiceListening={voiceListening}
-          onToggleVoice={() => earRef.current?.toggle()}
-          onAttachFile={handleChatAttachment}
-          onSend={() => osirisBarControlsRef.current?.submit()}
-          onInsertEmoji={(emoji) => osirisBarControlsRef.current?.insertText(emoji)}
-        />
-      )}
+          sparkles — served Osiris's bar from a stage rail for a
+          night, and now stand INSIDE his three-lines menu
+          (owner order 2026-12-07: "put that inside those three
+          little lines and get rid of it from the screen — I
+          don't want to see it there"): the stage builds the
+          section and hands it to his medallion as menuTools,
+          above. Nothing of the four keys renders on the stage
+          itself anymore. Commands reach him by / in the bar
+          and by the stage menu, exactly as he ordered. The
+          box's other doors keep their own openers: Reply
+          history stands in the menu and on its slash command;
+          the thread's record lives in History; attachments
+          ride the menu clip through the same router
+          (handleChatAttachment). */}
       <OfficeScene active={officeOpen} onExit={() => setOfficeOpen(false)} />
       <BattleBox
         open={battleOpen}

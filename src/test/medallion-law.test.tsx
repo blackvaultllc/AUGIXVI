@@ -45,6 +45,10 @@ const stageSource = readFileSync(
   resolve(process.cwd(), "src/avatar/AvatarStage.tsx"),
   "utf8",
 );
+const osirisSource = readFileSync(
+  resolve(process.cwd(), "src/avatar/OsirisMedallion.tsx"),
+  "utf8",
+);
 
 /** Every rule body for an exact selector opening, in order. */
 function ruleBodies(css: string, selector: string): string[] {
@@ -471,17 +475,46 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     expect(props.onBarControls).toHaveBeenLastCalledWith(null);
   });
 
-  it("the rail's dress is pinned: top-left corner, the top-right trio's black and gold", () => {
+  it("the four keys stand inside his menu now — no rail stands on the stage (owner order 2026-12-07)", () => {
+    // The section's rule carries no stage seat anymore: not
+    // fixed, not at the top-left corner, not down any edge.
     const railRule = ruleBodies(fixCss, ".stage-icon-rail {")[0];
-    expect(railRule).toContain("top: 0.75rem");
-    expect(railRule).toContain("left: 0.75rem");
-    expect(railRule).not.toContain("top: 50%");
-    expect(railRule).not.toContain("translateY(-50%)");
-    expect(railRule).toContain("flex-direction: column");
+    expect(railRule).not.toContain("position: fixed");
+    expect(railRule).not.toContain("top: 0.75rem");
+    expect(railRule).not.toContain("left: 0.75rem");
+    expect(railRule).not.toContain("z-index");
+    // The keys keep their dress: round, black, gold.
     const buttonRule = ruleBodies(fixCss, ".stage-icon-rail__button {")[0];
     expect(buttonRule).toContain("background: #000");
     expect(buttonRule).toContain("rgb(255 217 77");
     expect(buttonRule).toContain("border-radius: 9999px");
+    // The stage hands the section to his medallion as menu
+    // tools, and the medallion renders it inside the stack.
+    expect(stageSource).toContain("menuTools={");
+    expect(osirisSource).toContain("osiris-medallion__menu-stack");
+    expect(osirisSource).toContain("{menuTools}");
+  });
+
+  it("the menu stack is seated in clear space, capped and scrolling — a sheet on the phone (owner order 2026-12-07)", () => {
+    const stackRules = ruleBodies(fixCss, ".osiris-medallion__menu-stack {");
+    expect(stackRules.length).toBeGreaterThanOrEqual(2);
+    // The standing seat: fixed to the viewport, above the
+    // bar and the windows, never taller than its space.
+    expect(stackRules[0]).toContain("position: fixed");
+    expect(stackRules[0]).toContain("z-index: 95");
+    expect(stackRules[0]).toContain("max-height:");
+    expect(stackRules[0]).toContain("overflow-y: auto");
+    // The phone seat (the second stack rule is the ≤700px
+    // sheet): under the top cluster, inside the viewport.
+    expect(stackRules[1]).toContain("top: 4.25rem");
+    expect(stackRules[1]).toContain("left: 0.75rem");
+    expect(stackRules[1]).toContain("right: 0.75rem");
+    expect(stackRules[1]).toContain("max-height:");
+    // The old downward seat is gone from the sheet: nothing
+    // in his menu hangs off the medallion's own box anymore.
+    const abilitiesRule = ruleBodies(fixCss, ".osiris-medallion__abilities {")[0];
+    expect(abilitiesRule).not.toContain("top: calc(100% + 56px)");
+    expect(abilitiesRule).not.toContain("position: absolute");
   });
 });
 
@@ -526,6 +559,26 @@ describe("his abilities and his ledger live in his three-lines menu (owner order
     expect(props.onToggleAbility).toHaveBeenCalledWith("voice");
     fireEvent.click(eyes);
     expect(props.onToggleAbility).toHaveBeenCalledWith("eyes");
+  });
+
+  it("the message tools stand inside his menu, at the head of the panel (owner order 2026-12-07)", () => {
+    const { container } = renderWithMenu({
+      menuTools: <div data-testid="menu-tools-marker">tools</div>,
+    });
+    const stack = container.querySelector(".osiris-medallion__menu-stack");
+    expect(stack).not.toBeNull();
+    const marker = screen.getByTestId("menu-tools-marker");
+    // Inside the stack's panel, and FIRST in it — the tools
+    // stand above the ability switches, as he ordered them
+    // into the three-lines menu.
+    const panel = container.querySelector(".osiris-medallion__abilities");
+    expect(panel).not.toBeNull();
+    expect(stack!.contains(panel)).toBe(true);
+    expect(panel!.firstElementChild).toBe(marker);
+    // And the key row stands in the same stack, above it.
+    const keyRow = container.querySelector(".osiris-medallion__menu");
+    expect(keyRow).not.toBeNull();
+    expect(stack!.firstElementChild).toBe(keyRow);
   });
 
   it("the ledger stands in the same menu — the full command document, one tap in", () => {

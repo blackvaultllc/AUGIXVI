@@ -194,12 +194,15 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
 });
 
 describe("clean-screen round — every god his own chat", () => {
-  it("the window is gone from the stage: the rail stands, and the stage takes no box registration", () => {
+  it("the window is gone from the stage: the four keys live in Osiris's menu, and the stage takes no box registration", () => {
     // SUPERSEDED (owner order 2026-12-06 ~18:23 CST): the box
     // registered its controls for the stage while it stood.
     // The window is off the stage now — the stage mounts no
-    // CommandBox and takes no registration from it; the left
-    // icon rail stands in its place, serving Osiris's bar.
+    // CommandBox and takes no registration from it; the four
+    // keys served from a stage rail for a night and now stand
+    // inside Osiris's three-lines menu (owner order
+    // 2026-12-07), handed to his medallion as menuTools —
+    // the mount below is that hand-off, not a stage rail.
     expect(stageSource).not.toContain("<CommandBox");
     expect(stageSource).not.toContain("onMinimizeShortcut={(controls) => {");
     expect(stageSource).toContain("<StageIconRail");

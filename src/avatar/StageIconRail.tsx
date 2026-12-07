@@ -1,30 +1,29 @@
 /**
- * THE LEFT ICON RAIL (owner order 2026-12-06 ~18:23 CST,
- * superseding the bottom chat window's standing form):
- * "take the clip, the paperclip, the smiley face and the mic
- * and the other thing — take those four things, make them go
- * like the ones on the top right, and put them on the left
- * hand side... we're not going to use this big ugly thing
- * anymore."
+ * THE MESSAGE TOOLS — THE FOUR KEYS INSIDE OSIRIS'S MENU
+ * (owner order 2026-12-07, voice call, superseding the
+ * top-left rail of 2026-12-06):
+ * "When I hit those three little lines and it opens up the
+ * stuff — that stuff that's on the left side of the screen,
+ * you can put that inside those three little lines and get
+ * rid of it from the screen. I don't want to see it there."
  *
- * The four keys the bottom window carried — paperclip
- * (attach), smiley (emoji), mic (voice input), sparkles
- * (send) — stand here as round icon buttons in the TOP LEFT
- * corner of the stage (owner order 2026-12-06, his later
- * call: up top on the left hand side, going vertical like
- * the bell notification's cluster), in the same dress as
- * the top-right trio (black, gold border, gold key). They
- * serve the one place
- * he writes now: Osiris's bar. The sparkle sends the bar's
- * draft and the smiley inserts into it, both through the
- * bar controls the medallion registers; the paperclip hands
- * the picked file to the stage's attachment router, exactly
- * as the window's clip did; the mic toggles the same ear.
+ * The four keys the bottom chat window once carried —
+ * paperclip (attach), smiley (emoji), mic (voice input),
+ * sparkles (send) — stood first on a left rail, then in the
+ * top-left corner. They stand on NO part of the stage now:
+ * they live inside Osiris's three-lines menu, as a labeled
+ * section of his menu panel, in the same black/gold round
+ * dress. They serve the one place he writes: Osiris's bar.
+ * The sparkle sends the bar's draft and the smiley inserts
+ * into it, both through the bar controls the medallion
+ * registers; the paperclip hands the picked file to the
+ * stage's attachment router, exactly as the window's clip
+ * did; the mic toggles the same ear.
  *
- * The rail is a tool column, never a window: nothing here
- * opens over the stage except the small emoji picker he
- * summons with the smiley key, and it folds away on an
- * outside press or Escape (the medallion-menu discipline).
+ * The emoji picker opens INSIDE the menu, in the panel's
+ * own flow, and folds away on an outside press or Escape
+ * (the medallion-menu discipline) — nothing of this section
+ * ever stands over the stage.
  */
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Paperclip, Smile, Sparkles } from "lucide-react";
@@ -74,66 +73,89 @@ export function StageIconRail({
   }, [emojiOpen]);
 
   return (
-    <div className="stage-icon-rail" ref={rootRef} aria-label="Message tools">
-      {onAttachFile && (
-        <>
-          <input
-            ref={attachRef}
-            type="file"
-            className="sr-only"
-            aria-label="Attach a picture or file"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) onAttachFile(file);
-            }}
-          />
+    <div className="stage-icon-rail" ref={rootRef} role="group" aria-label="Message tools">
+      <span className="stage-icon-rail__title" aria-hidden="true">
+        Message tools
+      </span>
+      <div className="stage-icon-rail__keys">
+        {onAttachFile && (
+          <span className="stage-icon-rail__tool">
+            <input
+              ref={attachRef}
+              type="file"
+              className="sr-only"
+              aria-label="Attach a picture or file"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) onAttachFile(file);
+              }}
+            />
+            <button
+              type="button"
+              className="stage-icon-rail__button"
+              onClick={() => attachRef.current?.click()}
+              aria-label="Attach a picture or file"
+              title="Attach a picture or file"
+            >
+              <Paperclip aria-hidden="true" size={16} />
+            </button>
+            <span className="stage-icon-rail__caption" aria-hidden="true">
+              Attach
+            </span>
+          </span>
+        )}
+        <span className="stage-icon-rail__tool">
           <button
             type="button"
             className="stage-icon-rail__button"
-            onClick={() => attachRef.current?.click()}
-            aria-label="Attach a picture or file"
-            title="Attach a picture or file"
+            onClick={() => setEmojiOpen((open) => !open)}
+            aria-expanded={emojiOpen}
+            aria-label={emojiOpen ? "Close the emoji picker" : "Add an emoji"}
+            title="Add an emoji"
           >
-            <Paperclip aria-hidden="true" size={16} />
+            <Smile aria-hidden="true" size={16} />
           </button>
-        </>
-      )}
-      <button
-        type="button"
-        className="stage-icon-rail__button"
-        onClick={() => setEmojiOpen((open) => !open)}
-        aria-expanded={emojiOpen}
-        aria-label={emojiOpen ? "Close the emoji picker" : "Add an emoji"}
-        title="Add an emoji"
-      >
-        <Smile aria-hidden="true" size={16} />
-      </button>
-      <button
-        type="button"
-        className="stage-icon-rail__button"
-        onClick={onToggleVoice}
-        disabled={!voiceAvailable}
-        aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
-        title={
-          voiceAvailable ? "Toggle voice input" : "Voice input is unavailable in this browser"
-        }
-      >
-        {voiceListening ? (
-          <MicOff aria-hidden="true" size={16} />
-        ) : (
-          <Mic aria-hidden="true" size={16} />
-        )}
-      </button>
-      <button
-        type="button"
-        className="stage-icon-rail__button"
-        onClick={onSend}
-        aria-label="Send the message to Osiris"
-        title="Send — the bar's line to Osiris"
-      >
-        <Sparkles aria-hidden="true" size={16} />
-      </button>
+          <span className="stage-icon-rail__caption" aria-hidden="true">
+            Emoji
+          </span>
+        </span>
+        <span className="stage-icon-rail__tool">
+          <button
+            type="button"
+            className="stage-icon-rail__button"
+            onClick={onToggleVoice}
+            disabled={!voiceAvailable}
+            aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
+            title={
+              voiceAvailable ? "Toggle voice input" : "Voice input is unavailable in this browser"
+            }
+          >
+            {voiceListening ? (
+              <MicOff aria-hidden="true" size={16} />
+            ) : (
+              <Mic aria-hidden="true" size={16} />
+            )}
+          </button>
+          <span className="stage-icon-rail__caption" aria-hidden="true">
+            Voice
+          </span>
+        </span>
+        <span className="stage-icon-rail__tool">
+          <button
+            type="button"
+            className="stage-icon-rail__button"
+            onClick={onSend}
+            aria-label="Send the message to Osiris"
+            title="Send — the bar's line to Osiris"
+          >
+            <Sparkles aria-hidden="true" size={16} />
+          </button>
+          <span className="stage-icon-rail__caption" aria-hidden="true">
+            Send
+          </span>
+        </span>
+      </div>
       {emojiOpen && (
         <div className="stage-icon-rail__emoji" role="group" aria-label="Emoji picker">
           {CHAT_EMOJIS.map((emoji) => (
