@@ -9,9 +9,12 @@
  *
  * The four keys the bottom window carried — paperclip
  * (attach), smiley (emoji), mic (voice input), sparkles
- * (send) — stand here as round icon buttons on the LEFT edge
- * of the stage, in the same dress as the top-right trio
- * (black, gold border, gold key). They serve the one place
+ * (send) — stand here as round icon buttons in the TOP LEFT
+ * corner of the stage (owner order 2026-12-06, his later
+ * call: up top on the left hand side, going vertical like
+ * the bell notification's cluster), in the same dress as
+ * the top-right trio (black, gold border, gold key). They
+ * serve the one place
  * he writes now: Osiris's bar. The sparkle sends the bar's
  * draft and the smiley inserts into it, both through the
  * bar controls the medallion registers; the paperclip hands

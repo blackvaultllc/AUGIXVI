@@ -5,8 +5,8 @@ import { StageIconRail } from "@/avatar/StageIconRail";
 /**
  * THE LEFT ICON RAIL (owner order 2026-12-06 ~18:23 CST): the
  * bottom chat window's four keys — paperclip, smiley, mic,
- * sparkles — stand on the left edge of the stage as round
- * buttons in the top-right trio's dress, serving Osiris's
+ * sparkles — stand in the top-left corner of the stage as
+ * round buttons in the top-right trio's dress, serving Osiris's
  * bar. These pins hold their wiring: each key fires the same
  * act it fired on the window.
  */

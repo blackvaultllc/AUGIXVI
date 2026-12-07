@@ -2827,23 +2827,33 @@
    center; Osiris's bar stays the one place he writes, and
    the slash list he summons with / stands inside the bar,
    above the typing line, in the same black/gold/red.
+
+   RELOCATED TO THE TOP LEFT (owner order 2026-12-06, his
+   later call): "those four little icons... I wanted them to
+   proceed on top going vertical like the other ones like
+   the bell notification. I wanted those options to go up
+   top on the left hand side. On the top. Like the other
+   ones." The rail now mirrors the top-right cluster exactly:
+   fixed at the top corner (0.75rem), the same gap (0.5rem)
+   and the same key measure (2.3rem), stacked vertically
+   down from the top. The emoji picker opens beside the
+   rail's top so it never rides off the screen's top edge.
    ================================================================ */
 .avatar-stage .stage-icon-rail {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 40;
+  position: fixed;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 60;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.5rem;
 }
 .avatar-stage .stage-icon-rail__button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.3rem;
+  height: 2.3rem;
   border-radius: 9999px;
   background: #000;
   border: 1px solid rgb(255 217 77 / 55%);
@@ -2857,8 +2867,7 @@
 .avatar-stage .stage-icon-rail__emoji {
   position: absolute;
   left: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
   display: grid;
   grid-template-columns: repeat(4, 2.25rem);
   gap: 4px;

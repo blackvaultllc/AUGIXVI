@@ -342,9 +342,12 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     expect(props.onBarControls).toHaveBeenLastCalledWith(null);
   });
 
-  it("the rail's dress is pinned: left edge, the top-right trio's black and gold", () => {
+  it("the rail's dress is pinned: top-left corner, the top-right trio's black and gold", () => {
     const railRule = ruleBodies(fixCss, ".stage-icon-rail {")[0];
-    expect(railRule).toContain("left: 14px");
+    expect(railRule).toContain("top: 0.75rem");
+    expect(railRule).toContain("left: 0.75rem");
+    expect(railRule).not.toContain("top: 50%");
+    expect(railRule).not.toContain("translateY(-50%)");
     expect(railRule).toContain("flex-direction: column");
     const buttonRule = ruleBodies(fixCss, ".stage-icon-rail__button {")[0];
     expect(buttonRule).toContain("background: #000");
