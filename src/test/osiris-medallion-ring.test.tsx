@@ -56,11 +56,14 @@ describe("Osiris's medallion — no ring", () => {
         onToggleTeardrop={noop}
         onSelectFace={noop}
         onDirectMessage={noop}
+        toolsOpen
       />,
     );
-    const menuButton = container.querySelector(".osiris-medallion__menu-button");
-    expect(menuButton).not.toBeNull();
-    fireEvent.click(menuButton as HTMLButtonElement);
+    // NO MENU BUTTON STANDS ON OSIRIS (owner order 2026-12-07
+    // 06:12 CST): the trigger is the stage's top-cluster
+    // circle; the panel stands open here through the stage's
+    // own open state, handed down as toolsOpen.
+    expect(container.querySelector(".osiris-medallion__menu-button")).toBeNull();
     const teardropKey = container.querySelector(".osiris-medallion__key--teardrop");
     expect(teardropKey).not.toBeNull();
     expect(teardropKey!.getAttribute("aria-pressed")).toBe("false");

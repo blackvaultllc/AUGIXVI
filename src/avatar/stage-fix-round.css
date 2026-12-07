@@ -3504,3 +3504,81 @@
   font-weight: 700;
   padding: 0.55rem 1.1rem;
 }
+
+/* ================================================================
+   55) NOTHING AROUND OSIRIS (owner order 2026-12-07 06:12 CST,
+   from his live screen at 100% view): the three-lines button
+   leaves his head — it stands as a circle in the top cluster
+   beside the bell (§55b) — and the GOLD LINING that ringed
+   him and his container is GONE entirely. What stands in his
+   container now: Osiris, and behind him the MATRIX LINING —
+   his binary raining inside the container box, black, gold,
+   and red — nothing else around him. Clean pharaoh
+   presentation.
+   ================================================================ */
+/* The gold ring/lining around his face: gone at every seat.
+   The border and the gold ring shadows of §32/§39 stand
+   down; a soft black shade alone grounds the figure. */
+.avatar-stage .osiris-medallion .augie-presence {
+  border: none;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 35%);
+}
+/* The Matrix lining canvas: it fills his container, behind
+   the medallion, clipped to the container's own box — no
+   border of its own, no frame, the rain is the lining. */
+.avatar-stage .stage-osiris-center .osiris-matrix-lining {
+  position: absolute;
+  inset: -2.25rem -3rem;
+  width: calc(100% + 6rem);
+  height: calc(100% + 4.5rem);
+  z-index: -1;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.avatar-stage .stage-osiris-center {
+  isolation: isolate;
+}
+/* His old menu button's dress stands down with the button —
+   no .osiris-medallion__menu-button renders anywhere now. */
+.avatar-stage .osiris-medallion__menu-button {
+  display: none;
+}
+
+/* ================================================================
+   55b) THE TOOLS PANEL'S SEAT (owner order 2026-12-07 06:12
+   CST): opened from the top cluster's circle, his tools —
+   key row, message tools, ability switches, Ledger — stand
+   in clear space at the stage's top-right, under the cluster
+   that opened them, capped and scrolling inside themselves,
+   at desktop 100% zoom and on the phone alike. The seat
+   supersedes §51b's under-his-face seat: the panel must not
+   crowd or cover Osiris, and with the presentation (§53)
+   he steps aside while it stands. Every row reachable,
+   nothing cut off by the bar or the bubble.
+   ================================================================ */
+.avatar-stage .osiris-medallion__menu-stack {
+  position: fixed;
+  top: 4rem;
+  right: 0.75rem;
+  left: auto;
+  transform: none;
+  z-index: 95;
+  width: min(21rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 9.5rem);
+  overflow-y: auto;
+  animation: panel-rise-in 380ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@media (max-width: 700px) {
+  .avatar-stage .osiris-medallion__menu-stack {
+    top: 4rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: calc(100dvh - 10.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage .osiris-medallion__menu-stack {
+    animation: none;
+  }
+}

@@ -50,6 +50,7 @@ import {
   LayoutGrid,
   LocateFixed,
   LogOut,
+  Menu,
   Plane,
   Presentation,
   Radio,
@@ -447,6 +448,7 @@ import { getInboxState, getNotifications } from "./notifications.server";
 import { isSeriousSystemEntry, seriousSpeechLine } from "./seriousSpeech";
 import { NotificationsWindow } from "./NotificationsWindow";
 import { MatrixWall } from "./MatrixWall";
+import { OsirisMatrixLining } from "./OsirisMatrixLining";
 import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
 import { ExchangeWindow } from "./ExchangeWindow";
@@ -1317,6 +1319,13 @@ export function AvatarStage({
   // row is one line at one height — the same accordion and
   // symmetry rules as the tools list.
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  // OSIRIS'S TOOLS PANEL (owner order 2026-12-07 06:12 CST):
+  // the three-lines trigger left Osiris's head entirely and
+  // stands as a circle in the top cluster beside the bell;
+  // the stage owns the panel's open state and hands it to
+  // his medallion, which renders the panel itself in clear
+  // space — nothing stands on, beside, or below Osiris.
+  const [osirisToolsOpen, setOsirisToolsOpen] = useState(false);
   const [quickMenuGroup, setQuickMenuGroup] = useState<string | null>(null);
   const [deitiesOpen, setDeitiesOpen] = useState(false);
   // Personal safety pass (owner order 2026-11-26): his papers
@@ -6167,6 +6176,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         !councilOsirisPop.shown &&
         helperGod !== "osiris" && (
           <div className="stage-osiris-center">
+            {/* THE MATRIX LINING (owner order 2026-12-07
+                06:12 CST): his binary lines the inside of
+                Osiris's container, behind him — and the gold
+                lining that ringed the container is GONE
+                (§55): Osiris, the Matrix lining behind him,
+                nothing else around him. */}
+            <OsirisMatrixLining />
             <OsirisMedallion
               ready={ready}
               avatarState={state}
@@ -6215,6 +6231,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMenuControls={(controls) => {
                 osirisMenuControlsRef.current = controls;
               }}
+              toolsOpen={osirisToolsOpen}
+              onToolsOpenChange={setOsirisToolsOpen}
               menuTools={
                 <StageIconRail
                   voiceAvailable={voiceAvailable}
@@ -6646,6 +6664,23 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         />
       )}
       <div className="stage-top-bar">
+        {/* OSIRIS'S TOOLS CIRCLE (owner order 2026-12-07
+            06:12 CST): the three-lines button left Osiris
+            entirely and stands HERE, a circle beside the
+            bell. It opens his tools panel — his keys, the
+            message tools, the ability switches, his Ledger —
+            which rises in its own container in clear space
+            (the presentation law), never around Osiris. */}
+        <button
+          type="button"
+          className="stage-top-bar__button stage-top-bar__tools"
+          aria-expanded={osirisToolsOpen}
+          aria-label="Osiris's tools — his keys, message tools, abilities, and Ledger"
+          title="Osiris's tools"
+          onClick={() => setOsirisToolsOpen((open) => !open)}
+        >
+          <Menu aria-hidden="true" size={16} />
+        </button>
         {!inboxOpen && (
           <button
             type="button"

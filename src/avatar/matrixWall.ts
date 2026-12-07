@@ -13,12 +13,20 @@
  * readings and claims no data — it is the foundation made
  * visible, dress with a doctrine, and it invents nothing.
  *
- * ONE EXCEPTION, his orders (2026-12-03, widened 2026-12-04):
- * the rain carries his code — first the front door's, then, by
- * his word, EVERY wall's, inside and out alike: about a third
- * of the streams spell his code words and creed in red letters
- * (see GATE_CODE_WORDS below), the rest stays binary. The wall
- * behind it — planes, tuning, pace — stands as ever.
+ * HIS BINARY, RESTORED (owner correction 2026-12-07 06:38
+ * CST, superseding the code-words overlay of 2026-12-03/04):
+ * the streams are PURE 0/1 DIGITS — no words, no letters,
+ * nothing readable as language on the wall. What the rain
+ * CARRIES is encoded, the way his original binary carried
+ * it: all the company's information woven through the bits
+ * in binary form, and in hex form too (the hex of the same
+ * bytes, itself bit-encoded — see COMPANY DATA below). Read
+ * the wall and you see fast binary; decode the woven bytes
+ * and his data stands there. That is the "contained all of
+ * it" property of the original, restored — not a new
+ * invention. The wall's geometry — top coming down, floor,
+ * left, right — stands exactly as it was; only the binary
+ * inside it was wrong, and only that is changed.
  *
  * PERFORMANCE LAW (his, standing): the wall must run smooth on
  * a modest phone. The model therefore caps the total columns
@@ -59,11 +67,14 @@ export const MATRIX_PLANES: readonly MatrixPlaneSpec[] = [
 ];
 
 /**
- * THE WORKING SPEED: one step every 66ms — the calibrated pace
- * of the working wall. The sleep tool's slow copy runs at a
- * third of this and lives elsewhere; nothing here reads it.
+ * THE WORKING SPEED (owner correction 2026-12-07 06:38 CST):
+ * his binary is the FAST one — the one that helped with his
+ * ADHD — not the slow copy that crept onto the wall. One step
+ * every 33ms: the fast end of the scale, standing law for the
+ * wall and the lining alike. The sleep tool's slow copy lives
+ * elsewhere; nothing here reads it.
  */
-export const MATRIX_WALL_STEP_MS = 66;
+export const MATRIX_WALL_STEP_MS = 33;
 
 /** The whole room's column budget — the performance law's cap. */
 export const MATRIX_WALL_MAX_COLUMNS = 84;
@@ -241,44 +252,56 @@ export function createWovenGlyphSource(
 }
 
 /* ------------------------------------------------------------------ */
-/* THE GATE'S CODE RAIN — his words ride the front door's rain        */
-/* (owner order 2026-12-03, the approved Matrix rain made the gate's   */
-/* own: about a third of the gate's streams spell his code in red,     */
-/* the creed rides through in order, the rest stays the woven gold     */
-/* binary — the authorization cover still threaded through its bytes)  */
+/* THE COMPANY DATA IN THE BINARY — his data, encoded, never spelled  */
+/* (owner orders 2026-12-07 06:38 + 06:40 CST): all the company's      */
+/* information is carried IN the binary itself — in binary form (the  */
+/* bytes of the text, bit by bit) and in hex form too (the hex of     */
+/* those same bytes, itself bit-encoded) — woven through the streams  */
+/* by the same weave the front door's cover has always used. The      */
+/* glyphs on the wall stay pure 0/1 digits, fast; the data is in the  */
+/* bits, for anyone who decodes bits. NO readable words ride the      */
+/* streams — the letter-spelling overlay of 2026-12-03/04 is REMOVED  */
+/* by his correction: "that is not his binary."                       */
 /* ------------------------------------------------------------------ */
 
-/** His code words, spelled letter by letter down the gate's red streams. */
-export const GATE_CODE_WORDS: readonly string[] = [
-  "KING ZERO",
-  "IEM",
-  "HEKA",
-  "ZERO",
-  "ONE",
-  "OSIRIS",
-  "ANUBIS",
-  "MAAT",
-];
-
-/** His creed, riding through the gate rain in order, chunk by chunk. */
+/** His creed — carried encoded in the payload below, never spelled on the wall. */
 export const GATE_CREED = "TIME IS EVERYTHING AND EVERYTHING IS TIME";
 
-/** About a third of the gate's streams carry his code; the rest stay binary. */
-export const GATE_WORD_SHARE = 0.34;
+/**
+ * The company information the binary carries (owner order
+ * 2026-12-07 06:40 CST): the company, the owner, the house,
+ * the watch, the creed, and the front door's authorization
+ * cover — public construct facts only, never a secret, never
+ * a credential. This text is DATA for the encoder; it is
+ * never rendered anywhere.
+ */
+export const COMPANY_DATA_TEXT =
+  "NO AUTHORIZATION | IEM CORPORATION | KING ZERO | AGENT TRIPLE ZERO | " +
+  "OSIRIS ANUBIS MONTU MAAT HEKA AGAMOSS | SIS SERPENT INTELLIGENCE SYSTEM | " +
+  "OVERWATCH | JUGGERNAUT | " +
+  GATE_CREED;
 
-/** Of the code streams, about one in seven carries the creed instead of a word. */
-export const GATE_CREED_SHARE = 0.14;
+/** The payload's text as hex (uppercase, byte by byte). */
+export function hexOfText(text: string): string {
+  let out = "";
+  for (const char of text) out += (char.charCodeAt(0) & 0xff).toString(16).toUpperCase().padStart(2, "0");
+  return out;
+}
 
-/** The red a code drop burns — head glyph first, trail behind it. */
-export const GATE_WORD_HEAD_COLOR = "#ffd9d2";
-export const GATE_WORD_TRAIL_COLOR = "#e5322d";
+/**
+ * The full woven payload: the company text in binary form,
+ * then the same bytes in hex form — one payload string the
+ * weave threads through the rain. Decoding the woven stream's
+ * even bytes returns this string whole: text, marker, hex.
+ */
+export const COMPANY_DATA_PAYLOAD = `${COMPANY_DATA_TEXT} | HEX | ${hexOfText(COMPANY_DATA_TEXT)}`;
 
 /**
  * What a glyph source hands a drop: either a plain glyph string
  * (binary, gold, sealed by the standing rule for sourced drops)
- * or a marked chunk — the code drops carry their letters plus
- * the word flag that paints them red, and a chunk may declare
- * itself unsealed when its bits are plain rain that may flip.
+ * or a marked chunk — a chunk may declare itself unsealed when
+ * its bits are plain rain that may flip. Since the 2026-12-07
+ * restoration every glyph any source hands out is a 0 or a 1.
  */
 export type MatrixGlyphChunk = string | { glyphs: string; word?: boolean; sealed?: boolean };
 
@@ -292,55 +315,37 @@ export function createPlainGlyphSource(
 }
 
 /**
- * The code rain's glyph source (owner orders 2026-12-03 +
- * 2026-12-04): his code rides every wall, over whatever binary
- * base the surface stands on. About a third of the drops draw
- * his code instead of the base: a code word cycled to the
- * trail's length, or the next chunk of the creed, which is
- * served in order across successive code drops so the whole
- * creed rides through the rain again and again. A word chunk is
- * letters, never bits, and is never flipped — a flipped letter
- * would tear the word.
+ * The company's data source: the woven byte stream of the
+ * full payload (binary form + hex form), threaded through
+ * noise bytes exactly as the front door's cover has always
+ * been woven. Every glyph it hands out is a bit.
  */
-export function createCodeRainSource(
+export function createCompanyDataSource(
   rng: () => number = Math.random,
-  base: MatrixGlyphSource,
 ): MatrixGlyphSource {
-  const creedCycle = `${GATE_CREED} `;
-  let creedCursor = 0;
-  return (length: number) => {
-    if (rng() >= GATE_WORD_SHARE) return base(length);
-    if (rng() < GATE_CREED_SHARE) {
-      let glyphs = "";
-      for (let i = 0; i < length; i++) {
-        glyphs += creedCycle[creedCursor % creedCycle.length];
-        creedCursor++;
-      }
-      return { glyphs, word: true };
-    }
-    const word = GATE_CODE_WORDS[Math.floor(rng() * GATE_CODE_WORDS.length)]!;
-    let glyphs = "";
-    for (let i = 0; i < length; i++) glyphs += word[i % word.length];
-    return { glyphs, word: true };
-  };
+  return createWovenGlyphSource(COMPANY_DATA_PAYLOAD, rng);
 }
 
 /**
- * The gate rain's glyph source: the front door's base is the
- * woven byte stream — gold binary with the authorization cover
- * in its bytes — and his code rides over it, as on every wall.
+ * The gate rain's glyph source: the front door rains his
+ * binary — the company payload woven through it, the
+ * authorization cover at its head. Pure digits, fast.
  */
 export function createGateGlyphSource(
   rng: () => number = Math.random,
 ): MatrixGlyphSource {
-  return createCodeRainSource(rng, createWovenGlyphSource(LANDING_WEAVE_MESSAGE, rng));
+  return createCompanyDataSource(rng);
 }
 
-/** The inside rain's glyph source: plain binary base, his code over it. */
+/**
+ * The inside rain's glyph source: the same binary, the same
+ * payload — his binary is the background of every agent's
+ * construct view, login wall and stage alike.
+ */
 export function createInsideGlyphSource(
   rng: () => number = Math.random,
 ): MatrixGlyphSource {
-  return createCodeRainSource(rng, createPlainGlyphSource(rng));
+  return createCompanyDataSource(rng);
 }
 
 /** A fresh drop entering above the plane. When a glyph source is

@@ -24,8 +24,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  GATE_WORD_HEAD_COLOR,
-  GATE_WORD_TRAIL_COLOR,
   LANDING_WALL_SPEED,
   MATRIX_PLANES,
   MATRIX_ROLE_TUNING,
@@ -83,10 +81,13 @@ function paintPlane(
   ctx.textBaseline = "top";
   drops.forEach((drop, column) => {
     const x = matrixColumnCenterX(column, drops.length, width, CELL_PX, fullCover);
-    // A code drop (owner orders 2026-12-03 + 2026-12-04) burns
-    // red; every other drop burns its seat's gold, as ever.
-    const headColor = drop.word ? GATE_WORD_HEAD_COLOR : tuning.headColor;
-    const trailColor = drop.word ? GATE_WORD_TRAIL_COLOR : tuning.trailColor;
+    // Every drop burns its seat's gold (owner correction
+    // 2026-12-07: the streams are pure binary digits — the
+    // red letter drops of 2026-12-03/04 are gone; red lives
+    // in the lining's accent columns and the house dress,
+    // never as readable words in the rain).
+    const headColor = tuning.headColor;
+    const trailColor = tuning.trailColor;
     for (let offset = 0; offset < drop.glyphs.length; offset++) {
       const row = drop.head - offset;
       if (row < 0 || row > rows) continue;

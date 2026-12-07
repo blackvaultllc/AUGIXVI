@@ -158,7 +158,14 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     // three-lines button, plus the message option that opens
     // his direct-message screen under him.
     expect(boxSource).not.toContain("avatar-command-box__console-menu");
-    expect(osirisSource).toContain("Open Osiris's menu");
+    // THE TRIGGER LEFT OSIRIS (owner order 2026-12-07 06:12
+    // CST): no menu button stands on his medallion at all —
+    // the stage's top-cluster circle opens his tools, and the
+    // stage hands the open state down to the medallion.
+    expect(osirisSource).not.toContain("Open Osiris's menu");
+    expect(osirisSource).not.toContain("osiris-medallion__menu-button");
+    expect(stageSource).toContain("stage-top-bar__tools");
+    expect(stageSource).toContain("toolsOpen={osirisToolsOpen}");
     expect(osirisSource).toContain("Anchor the chat window");
     expect(osirisSource).toContain("Unanchor the chat window");
     expect(osirisSource).toContain("Reset the chat window to its home form");

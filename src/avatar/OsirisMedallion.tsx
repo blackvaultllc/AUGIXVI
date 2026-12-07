@@ -91,6 +91,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { AugiePresence } from "./AugiePresence";
+import { registerPanel } from "./presentation";
 import { CommandsDocument } from "./CommandBox";
 import type { AvatarState } from "./AvatarBridge";
 import {
@@ -148,6 +149,8 @@ export function OsirisMedallion({
   onToggleAbility,
   onMenuControls,
   menuTools,
+  toolsOpen,
+  onToolsOpenChange,
   line,
 }: {
   /** His living face's signals — the same the panel face read. */
@@ -190,14 +193,40 @@ export function OsirisMedallion({
    *  send) that stood on the stage's rail until the owner
    *  ordered them off the screen (2026-12-07): the stage
    *  builds the section and it renders HERE, inside his
-   *  three-lines menu, above the ability switches. */
+   *  tools panel, above the ability switches. */
   menuTools?: ReactNode;
+  /** THE TOOLS PANEL'S OPEN STATE (owner order 2026-12-07
+   *  06:12 CST, superseding the menu's seat on this
+   *  medallion): the three-lines button LEAVES Osiris
+   *  entirely — it stands as a circle in the stage's top
+   *  cluster beside the bell, and the stage owns the open
+   *  state and hands it down through these. Nothing stands
+   *  on him, beside him, or below him. When the stage does
+   *  not pass them (a bare render), the panel can still be
+   *  opened through the registered ledger control alone. */
+  toolsOpen?: boolean;
+  onToolsOpenChange?: (open: boolean) => void;
   /** Osiris's latest response — it stands in his speech
    *  bubble at his mouth, where the Captain reads it (the
    *  2026-12-06 speech-bubble law; the bar is input only). */
   line?: string;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  // The tools panel's open state: the stage's top-cluster
+  // circle owns it when it passes the controls down (the
+  // standing stage law); a bare render keeps a local state
+  // the ledger control alone can raise. There is NO button
+  // for it on this medallion anymore (owner order 2026-12-07
+  // 06:12 CST).
+  const [localMenuOpen, setLocalMenuOpen] = useState(false);
+  const menuOpen = toolsOpen ?? localMenuOpen;
+  const setMenuOpen = useCallback(
+    (open: boolean | ((current: boolean) => boolean)) => {
+      const next = typeof open === "function" ? (open as (c: boolean) => boolean)(toolsOpen ?? localMenuOpen) : open;
+      if (onToolsOpenChange) onToolsOpenChange(next);
+      if (toolsOpen === undefined) setLocalMenuOpen(next);
+    },
+    [toolsOpen, localMenuOpen, onToolsOpenChange],
+  );
   const [draft, setDraft] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const menuStackRef = useRef<HTMLDivElement>(null);
@@ -214,6 +243,17 @@ export function OsirisMedallion({
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
   }, [line]);
 
+  // THE PRESENTATION GOVERNS THE TOOLS PANEL (owner order
+  // 2026-12-07 06:12 CST): while his tools stand open, the
+  // panel registers in the presentation store like every
+  // FloatingWindow, so Osiris steps aside and the panel
+  // stands in its own space in front — it never crowds or
+  // covers him, and closing it returns him to center.
+  useEffect(() => {
+    if (!menuOpen) return;
+    return registerPanel("osiris-tools");
+  }, [menuOpen]);
+
   // His menu folds away on an outside press or Escape. The
   // menu stack renders through a portal into the stage root
   // (below), so "inside" means the medallion OR the stack.
@@ -222,6 +262,11 @@ export function OsirisMedallion({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (rootRef.current?.contains(target) || menuStackRef.current?.contains(target)) return;
+      // The stage's tools circle is the panel's own trigger
+      // (it stands in the top cluster now, outside both
+      // roots): a press on it toggles through its own click,
+      // never through this outside-press close.
+      if ((target as Element).closest?.(".stage-top-bar__tools")) return;
       setMenuOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
@@ -610,16 +655,13 @@ export function OsirisMedallion({
           <span className="osiris-medallion__speech-tail" aria-hidden="true" />
         </div>
       )}
-      <button
-        type="button"
-        className="osiris-medallion__menu-button"
-        aria-label="Open Osiris's menu"
-        aria-expanded={menuOpen}
-        title="Osiris's menu — his keys and his message screen"
-        onClick={() => setMenuOpen((open) => !open)}
-      >
-        <Menu aria-hidden="true" />
-      </button>
+      {/* NO MENU BUTTON STANDS ON OSIRIS (owner order
+          2026-12-07 06:12 CST): the three-lines trigger left
+          him entirely — it is a circle in the stage's top
+          cluster beside the bell, and the stage hands the
+          open state down. Nothing on him, beside him, or
+          below him. The panel itself still renders here,
+          portaled into the stage root in clear space. */}
       {menuOpen && (barHost ? createPortal(menuStack, barHost) : menuStack)}
       {!barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
     </div>

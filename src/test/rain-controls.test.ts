@@ -85,7 +85,7 @@ describe("the rain settings store", () => {
 });
 
 describe("the inside rain", () => {
-  it("carries his code over plain binary, about a third of its streams", () => {
+  it("is pure binary in every stream — his data rides encoded in the bits, never spelled (owner correction 2026-12-07)", () => {
     const source = createInsideGlyphSource(seeded(20261204));
     let words = 0;
     let binary = 0;
@@ -93,21 +93,21 @@ describe("the inside rain", () => {
     for (let i = 0; i < total; i++) {
       const chunk = source(9);
       if (typeof chunk === "object" && chunk.word) words++;
+      else if (typeof chunk === "string" && /^[01]{9}$/.test(chunk)) binary++;
       else if (typeof chunk === "object" && /^[01]{9}$/.test(chunk.glyphs)) binary++;
     }
-    expect(words / total).toBeGreaterThan(0.25);
-    expect(words / total).toBeLessThan(0.43);
-    expect(binary / total).toBeGreaterThan(0.5);
+    expect(words).toBe(0);
+    expect(binary / total).toBe(1);
   });
 
-  it("leaves its plain drops unsealed so they still flip, and seals its words", () => {
-    const plain = newMatrixDrop(20, 9, () => 0.5, createInsideGlyphSource(() => 0.99));
-    expect(plain.word).toBeUndefined();
-    expect(plain.sealed).toBeUndefined();
-    expect(plain.glyphs).toMatch(/^[01]{9}$/);
-    // rng 0 forces the flip draw: a plain drop's bit flips.
-    const [flipped] = stepMatrixDrops([plain], 20, 9, () => 0);
-    expect(flipped!.glyphs).not.toBe(plain.glyphs);
-    expect(flipped!.glyphs).toMatch(/^[01]{9}$/);
+  it("seals its woven drops so the encoded data is never torn by a flip", () => {
+    const drop = newMatrixDrop(20, 9, () => 0.5, createInsideGlyphSource(() => 0.99));
+    expect(drop.word).toBeUndefined();
+    expect(drop.sealed).toBe(true);
+    expect(drop.glyphs).toMatch(/^[01]{9}$/);
+    // rng 0 forces the flip draw on plain rain; a sealed woven
+    // drop's bits stand — a flipped bit would tear the payload.
+    const [stepped] = stepMatrixDrops([drop], 20, 9, () => 0);
+    expect(stepped!.glyphs).toBe(drop.glyphs);
   });
 });

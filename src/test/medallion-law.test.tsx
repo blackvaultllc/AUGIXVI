@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { OsirisMedallion } from "@/avatar/OsirisMedallion";
 
@@ -35,6 +36,34 @@ import { OsirisMedallion } from "@/avatar/OsirisMedallion";
  *   direct-message screen opening under him. At rest he is
  *   not on the stage at all (the one-god order above).
  */
+
+
+/**
+ * THE STAGE'S SIDE OF THE TOOLS PANEL (owner order 2026-12-07
+ * 06:12 CST): the three-lines trigger no longer stands on the
+ * medallion — the stage's top-cluster circle owns the open
+ * state. This harness stands in for the stage in these tests:
+ * its button is the trigger, the medallion only renders the
+ * panel the trigger opens.
+ */
+function OsirisHarness({
+  props,
+}: {
+  props: Parameters<typeof OsirisMedallion>[0];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Osiris's tools — his keys, message tools, abilities, and Ledger"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      />
+      <OsirisMedallion {...props} toolsOpen={open} onToolsOpenChange={setOpen} />
+    </>
+  );
+}
 
 const styles = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
 const fixCss = readFileSync(
@@ -176,7 +205,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
       onDirectMessage: vi.fn(),
       ...over,
     };
-    const utils = render(<OsirisMedallion {...props} />);
+    const utils = render(<OsirisHarness props={props} />);
     return { ...utils, props };
   }
 
@@ -208,7 +237,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
   it("the three-lines button pops his menu: the four keys in a row, plus his message option", () => {
     const { container, props } = renderOsiris();
     const openMenu = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
+      fireEvent.click(screen.getByRole("button", { name: "Osiris's tools — his keys, message tools, abilities, and Ledger" }));
     openMenu();
     const menu = container.querySelector(".osiris-medallion__menu");
     expect(menu).not.toBeNull();
@@ -239,7 +268,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
 
   it("the anchor key speaks its other state when the window is anchored", () => {
     renderOsiris({ anchored: true });
-    fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Osiris's tools — his keys, message tools, abilities, and Ledger" }));
     expect(
       screen.getByRole("menuitem", { name: "Unanchor the chat window" }),
     ).toBeInTheDocument();
@@ -275,7 +304,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
       bubble!.querySelector(".osiris-medallion__speech-name")!.textContent,
     ).toBe("Osiris");
     // The menu's message key turns his eyes to the bar.
-    fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Osiris's tools — his keys, message tools, abilities, and Ledger" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris" }));
     const input = screen.getByPlaceholderText("Message Osiris");
     expect(document.activeElement).toBe(input);
@@ -311,14 +340,14 @@ describe("his answer stands in a speech bubble at his mouth (owner order 2026-12
       onDirectMessage: vi.fn(),
       ...over,
     };
-    const utils = render(<OsirisMedallion {...props} />);
+    const utils = render(<OsirisHarness props={props} />);
     return { ...utils, props };
   }
 
   it("the bubble pops at his medallion — name at its head, his words inside, a tail on it — and no bubble before he answers", () => {
     const { container, rerender, props } = renderOsiris();
     expect(container.querySelector(".osiris-medallion__speech")).toBeNull();
-    rerender(<OsirisMedallion {...props} line="I stand watch, Captain." />);
+    rerender(<OsirisHarness props={{ ...props, line: "I stand watch, Captain." }} />);
     const bubble = container.querySelector(".osiris-medallion__speech");
     expect(bubble).not.toBeNull();
     // The bubble hangs on the medallion itself, NOT in the bar.
@@ -400,7 +429,7 @@ describe("his answer stands in a speech bubble at his mouth (owner order 2026-12
       value: 500,
       configurable: true,
     });
-    rerender(<OsirisMedallion {...props} line="First words. And more." />);
+    rerender(<OsirisHarness props={{ ...props, line: "First words. And more." }} />);
     expect(scroller.scrollTop).toBe(500);
   });
 
@@ -433,7 +462,7 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
       onBarControls: vi.fn(),
       ...over,
     };
-    const utils = render(<OsirisMedallion {...props} />);
+    const utils = render(<OsirisHarness props={props} />);
     return { ...utils, props };
   }
 
@@ -516,6 +545,30 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     expect(abilitiesRule).not.toContain("top: calc(100% + 56px)");
     expect(abilitiesRule).not.toContain("position: absolute");
   });
+
+  it("the tools seat is the top cluster's now, the gold lining is gone, and the Matrix lining stands in his container (owner order 2026-12-07 06:12 CST)", () => {
+    // The LAST stack rule in the sheet is the standing seat:
+    // under the top cluster at the stage's top-right.
+    const stackRules = ruleBodies(fixCss, ".osiris-medallion__menu-stack {");
+    const seat = stackRules[stackRules.length - 2] ?? "";
+    expect(seat).toContain("top: 4rem");
+    expect(seat).toContain("right: 0.75rem");
+    // No menu button renders on the medallion; its dress is
+    // stood down in the sheet.
+    expect(osirisSource).not.toContain("osiris-medallion__menu-button");
+    const buttonRules = ruleBodies(fixCss, ".osiris-medallion__menu-button {");
+    expect(buttonRules[buttonRules.length - 1]).toContain("display: none");
+    // The gold lining around his face is gone: the last
+    // augie-presence rule for his medallion carries no gold
+    // border and no gold ring shadow.
+    const faceRules = ruleBodies(fixCss, ".osiris-medallion .augie-presence {");
+    const lastFace = faceRules[faceRules.length - 1] ?? "";
+    expect(lastFace).toContain("border: none");
+    expect(lastFace).not.toContain("212 175 55");
+    // The Matrix lining stands inside his container, behind him.
+    expect(stageSource).toContain("<OsirisMatrixLining />");
+    expect(fixCss).toContain(".stage-osiris-center .osiris-matrix-lining");
+  });
 });
 
 describe("his abilities and his ledger live in his three-lines menu (owner orders 2026-12-06 ~18:42–18:43 CST)", () => {
@@ -542,8 +595,8 @@ describe("his abilities and his ledger live in his three-lines menu (owner order
       onToggleAbility: vi.fn(),
       ...over,
     };
-    const utils = render(<OsirisMedallion {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
+    const utils = render(<OsirisHarness props={props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Osiris's tools — his keys, message tools, abilities, and Ledger" }));
     return { ...utils, props };
   }
 
