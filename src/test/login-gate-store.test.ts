@@ -21,6 +21,7 @@ const attempt = (overrides: Partial<GateAttemptRecord>): GateAttemptRecord => ({
   namedAs: "Zero",
   note: "",
   photoFile: null,
+  account: null,
   ...overrides,
 });
 

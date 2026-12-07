@@ -22,12 +22,34 @@ import {
   releaseDoorRestriction,
   type DoorRestrictionsResult,
 } from "./doorSecurity.server";
+import { getStoplightLog, type StoplightView } from "./snapshotStoplight.server";
+import type { StoplightGrade } from "./snapshotStoplight";
 
 type GateLogState =
   | { kind: "loading" }
   | { kind: "denied"; configured: boolean }
   | { kind: "unavailable" }
-  | { kind: "ready"; view: GateLogView; attempts: GateAttemptsView | null; checks: PhotoChecksView | null };
+  | {
+      kind: "ready";
+      view: GateLogView;
+      attempts: GateAttemptsView | null;
+      checks: PhotoChecksView | null;
+      stoplight: StoplightView | null;
+    };
+
+/** The light in words, for the officer's read. */
+function stoplightWords(grade: StoplightGrade): string {
+  switch (grade) {
+    case "green":
+      return "GREEN — looks like the same person";
+    case "yellow":
+      return "YELLOW — maybe; blurry or unclear";
+    case "red":
+      return "RED — does not look like any past picture on the account";
+    case "ungraded":
+      return "UNGRADED";
+  }
+}
 
 async function loadAuthClient(): Promise<SupabaseClient | null> {
   let url = import.meta.env["VITE_SUPABASE_URL"]?.trim();
@@ -97,7 +119,13 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
       // 2026-11-28): Anubis's in-session asks and their answers,
       // kept beside the doorbell record on the core.
       const checks = await getPhotoChecks({ data: { accessToken } }).catch(() => null);
-      setState({ kind: "ready", view, attempts, checks });
+      // The stoplight record rides the same way (owner order
+      // 2026-12-07): the snapshot grades, for the security
+      // officer's review — the light informs the human; it
+      // has never blocked an entry and it flags nothing by
+      // itself.
+      const stoplight = await getStoplightLog({ data: { accessToken } }).catch(() => null);
+      setState({ kind: "ready", view, attempts, checks, stoplight });
     } catch {
       setState({ kind: "unavailable" });
     }
@@ -238,6 +266,44 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
                               See the picture
                             </button>
                           ))}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </>
+            )}
+            {state.stoplight?.authorized && (
+              <>
+                <h3 className="window-gate-log__section">
+                  Snapshot stoplight — the logical look, for the security officer
+                </h3>
+                <p className="window-gate-log__count">
+                  {!state.stoplight.storageAvailable
+                    ? "The stoplight record lives on the core machine — it can only be read from the Parrot copy."
+                    : state.stoplight.entries.length === 0
+                      ? "No snapshots graded yet. A non-operator account's first snapshot becomes its reference; the grades start with the second."
+                      : `${state.stoplight.entries.length} graded snapshot${state.stoplight.entries.length === 1 ? "" : "s"} on the record. The light never blocked an entry — it stands here for the security officer's own judgment.`}
+                </p>
+                {state.stoplight.storageAvailable && state.stoplight.entries.length > 0 && (
+                  <ol className="window-gate-log__list">
+                    {state.stoplight.entries.map((entry, index) => (
+                      <li
+                        key={`${entry.snapshotId}-${index}`}
+                        className={`window-gate-log__item${entry.grade === "red" ? " window-gate-log__item--flagged" : ""}`}
+                      >
+                        <div className="window-gate-log__meta">
+                          {new Date(entry.at).toLocaleString()} · {entry.account}
+                          {entry.grade === "red" && (
+                            <span className="window-gate-log__flag"> · For the security officer&apos;s review</span>
+                          )}
+                        </div>
+                        <div className="window-gate-log__path">{stoplightWords(entry.grade)}</div>
+                        <div className="window-gate-log__agent">
+                          {entry.reason} New picture: {entry.snapshotId}
+                          {entry.referenceIds.length > 0
+                            ? ` — compared against: ${entry.referenceIds.join(", ")}.`
+                            : "."}
+                        </div>
                       </li>
                     ))}
                   </ol>

@@ -123,6 +123,7 @@ describe("attempt records", () => {
     namedAs: "Zero",
     note: "",
     photoFile: "attempt-20261126142200-1.jpg",
+    account: null,
     ...overrides,
   });
 

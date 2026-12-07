@@ -158,13 +158,26 @@ export async function recordGateAttempt(
   record: GateAttemptRecord,
   photo?: Uint8Array | null,
 ): Promise<boolean> {
+  return (await recordGateAttemptStored(record, photo)) !== null;
+}
+
+/**
+ * The same recording, returning the record as stored — the
+ * photo's core-made file name rides it, which the STOPLIGHT
+ * (snapshotStoplight.ts) needs to name the snapshot it
+ * grades. Null where the store does not exist or the write
+ * failed.
+ */
+export async function recordGateAttemptStored(
+  record: GateAttemptRecord,
+  photo?: Uint8Array | null,
+): Promise<GateAttemptRecord | null> {
   const store = await getGateAttemptStore();
-  if (!store) return false;
+  if (!store) return null;
   try {
-    await store.record(record, photo);
-    return true;
+    return await store.record(record, photo);
   } catch {
-    return false;
+    return null;
   }
 }
 

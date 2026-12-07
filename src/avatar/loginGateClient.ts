@@ -29,6 +29,13 @@ export async function postGateAttemptRecord(input: {
   namedAs: string | null;
   note: string;
   photo: Blob | null;
+  /**
+   * The account the attempt belongs to (the email as typed
+   * at the door) — non-owner flows only, for the STOPLIGHT's
+   * grading. The owner's own door never sends one: his
+   * override stands exactly as it is.
+   */
+  account?: string | null;
 }): Promise<void> {
   try {
     const photoBase64 = input.photo ? await blobToBase64(input.photo) : undefined;
@@ -39,6 +46,7 @@ export async function postGateAttemptRecord(input: {
         namedAs: input.namedAs,
         note: input.note,
         ...(photoBase64 ? { photoBase64 } : {}),
+        ...(input.account ? { account: input.account } : {}),
       },
     });
   } catch {

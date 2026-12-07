@@ -164,6 +164,18 @@ export interface GateAttemptRecord {
   note: string;
   /** Core-side photo file name, or null when no snapshot exists. */
   photoFile: string | null;
+  /**
+   * The account this attempt belongs to — the email as typed
+   * at the door — or null. Carried only for non-owner flows:
+   * the STOPLIGHT (owner order 2026-12-07, snapshotStoplight.ts)
+   * grades a non-operator account's snapshot against that
+   * account's own reference pictures, and it needs to know
+   * whose they are. The owner's own door never carries one —
+   * his override stands exactly as it is, and nothing about
+   * his entry waits on any grading. Records written before
+   * the field existed parse with null.
+   */
+  account: string | null;
 }
 
 /**
@@ -218,7 +230,8 @@ function isGateAttemptRecord(value: unknown): value is GateAttemptRecord {
     (GATE_ATTEMPT_RESULTS as readonly string[]).includes(r["result"]) &&
     (typeof r["namedAs"] === "string" || r["namedAs"] === null) &&
     typeof r["note"] === "string" &&
-    (typeof r["photoFile"] === "string" || r["photoFile"] === null)
+    (typeof r["photoFile"] === "string" || r["photoFile"] === null) &&
+    (typeof r["account"] === "string" || r["account"] === null || r["account"] === undefined)
   );
 }
 
@@ -234,7 +247,15 @@ export function parseGateAttempts(text: string): GateAttemptRecord[] {
     if (!trimmed) continue;
     try {
       const parsed: unknown = JSON.parse(trimmed);
-      if (isGateAttemptRecord(parsed)) records.push(parsed);
+      if (isGateAttemptRecord(parsed)) {
+        // Records written before the account field existed
+        // stand with null — the stoplight simply never
+        // grades them, like every owner-door record.
+        records.push({
+          ...parsed,
+          account: typeof parsed.account === "string" ? parsed.account : null,
+        });
+      }
     } catch {
       // Skip the malformed line.
     }

@@ -31,8 +31,10 @@ import {
   GATE_PHOTO_MAX_BYTES,
   readGateAttemptPhoto,
   readGateAttempts,
-  recordGateAttempt,
+  recordGateAttemptStored,
 } from "./loginGateStore.server";
+import { isStoplightAccount } from "./snapshotStoplight";
+import { gradeSnapshotForAccount } from "./snapshotStoplightRuntime.server";
 
 /* ---------------- recording (the doorbell) ---------------- */
 
@@ -43,6 +45,13 @@ export interface GateAttemptPost {
   note: string;
   /** One JPEG frame, base64 — present only when the camera was granted. */
   photoBase64?: string;
+  /**
+   * The account the attempt belongs to (the email as typed
+   * at the door) — carried only by non-owner sign-in flows,
+   * for the STOPLIGHT's grading (snapshotStoplight.ts). The
+   * owner's own door never sends one.
+   */
+  account?: string;
 }
 
 const NOTE_MAX_CHARS = 512;
@@ -75,6 +84,9 @@ function isGateAttemptPost(input: unknown): input is GateAttemptPost {
   ) {
     return false;
   }
+  if (p["account"] !== undefined && !isStoplightAccount(p["account"])) {
+    return false;
+  }
   return true;
 }
 
@@ -99,6 +111,7 @@ export const postGateAttempt = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data }): Promise<{ recorded: boolean }> => {
+    const photo = decodePhoto(data.photoBase64);
     const record: GateAttemptRecord = {
       ts: new Date().toISOString(),
       door: data.door,
@@ -106,9 +119,31 @@ export const postGateAttempt = createServerFn({ method: "POST" })
       namedAs: data.namedAs,
       note: data.note,
       photoFile: null,
+      account:
+        data.result === "credentials-fallback" && isStoplightAccount(data.account)
+          ? data.account.trim().toLowerCase()
+          : null,
     };
-    const recorded = await recordGateAttempt(record, decodePhoto(data.photoBase64));
-    return { recorded };
+    const stored = await recordGateAttemptStored(record, photo);
+    // THE STOPLIGHT (owner order 2026-12-07): a non-operator
+    // account's recorded snapshot is queued for grading
+    // against that account's reference pictures. Fire-and-
+    // forget by law: the attempt is already recorded, the
+    // door has already answered, and the grade can never
+    // reach back and block or delay the entry it rode in on.
+    if (
+      stored?.photoFile &&
+      stored.account &&
+      stored.result === "credentials-fallback" &&
+      photo
+    ) {
+      void gradeSnapshotForAccount({
+        account: stored.account,
+        snapshotId: stored.photoFile,
+        snapshotBytes: photo,
+      });
+    }
+    return { recorded: stored !== null };
   });
 
 /* ---------------- reading (operator only) ---------------- */

@@ -296,6 +296,13 @@ export function OperatorGate() {
   const gatePhotoRef = useRef<Blob | null>(null);
   const gateArmedRef = useRef(false);
   const gateRecordedRef = useRef(false);
+  // The email as typed at this door, mirrored into a ref so
+  // the conclusion record (a stable callback) can carry the
+  // account for the stoplight on non-owner flows.
+  const emailRef = useRef("");
+  useEffect(() => {
+    emailRef.current = email;
+  }, [email]);
   // The door pass, mirrored into a ref so the conclusion
   // record (a stable callback) can tell whose door the flow
   // came through.
@@ -355,6 +362,18 @@ export function OperatorGate() {
             : "Credentials carried the entry. No camera picture could be taken on this device."
           : "The sign-in was refused after the credentials were presented.",
       photo: gatePhotoRef.current,
+      // THE STOPLIGHT (owner order 2026-12-07): a non-owner
+      // flow's snapshot is graded against that account's own
+      // reference pictures, so the record carries the account
+      // (the email as typed at this door). The owner's own
+      // seat never carries one — his override stands exactly
+      // as it is, and his entry never waits on any grading.
+      account:
+        result === "credentials-fallback" &&
+        doorMatchRef.current?.seat !== OWNER_SEAT &&
+        emailRef.current.trim()
+          ? emailRef.current.trim()
+          : null,
     });
   }, []);
   const activeAccessTokenRef = useRef("");
