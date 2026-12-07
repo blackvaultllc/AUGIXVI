@@ -241,7 +241,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     ).toBeInTheDocument();
   });
 
-  it("his bar stands at the bottom of the screen: he types there, the line goes to Osiris, and the response stands in the bar", () => {
+  it("his bar stands at the bottom of the screen: he types there, the line goes to Osiris, and the response stands in his bubble — never in the bar", () => {
     const { container, props } = renderOsiris({
       line: "I stand watch, Captain.",
     });
@@ -258,10 +258,18 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     const seatRule = barRules[barRules.length - 1];
     expect(seatRule).toContain("bottom: 14px");
     expect(seatRule).toContain("top: auto");
-    // His latest response stands in the bar, under his name.
-    const line = container.querySelector(".osiris-medallion__bar-line");
-    expect(line).not.toBeNull();
-    expect(line!.textContent).toContain("I stand watch, Captain.");
+    // His latest response NEVER stands in the bar (owner order
+    // 2026-12-06, his phone screenshot): the bar is the typing
+    // line only, so it can never grow up over him. The answer
+    // stands in his speech bubble at his mouth, under his name.
+    expect(container.querySelector(".osiris-medallion__bar-line")).toBeNull();
+    expect(bar!.textContent).not.toContain("I stand watch, Captain.");
+    const bubble = container.querySelector(".osiris-medallion__speech");
+    expect(bubble).not.toBeNull();
+    expect(bubble!.textContent).toContain("I stand watch, Captain.");
+    expect(
+      bubble!.querySelector(".osiris-medallion__speech-name")!.textContent,
+    ).toBe("Osiris");
     // The menu's message key turns his eyes to the bar.
     fireEvent.click(screen.getByRole("button", { name: "Open Osiris's menu" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris" }));
@@ -279,6 +287,127 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     fireEvent.change(input, { target: { value: "/wordbox off" } });
     fireEvent.click(screen.getByRole("button", { name: "Send the message to Osiris" }));
     expect(props.onDirectMessage).toHaveBeenCalledWith("/wordbox off");
+  });
+});
+
+describe("his answer stands in a speech bubble at his mouth (owner order 2026-12-06, his phone screenshot)", () => {
+  function renderOsiris(over: Partial<Parameters<typeof OsirisMedallion>[0]> = {}) {
+    const props = {
+      ready: true,
+      avatarState: "IDLE" as const,
+      voiceListening: false,
+      acting: false,
+      speaking: false,
+      anchored: false,
+      onToggleAnchor: vi.fn(),
+      onResetWindow: vi.fn(),
+      onOpenMenu: vi.fn(),
+      onMinimizeWindow: vi.fn(),
+      onSelectFace: vi.fn(),
+      onDirectMessage: vi.fn(),
+      ...over,
+    };
+    const utils = render(<OsirisMedallion {...props} />);
+    return { ...utils, props };
+  }
+
+  it("the bubble pops at his medallion — name at its head, his words inside, a tail on it — and no bubble before he answers", () => {
+    const { container, rerender, props } = renderOsiris();
+    expect(container.querySelector(".osiris-medallion__speech")).toBeNull();
+    rerender(<OsirisMedallion {...props} line="I stand watch, Captain." />);
+    const bubble = container.querySelector(".osiris-medallion__speech");
+    expect(bubble).not.toBeNull();
+    // The bubble hangs on the medallion itself, NOT in the bar.
+    expect(
+      container
+        .querySelector(".osiris-medallion")!
+        .contains(bubble),
+    ).toBe(true);
+    expect(
+      container.querySelector(".osiris-medallion__bar")!.contains(bubble),
+    ).toBe(false);
+    // His red name stands at the bubble's head, as it stood in
+    // the bar — the name pop-up he likes, kept.
+    const name = bubble!.querySelector(".osiris-medallion__speech-name");
+    expect(name).not.toBeNull();
+    expect(name!.textContent).toBe("Osiris");
+    // His words stand in the bubble's own scroll well.
+    const scroll = bubble!.querySelector(".osiris-medallion__speech-scroll");
+    expect(scroll).not.toBeNull();
+    expect(scroll!.textContent).toContain("I stand watch, Captain.");
+    // A comic tail rides the bubble — the turned square that
+    // points back at his mouth.
+    expect(
+      bubble!.querySelector(".osiris-medallion__speech-tail"),
+    ).not.toBeNull();
+    expect(bubble!.getAttribute("aria-label")).toBe(
+      "Osiris said: I stand watch, Captain.",
+    );
+  });
+
+  it("the bubble's dress is pinned: beside his head at mouth level, capped, scrolling inside, black and gold and red — no blue", () => {
+    const bodies = ruleBodies(fixCss, ".osiris-medallion__speech {");
+    expect(bodies.length).toBeGreaterThanOrEqual(2);
+    const base = bodies[0];
+    // Anchored beside the medallion, its middle at mouth level.
+    expect(base).toContain("position: absolute");
+    expect(base).toContain("left: calc(100% + 18px)");
+    expect(base).toContain("top: 56%");
+    // Capped at 38% of the stage height — it never grows over him.
+    expect(base).toContain("max-height: 38vh");
+    // Matrix dress: black ground, gold border, no blue anywhere.
+    expect(base).toContain("rgb(0 0 0");
+    expect(base).toContain("rgb(255 217 77");
+    expect(base).not.toContain("rgb(5 8 16");
+    expect(base).not.toContain("#f7efdb");
+    // His name in the rain's red.
+    const nameRule = ruleBodies(fixCss, ".osiris-medallion__speech-name {")[0];
+    expect(nameRule).toContain("rgb(255 45 45)");
+    // The words scroll INSIDE the bubble.
+    const scrollRule = ruleBodies(fixCss, ".osiris-medallion__speech-scroll {")[0];
+    expect(scrollRule).toContain("overflow-y: auto");
+    // The tail: the house turned square, pointing at his mouth.
+    const tailRule = ruleBodies(fixCss, ".osiris-medallion__speech-tail {")[0];
+    expect(tailRule).toContain("rotate(135deg)");
+    expect(tailRule).toContain("left: -9px");
+  });
+
+  it("on the phone the bubble stands above him, capped at the band's measure, tail down at his head", () => {
+    const bodies = ruleBodies(fixCss, ".osiris-medallion__speech {");
+    const phone = bodies[bodies.length - 1];
+    expect(phone).toContain("bottom: calc(100% + 12px)");
+    expect(phone).toContain("max-height: 26vh");
+    expect(phone).toContain("left: 50%");
+    const tailBodies = ruleBodies(fixCss, ".osiris-medallion__speech-tail {");
+    const phoneTail = tailBodies[tailBodies.length - 1];
+    expect(phoneTail).toContain("rotate(45deg)");
+    expect(phoneTail).toContain("bottom: -9px");
+  });
+
+  it("the scroll follows his newest words to the bottom as the answer lands", () => {
+    const { container, rerender, props } = renderOsiris({
+      line: "First words.",
+    });
+    const scroller = container.querySelector(
+      ".osiris-medallion__speech-scroll",
+    ) as HTMLDivElement;
+    expect(scroller).not.toBeNull();
+    Object.defineProperty(scroller, "scrollHeight", {
+      value: 500,
+      configurable: true,
+    });
+    rerender(<OsirisMedallion {...props} line="First words. And more." />);
+    expect(scroller.scrollTop).toBe(500);
+  });
+
+  it("the bar carries no answer text at all — its rules for the old in-bar line are gone from the sheet", () => {
+    expect(ruleBodies(fixCss, ".osiris-medallion__bar-line {")).toHaveLength(0);
+    expect(ruleBodies(fixCss, ".osiris-medallion__bar-name {")).toHaveLength(0);
+    const { container } = renderOsiris({ line: "I stand watch, Captain." });
+    const bar = container.querySelector(".osiris-medallion__bar");
+    expect(bar).not.toBeNull();
+    expect(bar!.querySelector("input")).not.toBeNull();
+    expect(bar!.textContent).not.toContain("I stand watch");
   });
 });
 

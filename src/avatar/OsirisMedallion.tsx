@@ -26,11 +26,23 @@
  * back i see it there." A single slim BAR stands under Osiris:
  * the Captain types in it and the line goes to Osiris directly
  * (his own direct-message path, separate from the main chat
- * window), and Osiris's latest response stands IN the bar,
- * readable there — no panel, no box window. The bar wears the
- * Matrix dress: black, gold, red — no blue anywhere. Typed
- * commands (including /wordbox on and /wordbox off) ride the
- * same command line as every other line he sends.
+ * window). The bar wears the Matrix dress: black, gold, red —
+ * no blue anywhere. Typed commands (including /wordbox on and
+ * /wordbox off) ride the same command line as every other line
+ * he sends.
+ *
+ * HIS ANSWER STANDS IN A SPEECH BUBBLE (owner order 2026-12-06,
+ * his phone screenshot, superseding the response's seat in the
+ * bar): the bar's answer block grew upward from the bottom of
+ * the screen and buried Osiris under his own words. His words:
+ * the answer is "supposed to pop up like it's coming out of
+ * Osiris's mouth just like every other construct" — a comic
+ * speech bubble anchored at his head, its tail pointing at his
+ * mouth. The bubble hangs on THIS medallion (never the bar):
+ * capped in height, his words scrolling inside it, his red
+ * name standing at its head as it stood in the bar. The bar is
+ * the typing line only now. This bubble is NOT the word box:
+ * the cream box and its /wordbox law stand untouched.
  * - Tapping his FACE turns the conversation to Osiris and
  *   opens the chat window addressed to him (every god his own
  *   chat — the clean-screen law, kept): he is reached in the
@@ -156,14 +168,26 @@ export function OsirisMedallion({
   /** The menu's outward controls (/help opens the ledger
    *  through them); cleared with null when the seat hides. */
   onMenuControls?: (controls: OsirisMenuControls | null) => void;
-  /** Osiris's latest response — it stands in his bar, where
-   *  the Captain reads it (the 2026-12-06 bar law). */
+  /** Osiris's latest response — it stands in his speech
+   *  bubble at his mouth, where the Captain reads it (the
+   *  2026-12-06 speech-bubble law; the bar is input only). */
   line?: string;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const barInputRef = useRef<HTMLInputElement>(null);
+  const speechScrollRef = useRef<HTMLDivElement>(null);
+
+  // HIS WORDS SCROLL INSIDE THE BUBBLE (owner order 2026-12-06):
+  // as his answer lands — whole or streaming in pieces — the
+  // bubble's scroll follows the newest words to the bottom, so
+  // the Captain always reads the end of what Osiris is saying
+  // without the bubble ever growing past its cap.
+  useEffect(() => {
+    const scroller = speechScrollRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [line]);
 
   // His menu folds away on an outside press or Escape.
   useEffect(() => {
@@ -289,20 +313,12 @@ export function OsirisMedallion({
             ~18:43 CST): one slim typing bar — it stands at the
             BOTTOM of the screen now (the stylesheet carries it
             there), a plain typing window: he types here, and
-            Osiris's latest response stands in the bar above the
-            typing line. No box, no panel. Matrix dress: black,
-            gold, red. */}
+            that is all the bar carries. Osiris's latest response
+            stands in his speech bubble at his mouth (owner
+            order 2026-12-06, his phone screenshot) — no answer
+            text in the bar, so the bar never grows. No box, no
+            panel. Matrix dress: black, gold, red. */}
         <div className="osiris-medallion__bar">
-          {line && (
-            <p
-              className="osiris-medallion__bar-line"
-              role="status"
-              aria-label={`Osiris said: ${line}`}
-            >
-              <span className="osiris-medallion__bar-name">Osiris</span>
-              {line}
-            </p>
-          )}
           {slashOpen && suggestions.length > 0 && (
             <ul className="osiris-medallion__bar-slash" role="listbox" aria-label="Slash commands">
               {suggestions.map((command, index) => (
@@ -383,6 +399,31 @@ export function OsirisMedallion({
           captioned={false}
         />
       </div>
+      {/* HIS SPEECH BUBBLE (owner order 2026-12-06, his phone
+          screenshot): his latest answer pops up at his mouth in
+          a comic bubble — black, gold border, his red name at
+          its head, a tail pointing back at his mouth — anchored
+          to THIS medallion so it rides his head at every size.
+          The stylesheet caps its height and seats it beside him
+          on the wide stage, above him on the phone; his words
+          scroll inside it (the effect above follows the newest
+          line to the bottom). It folds with his bar — his chat
+          surface stands down whole, as it did when the answer
+          stood in the bar. Not the word box: that law is
+          untouched. */}
+      {line && !barFolded && (
+        <div
+          className="osiris-medallion__speech"
+          role="status"
+          aria-label={`Osiris said: ${line}`}
+        >
+          <span className="osiris-medallion__speech-name">Osiris</span>
+          <div className="osiris-medallion__speech-scroll" ref={speechScrollRef}>
+            <p className="osiris-medallion__speech-text">{line}</p>
+          </div>
+          <span className="osiris-medallion__speech-tail" aria-hidden="true" />
+        </div>
+      )}
       <button
         type="button"
         className="osiris-medallion__menu-button"
