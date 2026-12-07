@@ -62,6 +62,12 @@
  *   route, no other menu, and its contents answer only his
  *   verified operator session through the case endpoints —
  *   the room is built empty and he fills it himself.
+ * - THE COMMAND DECK (owner order 2026-12-07): the HUD
+ *   board he approved from the sandbox stands in this room
+ *   too — tiles, Osiris's center core and clock, the Matrix
+ *   window, gauges, the Agamoss panel, the roster, the log,
+ *   and real levers — fed by the Captain's Deck pipe and
+ *   the inbox, real data only; an unlinked source says so.
  */
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -69,6 +75,7 @@ import { MatrixWall } from "./MatrixWall";
 import { StudyView } from "./study/StudyView";
 import { CaseRoomView } from "./CaseRoomView";
 import { CaptainDeckView } from "./CaptainDeckView";
+import { CommandDeckView } from "./CommandDeckView";
 import { NotificationsPanel } from "./NotificationsWindow";
 import { PeopleBoardPanel } from "./PeopleBoardWindow";
 import type { OfficeKnock } from "./captainsOffice";
@@ -106,9 +113,10 @@ export function CaptainsOfficeView({
   const [studyOpen, setStudyOpen] = useState(false);
   const [caseRoomOpen, setCaseRoomOpen] = useState(false);
   const [deckOpen, setDeckOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !peopleOpen;
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen;
   return (
     <div
       className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
@@ -137,6 +145,8 @@ export function CaptainsOfficeView({
         {caseRoomOpen && <CaseRoomView onClose={() => setCaseRoomOpen(false)} />}
 
         {deckOpen && <CaptainDeckView onClose={() => setDeckOpen(false)} />}
+
+        {commandOpen && <CommandDeckView onClose={() => setCommandOpen(false)} />}
 
         {inboxOpen && <NotificationsPanel onClose={() => setInboxOpen(false)} />}
 
@@ -240,8 +250,15 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !deckOpen && !inboxOpen && !peopleOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !guest && (
           <div className="captains-office__knock-row">
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setCommandOpen(true)}
+            >
+              Command Deck
+            </button>
             <button
               type="button"
               className="captains-office__btn captains-office__btn--gold"

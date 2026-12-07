@@ -12150,3 +12150,302 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* THE COMMAND DECK (owner order 2026-12-07): the Office HUD
+   board — the sandbox deck's layout stood up inside the
+   Office, in the house dress: black ground, gold plates and
+   borders, red reserved for the core ring and the bar fills'
+   hot end. Wider than the Deck's column: it is a board, and
+   it stacks to one column on a phone. */
+.office-command-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 72rem;
+  text-align: center;
+}
+.office-command-deck__plate {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.office-command-deck__law {
+  margin: 0;
+  max-width: 40rem;
+  color: rgb(226 232 244 / 82%);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+.office-command-deck__note {
+  margin: 0;
+  color: rgb(226 232 244 / 60%);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+.office-command-deck__unlinked {
+  color: #ff8a7a;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+}
+.office-command-deck__tiles {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.6rem;
+  width: 100%;
+}
+.office-command-deck__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.7rem 0.4rem;
+  border: 1px solid rgb(212 175 55 / 35%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 82%);
+}
+.office-command-deck__tile-value {
+  color: #ffe98a;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.office-command-deck__tile--unlinked .office-command-deck__tile-value {
+  color: #ff8a7a;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+.office-command-deck__tile-label {
+  color: rgb(226 232 244 / 65%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.office-command-deck__grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+  align-items: start;
+}
+.office-command-deck__column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.office-command-deck__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(212 175 55 / 35%);
+  border-radius: 0.6rem;
+  background: rgb(8 12 22 / 82%);
+}
+.office-command-deck__heading {
+  margin: 0;
+  color: #f3d27a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.office-command-deck__stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: rgb(226 232 244 / 92%);
+  font-size: 0.85rem;
+}
+.office-command-deck__gauges,
+.office-command-deck__bars,
+.office-command-deck__rows,
+.office-command-deck__log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+}
+.office-command-deck__gauge {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+}
+.office-command-deck__gauge-label,
+.office-command-deck__row-label,
+.office-command-deck__bar-label {
+  color: rgb(226 232 244 / 70%);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.office-command-deck__gauge-value {
+  color: rgb(226 232 244 / 95%);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.office-command-deck__gauge .office-command-deck__bar {
+  grid-column: 1 / -1;
+}
+.office-command-deck__bar {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgb(212 175 55 / 15%);
+  overflow: hidden;
+}
+.office-command-deck__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c9a227, #ffe98a 70%, #c22e28);
+}
+.office-command-deck__bar-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.office-command-deck__bar-value {
+  color: #ffe98a;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  text-align: right;
+}
+.office-command-deck__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgb(212 175 55 / 15%);
+}
+.office-command-deck__row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.office-command-deck__row-text {
+  color: rgb(226 232 244 / 92%);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.office-command-deck__core {
+  padding-top: 1.2rem;
+  padding-bottom: 1.2rem;
+}
+.office-command-deck__disc {
+  position: relative;
+  width: 8.5rem;
+  height: 8.5rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgb(194 46 40 / 22%), rgb(5 4 3 / 90%) 68%);
+  border: 1px solid rgb(212 175 55 / 45%);
+}
+.office-command-deck__disc-ring {
+  position: absolute;
+  inset: 0.55rem;
+  border-radius: 50%;
+  border: 2px solid rgb(194 46 40 / 65%);
+  border-top-color: #ffe98a;
+  border-bottom-color: #ffe98a;
+}
+.office-command-deck__core-name {
+  margin: 0;
+  color: #ffe98a;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+.office-command-deck__core-seat {
+  margin: 0;
+  color: rgb(243 210 122 / 85%);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.office-command-deck__clock {
+  margin: 0;
+  color: rgb(226 232 244 / 96%);
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.office-command-deck__core-sub {
+  margin: 0;
+  color: rgb(226 232 244 / 65%);
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+}
+.office-command-deck__matrix {
+  position: relative;
+  width: 100%;
+  height: 11rem;
+  border: 1px solid rgb(212 175 55 / 25%);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #050403;
+}
+.office-command-deck__matrix .osiris-matrix-lining {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.office-command-deck__log-panel {
+  align-items: stretch;
+}
+.office-command-deck__log-panel .office-command-deck__heading {
+  text-align: center;
+}
+.office-command-deck__log {
+  gap: 0.25rem;
+  color: rgb(226 232 244 / 70%);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.office-command-deck__commands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+@media (max-width: 900px) {
+  .office-command-deck__tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .office-command-deck__grid {
+    grid-template-columns: 1fr;
+  }
+  .office-command-deck__column--center {
+    order: -1;
+  }
+}
+@media (max-width: 480px) {
+  .office-command-deck__tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
