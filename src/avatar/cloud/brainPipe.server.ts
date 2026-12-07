@@ -5,6 +5,28 @@
  * NVIDIA → Ollama → simulatedAI. If one dies, the next answers. Status names
  * only — no values. (Mistral and NVIDIA added as the fourth and fifth
  * brains, owner order 2026-12-06.)
+ *
+ * DEFAULT MODELS RAISED (2026-12-07, from the AI capability
+ * survey — config only, no new keys, order unchanged):
+ *   · OpenRouter was the weakest link in the building — an
+ *     8B Llama — and, with Groq and Gemini still keyless, it
+ *     is the first cloud brain that actually answers. Its
+ *     default is now anthropic/claude-sonnet-5.5, verified
+ *     in OpenRouter's own live models list at change time
+ *     (frontier tier, $2/$10 per MTok, 1M context).
+ *   · Groq's llama-3.1-8b-instant is stale: Groq's December
+ *     2026 catalog moved the Llama IDs to Enterprise /
+ *     contact-sales and lists openai/gpt-oss-120b as the
+ *     self-serve production model, so the pipe is right the
+ *     day its key lands. (Groq's models list itself needs
+ *     the key — probed at change time, it answers 401
+ *     without one; the survey's flagged free-tier conflict
+ *     resolves the day the key exists to probe with.)
+ *   · Gemini's gemini-2.0-flash is reported shut down. The
+ *     default is the gemini-flash-latest alias — always the
+ *     current Gemini Flash — because the survey's sources
+ *     split on the exact 3.x number and no key exists yet
+ *     to pin it from a live list.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -20,19 +42,19 @@ export const PROVIDER_SECRETS = [
     provider: "Groq",
     secret: "GROQ_API_KEY",
     endpoint: "https://api.groq.com/openai/v1/chat/completions",
-    defaultModel: "llama-3.1-8b-instant",
+    defaultModel: "openai/gpt-oss-120b",
   },
   {
     provider: "Gemini",
     secret: "GEMINI_API_KEY",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/models",
-    defaultModel: "gemini-2.0-flash",
+    defaultModel: "gemini-flash-latest",
   },
   {
     provider: "OpenRouter",
     secret: "OPENROUTER_API_KEY",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
-    defaultModel: "meta-llama/llama-3.1-8b-instruct",
+    defaultModel: "anthropic/claude-sonnet-5.5",
   },
   {
     provider: "Mistral",

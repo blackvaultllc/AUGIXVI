@@ -623,11 +623,13 @@ export interface BrainYesNoAnswer {
   source: string | null;
 }
 
-/** The pipe's default models (brainPipe.server.ts), per online brain. */
+/** The pipe's default models (brainPipe.server.ts), per online brain.
+ *  Raised with the pipe's own defaults, 2026-12-07 — see the
+ *  brainPipe header for the survey and the live-list evidence. */
 const BRAIN_YESNO_MODELS: Partial<Record<string, string>> = {
-  groq: "llama-3.1-8b-instant",
-  gemini: "gemini-2.0-flash",
-  openrouter: "meta-llama/llama-3.1-8b-instruct",
+  groq: "openai/gpt-oss-120b",
+  gemini: "gemini-flash-latest",
+  openrouter: "anthropic/claude-sonnet-5.5",
   mistral: "mistral-large-latest",
   nvidia: "meta/llama-3.3-70b-instruct",
 };
