@@ -33,7 +33,7 @@ const section53 = fixCss.slice(fixCss.indexOf("53) THE PRESENTATION"));
 function ruleBody(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`).exec(css);
-  if (!match) throw new Error(`rule not found: ${selector}`);
+  if (!match || match[1] === undefined) throw new Error(`rule not found: ${selector}`);
   return match[1];
 }
 
@@ -108,7 +108,7 @@ describe("a FloatingWindow takes its stand", () => {
 describe("the §53 dress moves every deity and raises the panel", () => {
   it("the stage carries the presenting class off the store", () => {
     expect(stageSource).toContain("useAnyPanelOpen()");
-    expect(stageSource).toContain('presenting ? " avatar-stage--presenting" : ""');
+    expect(stageSource).toContain('panelPresenting ? " avatar-stage--presenting" : ""');
   });
 
   it("the center figure steps aside on the computer and up on the phone", () => {
