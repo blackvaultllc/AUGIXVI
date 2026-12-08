@@ -6,6 +6,14 @@
  * only — no values. (Mistral and NVIDIA added as the fourth and fifth
  * brains, owner order 2026-12-06.)
  *
+ * THE PERSONA RIDES EVERY CALL (owner order 2026-12-08): this pipe
+ * once sent his words to the providers BARE — no system prompt —
+ * and the first keyed provider answered as a memory-less generic
+ * assistant, disclaimer and all, in Osiris's place. Every provider
+ * now receives OSIRIS_CLOUD_SYSTEM_PROMPT (personaPrompt.ts) in
+ * its own shape, and an answer that still leaks a stranger form
+ * is refused and failed over, never spoken.
+ *
  * DEFAULT MODELS RAISED (2026-12-07, from the AI capability
  * survey — config only, no new keys, order unchanged):
  *   · OpenRouter was the weakest link in the building — an
@@ -31,6 +39,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { CORE_BRIDGE_TOKEN_HEADER } from "../coreBridge.server";
+import {
+  containsStrangerForm,
+  personaChatMessages,
+  personaGeminiBody,
+} from "../personaPrompt";
 
 type RequestWithCloudflareEnv = Request & {
   runtime?: { cloudflare?: { env?: Record<string, unknown> } };
@@ -262,15 +275,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": key ?? "" },
             signal: controller.signal,
-            body: JSON.stringify({
-              contents: [
-                ...(data.history ?? []).map((h) => ({
-                  role: h.role === "assistant" ? "model" : "user",
-                  parts: [{ text: h.content }],
-                })),
-                { role: "user", parts: [{ text: data.message }] },
-              ],
-            }),
+            body: JSON.stringify(personaGeminiBody(data.history ?? [], data.message)),
           });
           if (res.status === 429) throw new Error("rate-limited");
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -286,7 +291,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             body: JSON.stringify({
               model: entry.defaultModel,
               stream: false,
-              messages: [...(data.history ?? []), { role: "user", content: data.message }],
+              messages: personaChatMessages(data.history ?? [], data.message),
             }),
           });
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -299,7 +304,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             signal: controller.signal,
             body: JSON.stringify({
               model: entry.defaultModel,
-              messages: [...(data.history ?? []), { role: "user", content: data.message }],
+              messages: personaChatMessages(data.history ?? [], data.message),
               max_tokens: 400,
             }),
           });
@@ -309,6 +314,16 @@ export const askCloudBrain = createServerFn({ method: "POST" })
           answer = payload.choices?.[0]?.message?.content?.trim() ?? null;
         }
         clearTimeout(timer);
+        if (answer && containsStrangerForm(answer)) {
+          // THE STRANGER REFUSAL (owner order 2026-12-08): a
+          // provider that answers as a memory-less generic
+          // assistant — disclaimer opening, reset-memory claim,
+          // first-time claim — has not answered as Osiris at
+          // all. It counts as a death, like an empty answer,
+          // and the pipe fails over to the next brain.
+          deaths.push(`${entry.provider}: answered as a stranger — persona refused`);
+          continue;
+        }
         if (answer) return { answer, provider: entry.provider, offlineNotice: null };
         deaths.push(`${entry.provider}: empty answer`);
       } catch (error) {
