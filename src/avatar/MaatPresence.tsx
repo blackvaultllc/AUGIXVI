@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarState } from "./AvatarBridge";
 import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./presenceState";
+import { SandboxRain } from "./SandboxRain";
 
 /**
  * MA'AT IN THE SEAT (owner order, voice call 2026-12-08 — the
@@ -67,6 +68,18 @@ import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./p
  * movement in her own frames. The clip is chosen by the same
  * presenceKindFor signals the stage already tracks, so her
  * face only ever shows what the construct is doing.
+ *
+ * SHE STANDS IN THE RAIN (owner order 2026-12-08: "get rid of
+ * that black circle background she's in and put the matrix
+ * behind her so she can match with the whole user
+ * interface"): in HIS seat her clips carry true alpha — the
+ * black ground they were generated on is matted out of every
+ * frame — and the seat's ground is the construct's ONE Matrix
+ * (the locked sandbox rain, rendered inside her medallion),
+ * so she stands in the same rain the whole interface stands
+ * in. No blend trick: where her frame is transparent, the
+ * rain is what shows. Khadija's first figure keeps its own
+ * ground exactly as it was — the rain stands in his seat only.
  */
 
 export const MAAT_WAKING_MS = 5000;
@@ -220,12 +233,13 @@ export function MaatPresence({
   return (
     <div className="osiris-presence">
       <div
-        className="augie-presence maat-presence"
+        className={`augie-presence maat-presence${figure === "wave" ? " maat-presence--in-rain" : ""}`}
         data-presence={presenceName}
         role="img"
         aria-label={`Ma'at — Truth, Balance, Order, ${asset.label}`}
         title={`Ma'at — Truth, Balance, Order, ${asset.label}`}
       >
+        {figure === "wave" && <SandboxRain surface="inside" variant="fill" />}
         <img
           key={asset.src}
           className="augie-presence__video maat-presence__img"
