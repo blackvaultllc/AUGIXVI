@@ -5,9 +5,11 @@ import { MAAT_POSTER_FIRST } from "../MaatPresence";
 import type { AvatarState } from "../AvatarBridge";
 import { currentSpeechVoices, pickSpeechVoice, warmSpeechVoices } from "../speechVoice";
 import {
+  LEARNER_MAAT_ACTIONS,
   LEARNER_MAAT_BROWSER_PITCH,
   LEARNER_MAAT_BROWSER_RATE,
   LEARNER_MAAT_CLIPS,
+  learnerMaatAction,
   learnerMaatClip,
   type LearnerMaatClip,
 } from "./learnerMaatVoice";
@@ -30,9 +32,12 @@ import {
  *     her five prepared clips — in a row of big buttons in her
  *     words. Tap one and she does it in her seat. Her "Making
  *     Something" is her orb-play class motion (she is at her
- *     making, hands busy in the light). No action set beyond
- *     these five exists as assets for her figure; nothing from
- *     the wave woman's set is seated here.
+ *     making, hands busy in the light). Beside them stand HER
+ *     OWN ACTIONS (owner order 2026-12-08): Wave, Thumbs Up,
+ *     Orb, Music, Dance — generated from her own figure's still
+ *     and checked frame by frame; tap one and she performs it,
+ *     then returns to resting on her own when it ends. Nothing
+ *     from the wave woman's set is seated here.
  *  2. HER YOUNG VOICE: when she speaks on this side she speaks
  *     in a young girl's voice — on the core, Piper
  *     en_US-amy-medium raised ×1.25 (a synthesized voice raised
@@ -130,6 +135,7 @@ export function LearnerMaatSeat() {
   const [deviceEarMode, setDeviceEarMode] = useState(false);
   const recordingRef = useRef<LearnerRecording | null>(null);
   const deviceEarRef = useRef<LearnerDeviceEarSession | null>(null);
+  const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     warmSpeechVoices();
@@ -137,8 +143,21 @@ export function LearnerMaatSeat() {
     return () => {
       recordingRef.current?.cancel();
       deviceEarRef.current?.cancel();
+      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
       stopSeatSpeech();
     };
+  }, []);
+
+  /** An action plays once through, then she rests again. */
+  const playAction = useCallback((clip: LearnerMaatClip) => {
+    if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+    setPicked(clip);
+    if (clip.playMs) {
+      actionTimerRef.current = setTimeout(() => {
+        actionTimerRef.current = null;
+        setPicked((now) => (now?.id === clip.id ? null : now));
+      }, clip.playMs);
+    }
   }, []);
 
   const say = useCallback((text: string) => {
@@ -179,6 +198,10 @@ export function LearnerMaatSeat() {
 
   async function startTalk() {
     setNote(null);
+    if (actionTimerRef.current) {
+      clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = null;
+    }
     setPicked(null);
     if (deviceEarMode) {
       const started = startLearnerDeviceEar({
@@ -360,10 +383,31 @@ export function LearnerMaatSeat() {
             onClick={() => {
               stopSeatSpeech();
               setPhase("resting");
+              if (actionTimerRef.current) {
+                clearTimeout(actionTimerRef.current);
+                actionTimerRef.current = null;
+              }
               setPicked(clip.id === "idle" ? null : learnerMaatClip(clip.id));
             }}
           >
             <img src={clip.id === "idle" ? MAAT_POSTER_FIRST : clip.src} alt="" draggable={false} />
+            <span>{clip.label}</span>
+          </button>
+        ))}
+        {LEARNER_MAAT_ACTIONS.map((clip) => (
+          <button
+            key={clip.id}
+            type="button"
+            className="learner-maat-dance"
+            aria-pressed={picked?.id === clip.id}
+            onClick={() => {
+              stopSeatSpeech();
+              setPhase("resting");
+              const action = learnerMaatAction(clip.id);
+              if (action) playAction(action);
+            }}
+          >
+            <img src={clip.src} alt="" draggable={false} />
             <span>{clip.label}</span>
           </button>
         ))}

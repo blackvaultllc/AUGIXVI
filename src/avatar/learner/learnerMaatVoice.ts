@@ -22,6 +22,8 @@
  * look (owner ruling 2026-12-08: the first figure is hers) — the
  * same files her seat has always carried, under their own roof
  * now, and nothing generated for his new look is seated here.
+ * Her action set (below) was generated from her own figure's
+ * still, in the same roof, by the same law.
  */
 
 /** The Piper model her figure speaks in on the core. */
@@ -49,6 +51,12 @@ export interface LearnerMaatClip {
   label: string;
   /** What the seat says she is doing while this one plays. */
   caption: string;
+  /**
+   * For her action clips only: how long the action plays before
+   * her seat returns to resting on its own. Her five state clips
+   * carry no playMs — they stand until she picks another.
+   */
+  playMs?: number;
 }
 
 /**
@@ -67,4 +75,30 @@ export const LEARNER_MAAT_CLIPS: readonly LearnerMaatClip[] = [
 
 export function learnerMaatClip(id: string): LearnerMaatClip | null {
   return LEARNER_MAAT_CLIPS.find((clip) => clip.id === id) ?? null;
+}
+
+/**
+ * HER OWN ACTION SET (owner order 2026-12-08, completing her
+ * side): animations generated from HER figure's own still — the
+ * first figure, the same woman her five state clips carry — in
+ * her spirit: she waves, gives a thumbs up, plays with her orb,
+ * grooves to music she loves, and dances. Each one was checked
+ * frame by frame before it was seated: the action reads, her
+ * face and dress stay hers, and the camera never pushes in.
+ * A nod-yes was attempted twice and did not survive its checks
+ * (the first attempt restyled her; the second grew a temple
+ * around her), so no nod stands here — nothing that is not
+ * honestly her is seated on her side. Her father's wave-look
+ * clips were never used: the wave look does not cross.
+ */
+export const LEARNER_MAAT_ACTIONS: readonly LearnerMaatClip[] = [
+  { id: "action-wave", src: "/maat-presence-first/action-wave.webp", label: "Wave", caption: "waving hello", playMs: 8000 },
+  { id: "action-thumbs-up", src: "/maat-presence-first/action-thumbs-up.webp", label: "Thumbs Up", caption: "giving a thumbs up", playMs: 8000 },
+  { id: "action-orb-play", src: "/maat-presence-first/action-orb-play.webp", label: "Orb", caption: "playing with her orb of light", playMs: 8000 },
+  { id: "action-music", src: "/maat-presence-first/action-music.webp", label: "Music", caption: "listening to music she loves", playMs: 8000 },
+  { id: "action-dancing", src: "/maat-presence-first/action-dancing.webp", label: "Dance", caption: "dancing", playMs: 8000 },
+] as const;
+
+export function learnerMaatAction(id: string): LearnerMaatClip | null {
+  return LEARNER_MAAT_ACTIONS.find((clip) => clip.id === id) ?? null;
 }

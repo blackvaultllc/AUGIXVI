@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { learnerCanAccess } from "@/avatar/learner/learnerProfile";
 import {
+  LEARNER_MAAT_ACTIONS,
   LEARNER_MAAT_BROWSER_PITCH,
   LEARNER_MAAT_BROWSER_RATE,
   LEARNER_MAAT_CLIPS,
   LEARNER_MAAT_PIPER_MODEL,
   LEARNER_MAAT_PITCH_RAISE,
   LEARNER_MAAT_VOICE_FACT,
+  learnerMaatAction,
   learnerMaatClip,
 } from "@/avatar/learner/learnerMaatVoice";
 import { raiseWavPitch } from "@/avatar/wavPitch";
@@ -21,8 +23,9 @@ import { LearnerMaatSeat } from "@/avatar/learner/LearnerMaatSeat";
  * voice is a named synthesized Piper voice raised a fixed step
  * (never claimed as a child's recording), her clips are her own
  * five from /maat-presence-first (the wave woman's set never crosses),
- * and her two new doorways stand inside her wall while the
- * operator's stay outside.
+ * her action set was generated from her own figure's still into the
+ * same roof, and her two new doorways stand inside her wall while
+ * the operator's stay outside.
  */
 
 function tinyWav(frames: number, sampleRate = 22050): Buffer {
@@ -101,6 +104,28 @@ describe("her dances — her own five clips, in her words", () => {
   });
 });
 
+describe("her own actions — generated from her figure, in her words", () => {
+  it("carries exactly her five actions, all from /maat-presence-first", () => {
+    expect(LEARNER_MAAT_ACTIONS.map((clip) => clip.id)).toEqual([
+      "action-wave",
+      "action-thumbs-up",
+      "action-orb-play",
+      "action-music",
+      "action-dancing",
+    ]);
+    for (const clip of LEARNER_MAAT_ACTIONS) {
+      expect(clip.src).toBe(`/maat-presence-first/${clip.id}.webp`);
+      expect(clip.label.length).toBeGreaterThan(0);
+      // an action plays once through, then she rests again
+      expect(clip.playMs).toBeGreaterThan(0);
+    }
+    expect(learnerMaatAction("action-wave")?.label).toBe("Wave");
+    // the nod was attempted twice and never passed its checks —
+    // it is not seated, and no state clip pretends to be it
+    expect(learnerMaatAction("action-nod-yes")).toBeNull();
+  });
+});
+
 describe("her wall — the new doorways are hers, the operator's stay outside", () => {
   it("admits her maat-say and transcribe doorways", () => {
     expect(learnerCanAccess("/api/learner/maat-say")).toBe(true);
@@ -127,6 +152,15 @@ describe("her seat renders the ear, the dances, and her bubble", () => {
       expect(html).toContain(label);
     }
     expect(html).toContain("learner-maat-dances");
+  });
+
+  it("stands her five action buttons beside the dances, in her words", () => {
+    for (const label of ["Wave", "Thumbs Up", "Orb", "Music", "Dance"]) {
+      expect(html).toContain(label);
+    }
+    for (const clip of LEARNER_MAAT_ACTIONS) {
+      expect(html).toContain(clip.src);
+    }
   });
 
   it("greets her in the bubble and keeps her plate", () => {
