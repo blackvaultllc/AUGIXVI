@@ -15,8 +15,11 @@ import {
   SANDBOX_RED_SHARE,
   SANDBOX_SPEED_LEVEL,
   SANDBOX_SPEED_STEPS,
+  RAIN_PHONE_PAINT_MS,
   makeSandboxColumn,
   pickSandboxToken,
+  rainDprCap,
+  rainPhoneTrim,
   sandboxColumnGlyphs,
   sandboxGlyph,
   stepSandboxColumn,
@@ -162,5 +165,28 @@ describe("the sandbox rain — where it stands (owner order 2026-12-07)", () => 
     expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={15} />');
     expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={14} />');
     expect(deck).not.toContain("OsirisMatrixLining");
+  });
+});
+
+describe("the sandbox rain — the phone trim (owner order 2026-12-08)", () => {
+  it("the trim is phone-scoped: phone widths, or a coarse pointer at tablet width", () => {
+    expect(rainPhoneTrim(390, false)).toBe(true);
+    expect(rainPhoneTrim(820, false)).toBe(true);
+    expect(rainPhoneTrim(821, false)).toBe(false);
+    expect(rainPhoneTrim(1024, true)).toBe(true);
+    expect(rainPhoneTrim(1024, false)).toBe(false);
+    expect(rainPhoneTrim(1440, true)).toBe(false);
+  });
+
+  it("under the trim the canvas backs at device pixels 1:1; the desktop keeps its sharpness", () => {
+    expect(rainDprCap(true)).toBe(1);
+    expect(rainDprCap(false)).toBe(2);
+  });
+
+  it("the phone paint cadence is a steady ~30 a second — the rain's design untouched", () => {
+    expect(RAIN_PHONE_PAINT_MS).toBe(33);
+    // The design values the trim must never reach:
+    expect(SANDBOX_FONT_SIZE).toBe(12);
+    expect(SANDBOX_DENSITY).toBe(0.7);
   });
 });

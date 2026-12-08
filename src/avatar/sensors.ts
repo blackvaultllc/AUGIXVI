@@ -260,12 +260,29 @@ export class Sensors {
     };
     loop();
   }
+  /**
+   * THE PHONE TRIM for hand tracking (owner order 2026-12-08 —
+   * the phone smoothness pass): the landmarker is ML inference
+   * on every camera frame, the heaviest steady cost the stage
+   * carries. On a phone-sized viewport the detection runs at
+   * most every ~66ms — a palm's position and a wave read just
+   * as truly at 15Hz as at 30, and the snap math runs on real
+   * timestamps either way. Desktop keeps every frame.
+   */
+  private lastDetectAt = 0;
+  private static readonly PHONE_DETECT_MS = 66;
+  private phoneTrim(): boolean {
+    return typeof window !== "undefined" && window.innerWidth <= 820;
+  }
+
   private handLoop = () => {
     if (this.stopped || !this.landmarker) return;
     this.raf = requestAnimationFrame(this.handLoop);
     if (document.hidden || this.video.currentTime === this.lastVideoTime) return;
-    this.lastVideoTime = this.video.currentTime;
     const now = performance.now();
+    if (this.phoneTrim() && now - this.lastDetectAt < Sensors.PHONE_DETECT_MS) return;
+    this.lastDetectAt = now;
+    this.lastVideoTime = this.video.currentTime;
     const res = this.landmarker.detectForVideo(this.video, now);
     const lm = res.landmarks[0];
     if (!lm) {

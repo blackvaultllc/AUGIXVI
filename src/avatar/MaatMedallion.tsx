@@ -68,6 +68,7 @@ import {
   Ear,
   Eye,
   EyeOff,
+  History,
   Menu,
   MessageSquare,
   Mic,
@@ -76,6 +77,8 @@ import {
   Radar,
   RotateCcw,
   Send,
+  Video,
+  VideoOff,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -144,6 +147,14 @@ export function MaatMedallion({
   toolsOpen,
   onToolsOpenChange,
   line,
+  heardLive,
+  hisLine,
+  onOpenHistory,
+  initiativeMuted = false,
+  onToggleInitiative,
+  cameraOn = false,
+  onToggleCamera,
+  cameraVideoRef,
 }: {
   /** His living face's signals — the same the panel face read. */
   ready: boolean;
@@ -215,7 +226,47 @@ export function MaatMedallion({
   /** Osiris's latest response — it stands in his speech
    *  bubble at his mouth, where the Captain reads it (the
    *  2026-12-06 speech-bubble law; the bar is input only). */
-  line?: string;
+  line?: string | undefined;
+  /** HIS WORDS, LIVE (owner live report 2026-12-08: "I tap
+   *  the mic, speak, and see my words nowhere"): while he
+   *  records, the words the ear has heard SO FAR stand in the
+   *  strip above the bar, growing as he speaks. Fed by the
+   *  ear's onHeard (the device ear streams its hearing; the
+   *  local ear honestly has no words until the clip is
+   *  transcribed, and the strip then shows the listening
+   *  state instead of invented words). */
+  heardLive?: string | undefined;
+  /** HIS LAST SENT LINE, standing in the strip beside her
+   *  answer: what she heard, in his own words, visible with
+   *  her reply — the echo the old Command box carried before
+   *  it was taken off the stage (his words stood nowhere on
+   *  this seat until this pass). It stands until he sends
+   *  another line. */
+  hisLine?: string | undefined;
+  /** HISTORY, CLOSE BY THE BAR (owner order 2026-12-08,
+   *  restated in his live report the same day: the key in the
+   *  top cluster could not be found — "put it close by the
+   *  bar"): a LABELED History key in the strip above her bar,
+   *  a phone-sized tap target, opening the same conversation
+   *  history the top-cluster key opens. The stage passes it;
+   *  a bare render carries no strip. */
+  onOpenHistory?: (() => void) | undefined;
+  /** HER INITIATIVE, and its silence (owner order 2026-12-08):
+   *  she may speak a suggestion up through her seat; this key
+   *  in the strip silences that initiative — her answers are
+   *  never muted by it. The stage owns the standing state. */
+  initiativeMuted?: boolean | undefined;
+  onToggleInitiative?: (() => void) | undefined;
+  /** HER EYES (owner order 2026-12-08): the camera key in the
+   *  strip opens his stage camera so she can see him; while
+   *  it stands open, the strip carries the small live preview
+   *  of exactly what she sees and the on-air mark. His tap
+   *  closes it instantly. */
+  cameraOn?: boolean | undefined;
+  onToggleCamera?: (() => void) | undefined;
+  /** The strip's preview element seats here — the stage's
+   *  camera session mirrors its stream into it. */
+  cameraVideoRef?: ((el: HTMLVideoElement | null) => void) | undefined;
 }) {
   // The tools panel's open state: the stage's top-cluster
   // circle owns it when it passes the controls down (the
@@ -399,8 +450,96 @@ export function MaatMedallion({
   useEffect(() => {
     setBarHost(document.querySelector(".avatar-stage"));
   }, []);
+  // THE STRIP ABOVE THE BAR (owner live report 2026-12-08):
+  // his words and her small keys stand HERE, close by the bar
+  // he actually uses — not up in a cluster he cannot find.
+  // While he records, the words the ear has heard so far
+  // stream into the strip; when he sends, the line he sent
+  // stands in it beside her answer. The labeled History key,
+  // her camera key, and her initiative's silence stand at the
+  // strip's right end, phone-sized. The strip stands only
+  // when the stage wires it (a bare render carries none).
+  const stripWired = Boolean(onOpenHistory || onToggleCamera || onToggleInitiative);
+  const barStrip = stripWired ? (
+    <div className="osiris-medallion__bar-strip">
+      <div className="osiris-medallion__bar-strip-line" role="status" aria-live="polite">
+        {voiceListening || earState === "transcribing" ? (
+          heardLive ? (
+            <span className="is-heard">{heardLive}</span>
+          ) : (
+            <span className="is-listening">
+              {earState === "transcribing" ? "Sending your words…" : "Listening — speak now…"}
+            </span>
+          )
+        ) : hisLine ? (
+          <span className="is-his">
+            <span className="osiris-medallion__bar-strip-who">You</span>
+            {hisLine}
+          </span>
+        ) : cameraOn ? (
+          <span className="is-eyes">She can see you — ask her what she sees.</span>
+        ) : (
+          <span className="is-idle">Your words stand here as you speak them.</span>
+        )}
+      </div>
+      {cameraOn && (
+        <span className="osiris-medallion__bar-camwrap">
+          <video
+            ref={cameraVideoRef}
+            className="osiris-medallion__bar-cam"
+            autoPlay
+            muted
+            playsInline
+            aria-label="What Ma'at sees — your camera's live picture"
+          />
+          <span className="osiris-medallion__bar-camdot" aria-hidden="true" />
+        </span>
+      )}
+      <div className="osiris-medallion__bar-strip-keys">
+        {onToggleCamera && (
+          <button
+            type="button"
+            className={`osiris-medallion__bar-strip-key${cameraOn ? " is-on" : ""}`}
+            onClick={onToggleCamera}
+            aria-pressed={cameraOn}
+            aria-label={cameraOn ? "Close her eyes — turn the stage camera off" : "Open her eyes — turn the stage camera on so she can see you"}
+            title={cameraOn ? "Her eyes are open — tap to close them" : "Let her see you — turn the camera on"}
+          >
+            {cameraOn ? <Video aria-hidden="true" /> : <VideoOff aria-hidden="true" />}
+            <span>{cameraOn ? "Eyes on" : "Eyes"}</span>
+          </button>
+        )}
+        {onToggleInitiative && (
+          <button
+            type="button"
+            className={`osiris-medallion__bar-strip-key${initiativeMuted ? " is-off" : ""}`}
+            onClick={onToggleInitiative}
+            aria-pressed={initiativeMuted}
+            aria-label={initiativeMuted ? "Let her speak up again — her suggestions are silenced" : "Silence her initiative — she will still answer you"}
+            title={initiativeMuted ? "Her suggestions are silenced — tap to let her speak up" : "She may speak up with a suggestion — tap to silence that"}
+          >
+            {initiativeMuted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+            <span>{initiativeMuted ? "Hushed" : "Speak up"}</span>
+          </button>
+        )}
+        {onOpenHistory && (
+          <button
+            type="button"
+            className="osiris-medallion__bar-strip-key osiris-medallion__bar-strip-history"
+            onClick={onOpenHistory}
+            aria-label="History — read back the conversation"
+            title="History — read back what was said"
+          >
+            <History aria-hidden="true" />
+            <span>History</span>
+          </button>
+        )}
+      </div>
+    </div>
+  ) : null;
   const barElement = (
     <>
+        {barStrip}
         {/* THE BAR (owner order 2026-12-06, placement corrected
             ~18:43 CST): one slim typing bar — it stands at the
             BOTTOM of the screen now (the stylesheet carries it

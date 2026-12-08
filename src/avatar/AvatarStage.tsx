@@ -405,6 +405,13 @@ import {
 import { createHighlight, createLocalMemory, findLocalAnswer, splitDocument } from "./localMemory";
 import { createLocalEar, type EarState, type StageEar } from "./localEar";
 import { browserRecognitionSupported, createBrowserRecognitionEar } from "./browserEar";
+import {
+  initiativeVerdict,
+  loadInitiativeMuted,
+  saveInitiativeMuted,
+} from "./initiativeGate";
+import { StageCameraSession } from "./stageCamera";
+import { describeStageFrame } from "./stageVision.server";
 import { stageStatusLabel } from "./voiceHearing";
 import { VoiceIndicator } from "./VoiceIndicator";
 import { VoiceCalibrationPanel } from "./VoiceCalibrationPanel";
@@ -671,6 +678,33 @@ export function AvatarStage({
   // STATUS readout derives from this, never from the bridge's
   // resting state alone — mic off must read MIC OFF everywhere.
   const [earState, setEarState] = useState<EarState>("idle");
+  const earStateRef = useRef<EarState>("idle");
+  earStateRef.current = earState;
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  // HIS WORDS, LIVE (owner live report 2026-12-08): the words
+  // the ear has heard so far in the phrase now being taken —
+  // fed by the ear's onHeard and stood in the strip above her
+  // bar while he records, so he watches what she is hearing
+  // as he says it. Cleared when the phrase is sent or the ear
+  // closes empty.
+  const [heardLive, setHeardLive] = useState("");
+  // HER INITIATIVE (owner order 2026-12-08: "if she has a
+  // suggestion or wants to say something, she can"): the
+  // standing silence for it (his strip key — her answers are
+  // never muted by it) and the one-at-a-time lock — she speaks
+  // up once, then not again until he sends his next line.
+  const [initiativeMuted, setInitiativeMuted] = useState<boolean>(() =>
+    loadInitiativeMuted(typeof localStorage !== "undefined" ? localStorage : null),
+  );
+  const initiativeMutedRef = useRef(initiativeMuted);
+  initiativeMutedRef.current = initiativeMuted;
+  const initiativeSpentRef = useRef(false);
+  // HER EYES (owner order 2026-12-08): his stage camera — the
+  // session stands only while he has opened it from the strip
+  // key beside her bar; off by default, closed by his tap.
+  const stageCamRef = useRef<StageCameraSession | null>(null);
+  const [stageCamOn, setStageCamOn] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   // VOICE CALIBRATION: while ON, the ear checks every spoken phrase
   // against the operator's voiceprint before it may run (localEar
@@ -872,6 +906,7 @@ export function AvatarStage({
   // command, never the page's opening move.
   const [worldScreen, setWorldScreen] = useState<WorldScreen>("live");
   const worldScreenRef = useRef<WorldScreen>("live");
+
   const worldTransitionTimer = useRef<number | null>(null);
   // CORE LINK (Part 30): the status is earned by a real round trip to
   // the core's memory store — CONNECTED only when the store answered,
@@ -946,6 +981,23 @@ export function AvatarStage({
   // entry starts closed even if he left it open last session.
   const [constructOpen, setConstructOpen] = useState(false);
   const [constructDock, setConstructDock] = useState<HTMLElement | null>(null);
+  const constructDockRef = useRef<HTMLElement | null>(null);
+  constructDockRef.current = constructDock;
+  // THE COVERED FIGURE RESTS (phone smoothness, owner order
+  // 2026-12-08 — "she's rendering really hard"): on a phone,
+  // while the LIVE screen stands, the gold rain wrap covers
+  // the figure's WebGL canvas entirely — the figure beneath it
+  // is invisible, so rendering its full scene every frame is
+  // pure cost on a phone GPU. The renderer skips most frames
+  // there (its heartbeat clock never skips), and restores the
+  // full rate the moment the screen turns or the construct is
+  // called up, where the figure is actually seen. Desktop is
+  // untouched: the trim is phone-width only.
+  useEffect(() => {
+    const phone = typeof window !== "undefined" && window.innerWidth <= 820;
+    const covered = phone && worldScreen === "live" && !constructDock;
+    rendRef.current?.setCoveredFrameSkip(covered ? 3 : 0);
+  }, [worldScreen, constructDock]);
   // THE ENVIRONMENT BUILDER (owner order 2026-11-22): the Captain's
   // designed Room — layouts saved as he goes, the active room fed to
   // the renderer, pieces placed/moved/anchored from the panel and
@@ -1810,6 +1862,116 @@ export function AvatarStage({
   const say = useCallback((text: string) => {
     setResponseSource("local command");
     aiRef.current?.speak(text);
+  }, []);
+
+  /**
+   * HER INITIATIVE, DELIVERED (owner order 2026-12-08: "if
+   * she has a suggestion or wants to say something, she
+   * can"). A suggestion the core raises — the proactive
+   * engine's line, an idle-life report — comes here first.
+   * When the initiative gate (initiativeGate.ts) lets it
+   * through, she SPEAKS it from her seat: the line stands in
+   * her bubble and in the record with no question posed (it
+   * is not an answer to anything — the thread-purity law),
+   * and the caller skips its record-only notify so the line
+   * stands exactly once. When the gate holds it — he is
+   * recording, she is speaking, a god stands at the front,
+   * she already spoke since his last line, or he has hushed
+   * her initiative — this returns false and the caller
+   * records it the standing way, unspoken.
+   */
+  const deliverSuggestion = useCallback((line: string): boolean => {
+    const verdict = initiativeVerdict({
+      muted: initiativeMutedRef.current,
+      spentSinceHisLine: initiativeSpentRef.current,
+      earBusy: earStateRef.current !== "idle",
+      seatBusy: stateRef.current === "SPEAKING" || stateRef.current === "THINKING",
+      frontOccupied: !(
+        (frontGodRef.current === null || frontGodRef.current === "anubis") &&
+        !osirisCalledRef.current
+      ),
+    });
+    if (!verdict.speak) return false;
+    initiativeSpentRef.current = true;
+    // No question stands over a suggestion: the record entry
+    // carries none, exactly like a report's — she spoke up,
+    // she was not answering.
+    lastQuestionRef.current = "";
+    setResponseSource("her suggestion");
+    aiRef.current?.speak(line);
+    return true;
+  }, []);
+  const deliverSuggestionRef = useRef(deliverSuggestion);
+  deliverSuggestionRef.current = deliverSuggestion;
+
+  /** Her initiative's silence, flipped from the strip key:
+   *  persisted as his standing choice; her answers are never
+   *  touched by it. */
+  const toggleInitiative = useCallback(() => {
+    setInitiativeMuted((current) => {
+      const next = !current;
+      saveInitiativeMuted(typeof localStorage !== "undefined" ? localStorage : null, next);
+      return next;
+    });
+  }, []);
+
+  /**
+   * HER EYES, OPENED AND CLOSED BY HIS TAP (owner order
+   * 2026-12-08): the camera key in the strip beside her bar.
+   * Opening speaks the plain fact and stands the line in her
+   * bubble; closing stops every track with the tap. A camera
+   * that will not open says so in words — never a silent key.
+   */
+  const toggleStageCamera = useCallback(async () => {
+    const session = stageCamRef.current ?? (stageCamRef.current = new StageCameraSession());
+    if (session.on) {
+      session.stop();
+      setStageCamOn(false);
+      say("My eyes are closed.");
+      return;
+    }
+    const opened = await session.start();
+    if (!opened) {
+      setSeatLine("The camera would not open on this device — I cannot see through it here.");
+      say("The camera would not open on this device.");
+      return;
+    }
+    setStageCamOn(true);
+    say("My eyes are open — I can see you. Ask me what I see.");
+  }, [say]);
+
+  /** The strip's preview element: the camera session mirrors
+   *  its stream into it, so he sees exactly what she sees. */
+  const cameraVideoRef = useCallback((el: HTMLVideoElement | null) => {
+    stageCamRef.current?.attachPreview(el);
+  }, []);
+
+  /**
+   * WHAT SHE SEES (owner order 2026-12-08): one frame from
+   * his stage camera, described through the house's vision
+   * door (stageVision.server.ts — the local vision model on
+   * the home core). The frame is never stored; only her
+   * description returns. Every failure answers in plain
+   * words — eyes shut, no frame yet, no signed door, or the
+   * vision model out of reach from this surface.
+   */
+  const describeThroughHerEyes = useCallback(async (): Promise<string> => {
+    const session = stageCamRef.current;
+    if (!session?.on) return "My eyes are closed — tap the Eyes key by my bar and ask me again.";
+    const image = session.capture();
+    if (!image) return "My eyes are open, but the picture has not settled yet — ask me again in a moment.";
+    const accessToken = await operatorAccessToken().catch(() => null);
+    if (!accessToken) {
+      return "I can see, but I cannot carry the picture to my vision from here — this surface has no signed door to it.";
+    }
+    const view = await describeStageFrame({ data: { accessToken, image } }).catch(() => null);
+    if (!view?.authorized) {
+      return "The vision door would not take my key — sign in again and ask me once more.";
+    }
+    if (!view.available || !view.description) {
+      return "My eyes are open, but the vision model is out of reach from this surface — it lives on the home core. Ask me again from home, and I will tell you what I see.";
+    }
+    return view.description;
   }, []);
 
   // THE HELPER (God Presence doctrine, owner order 2026-11-26
@@ -2988,6 +3150,12 @@ export function AvatarStage({
       // exchange's own answer replaces it when it lands; until
       // then her bubble stands empty rather than stale.
       setSeatLine(null);
+      // His line re-arms her initiative (the initiative gate:
+      // she speaks up at most once between his lines) and
+      // clears the live-heard words — the phrase is sent now,
+      // and its text stands as his line in the strip instead.
+      initiativeSpentRef.current = false;
+      setHeardLive("");
       // Echo first: whatever he sent — typed or spoken — stays visible
       // in the Command box above the reply, even for commands that
       // return early (rooms, /help, wake greeting).
@@ -3851,6 +4019,18 @@ export function AvatarStage({
         executeWorldCommand(worldCommand);
         return;
       }
+      // HER EYES (owner order 2026-12-08): while his stage
+      // camera stands open, "what do you see" is answered from
+      // HER eyes — one frame through the vision door — ahead
+      // of the standing sensor-camera branch below, which
+      // serves the room sensors, not the seat. Her description
+      // rides the same speak path as every camera answer.
+      if (stageCamRef.current?.on && isCameraVisionRequest(commandText)) {
+        const description = await describeThroughHerEyes();
+        setResponseSource("her eyes — stage camera");
+        aiRef.current?.speak(description);
+        return;
+      }
       const roomAnalyze = parseRoomAnalyzeRequest(commandText);
       if (roomAnalyze || isCameraVisionRequest(commandText)) {
         if (roomAnalyze) setRoomAnalyzerOpen(true);
@@ -4284,6 +4464,19 @@ export function AvatarStage({
       ...currentRenderCaps(),
     });
     rendRef.current = r;
+    // THE COVERED FIGURE RESTS (phone smoothness, owner order
+    // 2026-12-08): the standing skip takes hold from the first
+    // frame — on a phone, while the live screen stands, the
+    // rain covers the figure's canvas entirely, so its frames
+    // are mostly skipped (see the standing effect below).
+    if (
+      typeof window !== "undefined" &&
+      window.innerWidth <= 820 &&
+      worldScreenRef.current === "live" &&
+      !constructDockRef.current
+    ) {
+      r.setCoveredFrameSkip(3);
+    }
     // THE SAVED STAGE VIEW (perspective by button, owner eye-check
     // 2026-11-23): the camera opens where he left it — front, or
     // stepped to a side.
@@ -4491,6 +4684,15 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       onTranscript: (text: string) => {
         if (text) void sendCommand(text, "voice");
       },
+      // HIS WORDS AS THEY ARE HEARD (owner live report
+      // 2026-12-08): the device ear streams its hearing; the
+      // words so far stand in the strip above her bar while
+      // he records. The local ear never fires this — it has
+      // no words until the clip is transcribed, and the strip
+      // shows its listening state instead of invented words.
+      onHeard: (text: string) => {
+        setHeardLive(text);
+      },
       // VOICE CALIBRATION GATE: a spoken phrase that is not his voice —
       // or whose check could not run — never becomes a command. The
       // lock line is spoken like any other reply, so it also lands in
@@ -4546,6 +4748,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           // sendCommand, before its reply lands — so this only
           // ever retires a stale status line, never a reply.
           setSeatLine(null);
+          // The live-heard words retire with the closed ear —
+          // what was sent already stands as his line instead.
+          setHeardLive("");
         }
         earStateWas = nextEarState;
         if (nextEarState === "listening") {
@@ -4580,7 +4785,14 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         eventQueueRef.current,
         withDailyOfferGate(shaWatcher(shaShownRef.current), "augi.proactive.sha-offer-day.v1"),
       ],
-      (line) => notify("proactive", line),
+      // HER INITIATIVE (owner order 2026-12-08): a suggestion
+      // the engine raises is offered to her seat first — when
+      // the initiative gate lets it through she speaks it
+      // (bubble + voice + one record entry); when it holds,
+      // the line is recorded the standing way, unspoken.
+      (line) => {
+        if (!deliverSuggestionRef.current(line)) notify("proactive", line);
+      },
     );
     proactive.start();
     proactiveRef.current = proactive;
@@ -4937,7 +5149,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               : null;
       if (reportTopic) {
         const report = idleReportLine(action.activity, true);
-        if (report) notify(reportTopic, report);
+        // Her initiative rides the same gate as the engine's
+        // suggestions: spoken from her seat when the gate
+        // lets it through (and recorded there, once), else
+        // recorded here the standing way, unspoken.
+        if (report && !deliverSuggestionRef.current(report)) notify(reportTopic, report);
       }
       // No window opens here — idle life is presence and words only.
       // Notepad, chalkboard and player open on the operator's explicit
@@ -6578,6 +6794,14 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
               line={seatLine ?? (transcript.length === 0 ? (startupLine ?? undefined) : undefined)}
+              heardLive={heardLive}
+              hisLine={lastUserMessage ?? undefined}
+              onOpenHistory={() => setHistoryOpen(true)}
+              initiativeMuted={initiativeMuted}
+              onToggleInitiative={toggleInitiative}
+              cameraOn={stageCamOn}
+              onToggleCamera={() => void toggleStageCamera()}
+              cameraVideoRef={cameraVideoRef}
               earState={earState}
               onToggleVoice={() => earRef.current?.toggle()}
               onSelectFace={() => {

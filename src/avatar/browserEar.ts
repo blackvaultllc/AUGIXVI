@@ -214,6 +214,7 @@ export class BrowserRecognitionEar implements StageEar {
     this.settled = false;
     this.userStopped = false;
     this.heardText = "";
+    this.events.onHeard?.("");
     this.segments = new Map();
     recognition.lang = "en-US";
     // Interim results stay on so the words exist even when the
@@ -251,6 +252,11 @@ export class BrowserRecognitionEar implements StageEar {
         .filter((text) => text.length > 0)
         .join(" ")
         .trim();
+      // HIS WORDS, LIVE (owner live report 2026-12-08): the
+      // words so far stand in her bar area while he records —
+      // he watches what the ear is hearing as he says it,
+      // instead of speaking into the dark and hoping.
+      this.events.onHeard?.(this.heardText);
     };
     recognition.onerror = (event) => {
       if (this.disposed || this.settled) return;

@@ -53,6 +53,21 @@ export interface VoiceRejection {
 
 export interface EarEvents {
   onTranscript: (text: string) => void;
+  /**
+   * HIS WORDS AS THEY ARE HEARD (owner live report 2026-12-08:
+   * "I tap the mic, speak, and see my words nowhere — I don't
+   * know where my words are at"). An ear that hears words
+   * before it delivers them — the device ear, whose engine
+   * reports interim results as he speaks — fires this with the
+   * words so far on every hearing, so the stage can stand them
+   * in her bar area WHILE he records. An ear that only knows
+   * the words once the clip is transcribed (the local ear)
+   * never fires it: during its recording there are honestly no
+   * words yet to show, and its delivered transcript is what
+   * stands. Fired with "" when a new hearing opens, so a stale
+   * line never stands into a fresh recording.
+   */
+  onHeard?: (text: string) => void;
   onError: (message: string) => void;
   /**
    * The transcribe route answered that the home speech service does

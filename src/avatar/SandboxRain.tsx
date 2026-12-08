@@ -38,6 +38,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
+  RAIN_PHONE_PAINT_MS,
   SANDBOX_DENSITY,
   SANDBOX_FONT_SIZE,
   SANDBOX_GOLD,
@@ -45,6 +46,8 @@ import {
   SANDBOX_SPEED_LEVEL,
   SANDBOX_SPEED_STEPS,
   makeSandboxColumn,
+  rainDprCap,
+  rainPhoneTrim,
   sandboxColumnGlyphs,
   sandboxWakeRoll,
   stepSandboxColumn,
@@ -176,6 +179,17 @@ export function SandboxRain({
     const speedStep = (SANDBOX_SPEED_STEPS[SANDBOX_SPEED_LEVEL] ?? 1.1) * settings.speed;
     const headBlur = 16 * (fontSize / SANDBOX_FONT_SIZE);
     const bodyBlur = 6 * (fontSize / SANDBOX_FONT_SIZE);
+    // THE PHONE TRIM (sandboxRain.ts carries the law): read
+    // live, so a rotation or a move between screens re-decides
+    // it — a phone paints this same rain at backing 1 and at
+    // most every ~33ms; a desktop paints it whole.
+    const phoneTrimNow = () =>
+      rainPhoneTrim(
+        window.innerWidth,
+        typeof window.matchMedia === "function" &&
+          window.matchMedia("(pointer: coarse)").matches,
+      );
+    let lastPaint = 0;
 
     let columns: SandboxColumn[] = [];
     let width = 0;
@@ -227,7 +241,7 @@ export function SandboxRain({
       const rect = wrap.getBoundingClientRect();
       width = Math.max(2, Math.floor(rect.width));
       height = Math.max(2, Math.floor(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, rainDprCap(phoneTrimNow()));
       const pxWidth = Math.floor(width * dpr);
       const pxHeight = Math.floor(height * dpr);
       if (canvas.width !== pxWidth) canvas.width = pxWidth;
@@ -270,6 +284,16 @@ export function SandboxRain({
         lastTime = now;
         return;
       }
+      // The phone trim's paint interval: lastTime is left
+      // standing on a skipped frame, so the paint that lands
+      // advances the streams by the whole elapsed span — the
+      // fall keeps its true speed; the phone simply paints
+      // it at 30Hz instead of 60, half the canvas work for
+      // the same rain.
+      if (phoneTrimNow() && now - lastPaint < RAIN_PHONE_PAINT_MS) {
+        return;
+      }
+      lastPaint = now;
       const dt = Math.min((now - lastTime) / 16.667, 4) || 1;
       lastTime = now;
       /* Fade previous frame toward black -> long glowing trails */

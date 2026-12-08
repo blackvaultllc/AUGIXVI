@@ -59,6 +59,33 @@ export const SANDBOX_CREED = "TIME IS EVERYTHING AND EVERYTHING IS TIME";
 /** ~1 in 3 streams carries his code; the rest stay binary/katakana. */
 export const SANDBOX_TOKEN_CHANCE = 0.34;
 
+/**
+ * THE PHONE TRIM (owner order 2026-12-08: the stage on his
+ * iPhone "was running just a little rough" — take away what
+ * the phone does not need so it moves smoother). The rain
+ * itself does not change — same glyphs, same palettes, same
+ * speeds, the same streams. What changes is only how hard a
+ * PHONE works to paint it: a phone viewport caps the canvas
+ * backing at devicePixelRatio 1 (a phone's 2–3x backing is
+ * 4–9x the pixels for the same rain — the sandbox he approved
+ * paints at CSS measure, and the rain reads identical), and
+ * paints at most every ~33ms (the streams advance by elapsed
+ * time, so the fall keeps its true speed, sampled at 30Hz).
+ * Desktop keeps the standing measure (DPR up to 2, every
+ * frame). Pure law, unit-tested; the painter reads it live.
+ */
+export function rainPhoneTrim(viewportWidth: number, coarsePointer: boolean): boolean {
+  return viewportWidth <= 820 || (coarsePointer && viewportWidth <= 1024);
+}
+
+/** The canvas backing cap for this surface: 2 standing, 1 under the phone trim. */
+export function rainDprCap(phoneTrim: boolean): number {
+  return phoneTrim ? 1 : 2;
+}
+
+/** The phone trim's paint interval — the rain paints at most this often on a phone. */
+export const RAIN_PHONE_PAINT_MS = 33;
+
 /** Of the streams that carry a token, this share carries the full creed. */
 export const SANDBOX_CREED_SHARE = 0.14;
 

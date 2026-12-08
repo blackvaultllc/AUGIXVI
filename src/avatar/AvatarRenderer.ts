@@ -720,6 +720,26 @@ export class AvatarRenderer {
     this.camera.updateProjectionMatrix();
     (this.post.uniforms as unknown as PostU).uRes.value.set(w, h);
   }
+  /**
+   * THE COVERED FRAME SKIP (owner order 2026-12-08 — the phone
+   * smoothness pass): on his phone's live talking screen this
+   * canvas stands UNDER the opaque Matrix rain — the world is
+   * not what he is looking at; Ma'at's seat is. Rendering the
+   * whole scene at full rate there is work no eye is paid for.
+   * The stage sets a skip of 3 while that is true (and only
+   * then): two of three frames do the clock and the heartbeat
+   * and nothing else — no scene step, no composer render. The
+   * moment the world is what he looks at (another screen, the
+   * construct docked in its window, a desktop), the skip is 0
+   * and every frame renders whole, exactly as before.
+   */
+  private coveredSkip = 0;
+  private coveredCount = 0;
+  setCoveredFrameSkip(skip: number) {
+    this.coveredSkip = Math.max(0, Math.floor(skip));
+    this.coveredCount = 0;
+  }
+
   private tick = () => {
     this.raf = requestAnimationFrame(this.tick);
     const dt = Math.min(this.clock.getDelta(), 0.05);
@@ -733,6 +753,15 @@ export class AvatarRenderer {
       this.lastBreathCycle = cycle;
       this.heartbeatBeat += 1;
       this.onHeartbeat?.(this.heartbeatBeat);
+    }
+    // THE COVERED SKIP (see setCoveredFrameSkip): the clock
+    // and the heartbeat above stay alive on skipped frames —
+    // presence checks keep their cadence — but the scene,
+    // the figure, and the composer do not move for an eye
+    // that is not on them.
+    if (this.coveredSkip > 1) {
+      this.coveredCount += 1;
+      if (this.coveredCount % this.coveredSkip !== 0) return;
     }
     // CAPTAIN DRIVING: WASD moves the anchor in the stage plane at a
     // steady character speed; the position saves through the same
