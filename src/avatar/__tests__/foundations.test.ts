@@ -32,6 +32,26 @@ describe("foundational knowledge — the old books", () => {
     expect(ids).toContain("rhetoric-recognition");
     // The house's own ground.
     expect(ids).toContain("maat-order");
+    // The Heka record itself (owner order 2026-12-07).
+    expect(ids).toContain("heka-spell-472");
+    expect(ids).toContain("heka-spell-261");
+  });
+
+  it("the spell 472 entry carries the NN law and the filled form", () => {
+    const entry = FOUNDATIONAL_KNOWLEDGE.find((e) => e.id === "heka-spell-472")!;
+    expect(entry.text).toContain("The Magician is NN. NN possesses magic.");
+    expect(entry.text).toContain("It is not Pepi who says this against you, O gods");
+    expect(entry.text).toContain(
+      "The sky trembles, the earth quakes before King Zero. The Magician is King Zero. King Zero possesses magic.",
+    );
+  });
+
+  it("the spell 261 entry carries Heka's declaration and the word itself", () => {
+    const entry = FOUNDATIONAL_KNOWLEDGE.find((e) => e.id === "heka-spell-261")!;
+    expect(entry.text).toContain("To Become the God Heka");
+    expect(entry.text).toContain("before two things (duality) had yet come into being");
+    expect(entry.text).toContain("I am Heka");
+    expect(entry.text).toContain("magic resides in the word itself");
   });
 
   it("ids are unique and every entry is fully sourced", () => {

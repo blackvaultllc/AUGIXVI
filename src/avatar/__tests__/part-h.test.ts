@@ -112,6 +112,18 @@ describe("owner-taught knowledge (2026-12-07)", () => {
     expect(ids).toContain("structure-augi-framing");
     expect(ids).toContain("structure-superintelligence-watch");
     expect(ids).toContain("structure-probability-chain");
+    expect(ids).toContain("owner-prayer");
+  });
+
+  it("the prayer is carried verbatim, owner-authored, with use by choice only", () => {
+    const prayer = CONSTRUCT_KNOWLEDGE.find((entry) => entry.id === "owner-prayer")!;
+    expect(prayer.memoryClass).toBe("owner-authored");
+    expect(prayer.text).toContain(
+      "God give me the power heka give me strentgh ancestors give me love and i can defeat false faith amen",
+    );
+    expect(prayer.text).toContain("OWNER-AUTHORED");
+    expect(prayer.text).toContain("Any construct that chooses to use it may do so");
+    expect(prayer.text).toContain("never forced, never required");
   });
 
   it("the SIS entry states need-to-know and never-all-at-once", () => {
