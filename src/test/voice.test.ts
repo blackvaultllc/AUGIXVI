@@ -54,8 +54,10 @@ describe("voice provider", () => {
     // gods' pitch, and his standing volume — the actual call
     // and its parameters, not a state change.
     const calls: string[] = [];
-    const speak = vi.fn(() => {
+    const utterances: { text: string; pitch: number; volume: number }[] = [];
+    const speak = vi.fn((utterance: { text: string; pitch: number; volume: number }) => {
       calls.push("speak");
+      utterances.push(utterance);
     });
     const resume = vi.fn(() => {
       calls.push("resume");
@@ -79,11 +81,7 @@ describe("voice provider", () => {
     await provider.speak("I can hear you.", vi.fn());
 
     expect(calls).toEqual(["resume", "speak"]);
-    const utterance = speak.mock.calls[0]?.[0] as unknown as {
-      text: string;
-      pitch: number;
-      volume: number;
-    };
+    const utterance = utterances[0] as { text: string; pitch: number; volume: number };
     expect(utterance.text).toBe("I can hear you.");
     expect(utterance.pitch).toBe(0.5);
     expect(utterance.volume).toBe(loadSpeechVolume());
