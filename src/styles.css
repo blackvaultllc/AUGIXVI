@@ -5492,10 +5492,15 @@
 }
 .window-logs__line {
   font-family: ui-monospace, monospace;
-  font-size: 0.68rem;
-  line-height: 1.4;
+  /* Separated lines (owner order 2026-12-08): each log line
+     stands on its own rule, larger, so a long journal reads
+     line by line instead of as one block. */
+  font-size: 0.78rem;
+  line-height: 1.5;
   word-break: break-word;
-  opacity: 0.92;
+  opacity: 0.96;
+  padding: 0.3rem 0.15rem;
+  border-bottom: 1px solid rgb(128 118 92 / 28%);
 }
 .window-listening {
   display: flex;
@@ -10217,6 +10222,24 @@
 
 
 /* Office Analytics + Law Desk windows (Parts 10-11) */
+/* The Analytics window's own frames (owner order 2026-12-08):
+   every department in its own separated frame — the CATEGORY
+   heading, then the read's DATE AND TIME on their own line,
+   then the body. Until this order the sections carried no
+   dress at all and ran together as bare paragraphs. */
+.window-analytics { display: flex; flex-direction: column; gap: 0.8rem; }
+.window-analytics__stamp { margin: 0; font-size: 0.95rem; font-weight: 700; line-height: 1.45; }
+.window-analytics__error { margin: 0; font-size: 0.95rem; font-weight: 700; }
+.window-analytics__dept { border: 1px solid var(--avatar-hud-line, #d8cdb4); border-left: 4px solid var(--avatar-hud-accent, #d4af37); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.8rem; }
+.window-analytics__category { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: 0.02em; }
+.window-analytics__status { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.12rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; vertical-align: middle; }
+.window-analytics__status.is-working { color: #1c6b3a; }
+.window-analytics__status.is-problem { color: #a33b1f; }
+.window-analytics__status.is-unavailable { color: #6b6252; }
+.window-analytics__when { margin: 0.35rem 0 0; font-size: 0.9rem; font-weight: 700; opacity: 0.85; }
+.window-analytics__blurb { margin: 0.55rem 0 0; font-size: 0.92rem; line-height: 1.5; opacity: 0.85; }
+.window-analytics__detail { margin: 0.45rem 0 0; font-size: 0.98rem; line-height: 1.55; }
+.window-analytics__stats { margin: 0.55rem 0 0; padding-left: 1.1rem; font-size: 0.92rem; line-height: 1.5; opacity: 1; }
 .window-analytics__list, .trusted-devices__list { display: flex; flex-direction: column; gap: 0.55rem; }
 .window-analytics__row { display: flex; align-items: flex-start; gap: 0.6rem; border: 1px solid var(--border, #d8cdb4); border-radius: 0.6rem; padding: 0.55rem 0.7rem; background: var(--panel-2, #f6efdd); }
 .window-analytics__row p { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.35; }

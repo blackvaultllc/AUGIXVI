@@ -3511,6 +3511,141 @@
 }
 
 /* ================================================================
+   54b) NOTIFICATIONS — BOLDER, AND EVERY ENTRY IN ITS OWN
+   FRAME (owner order 2026-12-08, from his eye-check of §54):
+   the type runs bolder and larger across the whole panel so
+   it reads clearly against the Matrix behind the glass, and
+   long entries stand STRUCTURED — a CATEGORY line, then the
+   entry's own DATE AND TIME on a line of their own, then the
+   body in real paragraphs, each entry separated from the
+   next. The layout and the tab system do not move; only the
+   weight, the size, and the separation change. These rules
+   stand after §54 and carry its selectors forward.
+   ================================================================ */
+.inbox-rebuilt .inbox-tabs__tab {
+  font-size: 1.06rem;
+}
+.inbox-rebuilt .window-inbox__note {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: rgb(255 240 200 / 94%);
+  opacity: 1;
+}
+.inbox-rebuilt .inbox-row__sender {
+  font-size: 1.24rem;
+  color: rgb(255 217 77 / 100%);
+}
+.inbox-rebuilt .inbox-row__meta {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: rgb(255 233 168 / 90%);
+}
+.inbox-rebuilt .inbox-row--unread .inbox-row__meta {
+  color: rgb(255 160 160 / 98%);
+}
+.inbox-rebuilt .inbox-row__title {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: rgb(255 248 228 / 100%);
+}
+.inbox-rebuilt .inbox-row__preview {
+  font-size: 1.03rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(255 240 200 / 94%);
+}
+.inbox-rebuilt .inbox-thread__sender {
+  font-size: 1.44rem;
+  color: rgb(255 217 77 / 100%);
+}
+.inbox-rebuilt .inbox-thread__role {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: rgb(255 233 168 / 90%);
+}
+.inbox-rebuilt .inbox-thread__when {
+  margin: 0.3rem 0 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgb(255 246 220 / 96%);
+}
+.inbox-rebuilt .inbox-thread__title {
+  margin-top: 0.85rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: rgb(255 248 228 / 100%);
+}
+.inbox-rebuilt .inbox-thread__text {
+  font-size: 1.07rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: rgb(255 240 200 / 97%);
+}
+.inbox-rebuilt .inbox-thread__text + .inbox-thread__text {
+  margin-top: 0.7rem;
+}
+.inbox-rebuilt .inbox-reply__meta {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: rgb(255 233 168 / 90%);
+}
+.inbox-rebuilt .inbox-reply__text {
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: rgb(255 240 200 / 97%);
+}
+.inbox-rebuilt .inbox-reply__text + .inbox-reply__text {
+  margin-top: 0.55rem;
+}
+.inbox-rebuilt .inbox-reply__delivery {
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: rgb(255 233 168 / 82%);
+}
+/* The property feed's reports, each in its own frame:
+   category, then date and time, then the body — separated. */
+.inbox-rebuilt .feed-entry {
+  margin: 0 0 0.7rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgb(255 217 77 / 32%);
+  border-left: 4px solid rgb(255 217 77 / 55%);
+  border-radius: 0.55rem;
+  background: rgb(0 0 0 / 72%);
+}
+.inbox-rebuilt .feed-entry__category {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(255 217 77 / 98%);
+}
+.inbox-rebuilt .feed-entry__when {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: rgb(255 246 220 / 94%);
+}
+.inbox-rebuilt .feed-entry__body {
+  margin: 0.5rem 0 0;
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgb(255 240 200 / 95%);
+}
+.inbox-rebuilt .feed-entry__body + .feed-entry__body {
+  margin-top: 0.55rem;
+}
+.inbox-rebuilt .feed-entry__picture {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgb(255 233 168 / 85%);
+}
+
+/* ================================================================
    55) NOTHING AROUND OSIRIS (owner order 2026-12-07 06:12 CST,
    from his live screen at 100% view): the three-lines button
    leaves his head — it stands as a circle in the top cluster

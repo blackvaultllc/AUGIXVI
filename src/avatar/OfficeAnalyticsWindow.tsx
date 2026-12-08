@@ -5,6 +5,13 @@
  * and Social Media have no in-app source and say UNAVAILABLE —
  * the truth rule: real data or an honest label, never invented
  * busyness.
+ *
+ * FORMATTING (owner order 2026-12-08, from his eye-check):
+ * every department stands in its OWN frame — the CATEGORY
+ * (the department) as the heading, then the read's DATE AND
+ * TIME on a line of their own, then the body — each entry
+ * visibly separated from the next, never a run of paragraphs
+ * against the glass (the dress is styles.css, .window-analytics).
  */
 import { useCallback, useEffect, useState } from "react";
 import { FloatingWindow } from "./windows/FloatingWindow";
@@ -63,19 +70,34 @@ export function OfficeAnalyticsWindow({ onClose }: { onClose: () => void }) {
         {view && (
           <>
             <p className="window-analytics__stamp">
-              Read live at {new Date(view.generatedAt).toLocaleTimeString()} — from the sources
-              inside this app only.
+              Read live on{" "}
+              {new Date(view.generatedAt).toLocaleDateString([], {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}{" "}
+              at {new Date(view.generatedAt).toLocaleTimeString()} — from the sources inside
+              this app only.
             </p>
             {view.departments.map((dept) => (
               <section key={dept.id} className="window-analytics__dept">
-                <h3>
+                <h3 className="window-analytics__category">
                   {dept.label}{" "}
                   <span className={`window-analytics__status is-${dept.status}`}>
                     {STATUS_LABEL[dept.status]}
                   </span>
                 </h3>
+                <p className="window-analytics__when">
+                  {new Date(view.generatedAt).toLocaleDateString([], {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}{" "}
+                  · {new Date(view.generatedAt).toLocaleTimeString()}
+                </p>
                 <p className="window-analytics__blurb">{departmentDef(dept.id).blurb}</p>
-                <p>{dept.detail}</p>
+                <p className="window-analytics__detail">{dept.detail}</p>
                 {dept.stats.length > 0 && (
                   <ul className="window-analytics__stats">
                     {dept.stats.map((stat) => (

@@ -22,6 +22,19 @@
  *
  * Pure dress: aria-hidden, pointer-events none. It carries
  * no reading and invents nothing.
+ *
+ * REAL DATA RIDES IT NOW (owner order 2026-12-08): on the
+ * INSIDE surfaces only, a share of the word streams carry
+ * the signed-in user's OWN records — gathered server-side
+ * behind his own verified door (rainData.server.ts) and
+ * turned into tokens by rainData.ts. The rain itself does
+ * not change: same glyphs, same palettes, same speeds, the
+ * same share of worded streams — a data token only occupies
+ * a word slot the rain already had. The front door (outside)
+ * never asks and never carries data. A signed-in account
+ * with no records yet, or a surface whose core store does
+ * not stand (the hosted Worker), gets no tokens: the
+ * standing rain, whole.
  */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,6 +56,9 @@ import {
   type RainSettings,
   type RainSurface,
 } from "./rainSettings";
+import { applyRainDataToken } from "./rainData";
+import { getRainData } from "./rainData.server";
+import { getOperatorAccessToken } from "./trustedDevice";
 import "./phone-fix-pass.css";
 
 /** The standing rain settings for one surface, heard live — the wall's own hook, kept. */
@@ -53,6 +69,70 @@ function useRainSettings(surface: RainSurface): RainSettings {
     return subscribeRainSettings(surface, () => setSettings(loadRainSettings(surface)));
   }, [surface]);
   return settings;
+}
+
+const NO_TOKENS: readonly string[] = [];
+
+/**
+ * One shared read for every inside rain on the page (the
+ * stage, the Office, the Deck's two boxes ask together, not
+ * four times): the signed-in user's own rain tokens, from
+ * his own door. Cached a minute; a failed read leaves the
+ * last good set standing, and no set at all leaves the
+ * standing rain whole.
+ */
+let rainDataCache: { at: number; tokens: readonly string[] } | null = null;
+let rainDataInflight: Promise<readonly string[]> | null = null;
+
+function loadRainDataTokens(): Promise<readonly string[]> {
+  if (rainDataCache && Date.now() - rainDataCache.at < 60_000) {
+    return Promise.resolve(rainDataCache.tokens);
+  }
+  rainDataInflight ??= (async () => {
+    try {
+      const accessToken = await getOperatorAccessToken();
+      if (!accessToken) return rainDataCache?.tokens ?? NO_TOKENS;
+      const view = await getRainData({ data: { accessToken } });
+      if (!view.signedIn) return rainDataCache?.tokens ?? NO_TOKENS;
+      rainDataCache = { at: Date.now(), tokens: view.tokens };
+      return view.tokens;
+    } catch {
+      return rainDataCache?.tokens ?? NO_TOKENS;
+    } finally {
+      rainDataInflight = null;
+    }
+  })();
+  return rainDataInflight;
+}
+
+/**
+ * The signed-in user's rain tokens, kept in a ref the canvas
+ * loop reads without ever restarting the rain for them: a
+ * fresh set simply starts riding the streams as they are
+ * born and reborn. The OUTSIDE rain never asks — the front
+ * door carries no one's data.
+ */
+function useRainDataTokens(surface: RainSurface) {
+  const ref = useRef<readonly string[]>(NO_TOKENS);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (surface !== "inside") return;
+    let live = true;
+    const load = () => {
+      void loadRainDataTokens().then((tokens) => {
+        if (!live) return;
+        ref.current = tokens;
+        setCount(tokens.length);
+      });
+    };
+    load();
+    const timer = window.setInterval(load, 90_000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [surface]);
+  return { ref, count };
 }
 
 export function SandboxRain({
@@ -76,6 +156,7 @@ export function SandboxRain({
   weave?: boolean;
 }) {
   const settings = useRainSettings(surface);
+  const dataTokens = useRainDataTokens(surface);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -158,7 +239,14 @@ export function SandboxRain({
       }
       const colCount = Math.ceil(width / fontSize) + 1;
       columns = [];
-      for (let i = 0; i < colCount; i++) columns.push(makeSandboxColumn(i * fontSize, Math.random, density));
+      for (let i = 0; i < colCount; i++) {
+        const column = makeSandboxColumn(i * fontSize, Math.random, density);
+        // A newborn word stream may take one of the user's own
+        // records (inside surfaces only — the ref stands empty
+        // everywhere else, and the standing rain stands whole).
+        applyRainDataToken(column, dataTokens.ref.current);
+        columns.push(column);
+      }
       if (reduced || settings.paused) paintStill();
     };
     resize();
@@ -194,7 +282,13 @@ export function SandboxRain({
           if (sandboxWakeRoll(Math.random, density)) column.active = true;
           else continue;
         }
+        const fellFrom = column.y;
         stepSandboxColumn(column, column.speed * speedStep * dt, height, fontSize, Math.random, density);
+        // A stream reborn at the top (its head wrapped from the
+        // bottom back above the surface) may take a data token,
+        // the same as a newborn — the data rides the rain's own
+        // births, never a stream mid-fall.
+        if (column.y < fellFrom) applyRainDataToken(column, dataTokens.ref.current);
         paintColumn(column);
       }
     };
@@ -217,6 +311,7 @@ export function SandboxRain({
       ref={wrapRef}
       className={`sandbox-rain sandbox-rain--${variant}`}
       data-rain-surface={surface}
+      data-rain-data-tokens={dataTokens.count > 0 ? dataTokens.count : undefined}
       data-weave={weave ? "true" : undefined}
       data-full-cover={variant === "page" ? "true" : undefined}
       aria-hidden="true"

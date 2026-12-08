@@ -50,6 +50,14 @@
  * Where a store lives on the core and this surface has none
  * (the Worker), the panel says so plainly — the honest
  * unavailable state, like the Captain's Deck.
+ *
+ * FORMATTING (owner order 2026-12-08, from his eye-check):
+ * long entries never run as one wall again — every entry
+ * stands as CATEGORY, then its own DATE AND TIME line, then
+ * its body in real paragraphs, each entry separated from
+ * the next; and the type across the panel runs BOLDER and
+ * larger, so it reads clearly against the Matrix behind
+ * the glass (the dress is stage-fix-round.css §54b).
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -110,6 +118,46 @@ function dayTime(at: number): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/**
+ * The full stamp an entry is headed by (owner order
+ * 2026-12-08): the DATE and the TIME on their own line,
+ * separated out from the category and the body — never run
+ * into the text.
+ */
+function fullWhen(at: number): string {
+  return new Date(at).toLocaleString([], {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** The property feed's kinds, in plain words — the category line of a feed report. */
+const FEED_KIND_LABEL: Record<string, string> = {
+  "person-in": "Person in",
+  "person-out": "Person out",
+  delivery: "Delivery",
+  vehicle: "Vehicle",
+  suspicious: "Suspicious activity",
+};
+
+/**
+ * A long entry body, stood as its own paragraphs (owner
+ * order 2026-12-08): blank lines in the record become real
+ * separation on the page, so a four-paragraph entry reads
+ * as four paragraphs — never one wall.
+ */
+function bodyParagraphs(text: string): string[] {
+  const parts = text
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  return parts.length > 0 ? parts : [text];
 }
 
 function kindLabel(entry: AnubisNotification): string {
@@ -400,11 +448,15 @@ export function NotificationsPanel({ onClose }: { onClose?: () => void }) {
             {notificationSender(openEntry, requestsById).name}
           </p>
           <p className="inbox-thread__role">
-            {notificationSender(openEntry, requestsById).role} · {kindLabel(openEntry)} ·{" "}
-            {dayTime(openEntry.at)}
+            {notificationSender(openEntry, requestsById).role} · {kindLabel(openEntry)}
           </p>
+          <p className="inbox-thread__when">{fullWhen(openEntry.at)}</p>
           <p className="inbox-thread__title">{openEntry.title}</p>
-          <p className="inbox-thread__text">{openEntry.text}</p>
+          {bodyParagraphs(openEntry.text).map((paragraph, i) => (
+            <p key={i} className="inbox-thread__text">
+              {paragraph}
+            </p>
+          ))}
           {renderStill(openEntry)}
           {openReplies.length > 0 && (
             <div className="inbox-thread__replies">
@@ -414,7 +466,12 @@ export function NotificationsPanel({ onClose }: { onClose?: () => void }) {
                   <p className="inbox-reply__meta">
                     You · {dayTime(reply.at)}
                   </p>
-                  {reply.text && <p className="inbox-reply__text">{reply.text}</p>}
+                  {reply.text &&
+                    bodyParagraphs(reply.text).map((paragraph, i) => (
+                      <p key={i} className="inbox-reply__text">
+                        {paragraph}
+                      </p>
+                    ))}
                   {reply.attachment && (
                     <div className="inbox-reply__attachment">
                       {attachmentUrls[reply.id] ? (
@@ -581,12 +638,23 @@ export function NotificationsPanel({ onClose }: { onClose?: () => void }) {
               ) : (
                 <>
                   {feed.entries.slice(0, 30).map((entry) => (
-                    <p key={entry.id} className="window-inbox__text">
-                      <strong>{entry.cameraName}</strong> · {dayTime(entry.at)} · {entry.kind}
-                      {entry.draft ? " · DRAFT (a judgment reading, below the event line)" : ""}{" "}
-                      — {entry.reasoning}
-                      {entry.capture ? ` Picture kept: ${entry.capture}.` : " No picture kept."}
-                    </p>
+                    <article key={entry.id} className="feed-entry">
+                      <p className="feed-entry__category">
+                        {FEED_KIND_LABEL[entry.kind] ?? entry.kind}
+                        {entry.draft ? " · Draft reading (below the event line)" : ""}
+                      </p>
+                      <p className="feed-entry__when">
+                        {entry.cameraName} · {fullWhen(entry.at)}
+                      </p>
+                      {bodyParagraphs(entry.reasoning).map((paragraph, i) => (
+                        <p key={i} className="feed-entry__body">
+                          {paragraph}
+                        </p>
+                      ))}
+                      <p className="feed-entry__picture">
+                        {entry.capture ? `Picture kept: ${entry.capture}.` : "No picture kept."}
+                      </p>
+                    </article>
                   ))}
                   <div className="window-inbox__actions">
                     <button
