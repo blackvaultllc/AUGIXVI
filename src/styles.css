@@ -163,6 +163,15 @@
   z-index: 1;
   position: fixed;
   inset: 0;
+  /* THE VISIBLE HEIGHT (owner phone report 2026-12-08): on
+     iOS the fixed box follows the layout viewport, which is
+     taller than the visible screen — bottom-anchored
+     children (the typing bar above all) landed behind the
+     browser's bottom bar. 100dvh is the DYNAMIC viewport:
+     the height he actually sees, browser chrome in or out.
+     On desktop dvh equals the viewport exactly, so nothing
+     moves there; where dvh is unknown the inset stands. */
+  height: 100dvh;
   overflow: hidden;
   background: var(--background, #02040a);
   color: var(--foreground, #f8fafc);

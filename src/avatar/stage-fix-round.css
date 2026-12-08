@@ -2936,10 +2936,36 @@
    bottom edge — centered, slim, a plain typing window. This
    overrides the under-the-medallion seat the bar was born
    with (the rule earlier in this file); the slash menu still
-   opens upward from the bar, into the screen. */
+   opens upward from the bar, into the screen.
+
+   THE SEAT IS FIXED TO THE VIEWPORT (owner phone report
+   2026-12-08 02:19 CST — "I can't even see where to type"):
+   on his iPhone the bar was NOWHERE on the screen, while the
+   computer showed it fine. The seat above was ABSOLUTE —
+   bottom:14px inside the stage — so the bar anchored to the
+   stage's own box. On iOS the fixed stage's box is the
+   LAYOUT viewport, which runs taller than the visible
+   screen (the area behind the browser's bottom bar counts
+   in), so the bar faithfully seated itself 14px above the
+   bottom of a box whose bottom he cannot see — under the
+   browser's chrome, unreachable, with the stage's overflow
+   hidden so no scroll could ever bring it up. Desktop
+   browsers size that box to the visible viewport exactly,
+   which is why the computer never showed the fault.
+   The fix is the seat §51b/§55b already proved on his
+   phone: position FIXED, which iOS anchors to the VISUAL
+   viewport — the screen he actually sees — lifted by the
+   safe-area inset so it clears the home indicator and any
+   browser bar that reports one. On the desktop the stage's
+   box IS the viewport, so the seat lands in the identical
+   place: same 14px, same center, same width — no desktop
+   change. The stage itself also takes height:100dvh in
+   styles.css, so its box tracks the visible screen on the
+   phone the same way. */
 .avatar-stage .osiris-medallion__bar {
+  position: fixed;
   top: auto;
-  bottom: 14px;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: min(640px, 94vw);
@@ -3941,4 +3967,74 @@
      is gone and stays gone. */
   border: none;
   box-shadow: 0 18px 44px rgb(0 0 0 / 55%);
+}
+
+/* ================================================================
+   58) THE PHONE SHEET (owner order 2026-12-08, with the
+   missing-bar report of 02:19 CST): on the phone the
+   construct's windows were desktop windows — small floating
+   panels he had to drag by a title bar and stretch by a
+   corner grip with a fingertip. His direction: on the phone
+   a window opens the way a phone app opens. So at the phone
+   breakpoint (the same 700px line the chat's phone form
+   uses) every FloatingWindow stands as a SHEET:
+
+   - it fills the phone screen edge to edge — inset 0, no
+     border, no radius, no saved geometry (FloatingWindow
+     renders no inline geometry in sheet mode and its drag /
+     resize machinery never starts; the desktop keeps its
+     windows exactly as they were);
+   - the title bar stands at the top with the safe area in
+     its padding, the title at reading size, and ONE key —
+     the close — at full phone tap size (2.75rem): the
+     phone's back button. Minimize and maximize stand down
+     (the sheet is already the whole screen);
+   - the body scrolls inside the sheet, padded by the safe
+     areas on every side, at a larger reading size;
+   - it stands at the window layer (z-index 80), above the
+     stage and below nothing he needs: the typing bar (90)
+     and his menu stack (95) still ride above it, as they
+     did over the floating windows.
+
+   Fenced to max-width:700px and to the --sheet class the
+   component only takes at that width, so the phone form
+   and the desktop form can never bleed into each other.
+   ================================================================ */
+@media (max-width: 700px) {
+  .avatar-stage .floating-window.floating-window--sheet {
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .avatar-stage .floating-window--sheet .floating-window__bar {
+    padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.75rem 0.55rem;
+    cursor: default;
+  }
+  .avatar-stage .floating-window--sheet .floating-window__title {
+    font-size: 0.85rem;
+  }
+  .avatar-stage .floating-window--sheet .floating-window__button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .avatar-stage .floating-window--sheet .floating-window__button svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .avatar-stage .floating-window--sheet .floating-window__body {
+    padding:
+      0.75rem
+      calc(0.75rem + env(safe-area-inset-right, 0px))
+      calc(0.75rem + env(safe-area-inset-bottom, 0px))
+      calc(0.75rem + env(safe-area-inset-left, 0px));
+    font-size: 0.8rem;
+    -webkit-overflow-scrolling: touch;
+  }
 }

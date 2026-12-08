@@ -432,8 +432,12 @@
   /* Item 6 — WINDOWS ARE CONTAINERS, on the phone too: a
      floating window never takes the whole screen unless the
      Captain maximizes it himself (the maximized class is his
-     own act and is exempt). */
-  .avatar-stage .floating-window:not(.floating-window--maximized) {
+     own act and is exempt). THE SHEET IS EXEMPT TOO (owner
+     order 2026-12-08, stage-fix-round.css §58): at phone
+     widths every window now opens as a full-screen sheet by
+     his direct order — taking the whole screen IS the sheet's
+     form, so this cap no longer applies to it. */
+  .avatar-stage .floating-window:not(.floating-window--maximized):not(.floating-window--sheet) {
     max-width: calc(100vw - 1rem);
     max-height: calc(100dvh - 1rem);
   }

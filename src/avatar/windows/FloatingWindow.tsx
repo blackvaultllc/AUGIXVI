@@ -99,6 +99,32 @@ export function FloatingWindow({
    */
   fitContentHeight?: boolean;
 }) {
+  /**
+   * THE PHONE SHEET (owner order 2026-12-08): at phone widths
+   * a window is not a window — it opens the way a phone app
+   * opens: a full-screen sheet (stage-fix-round.css §57), no
+   * drag, no resize grip, no minimize/maximize, just the
+   * title bar with a full-size close key and the body
+   * scrolling under it. The desktop form is untouched: the
+   * sheet state is only ever the small-viewport answer, and
+   * the saved geometry is neither read into it nor written
+   * from it — the drag machinery simply never starts.
+   */
+  const [sheet, setSheet] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 700px)").matches,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(max-width: 700px)");
+    const onChange = (event: MediaQueryListEvent) => setSheet(event.matches);
+    setSheet(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
   const saved = useRef(loadGeometry(id)).current;
   // Bounds (operator order 2026-11-21): saved geometry is never trusted
   // blindly — a size persisted on a big screen (or dragged huge) must
@@ -183,6 +209,11 @@ export function FloatingWindow({
   );
 
   const startDrag = (mode: "move" | "resize") => (event: ReactPointerEvent<HTMLElement>) => {
+    // A sheet does not move (owner order 2026-12-08): on the
+    // phone the drag and resize machinery never starts, so a
+    // touch on the title bar can never shove the sheet around
+    // or persist a geometry the desktop would inherit.
+    if (sheet) return;
     if (event.button !== 0) return;
     // The bar's own buttons (minimize / maximize / close) keep their clicks:
     // starting a drag here captures the pointer to the bar, and a captured
@@ -249,6 +280,13 @@ export function FloatingWindow({
     setMinimized((m) => !m);
   };
 
+  // On the phone sheet the window is never minimized — a
+  // saved minimized state from the desktop must not open as a
+  // bare title bar on his phone; the sheet stands whole, and
+  // the desktop state is exactly as he left it when he
+  // returns to the big screen.
+  const effectiveMinimized = minimized && !sheet;
+
   // THREE BUTTONS, THREE JOBS: X closes, maximize/restore fills the screen,
   // minus minimizes to the title bar.
   const maximizedStyle = maximized
@@ -263,23 +301,25 @@ export function FloatingWindow({
   return (
     <section
       ref={winRef}
-      className={`floating-window${minimized ? " floating-window--minimized" : ""}${maximized ? " floating-window--maximized" : ""}${fitContentHeight && !minimized && !maximized ? " floating-window--fit" : ""}${closing ? " floating-window--closing" : ""}`}
+      className={`floating-window${effectiveMinimized ? " floating-window--minimized" : ""}${maximized && !sheet ? " floating-window--maximized" : ""}${fitContentHeight && !effectiveMinimized && !maximized ? " floating-window--fit" : ""}${closing ? " floating-window--closing" : ""}${sheet ? " floating-window--sheet" : ""}`}
       style={
-        maximized
-          ? maximizedStyle
-          : fitContentHeight && !minimized
-            ? {
-                left: position.x,
-                top: position.y,
-                width: size.w,
-                maxHeight: "calc(100dvh - 16px)",
-              }
-            : {
-                left: position.x,
-                top: position.y,
-                width: size.w,
-                height: minimized ? undefined : size.h,
-              }
+        sheet
+          ? undefined
+          : maximized
+            ? maximizedStyle
+            : fitContentHeight && !minimized
+              ? {
+                  left: position.x,
+                  top: position.y,
+                  width: size.w,
+                  maxHeight: "calc(100dvh - 16px)",
+                }
+              : {
+                  left: position.x,
+                  top: position.y,
+                  width: size.w,
+                  height: minimized ? undefined : size.h,
+                }
       }
       aria-label={title}
     >
@@ -289,34 +329,43 @@ export function FloatingWindow({
         onPointerMove={onMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onDoubleClick={toggleMinimized}
+        onDoubleClick={sheet ? undefined : toggleMinimized}
       >
         <span className="floating-window__title" style={{ color: accent }}>
           {title}
         </span>
         <span className="floating-window__buttons">
-          <button
-            type="button"
-            className="floating-window__button"
-            onClick={() => {
-              setMaximized(false);
-              toggleMinimized();
-            }}
-            aria-label={minimized ? `Restore ${title}` : `Minimize ${title}`}
-          >
-            <Minus aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="floating-window__button"
-            onClick={() => {
-              setMinimized(false);
-              setMaximized((m) => !m);
-            }}
-            aria-label={maximized ? `Restore ${title} size` : `Maximize ${title}`}
-          >
-            {maximized ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-          </button>
+          {/* THE SHEET'S ONE KEY (owner order 2026-12-08): on
+              the phone there is nothing to minimize to and
+              nothing to maximize from — the sheet already
+              fills the screen. Only the close key stands, at
+              full size: the phone's back. */}
+          {!sheet && (
+            <button
+              type="button"
+              className="floating-window__button"
+              onClick={() => {
+                setMaximized(false);
+                toggleMinimized();
+              }}
+              aria-label={minimized ? `Restore ${title}` : `Minimize ${title}`}
+            >
+              <Minus aria-hidden="true" />
+            </button>
+          )}
+          {!sheet && (
+            <button
+              type="button"
+              className="floating-window__button"
+              onClick={() => {
+                setMinimized(false);
+                setMaximized((m) => !m);
+              }}
+              aria-label={maximized ? `Restore ${title} size` : `Maximize ${title}`}
+            >
+              {maximized ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+            </button>
+          )}
           <button
             type="button"
             className="floating-window__button"
@@ -327,8 +376,8 @@ export function FloatingWindow({
           </button>
         </span>
       </header>
-      {!minimized && <div className="floating-window__body">{children}</div>}
-      {!minimized && (
+      {!effectiveMinimized && <div className="floating-window__body">{children}</div>}
+      {!effectiveMinimized && !sheet && (
         <div
           className="floating-window__grip"
           onPointerDown={startDrag("resize")}
