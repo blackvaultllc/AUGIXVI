@@ -34,9 +34,12 @@ export const LEARNER_MAAT_PITCH_RAISE = 1.25;
 export const LEARNER_MAAT_BROWSER_PITCH = 1.5;
 export const LEARNER_MAAT_BROWSER_RATE = 1.05;
 
-/** The fact line her say doorway stamps on every spoken line. */
+/** The fact line her say doorway stamps on every spoken line.
+ *  Plain ASCII only: it rides an HTTP header, whose values are
+ *  bytes — a fancy dash in this line broke the doorway's first
+ *  live answer on the core (proven 2026-12-08, fixed same day). */
 export const LEARNER_MAAT_VOICE_FACT =
-  "Piper en_US-amy-medium raised ×1.25 — a synthesized young girl's voice, not a recording of a child";
+  "Piper en_US-amy-medium raised 1.25x - a synthesized young girl's voice, not a recording of a child";
 
 export interface LearnerMaatClip {
   id: string;
