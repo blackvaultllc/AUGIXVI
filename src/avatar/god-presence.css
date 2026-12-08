@@ -104,17 +104,21 @@
   transform: rotate(45deg);
 }
 
-/* Osiris speaks from the top-left: his bubble stands under his
-   medallion, tail up at his head. */
+/* Osiris speaks from the call seat now (owner order, voice
+   call 2026-12-08 — he stands ON CALL at the lower-right,
+   like Montu): his bubble stands above his called circle,
+   tail down at his head — the same seat as Montu's, his own
+   tail offset. (His top-left seat belonged to his retired
+   standing pop-up and is retired with it.) */
 .avatar-stage .speech-bubble--osiris {
-  left: 1rem;
-  top: 10.5rem;
+  right: clamp(18px, 3vw, 44px);
+  bottom: calc(clamp(18px, 4vh, 40px) + 25vmin);
 }
 
 .avatar-stage .speech-bubble--osiris .speech-bubble__tail {
-  left: 30px;
-  top: -12px;
-  transform: rotate(225deg);
+  right: 64px;
+  bottom: -12px;
+  transform: rotate(45deg);
 }
 
 /* THE CALLED GOD AT FULL VALUE (presence scale): the pop-up's circle

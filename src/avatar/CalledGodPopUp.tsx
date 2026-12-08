@@ -75,7 +75,10 @@ const POPUP_FACES: Readonly<
   },
   osiris: {
     name: "Osiris",
-    role: "the core — memory, knowledge, the record",
+    // HIS POST (owner definition, voice call 2026-12-08):
+    // the job he has in history — keeper and judge of what
+    // has passed — named plainly on his call card.
+    role: "keeper of the record — what is done and gone, weighed and kept",
     portrait: "/augie-presence/still.webp",
   },
 };

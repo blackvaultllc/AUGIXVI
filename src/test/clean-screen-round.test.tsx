@@ -46,12 +46,17 @@ const boxSource = readFileSync(
   path.join(process.cwd(), "src/avatar/CommandBox.tsx"),
   "utf8",
 );
+// THE SEAT'S FILES (owner order, voice call 2026-12-08 — THE
+// LIVE SWAP): the center medallion is Ma'at's now; the seat's
+// furniture tests below read HER medallion and HER presence.
+// Osiris stands on call (his pop-up is the CalledGodPopUp,
+// gated on his call state in the stage).
 const presenceSource = readFileSync(
-  path.join(process.cwd(), "src/avatar/AugiePresence.tsx"),
+  path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
   "utf8",
 );
 const osirisSource = readFileSync(
-  path.join(process.cwd(), "src/avatar/OsirisMedallion.tsx"),
+  path.join(process.cwd(), "src/avatar/MaatMedallion.tsx"),
   "utf8",
 );
 const fixCss = readFileSync(
@@ -171,10 +176,10 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(osirisSource).toContain("Reset the chat window to its home form");
     expect(osirisSource).toContain("Open the chat window's menu");
     expect(osirisSource).toContain("Minimize the chat window");
-    expect(osirisSource).toContain("Message Osiris");
+    expect(osirisSource).toContain("Message Ma'at");
     // No "directly" (owner order 2026-12-06 ~18:23 CST): it is
     // just his message box.
-    expect(osirisSource).not.toContain("Message Osiris directly");
+    expect(osirisSource).not.toContain("Message Ma'at directly");
   });
 
   it("the window's home is the bottom-left corner again", () => {
@@ -187,13 +192,16 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(boxSource).toContain("viewport.h - height - WINDOW_MARGIN");
   });
 
-  it("Osiris's pop-up stands on the stage only while he is called, his caption suppressed", () => {
-    expect(stageSource).toContain("<OsirisMedallion");
-    // The one-god gate (owner order 2026-11-26): the medallion
-    // renders only while the addressee state calls him, held
-    // through its leaving tail by the pop-up presence hook.
-    expect(stageSource).toContain('usePopUpPresence(addressee === "osiris")');
-    expect(stageSource).toContain("osirisPop.shown");
+  it("Ma'at's medallion stands at the center, and Osiris's pop-up stands only while he is on call", () => {
+    // THE LIVE SWAP (owner order, voice call 2026-12-08):
+    // Ma'at holds the daily seat — her medallion at the
+    // center, her caption suppressed (her name plate carries
+    // her name instead). Osiris stands ON CALL: his pop-up
+    // renders only while his call state stands, held through
+    // its leaving tail by the pop-up presence hook.
+    expect(stageSource).toContain("<MaatMedallion");
+    expect(stageSource).toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
+    expect(stageSource).toContain("osirisCallPop.shown");
     expect(osirisSource).toContain("captioned={false}");
     // The presence still defaults to captioned for its other homes.
     expect(presenceSource).toContain("captioned = true");

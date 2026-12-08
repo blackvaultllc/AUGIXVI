@@ -4038,3 +4038,51 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* ================================================================
+   59) MA'AT IN THE SEAT (owner order, voice call 2026-12-08 —
+   THE LIVE SWAP, on the approved proof of the Ma'at Exact
+   Avatar — Stage Sandbox): the center medallion is Ma'at's
+   now. The seat's dress stands as it was (§43's measure, the
+   gold ring, the bubble's seat, the bar's fixed phone seat);
+   what this section adds is only hers:
+   - her medallion stacks as the sandbox's presence did —
+     face, then her name plate under it — centered as one
+     figure in the seat;
+   - while she works (her working and making clips up), the
+     ring ATTENDS in the working glow — the sandbox's
+     attend-glow, carried in: a slow gold brightening of the
+     ring around her face, nothing laid over her figure.
+   Her clips carry their own motion; no other movement is
+   added here.
+   ================================================================ */
+.avatar-stage .stage-osiris-center .maat-medallion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+.avatar-stage .osiris-medallion .maat-presence[data-presence="working"],
+.avatar-stage .osiris-medallion .maat-presence[data-presence="waiting"],
+.avatar-stage .osiris-medallion .maat-presence[data-presence="making"] {
+  animation: maat-attend-glow 2.4s ease-in-out infinite;
+}
+@keyframes maat-attend-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 28px rgb(10 20 40 / 28%),
+      0 0 0 1px rgb(212 175 55 / 35%);
+  }
+  50% {
+    box-shadow:
+      0 10px 28px rgb(10 20 40 / 28%),
+      0 0 0 2px rgb(212 175 55 / 60%),
+      0 0 18px rgb(212 175 55 / 30%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage .osiris-medallion .maat-presence {
+    animation: none;
+  }
+}

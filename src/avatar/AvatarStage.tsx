@@ -6245,7 +6245,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           his pop-up stands at PRESENCE scale at the call seat:
           his still face in the one circle format with his ring
           standing around him, his card naming him and his role
-          ("the core — memory, knowledge, the record"), state
+          ("keeper of the record — what is done and gone,
+          weighed and kept" — his historical office, the
+          owner's definition of 2026-12-08), state
           "On the call". A tap on his face opens the chat
           addressed to him, as every god's does. The call ends
           when the conversation turns to another god (his

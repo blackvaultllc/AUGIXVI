@@ -133,10 +133,20 @@ export const GOD_DOMAINS: Readonly<
       "Answer from that ground first.",
   },
   osiris: {
-    domain: "the core itself — memory, knowledge, the record, and how the system works",
+    // HIS POST (owner definition, voice call 2026-12-08):
+    // Osiris holds the job he has in history — lord of the
+    // Duat, keeper and judge of the dead, the one before whom
+    // the heart is weighed against Ma'at's feather. In this
+    // house that office is the record of what is done and
+    // gone: he keeps the archive while Ma'at runs the daily
+    // stage, standing nearby, on call.
+    domain:
+      "the record of what is done and gone — the archive of finished work, the closed records, " +
+      "and the weighing of what has passed",
     focusLine:
-      "Your ground is the core itself: memory, knowledge, the record, and how this system works. " +
-      "Answer from that ground first.",
+      "Your ground is the record of what is done and gone: the archive of finished work, the closed " +
+      "records, memory and knowledge kept, and the weighing of what has passed — and how this system " +
+      "works, which the record holds. Answer from that ground first.",
   },
 };
 

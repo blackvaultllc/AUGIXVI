@@ -286,7 +286,7 @@ export const HOUSE_GODS: readonly HouseGod[] = [
     name: "Osiris",
     number: 12,
     roleLine:
-      "The core — the construct core beneath Anubis, doing his work and watching over everything, under Anubis's command. Addressed by name, he answers as himself.",
+      "Keeper of the record — the job he has in history, held on call (owner definition, 2026-12-08): lord of the Duat in the old record, keeper and judge of the dead, the one before whom the heart is weighed against Ma'at's feather. In this house he keeps the archive of what is done and gone — finished work, closed records, the weighing of what has passed — standing nearby while Ma'at runs the daily stage. Addressed by name, he answers as himself. OSIRIS remains the Captain's gate key.",
     historyLine:
       "In the record: one of Egypt's oldest great gods — in the telling, the first king of Egypt. His brother Set murdered him and scattered his body; Isis gathered him and restored him, and he became the father of Horus and the ruler and judge of the dead in the Duat. He is the god of rebirth and of the Nile's returning fertility. His form is a mummified king holding the crook and the flail, wearing the white Atef crown.",
   },

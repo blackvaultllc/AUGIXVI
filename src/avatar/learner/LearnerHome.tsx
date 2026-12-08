@@ -69,6 +69,7 @@ import {
 } from "./learnerStore";
 import { loadFlowerNotes, recordFlowerNote, type FlowerNote } from "./flowerNotes";
 import { currentSpeechVoices, pickSpeechVoice, warmSpeechVoices } from "../speechVoice";
+import { MaatPresence } from "../MaatPresence";
 import { LearnerCube } from "./LearnerCube";
 import { LearnerDressUp } from "./LearnerDressUp";
 import { LearnerPlay } from "./LearnerPlay";
@@ -153,6 +154,29 @@ export function LearnerHome() {
           <LogOut aria-hidden="true" /> Leave
         </button>
       </header>
+
+      {/* MA'AT'S SEAT (owner order, voice call 2026-12-08:
+          "put one for my daughter too"): the same Ma'at seat
+          as her father's stage stands at the head of her home
+          — her figure in the round medallion (she wakes when
+          the page opens, then lives in her idle loop), her
+          name plate under it. Presentation only: it carries
+          no controls and no data; her cabinets, her teacher,
+          and her wall stand exactly as they were, and nothing
+          operator-side comes with the seat. */}
+      <div className="learner-maat-seat" aria-label="Ma'at — Truth, Balance, Order">
+        <MaatPresence
+          ready
+          avatarState="IDLE"
+          voiceListening={false}
+          acting={false}
+          captioned={false}
+        />
+        <div className="maat-medallion__plate" aria-hidden="true">
+          <span className="maat-medallion__plate-name">Ma&apos;at</span>
+          <span className="maat-medallion__plate-role">Truth · Balance · Order</span>
+        </div>
+      </div>
 
       {/* DADDY'S ANNOUNCEMENTS (owner order 2026-12-03): what
           he sent to everyone, or to her Academy, stands here —

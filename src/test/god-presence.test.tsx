@@ -146,7 +146,10 @@ describe("knowledge focus in the speaker directive", () => {
     expect(montu).toContain("war and security");
     expect(montu).toContain("outside your ground");
     const osiris = speakerDirective("osiris");
-    expect(osiris).toContain("the core itself");
+    // HIS POST (owner definition, voice call 2026-12-08): the
+    // job he has in history — keeper of the record of what is
+    // done and gone — is his named ground now.
+    expect(osiris).toContain("the record of what is done and gone");
     expect(osiris).toContain("outside your ground");
   });
 });
