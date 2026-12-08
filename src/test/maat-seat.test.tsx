@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MaatPresence } from "@/avatar/MaatPresence";
+import { MaatPresence, MAAT_ACTIONS } from "@/avatar/MaatPresence";
 import { MaatMedallion } from "@/avatar/MaatMedallion";
 import { CalledGodPopUp } from "@/avatar/CalledGodPopUp";
 
@@ -53,6 +53,32 @@ describe("Ma'at's presence — her own clips, the sandbox's mapping", () => {
       expect(presenceSource).toContain(`/maat-presence/${clip}.webp`);
     }
     expect(presenceSource).toContain("/maat-presence/poster.png");
+  });
+
+  it("her seated actions are exactly the lab's WORKS set — wave, thumbs up, orb play", () => {
+    // Read back from the Animation Lab's judgments 2026-12-08:
+    // those three carry his WORKS verdict; the rest of the
+    // lab's set stands unjudged and is not seated.
+    expect(MAAT_ACTIONS.map((action) => action.id)).toEqual(["wave", "thumbs-up", "orb-play"]);
+    for (const action of MAAT_ACTIONS) {
+      expect(action.src).toBe(`/maat-presence/action-${action.id}.webp`);
+      expect(action.ms).toBeGreaterThan(0);
+    }
+  });
+
+  it("the first figure stands only where figure='first' asks for her — Khadija's seat", () => {
+    const html = renderToStaticMarkup(
+      <MaatPresence
+        ready
+        figure="first"
+        avatarState="IDLE"
+        voiceListening={false}
+        acting={false}
+        captioned={false}
+      />,
+    );
+    expect(html).toContain("/maat-presence-first/waking.webp");
+    expect(html).not.toContain("/maat-presence/action-");
   });
 });
 

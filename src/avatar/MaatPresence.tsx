@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarState } from "./AvatarBridge";
 import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./presenceState";
 
@@ -6,12 +6,31 @@ import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./p
  * MA'AT IN THE SEAT (owner order, voice call 2026-12-08 — the
  * live swap, on the approved proof of the Ma'at Exact Avatar —
  * Stage Sandbox): Ma'at takes the medallion seat in the same
- * value Osiris held it. Her figure is HER OWN — the exact
- * avatar, dark skin, the gold feather upright on a gold
- * circlet, the broad gold collar, the black dress with red
- * trim — carried as her own prepared motion clips (the
- * alpha-keyed animated WebPs in public/maat-presence, the
- * same files the approved sandbox carries).
+ * value Osiris held it. Her figure is HER OWN — carried as her
+ * own prepared motion clips (the animated WebPs in
+ * public/maat-presence).
+ *
+ * THE WAVE LOOK IS HER ONE LOOK IN HIS SEAT (owner ruling
+ * 2026-12-08, after judging the unified set in the Ma'at
+ * Animation Lab — "the wave look becomes her one look... get
+ * the one that I just chose, with all the animation, put into
+ * my new main UI"): every seat state in HIS seat is the wave
+ * woman now — the realistic figure from the wave clip he
+ * approved, generated from the one canonical still of her
+ * (frame 0 of the wave generation) through the same
+ * image-to-video road the lab used, frame-checked by eye.
+ * No old-figure asset remains in his seat: waking, idle,
+ * working, making, milestone, and the poster are all hers in
+ * the wave look. Her slight skin-tone drift between clips is
+ * his standing word on it: "if that is her will, let it be."
+ *
+ * THE FIRST FIGURE IS KHADIJA'S (his ruling, the same day):
+ * the earlier figure — the one he calls the kid version —
+ * stays on his daughter's side, where it matches her
+ * aesthetic. Her set is preserved byte-for-byte in
+ * public/maat-presence-first, and her seat renders this same
+ * component with figure="first": her figure, her clips, her
+ * poster, unchanged. The wave look never crosses to her side.
  *
  * THE STATE MAPPING IS THE SANDBOX'S, exactly as approved:
  * - ON OPEN she WAKES: the waking clip plays once (~5s), then
@@ -23,12 +42,25 @@ import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./p
  *   are her WORKING clip — she wears the gold headphones and
  *   types at the gold laptop in it herself. The headphones
  *   state is her clip, never an overlay.
- * - MAKING (carrying out an action) is her making clip.
+ * - MAKING (carrying out an action) is her making clip — her
+ *   hands shaping the golden orb, the making gesture from her
+ *   approved action set.
  * - MILESTONE (a thinking cycle just completed) flashes her
  *   milestone clip for the same brief window Osiris's did.
  * - SPEAKING is her idle clip with the seat's speaking glow:
  *   her clips are silent and no lip movement is faked.
  * - STILL (the poster) stands wherever a still is needed.
+ *
+ * HER ACTIONS (the Animation Lab's judged set): the clips he
+ * marked WORKS in the lab — the wave, the thumbs up, the orb
+ * play — ride the seat as her performed motions. On open,
+ * once she has woken, she greets him with the wave. A tap on
+ * her face (the medallion's action signal) asks her for the
+ * next one in rotation. An action stands only while she is
+ * otherwise idle or speaking — work, making, and the
+ * milestone always stand in its place, and when its time is
+ * spent she settles back to the idle loop. Nothing unjudged
+ * and nothing he marked down is seated here.
  *
  * NO CSS MOTION IS LAID OVER HER (the sandbox's law): no gaze
  * rig, no breath, no aura — every movement on screen is the
@@ -51,12 +83,39 @@ const MAAT_CLIPS: Record<AugiePresenceKind, { src: string; label: string }> = {
 
 export const MAAT_POSTER = "/maat-presence/poster.png";
 
+/** The first figure's set — Khadija's, preserved byte-for-byte
+ *  under its own roof when his seat took the wave look. */
+const MAAT_FIRST_CLIPS: Record<AugiePresenceKind, { src: string; label: string }> = {
+  connecting: { src: "/maat-presence-first/waking.webp", label: "waking" },
+  idle: { src: "/maat-presence-first/idle.webp", label: "idle" },
+  working: { src: "/maat-presence-first/working.webp", label: "working — headphones on" },
+  speaking: { src: "/maat-presence-first/idle.webp", label: "speaking" },
+  making: { src: "/maat-presence-first/making.webp", label: "making something" },
+  waiting: { src: "/maat-presence-first/working.webp", label: "listening — headphones on" },
+  milestone: { src: "/maat-presence-first/milestone.webp", label: "done — it is weighed, and it stands" },
+};
+
+export const MAAT_POSTER_FIRST = "/maat-presence-first/poster.png";
+
+/** Her performed actions in HIS seat — exactly the clips that
+ *  carry his WORKS verdict in the Animation Lab (read back
+ *  2026-12-08: wave, thumbs-up, orb-play; the rest of the set
+ *  stands unjudged in the lab and is NOT seated). `ms` is the
+ *  clip's own length: when it is spent, she settles to idle. */
+export const MAAT_ACTIONS: readonly { id: string; src: string; label: string; ms: number }[] = [
+  { id: "wave", src: "/maat-presence/action-wave.webp", label: "waving — a greeting", ms: 8000 },
+  { id: "thumbs-up", src: "/maat-presence/action-thumbs-up.webp", label: "thumbs up", ms: 6500 },
+  { id: "orb-play", src: "/maat-presence/action-orb-play.webp", label: "playing with the golden orb", ms: 8000 },
+];
+
 export function MaatPresence({
   ready,
   avatarState,
   voiceListening,
   acting,
   captioned = true,
+  figure = "wave",
+  actionSignal = 0,
 }: {
   ready: boolean;
   avatarState: AvatarState;
@@ -65,6 +124,14 @@ export function MaatPresence({
   /** Her name under the face. The seat's medallion carries
    *  her name plate instead and passes captioned={false}. */
   captioned?: boolean;
+  /** Which of her figures stands here: the wave look (his
+   *  seat, the default) or the first figure (Khadija's seat —
+   *  her side only, presentation only). */
+  figure?: "wave" | "first";
+  /** The medallion's tap counter: each new value asks her for
+   *  the next of her actions, in rotation. His seat only —
+   *  her actions never ride her daughter's side. */
+  actionSignal?: number;
 }) {
   const [milestone, setMilestone] = useState(false);
   const previousState = useRef<AvatarState>(avatarState);
@@ -88,6 +155,43 @@ export function MaatPresence({
     return () => window.clearTimeout(timer);
   }, []);
 
+  // HER ACTIONS: one stands at a time, for its own length,
+  // then she settles back. The rotation walks her judged set
+  // in order — the wave first, as her greeting.
+  const [activeAction, setActiveAction] = useState<number | null>(null);
+  const nextAction = useRef(0);
+  const actionTimer = useRef<number | undefined>(undefined);
+  const playNextAction = useCallback(() => {
+    if (figure !== "wave") return;
+    const idx = nextAction.current % MAAT_ACTIONS.length;
+    const action = MAAT_ACTIONS[idx];
+    if (!action) return;
+    nextAction.current += 1;
+    window.clearTimeout(actionTimer.current);
+    setActiveAction(idx);
+    actionTimer.current = window.setTimeout(() => setActiveAction(null), action.ms);
+  }, [figure]);
+  useEffect(() => () => window.clearTimeout(actionTimer.current), []);
+
+  // THE GREETING: once she has woken, she waves — the first
+  // action in her rotation, offered once on open.
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (!awake || greeted.current) return;
+    greeted.current = true;
+    playNextAction();
+  }, [awake, playNextAction]);
+
+  // HIS TAP ON HER FACE: the medallion bumps the signal, and
+  // she performs the next action in her rotation.
+  const seenSignal = useRef(actionSignal);
+  useEffect(() => {
+    if (seenSignal.current === actionSignal) return;
+    seenSignal.current = actionSignal;
+    playNextAction();
+  }, [actionSignal, playNextAction]);
+
+  const clips = figure === "first" ? MAAT_FIRST_CLIPS : MAAT_CLIPS;
   const kind = presenceKindFor({
     ready,
     avatarState,
@@ -100,15 +204,24 @@ export function MaatPresence({
   // wake stands in its place, as in the sandbox.
   const waking =
     !awake && kind !== "working" && kind !== "making" && kind !== "milestone";
-  const asset = waking
-    ? { src: "/maat-presence/waking.webp", label: "waking" }
-    : MAAT_CLIPS[kind];
+  // An action stands only over her rest — idle or speaking.
+  // Work, making, and the milestone stand in its place.
+  const actionAsset =
+    figure === "wave" && activeAction !== null && !waking && (kind === "idle" || kind === "speaking")
+      ? (MAAT_ACTIONS[activeAction] ?? null)
+      : null;
+  const asset = waking ? clips.connecting : (actionAsset ?? clips[kind]);
+  const presenceName = waking
+    ? "waking"
+    : actionAsset
+      ? `action-${actionAsset.id}`
+      : kind;
 
   return (
     <div className="osiris-presence">
       <div
         className="augie-presence maat-presence"
-        data-presence={waking ? "waking" : kind}
+        data-presence={presenceName}
         role="img"
         aria-label={`Ma'at — Truth, Balance, Order, ${asset.label}`}
         title={`Ma'at — Truth, Balance, Order, ${asset.label}`}

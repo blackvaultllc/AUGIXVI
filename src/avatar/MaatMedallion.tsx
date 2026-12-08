@@ -41,6 +41,9 @@
  * HER FACE TAPPED: the conversation returns to the daily
  * seat — her — and a called god standing forward (Osiris on
  * call) is sent back to his standing place by the stage.
+ * The same tap asks her for the next of her judged actions
+ * (the wave-look move, 2026-12-08): she performs them from
+ * the seat, one per tap, in rotation.
  * She is reached by typing in her bar.
  *
  * THE MENU STACK + THE FOUR KEYS INSIDE IT (standing law,
@@ -231,6 +234,17 @@ export function MaatMedallion({
     [toolsOpen, localMenuOpen, onToolsOpenChange],
   );
   const [draft, setDraft] = useState("");
+  // HER ACTIONS (owner order 2026-12-08, the wave-look move):
+  // a tap on her face asks her for the next of her judged
+  // motions — the wave, the thumbs up, the orb play, in
+  // rotation — through this signal counter into her presence.
+  // The tap still returns the conversation to her seat first,
+  // as it always has.
+  const [actionSignal, setActionSignal] = useState(0);
+  const tapFace = useCallback(() => {
+    onSelectFace();
+    setActionSignal((n) => n + 1);
+  }, [onSelectFace]);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuStackRef = useRef<HTMLDivElement>(null);
   const barInputRef = useRef<HTMLInputElement>(null);
@@ -653,11 +667,11 @@ export function MaatMedallion({
         tabIndex={0}
         aria-label="Ma'at — the daily seat. Tap to return the conversation to her"
         title="Ma'at — tap to return the conversation to her seat"
-        onClick={onSelectFace}
+        onClick={tapFace}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            onSelectFace();
+            tapFace();
           }
         }}
       >
@@ -667,6 +681,7 @@ export function MaatMedallion({
           voiceListening={voiceListening}
           acting={acting}
           captioned={false}
+          actionSignal={actionSignal}
         />
       </div>
       {/* HER NAME PLATE (the approved sandbox's plate, in

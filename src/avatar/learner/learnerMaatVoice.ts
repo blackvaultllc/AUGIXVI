@@ -17,9 +17,11 @@
  * house picker, pitch 1.5, rate 1.05 — bright and clear.
  *
  * THE WAVE LOOK NEVER CROSSES TO HER SIDE: her clips are her own
- * five prepared motions from public/maat-presence — the same files
- * her seat has always carried — and nothing generated for her
- * father's new look is seated here.
+ * five prepared motions, preserved byte-for-byte in
+ * public/maat-presence-first when her father's seat took the wave
+ * look (owner ruling 2026-12-08: the first figure is hers) — the
+ * same files her seat has always carried, under their own roof
+ * now, and nothing generated for his new look is seated here.
  */
 
 /** The Piper model her figure speaks in on the core. */
@@ -38,7 +40,7 @@ export const LEARNER_MAAT_VOICE_FACT =
 
 export interface LearnerMaatClip {
   id: string;
-  /** Her own prepared motion, from public/maat-presence. */
+  /** Her own prepared motion, from public/maat-presence-first. */
   src: string;
   /** The button's words — hers, big and plain. */
   label: string;
@@ -53,11 +55,11 @@ export interface LearnerMaatClip {
  * light — the playful making motion her figure was prepared with.
  */
 export const LEARNER_MAAT_CLIPS: readonly LearnerMaatClip[] = [
-  { id: "waking", src: "/maat-presence/waking.webp", label: "Wake Up", caption: "waking up" },
-  { id: "idle", src: "/maat-presence/idle.webp", label: "Resting", caption: "resting" },
-  { id: "working", src: "/maat-presence/working.webp", label: "Working", caption: "working — headphones on" },
-  { id: "making", src: "/maat-presence/making.webp", label: "Making Something", caption: "making something" },
-  { id: "milestone", src: "/maat-presence/milestone.webp", label: "All Done!", caption: "all done — it is weighed, and it stands" },
+  { id: "waking", src: "/maat-presence-first/waking.webp", label: "Wake Up", caption: "waking up" },
+  { id: "idle", src: "/maat-presence-first/idle.webp", label: "Resting", caption: "resting" },
+  { id: "working", src: "/maat-presence-first/working.webp", label: "Working", caption: "working — headphones on" },
+  { id: "making", src: "/maat-presence-first/making.webp", label: "Making Something", caption: "making something" },
+  { id: "milestone", src: "/maat-presence-first/milestone.webp", label: "All Done!", caption: "all done — it is weighed, and it stands" },
 ] as const;
 
 export function learnerMaatClip(id: string): LearnerMaatClip | null {

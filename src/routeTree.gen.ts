@@ -39,8 +39,10 @@ import { Route as ApiDevicesWepwawetRouteImport } from './routes/api.devices.wep
 import { Route as ApiLearnerAnnouncementsRouteImport } from './routes/api.learner.announcements'
 import { Route as ApiLearnerAskRouteImport } from './routes/api.learner.ask'
 import { Route as ApiLearnerDaddyRouteImport } from './routes/api.learner.daddy'
+import { Route as ApiLearnerMaatSayRouteImport } from './routes/api.learner.maat-say'
 import { Route as ApiLearnerRequestRouteImport } from './routes/api.learner.request'
 import { Route as ApiLearnerSayRouteImport } from './routes/api.learner.say'
+import { Route as ApiLearnerTranscribeRouteImport } from './routes/api.learner.transcribe'
 import { Route as ApiLibraryArticleRouteImport } from './routes/api.library.article'
 import { Route as ApiLibraryCatalogRouteImport } from './routes/api.library.catalog'
 import { Route as ApiLibrarySearchRouteImport } from './routes/api.library.search'
@@ -211,6 +213,11 @@ const ApiLearnerDaddyRoute = ApiLearnerDaddyRouteImport.update({
   path: '/api/learner/daddy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLearnerMaatSayRoute = ApiLearnerMaatSayRouteImport.update({
+  id: '/api/learner/maat-say',
+  path: '/api/learner/maat-say',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLearnerRequestRoute = ApiLearnerRequestRouteImport.update({
   id: '/api/learner/request',
   path: '/api/learner/request',
@@ -219,6 +226,11 @@ const ApiLearnerRequestRoute = ApiLearnerRequestRouteImport.update({
 const ApiLearnerSayRoute = ApiLearnerSayRouteImport.update({
   id: '/api/learner/say',
   path: '/api/learner/say',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLearnerTranscribeRoute = ApiLearnerTranscribeRouteImport.update({
+  id: '/api/learner/transcribe',
+  path: '/api/learner/transcribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLibraryArticleRoute = ApiLibraryArticleRouteImport.update({
@@ -346,8 +358,10 @@ export interface FileRoutesByFullPath {
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
+  '/api/learner/maat-say': typeof ApiLearnerMaatSayRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
   '/api/learner/say': typeof ApiLearnerSayRoute
+  '/api/learner/transcribe': typeof ApiLearnerTranscribeRoute
   '/api/library/article': typeof ApiLibraryArticleRoute
   '/api/library/catalog': typeof ApiLibraryCatalogRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
@@ -398,8 +412,10 @@ export interface FileRoutesByTo {
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
+  '/api/learner/maat-say': typeof ApiLearnerMaatSayRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
   '/api/learner/say': typeof ApiLearnerSayRoute
+  '/api/learner/transcribe': typeof ApiLearnerTranscribeRoute
   '/api/library/article': typeof ApiLibraryArticleRoute
   '/api/library/catalog': typeof ApiLibraryCatalogRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
@@ -451,8 +467,10 @@ export interface FileRoutesById {
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
+  '/api/learner/maat-say': typeof ApiLearnerMaatSayRoute
   '/api/learner/request': typeof ApiLearnerRequestRoute
   '/api/learner/say': typeof ApiLearnerSayRoute
+  '/api/learner/transcribe': typeof ApiLearnerTranscribeRoute
   '/api/library/article': typeof ApiLibraryArticleRoute
   '/api/library/catalog': typeof ApiLibraryCatalogRoute
   '/api/library/search': typeof ApiLibrarySearchRoute
@@ -505,8 +523,10 @@ export interface FileRouteTypes {
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
+    | '/api/learner/maat-say'
     | '/api/learner/request'
     | '/api/learner/say'
+    | '/api/learner/transcribe'
     | '/api/library/article'
     | '/api/library/catalog'
     | '/api/library/search'
@@ -557,8 +577,10 @@ export interface FileRouteTypes {
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
+    | '/api/learner/maat-say'
     | '/api/learner/request'
     | '/api/learner/say'
+    | '/api/learner/transcribe'
     | '/api/library/article'
     | '/api/library/catalog'
     | '/api/library/search'
@@ -609,8 +631,10 @@ export interface FileRouteTypes {
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
+    | '/api/learner/maat-say'
     | '/api/learner/request'
     | '/api/learner/say'
+    | '/api/learner/transcribe'
     | '/api/library/article'
     | '/api/library/catalog'
     | '/api/library/search'
@@ -662,8 +686,10 @@ export interface RootRouteChildren {
   ApiLearnerAnnouncementsRoute: typeof ApiLearnerAnnouncementsRoute
   ApiLearnerAskRoute: typeof ApiLearnerAskRoute
   ApiLearnerDaddyRoute: typeof ApiLearnerDaddyRoute
+  ApiLearnerMaatSayRoute: typeof ApiLearnerMaatSayRoute
   ApiLearnerRequestRoute: typeof ApiLearnerRequestRoute
   ApiLearnerSayRoute: typeof ApiLearnerSayRoute
+  ApiLearnerTranscribeRoute: typeof ApiLearnerTranscribeRoute
   ApiLibraryArticleRoute: typeof ApiLibraryArticleRoute
   ApiLibraryCatalogRoute: typeof ApiLibraryCatalogRoute
   ApiLibrarySearchRoute: typeof ApiLibrarySearchRoute
@@ -896,6 +922,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLearnerDaddyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/learner/maat-say': {
+      id: '/api/learner/maat-say'
+      path: '/api/learner/maat-say'
+      fullPath: '/api/learner/maat-say'
+      preLoaderRoute: typeof ApiLearnerMaatSayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/learner/request': {
       id: '/api/learner/request'
       path: '/api/learner/request'
@@ -908,6 +941,13 @@ declare module '@tanstack/react-router' {
       path: '/api/learner/say'
       fullPath: '/api/learner/say'
       preLoaderRoute: typeof ApiLearnerSayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/learner/transcribe': {
+      id: '/api/learner/transcribe'
+      path: '/api/learner/transcribe'
+      fullPath: '/api/learner/transcribe'
+      preLoaderRoute: typeof ApiLearnerTranscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/library/article': {
@@ -1070,8 +1110,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLearnerAnnouncementsRoute: ApiLearnerAnnouncementsRoute,
   ApiLearnerAskRoute: ApiLearnerAskRoute,
   ApiLearnerDaddyRoute: ApiLearnerDaddyRoute,
+  ApiLearnerMaatSayRoute: ApiLearnerMaatSayRoute,
   ApiLearnerRequestRoute: ApiLearnerRequestRoute,
   ApiLearnerSayRoute: ApiLearnerSayRoute,
+  ApiLearnerTranscribeRoute: ApiLearnerTranscribeRoute,
   ApiLibraryArticleRoute: ApiLibraryArticleRoute,
   ApiLibraryCatalogRoute: ApiLibraryCatalogRoute,
   ApiLibrarySearchRoute: ApiLibrarySearchRoute,

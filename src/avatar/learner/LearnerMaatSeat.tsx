@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Send, Volume2 } from "lucide-react";
 import { MaatPresence } from "../MaatPresence";
-import { MAAT_POSTER } from "../MaatPresence";
+import { MAAT_POSTER_FIRST } from "../MaatPresence";
 import type { AvatarState } from "../AvatarBridge";
 import { currentSpeechVoices, pickSpeechVoice, warmSpeechVoices } from "../speechVoice";
 import {
@@ -291,6 +291,7 @@ export function LearnerMaatSeat() {
       ) : (
         <MaatPresence
           ready
+          figure="first"
           avatarState={avatarState}
           voiceListening={phase === "recording"}
           acting={phase === "thinking"}
@@ -362,7 +363,7 @@ export function LearnerMaatSeat() {
               setPicked(clip.id === "idle" ? null : learnerMaatClip(clip.id));
             }}
           >
-            <img src={clip.id === "idle" ? MAAT_POSTER : clip.src} alt="" draggable={false} />
+            <img src={clip.id === "idle" ? MAAT_POSTER_FIRST : clip.src} alt="" draggable={false} />
             <span>{clip.label}</span>
           </button>
         ))}

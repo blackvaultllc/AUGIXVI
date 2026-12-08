@@ -20,7 +20,7 @@ import { LearnerMaatSeat } from "@/avatar/learner/LearnerMaatSeat";
  * record-and-send ear. These pins hold the honest shape: the
  * voice is a named synthesized Piper voice raised a fixed step
  * (never claimed as a child's recording), her clips are her own
- * five from /maat-presence (the wave woman's set never crosses),
+ * five from /maat-presence-first (the wave woman's set never crosses),
  * and her two new doorways stand inside her wall while the
  * operator's stay outside.
  */
@@ -79,7 +79,7 @@ describe("her young voice — the honest spec", () => {
 });
 
 describe("her dances — her own five clips, in her words", () => {
-  it("carries exactly her five prepared motions from /maat-presence", () => {
+  it("carries exactly her five prepared motions from /maat-presence-first", () => {
     expect(LEARNER_MAAT_CLIPS.map((clip) => clip.id)).toEqual([
       "waking",
       "idle",
@@ -88,14 +88,14 @@ describe("her dances — her own five clips, in her words", () => {
       "milestone",
     ]);
     for (const clip of LEARNER_MAAT_CLIPS) {
-      expect(clip.src.startsWith("/maat-presence/")).toBe(true);
+      expect(clip.src.startsWith("/maat-presence-first/")).toBe(true);
       expect(clip.label.length).toBeGreaterThan(0);
     }
   });
 
   it("the making clip is her orb-play class motion, labeled in her words", () => {
     const making = learnerMaatClip("making");
-    expect(making?.src).toBe("/maat-presence/making.webp");
+    expect(making?.src).toBe("/maat-presence-first/making.webp");
     expect(making?.label).toBe("Making Something");
     expect(learnerMaatClip("wave")).toBeNull();
   });
