@@ -159,13 +159,27 @@ describe("Osiris's post — keeper of the record, on call", () => {
 });
 
 describe("Khadija's seat — the same Ma'at, her side only", () => {
-  it("her home renders Ma'at's seat with her plate, presentation only", () => {
-    expect(learnerSource).toContain("learner-maat-seat");
-    expect(learnerSource).toContain("<MaatPresence");
-    expect(learnerSource).toContain("maat-medallion__plate");
-    // Her privacy boundary stands: the seat imports nothing
-    // operator-side — MaatPresence is a pure presentation
-    // component (no data, no core roads).
+  it("her home seats Ma'at at its head, in her own seat component", () => {
+    // The seat stands in its own component (owner order, voice
+    // call 2026-12-08: her figure gains her dances, her young
+    // voice, and her record-and-send ear — the seat is no longer
+    // presentation-only, by his direct word).
+    expect(learnerSource).toContain("<LearnerMaatSeat");
+    const seatSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/learner/LearnerMaatSeat.tsx"),
+      "utf8",
+    );
+    expect(seatSource).toContain("learner-maat-seat");
+    expect(seatSource).toContain("<MaatPresence");
+    expect(seatSource).toContain("maat-medallion__plate");
+    // Her roads are learner roads only: her own doorways, never
+    // the operator's.
+    expect(seatSource).toContain("/api/learner/maat-say");
+    expect(seatSource).not.toContain("/api/transcribe");
+    expect(seatSource).not.toContain("/api/say");
+    // Her privacy boundary stands at the figure herself:
+    // MaatPresence is a pure presentation component (no data,
+    // no core roads).
     const presenceSource = readFileSync(
       path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
       "utf8",
