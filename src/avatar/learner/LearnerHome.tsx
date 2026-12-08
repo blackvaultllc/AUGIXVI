@@ -69,7 +69,7 @@ import {
 } from "./learnerStore";
 import { loadFlowerNotes, recordFlowerNote, type FlowerNote } from "./flowerNotes";
 import { currentSpeechVoices, pickSpeechVoice, warmSpeechVoices } from "../speechVoice";
-import { MaatPresence } from "../MaatPresence";
+import { LearnerMaatSeat } from "./LearnerMaatSeat";
 import { LearnerCube } from "./LearnerCube";
 import { LearnerDressUp } from "./LearnerDressUp";
 import { LearnerPlay } from "./LearnerPlay";
@@ -156,27 +156,17 @@ export function LearnerHome() {
       </header>
 
       {/* MA'AT'S SEAT (owner order, voice call 2026-12-08:
-          "put one for my daughter too"): the same Ma'at seat
-          as her father's stage stands at the head of her home
-          — her figure in the round medallion (she wakes when
-          the page opens, then lives in her idle loop), her
-          name plate under it. Presentation only: it carries
-          no controls and no data; her cabinets, her teacher,
-          and her wall stand exactly as they were, and nothing
-          operator-side comes with the seat. */}
-      <div className="learner-maat-seat" aria-label="Ma'at — Truth, Balance, Order">
-        <MaatPresence
-          ready
-          avatarState="IDLE"
-          voiceListening={false}
-          acting={false}
-          captioned={false}
-        />
-        <div className="maat-medallion__plate" aria-hidden="true">
-          <span className="maat-medallion__plate-name">Ma&apos;at</span>
-          <span className="maat-medallion__plate-role">Truth · Balance · Order</span>
-        </div>
-      </div>
+          "put one for my daughter too" — and the same call's
+          fuller order: the ORIGINAL figure stands on her side,
+          with a young girl's voice, ALL her playful animations,
+          and her own record-and-send ear). The seat component
+          carries all of it — her dances in a big-button row,
+          her young voice, and the Talk button (tap, talk, tap
+          send; answers from her side's own books). Her figure,
+          her clips, and her placement are unchanged; her
+          cabinets, her teacher, and her wall stand exactly as
+          they were, and nothing operator-side comes with it. */}
+      <LearnerMaatSeat />
 
       {/* DADDY'S ANNOUNCEMENTS (owner order 2026-12-03): what
           he sent to everyone, or to her Academy, stands here —
@@ -1140,9 +1130,12 @@ const HERITAGE_TOPICS: { id: string; label: string; question: string }[] = [
  *     voice the device has, warmed early so the first words do not
  *     fall back to the default.
  *
- * Voice-OUT only: voice-in is NOT wired on her side — /api/transcribe
- * is an operator route outside her wall, and the local ear is bound
- * to the operator stage.
+ * The Flower herself stays voice-OUT only. Voice-in on her side
+ * lives at Ma'at's seat (owner order, voice call 2026-12-08):
+ * record-and-send through HER OWN transcribe doorway
+ * (/api/learner/transcribe, on her allowlist) — the operator's
+ * /api/transcribe stays outside her wall, and the operator's
+ * local ear stays bound to his stage.
  */
 let flowerAudio: HTMLAudioElement | null = null;
 let flowerObjectUrl: string | null = null;

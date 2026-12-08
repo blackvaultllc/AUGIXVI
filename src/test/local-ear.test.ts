@@ -153,6 +153,32 @@ describe("local ear", () => {
     expect(ear.currentState).toBe("idle");
   });
 
+  it("rides out a mid-thought pause — two seconds of silence ends the phrase, not less", async () => {
+    // Speech, then 1.5s of silence (a natural mid-thought pause),
+    // then speech again: the ear must NOT take the turn at the
+    // pause (owner refinement, 2026-12-08 — the window is ~2s).
+    // Only the full two seconds after his LAST word ends it.
+    const levels = [
+      ...Array(5).fill(0.6), // speech
+      ...Array(15).fill(0), // 1.5s pause — inside the window
+      ...Array(5).fill(0.6), // he keeps talking
+      ...Array(19).fill(0), // 1.9s of silence — still not the end
+    ];
+    const { ear, events, deps, tick } = makeHarness({}, levels);
+    await ear.start();
+    for (let i = 0; i < 44; i += 1) tick();
+    await flush();
+    expect(deps.transcribe).not.toHaveBeenCalled();
+    expect(events.transcripts).toEqual([]);
+    expect(ear.currentState).toBe("listening");
+    tick(); // the 2.0s mark after his last word
+    tick();
+    await flush();
+    expect(deps.transcribe).toHaveBeenCalledTimes(1);
+    expect(events.transcripts).toEqual(["Osiris, open the cube."]);
+    expect(ear.currentState).toBe("idle");
+  });
+
   it("transcribes on a manual stop after speech", async () => {
     const { ear, events, deps, tick } = makeHarness({}, [0.6]);
     await ear.start();

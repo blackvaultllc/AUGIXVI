@@ -752,6 +752,24 @@ export function AvatarStage({
   const [signOutProtocol, setSignOutProtocol] = useState("");
   const [signOutProtocolError, setSignOutProtocolError] = useState(false);
   const [lastWords, setLastWords] = useState("No response yet.");
+  // THE SEAT LINE (owner order 2026-12-08 — the voice repair,
+  // fault 2): the line that stands in the daily seat's speech
+  // bubble — Ma'at's bubble, at her mouth. It carries the
+  // latest reply spoken through the seat's own channel (the
+  // resident commander, or the core answering through her
+  // seat) and the ear's standing status lines (listening,
+  // transcribing, a failure in plain words), and it STANDS
+  // until HE moves on: nothing here is on a timer, and no
+  // routing change takes it down. His next sent line clears
+  // it (in sendCommand), and the new exchange's own words
+  // replace it. Before this state existed, the bubble read
+  // lastWords through an addressee gate — so a voice reply,
+  // whose exchange never turns the addressee, never stood in
+  // her bubble at all, and a reply that did stand vanished
+  // the moment the conversation turned to another god. The
+  // full record of every line stands behind History, in the
+  // transcript this stage keeps.
+  const [seatLine, setSeatLine] = useState<string | null>(null);
   // THE STARTUP LINE (Part G-4, L.Y.L.A.): one short "what
   // changed" line, computed fresh at sign-in — never a
   // replay of old conversation. It stands in Osiris's bubble
@@ -2955,6 +2973,12 @@ export function AvatarStage({
   );
   const sendCommand = useCallback(
     async (text: string, source: "typed" | "voice" = "typed") => {
+      // THE SEAT LINE TURNS WITH HIM (owner order 2026-12-08):
+      // his next sent line is the ONLY thing that retires the
+      // reply standing in her bubble — never a timer. The new
+      // exchange's own answer replaces it when it lands; until
+      // then her bubble stands empty rather than stale.
+      setSeatLine(null);
       // Echo first: whatever he sent — typed or spoken — stays visible
       // in the Command box above the reply, even for commands that
       // return early (rooms, /help, wake greeting).
@@ -4347,6 +4371,24 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       onSpeak: (text) => {
         setLastWords(text);
         recordReply(text);
+        // THE SEAT LINE (owner order 2026-12-08): a reply spoken
+        // through the seat's own channel stands in HER bubble —
+        // the resident commander's lines, and the core's lines
+        // while Osiris is not called up front. A god standing
+        // front or called carries his own bubble, and his words
+        // never take hers down. This is the line the old
+        // addressee gate kept from the seat: a voice reply never
+        // turned the addressee, so it never stood in her bubble.
+        // The front at rest is the resident himself (RESTING_FRONT
+        // — "anubis", or null where a dismissal emptied it): the
+        // seat channel is his, exactly then.
+        if (
+          (frontGodRef.current === null || frontGodRef.current === "anubis") &&
+          !osirisCalledRef.current &&
+          (addresseeRef.current === "anubis" || addresseeRef.current === "osiris")
+        ) {
+          setSeatLine(text);
+        }
         // When he is talking to me he faces me, alert.
         if (text.startsWith("Yes, ")) rendRef.current?.faceOperator();
       },
@@ -4425,6 +4467,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       applyVoiceGate();
       setVoiceAvailable(next.supported);
     };
+    // The ear's previous state, for the seat line's stale-status
+    // retirement in onState below (declared here, in the closure
+    // the ear events live in).
+    let earStateWas: EarState = "idle";
     const earEvents = {
       onTranscript: (text: string) => {
         if (text) void sendCommand(text, "voice");
@@ -4449,6 +4495,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setVoiceListening(false);
         setResponseSource("microphone");
         setLastWords(message);
+        // The seat line carries it too (owner order 2026-12-08):
+        // an ear failure is a line he must SEE — before this, it
+        // stood only in lastWords, which her bubble never read
+        // on the voice road, so a refusal read as dead silence.
+        setSeatLine(message);
       },
       onServiceAbsent: (message: string) => {
         setVoiceListening(false);
@@ -4463,19 +4514,37 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         earRef.current?.dispose();
         installEar(createBrowserRecognitionEar(earEvents));
         setResponseSource("microphone");
-        setLastWords(
-          "The home speech service does not live on this surface, so I am listening through this device's own ears here. Click the mic and speak.",
-        );
+        const handoffLine =
+          "The home speech service does not live on this surface, so I am listening through this device's own ears here. Tap the mic in my bar, speak, and tap it again to send.";
+        setLastWords(handoffLine);
+        setSeatLine(handoffLine);
       },
       onState: (nextEarState: EarState) => {
         setEarState(nextEarState);
         setVoiceListening(nextEarState === "starting" || nextEarState === "listening");
+        if (nextEarState === "idle" && (earStateWas === "listening" || earStateWas === "starting")) {
+          // The ear closed having taken no phrase and raised no
+          // error (a stop with nothing said): the listening line
+          // must not stand as if she were still listening. A
+          // taken phrase clears the seat line itself, in
+          // sendCommand, before its reply lands — so this only
+          // ever retires a stale status line, never a reply.
+          setSeatLine(null);
+        }
+        earStateWas = nextEarState;
         if (nextEarState === "listening") {
           setResponseSource("microphone");
-          setLastWords("Listening — speak now. Click the mic again to stop.");
+          // The record-and-send words (owner order 2026-12-08):
+          // the second tap SENDS — and the line stands in her
+          // bubble, where he can see the ear is truly open.
+          const listeningLine = "Listening — speak now. Tap the mic again to send.";
+          setLastWords(listeningLine);
+          setSeatLine(listeningLine);
         } else if (nextEarState === "transcribing") {
           setResponseSource("microphone");
-          setLastWords("Transcribing what you said…");
+          const transcribingLine = "Transcribing what you said…";
+          setLastWords(transcribingLine);
+          setSeatLine(transcribingLine);
         }
       },
     };
@@ -6479,13 +6548,15 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               avatarState={state}
               voiceListening={voiceListening}
               acting={presenting}
-              speaking={addressee === "osiris" && state === "SPEAKING"}
+              speaking={!osirisCalled && (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"}
               anchored={chatWindowAnchored}
               onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}
               onResetWindow={() => chatWindowControlsRef.current?.resetLayout()}
               onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
-              line={addressee === "osiris" ? (lastWords !== "No response yet." ? lastWords : (startupLine ?? undefined)) : undefined}
+              line={seatLine ?? (transcript.length === 0 ? (startupLine ?? undefined) : undefined)}
+              earState={earState}
+              onToggleVoice={() => earRef.current?.toggle()}
               onSelectFace={() => {
                 // MA'AT'S FACE TAPPED (owner order, voice call
                 // 2026-12-08): the conversation returns to the
@@ -6983,6 +7054,23 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onClick={() => setOsirisToolsOpen((open) => !open)}
         >
           <Menu aria-hidden="true" size={16} />
+        </button>
+        {/* HISTORY, CLOSE BY (owner order 2026-12-08 — the voice
+            repair, fault 3): one tap on the stage itself, in the
+            standing cluster beside the tools circle — never a
+            trip through the menu — opens the conversation
+            history: his words and hers, in order, from the same
+            transcript the stage keeps (and mirrors to the
+            core). On the phone the window opens as the
+            full-screen sheet, like every stage window there. */}
+        <button
+          type="button"
+          className="stage-top-bar__button stage-top-bar__history"
+          aria-label="History — read back the conversation"
+          title="History — read back what was said"
+          onClick={() => setHistoryOpen(true)}
+        >
+          <History aria-hidden="true" size={16} />
         </button>
         {!inboxOpen && (
           <button

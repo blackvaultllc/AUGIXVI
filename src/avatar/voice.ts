@@ -75,8 +75,23 @@ export function createVoiceProvider(
       try {
         const synth = globalThis.speechSynthesis;
         if (synth) {
-          const primer = new SpeechSynthesisUtterance(" ");
+          // A real syllable, not a blank (owner refinement,
+          // 2026-12-08): a whitespace utterance is a no-op on
+          // iOS — the engine treats it as nothing said and
+          // stays unprimed, and her lines kept dying in the
+          // same silence the prime exists to prevent. One
+          // letter at zero volume is still silence to his ear
+          // and a real utterance to the engine. Resume rides
+          // along: iOS also leaves the engine PAUSED after an
+          // interruption, and a paused engine accepts lines
+          // and says none of them.
+          const primer = new SpeechSynthesisUtterance("a");
           primer.volume = 0;
+          try {
+            synth.resume();
+          } catch {
+            /* an engine without a pause state must not cost the primer */
+          }
           synth.speak(primer);
         }
       } catch {
@@ -123,6 +138,20 @@ export function createVoiceProvider(
         gender: speakerGender,
         volume: loadSpeechVolume(),
       });
+      // UNSTICK THE ENGINE AT THE MOMENT OF SPEAKING (owner
+      // refinement, 2026-12-08): every spoken line passes a
+      // cancel() first (the provider's stop, in the speak path)
+      // and reaches this call only after an awaited network
+      // attempt — and iOS Safari leaves speechSynthesis PAUSED
+      // after exactly that pattern, accepting the utterance and
+      // saying nothing, forever, while the words print. The
+      // engine is resumed in the same breath as the speak, every
+      // line, so a paused engine can never swallow her voice.
+      try {
+        globalThis.speechSynthesis?.resume();
+      } catch {
+        /* engines without a pause state shrug this off */
+      }
       globalThis.speechSynthesis?.speak(utterance);
     } catch (error) {
       console.error("Browser speech synthesis failed.", error);

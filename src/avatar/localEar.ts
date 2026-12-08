@@ -115,7 +115,18 @@ export interface EarDeps {
 const TICK_MS = 100;
 const SPEECH_RMS = 0.05;
 const MIN_SPEECH_MS = 300;
-const END_OF_PHRASE_SILENCE_MS = 1400;
+/**
+ * END OF PHRASE — TWO FULL SECONDS OF SILENCE (owner refinement,
+ * 2026-12-08, superseding the 1.4s window): he pauses mid-thought
+ * for a second or two and keeps talking, and the old window took
+ * the turn away from him mid-pause — the clip shipped half a
+ * thought and she answered something he never finished saying.
+ * The ear now waits ~2s of true silence after his last word
+ * before it calls the phrase done. A manual stop (his second tap
+ * on the mic) still sends at once — the window governs only the
+ * ear's own decision to take the turn.
+ */
+const END_OF_PHRASE_SILENCE_MS = 2000;
 const MAX_LISTEN_MS = 60_000;
 /** A stop sooner than this with nothing heard is a cancel, not a phrase. */
 const ACCIDENTAL_STOP_MS = 1500;

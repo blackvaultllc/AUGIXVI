@@ -124,6 +124,18 @@ export class BrowserRecognitionEar implements StageEar {
   private userStopped = false;
   /** The latest words the engine has produced (final or interim). */
   private heardText = "";
+  /**
+   * The session's segments, by the index the engine gives them
+   * (owner refinement, 2026-12-08): in continuous listening the
+   * engine reports its results as a growing list — each index a
+   * stretch of speech, interim until it settles final. The ear
+   * keeps every segment and reads the whole list as his words,
+   * so a pause that settles one segment final no longer ends
+   * the phrase: his next words land in the next segment and the
+   * two are delivered together when he sends (his stop) or when
+   * the engine itself ends.
+   */
+  private segments = new Map<number, { text: string; final: boolean }>();
   private voiceVerifier: VoiceVerifier | null = null;
   private levelCbs = new Set<(level: number) => void>();
   private lastErrorMessage: string | null = null;
@@ -202,38 +214,61 @@ export class BrowserRecognitionEar implements StageEar {
     this.settled = false;
     this.userStopped = false;
     this.heardText = "";
+    this.segments = new Map();
     recognition.lang = "en-US";
     // Interim results stay on so the words exist even when the
     // operator stops the phrase himself — a stop must deliver what
     // was said, exactly as the local ear's stop transcribes its clip.
     recognition.interimResults = true;
-    recognition.continuous = false;
+    // CONTINUOUS (owner refinement, 2026-12-08, superseding the
+    // single-utterance setting): he pauses mid-thought for a
+    // second or two and keeps talking. A non-continuous engine
+    // takes the FIRST pause as the end — it cut him off and
+    // answered half-thoughts. The engine now keeps listening
+    // across his pauses; each settled stretch lands in its own
+    // segment (below), and the whole of what he said is
+    // delivered when HE sends (his stop) or when the engine
+    // itself ends. Engines that ignore the flag and end after a
+    // phrase still deliver everything they heard, through onend.
+    recognition.continuous = true;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {
       if (this.disposed || this.settled) return;
-      let text = "";
-      let anyFinal = false;
+      // Merge this event's list into the session's segments by
+      // index, then read the whole as his words so far. A final
+      // segment no longer settles the ear — it is a pause he
+      // survived, not the end of his turn.
       for (let i = 0; i < event.results.length; i++) {
         const result = event.results[i];
-        if (result && result.length > 0) text += result[0]?.transcript ?? "";
-        if (result?.isFinal) anyFinal = true;
+        if (!result || result.length === 0) continue;
+        const transcript = result[0]?.transcript ?? "";
+        if (!transcript && !result.isFinal) continue;
+        this.segments.set(i, { text: transcript, final: Boolean(result.isFinal) });
       }
-      this.heardText = text.trim();
-      if (anyFinal && this.heardText) {
-        this.settled = true;
-        const clean = this.heardText;
-        this.teardownRecognition();
-        this.setState("idle");
-        this.events.onTranscript(clean);
-      }
+      this.heardText = [...this.segments.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, segment]) => segment.text.trim())
+        .filter((text) => text.length > 0)
+        .join(" ")
+        .trim();
     };
     recognition.onerror = (event) => {
       if (this.disposed || this.settled) return;
       this.settled = true;
       const name = event?.error ?? "";
+      const heard = this.heardText;
       this.teardownRecognition();
       if (name === "aborted" && this.userStopped) {
         this.setState("idle");
+        return;
+      }
+      // Words already heard are never lost to a trailing
+      // no-speech: in continuous listening the engine can end a
+      // quiet stretch with that error AFTER he said his piece —
+      // what he said is delivered, exactly as an end delivers it.
+      if (name === "no-speech" && heard) {
+        this.setState("idle");
+        this.events.onTranscript(heard);
         return;
       }
       this.fail(recognitionErrorMessage(name));

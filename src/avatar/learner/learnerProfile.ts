@@ -176,7 +176,12 @@ export function forgetLearnerDevice(storageOverride?: LocalStorageLike): void {
  * Domenick Arlon Hall and nobody else — plus the request doorway
  * (2026-11-26), which sends her "ask for something to be added"
  * words out to her father the same way and brings nothing back.
- * The prefixes cover only static files
+ * Two more doorways are hers by the 2026-12-08 order: Ma'at's
+ * young-voice say doorway (the figure at the head of her home
+ * speaks her seat lines in a young girl's voice) and her
+ * transcribe doorway (record-and-send: her clip to the home
+ * speech service, her words back — the operator's /api/transcribe
+ * itself stays outside). The prefixes cover only static files
  * that belong to her: the Squishy Maker bundle's assets and her art
  * pictures. No prefix reaches an operator route or an operator API —
  * /api/learner/ask is an exact path, so /api/transcribe and the rest
@@ -202,6 +207,16 @@ export const LEARNER_ALLOWED_PATHS = [
   // brings nothing back but a thank-you. It opens no content,
   // no tool, and no surface to her.
   "/api/learner/request",
+  // Ma'at's young voice (owner order, voice call 2026-12-08): the
+  // say doorway for the figure at the head of her home — her seat
+  // lines only, in the young girl's voice. The Flower's own say
+  // doorway above is untouched.
+  "/api/learner/maat-say",
+  // Her ear (same order): record-and-send, the twin of the
+  // operator's /api/transcribe, which stays outside her wall.
+  // Her clip rides to the same home speech service and only her
+  // words come back.
+  "/api/learner/transcribe",
 ];
 
 export const LEARNER_ALLOWED_PREFIXES = ["/games/squishy-maker/assets/", "/learner-art/"];

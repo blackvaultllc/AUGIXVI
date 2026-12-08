@@ -4086,3 +4086,63 @@
     animation: none;
   }
 }
+
+/* ================================================================
+   60) THE RECORD KEY IN HER BAR (owner order 2026-12-08 — the
+   voice repair): the record-and-send flow stands on the stage
+   itself, at the left end of Ma'at's bar, in the bar-send key's
+   own dress — same round key, same gold. While she records,
+   the key wears the construct's red and breathes, so its state
+   reads at a glance across the room; while the clip is on its
+   way (transcribing) it stands down, dimmed like a spent send
+   key. Nothing here moves the bar or the seat: the key rides
+   inside the bar's own form row, on the desktop seat and in
+   the phone's fixed seat alike.
+   ================================================================ */
+.avatar-stage .osiris-medallion__bar-mic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 217 77 / 65%);
+  background: rgb(0 0 0 / 92%);
+  color: #f3d27a;
+  cursor: pointer;
+}
+.avatar-stage .osiris-medallion__bar-mic svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.avatar-stage .osiris-medallion__bar-mic:hover,
+.avatar-stage .osiris-medallion__bar-mic:focus-visible {
+  border-color: rgb(255 217 77 / 95%);
+  outline: none;
+}
+.avatar-stage .osiris-medallion__bar-mic.is-recording {
+  border-color: rgb(255 45 45 / 85%);
+  color: #ff6b6b;
+  animation: maat-record-pulse 1.6s ease-in-out infinite;
+}
+@keyframes maat-record-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 45 45 / 0%);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgb(255 45 45 / 22%);
+  }
+}
+.avatar-stage .osiris-medallion__bar-mic.is-sending,
+.avatar-stage .osiris-medallion__bar-mic:disabled {
+  opacity: 0.45;
+  cursor: default;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage .osiris-medallion__bar-mic.is-recording {
+    animation: none;
+  }
+}

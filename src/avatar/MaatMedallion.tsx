@@ -31,7 +31,12 @@
  * phone seat stands as fixed (the 2026-12-08 phone pass):
  * position fixed at the screen's bottom with the safe-area
  * inset. Typed commands ride the same command line as every
- * other line he sends.
+ * other line he sends. THE RECORD KEY stands at the bar's
+ * left end (owner order 2026-12-08, the voice repair): the
+ * record-and-send flow — press, speak, send — on the stage
+ * itself, never in a menu, and her reply STANDS in her
+ * bubble until he sends his next line (the seat line, kept
+ * by the stage — no timer takes it down).
  *
  * HER FACE TAPPED: the conversation returns to the daily
  * seat — her — and a called god standing forward (Osiris on
@@ -62,6 +67,8 @@ import {
   EyeOff,
   Menu,
   MessageSquare,
+  Mic,
+  MicOff,
   Minus,
   Radar,
   RotateCcw,
@@ -70,6 +77,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { MaatPresence } from "./MaatPresence";
+import type { EarState } from "./localEar";
 import { registerPanel } from "./presentation";
 import { CommandsDocument } from "./CommandBox";
 import type { AvatarState } from "./AvatarBridge";
@@ -123,6 +131,8 @@ export function MaatMedallion({
   onMinimizeWindow,
   onSelectFace,
   onDirectMessage,
+  onToggleVoice,
+  earState = "idle",
   onBarControls,
   abilities = { eyes: false, voice: false, ears: false, sensors: false },
   onToggleAbility,
@@ -155,6 +165,19 @@ export function MaatMedallion({
   onSelectFace: () => void;
   /** A line sent from her bar under her. */
   onDirectMessage: (text: string) => void;
+  /** THE RECORD KEY IN HER BAR (owner order 2026-12-08 — the
+   *  record-and-send flow, the headline of the voice repair):
+   *  one tap on the stage — HERE, at the left end of her bar,
+   *  never buried in a menu — starts the recording; a second
+   *  tap sends the clip, exactly as he talks to Ma'at in his
+   *  chat: press, speak, send. The stage wires it to the same
+   *  ear every other mic key drives; absent (a bare render),
+   *  the bar carries its typing line alone. */
+  onToggleVoice?: () => void;
+  /** The ear's standing state, for the record key's face:
+   *  listening shows the send face; transcribing stands the
+   *  key down while the clip is on its way. */
+  earState?: EarState;
   /** The bar's outward controls, registered while he stands
    *  (the left icon rail sends and inserts through them);
    *  cleared with null when the seat hides. */
@@ -400,6 +423,42 @@ export function MaatMedallion({
             onSubmit={sendDirect}
             aria-label="Message Ma'at"
           >
+            {/* THE RECORD KEY (owner order 2026-12-08): the
+                record-and-send flow stands HERE, at the bar's
+                left end — one tap records, the next tap sends,
+                and she answers out loud and in writing. It
+                drives the stage's one ear, the same the menu's
+                keys drive; while she records, the key wears
+                the send face and the stage never covers her —
+                no panel opens for this flow, ever. While the
+                clip transcribes the key stands down. */}
+            {onToggleVoice && (
+              <button
+                type="button"
+                className={`osiris-medallion__bar-mic${
+                  voiceListening ? " is-recording" : ""
+                }${earState === "transcribing" ? " is-sending" : ""}`}
+                onClick={onToggleVoice}
+                disabled={earState === "transcribing"}
+                aria-pressed={voiceListening}
+                aria-label={
+                  earState === "transcribing"
+                    ? "Sending your voice message"
+                    : voiceListening
+                      ? "Send the voice message"
+                      : "Record a voice message"
+                }
+                title={
+                  earState === "transcribing"
+                    ? "Sending…"
+                    : voiceListening
+                      ? "Send — tap to send her what you said"
+                      : "Record a voice message"
+                }
+              >
+                {voiceListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+              </button>
+            )}
             <label className="sr-only" htmlFor="maat-bar-input">
               Message for Ma'at
             </label>

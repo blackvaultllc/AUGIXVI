@@ -43,6 +43,53 @@ describe("voice provider", () => {
     provider.stop();
   });
 
+  it("resumes the engine in the same breath as the speak — a paused engine swallows lines whole", async () => {
+    // The defect this pins (owner refinement, 2026-12-08): he has
+    // not heard her say a word since the swap. On the phone road
+    // every line passes a cancel() and an awaited network attempt
+    // before speak() — the exact pattern after which iOS leaves
+    // speechSynthesis PAUSED, accepting utterances and saying
+    // none of them. The speak invocation itself is captured
+    // here: resume() first, then speak() with the line, the
+    // gods' pitch, and his standing volume — the actual call
+    // and its parameters, not a state change.
+    const calls: string[] = [];
+    const speak = vi.fn(() => {
+      calls.push("speak");
+    });
+    const resume = vi.fn(() => {
+      calls.push("resume");
+    });
+    const speech = { speak, resume, cancel: vi.fn(), getVoices: vi.fn(() => []) };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: unknown = null;
+      constructor(readonly text: string) {}
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+    await provider.speak("I can hear you.", vi.fn());
+
+    expect(calls).toEqual(["resume", "speak"]);
+    const utterance = speak.mock.calls[0]?.[0] as unknown as {
+      text: string;
+      pitch: number;
+      volume: number;
+    };
+    expect(utterance.text).toBe("I can hear you.");
+    expect(utterance.pitch).toBe(0.5);
+    expect(utterance.volume).toBe(loadSpeechVolume());
+    provider.stop();
+  });
+
   it("primes speech synthesis inside the first gesture — iOS drops unprimed synthesis", () => {
     // The defect this pins (owner, 2026-12-08): on his phone every
     // line rides speechSynthesis (no Piper there), and iOS Safari
