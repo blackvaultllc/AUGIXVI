@@ -2732,6 +2732,39 @@
   letter-spacing: 0.28em;
   text-transform: uppercase;
 }
+/* MA'AT'S NAME PLATE (owner order, voice call 2026-12-08 —
+   the live swap): the approved sandbox's plate, carried into
+   the construct — her name and her measure on a dark pill
+   with the gold border, standing under her face wherever her
+   seat stands (the Captain's center medallion and Khadija's
+   home alike). */
+.maat-medallion__plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.5rem 1.1rem 0.55rem;
+  border-radius: 9999px;
+  background: rgb(8 12 22 / 78%);
+  border: 1px solid rgb(212 175 55 / 45%);
+  line-height: 1;
+  white-space: nowrap;
+}
+.maat-medallion__plate-name {
+  font-size: 0.85rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #f3d27a;
+  font-weight: 600;
+  text-indent: 0.32em;
+}
+.maat-medallion__plate-role {
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgb(243 210 122 / 82%);
+  text-indent: 0.22em;
+}
 .avatar-command-box--partner-speaking {
   animation: command-box-speaking 1.1s ease-in-out infinite alternate;
 }
@@ -8160,6 +8193,27 @@
   font-size: 1.05rem;
   color: #7a5c3e;
 }
+/* MA'AT'S SEAT ON KHADIJA'S HOME (owner order, voice call
+   2026-12-08: "put one for my daughter too"): the same
+   medallion seat as her father's stage — her figure in the
+   round medallion, her name plate under it — seated at the
+   head of her page. Presentation only: her page's cabinets
+   and her data stand exactly as they were. */
+.learner-maat-seat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+}
+.learner-maat-seat .augie-presence {
+  width: 132px;
+  height: 132px;
+  border: 2px solid rgb(212 175 55 / 65%);
+  box-shadow:
+    0 10px 28px rgb(10 20 40 / 28%),
+    0 0 0 1px rgb(212 175 55 / 35%);
+}
 .learner-leave {
   display: inline-flex;
   align-items: center;
@@ -10257,6 +10311,34 @@
 .window-analytics__pill.is-working { color: #1c6b3a; }
 .window-analytics__pill.is-problem { color: #a33b1f; }
 .window-analytics__pill.is-unavailable { color: #6b6252; }
+/* THE DNA DOSSIER (owner order 2026-12-08): his private office
+   study of his own blood + the Egyptian seat + the hieroglyph
+   translator. Same dress law as the analytics frame above:
+   category first, separated blocks, reading-size text. */
+.window-dossier { display: flex; flex-direction: column; gap: 0.8rem; }
+.window-dossier__source { margin: 0; font-size: 0.92rem; font-weight: 700; line-height: 1.45; }
+.window-dossier__nav { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.window-dossier__nav-item { font-size: 0.92rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--avatar-hud-line, #d8cdb4); background: transparent; color: inherit; cursor: pointer; min-height: 2.4rem; }
+.window-dossier__nav-item.is-active { border-color: var(--avatar-hud-accent, #d4af37); box-shadow: inset 0 0 0 1px var(--avatar-hud-accent, #d4af37); }
+.window-dossier__component h3 { margin: 0.2rem 0 0; font-size: 1.3rem; font-weight: 800; }
+.window-dossier__line { margin: 0.4rem 0 0; font-size: 1rem; line-height: 1.55; opacity: 0.9; }
+.window-dossier__part { margin-top: 1rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-left: 4px solid var(--avatar-hud-accent, #d4af37); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.85rem; }
+.window-dossier__part h4 { margin: 0 0 0.5rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.02em; }
+.window-dossier__block { margin-top: 0.7rem; }
+.window-dossier__block h5 { margin: 0.2rem 0 0; font-size: 1.02rem; font-weight: 800; }
+.window-dossier__block p { margin: 0.45rem 0 0; font-size: 0.98rem; line-height: 1.6; }
+.window-dossier__grade { display: inline-block; margin: 0; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.12rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; }
+.window-dossier__grade[data-grade="documented"] { color: #1c6b3a; }
+.window-dossier__grade[data-grade="consensus"] { color: #7a5b12; }
+.window-dossier__grade[data-grade="broad"] { color: #6b6252; }
+.window-dossier__shelf { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.96rem; line-height: 1.55; display: flex; flex-direction: column; gap: 0.4rem; }
+.window-dossier__field { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.95rem; font-weight: 700; }
+.window-dossier__field input { font-size: 1.05rem; padding: 0.5rem 0.6rem; border-radius: 0.5rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); background: transparent; color: inherit; min-height: 2.6rem; }
+.window-dossier__glyphs { margin: 0.6rem 0 0; font-size: 2rem; line-height: 1.5; letter-spacing: 0.08em; }
+.window-dossier__note { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.45; opacity: 0.85; }
+.window-dossier__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.window-dossier__sign { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-radius: 0.6rem; padding: 0.5rem 0.6rem; font-size: 0.88rem; line-height: 1.4; }
+.window-dossier__sign-glyph { font-size: 1.9rem; line-height: 1.3; }
 .trusted-devices__row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; border: 1px solid var(--border, #d8cdb4); border-radius: 0.6rem; padding: 0.45rem 0.7rem; font-size: 0.85rem; }
 .phone-brain__list { display: flex; flex-direction: column; gap: 0.55rem; list-style: none; margin: 0; padding: 0; }
 .phone-brain__row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; border: 1px solid var(--border, #d8cdb4); border-radius: 0.6rem; padding: 0.45rem 0.7rem; font-size: 0.85rem; line-height: 1.4; }

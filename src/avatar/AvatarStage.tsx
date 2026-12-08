@@ -28,6 +28,7 @@ import {
   Camera,
   Bell,
   ChevronDown,
+  Dna,
   CircleDot,
   Coffee,
   Cog,
@@ -198,7 +199,7 @@ import {
   type PresenceGodId,
 } from "./godPresence";
 import { stashChatAttachment } from "./chatAttachment";
-import { OsirisMedallion, type OsirisBarControls } from "./OsirisMedallion";
+import { MaatMedallion, type MaatBarControls } from "./MaatMedallion";
 // WallpaperPicker is NOT imported here anymore (owner order
 // 2026-12-01 ~07:47 EST): the "Change wallpaper" option is
 // removed from Augie entirely. The component stands in the
@@ -323,6 +324,7 @@ import { DepartmentsWindow } from "./DepartmentsWindow";
 import { CaptainsLogWindow } from "./CaptainsLogWindow";
 import { SandboxWindow } from "./SandboxWindow";
 import { LibraryWindow } from "./LibraryWindow";
+import { DnaDossierWindow } from "./DnaDossierWindow";
 import { DevicesWindow } from "./DevicesWindow";
 import { RemoteCodesWindow } from "./RemoteCodesWindow";
 import { CamerasWindow } from "./CamerasWindow";
@@ -1077,6 +1079,31 @@ export function AvatarStage({
   // Osiris has no pop-up now: his center seat (below) is his
   // standing seat at rest, addressed, and working alike.
   const montuPop = usePopUpPresence(frontGod === "montu" || bowingGod === "montu");
+  // OSIRIS ON CALL (owner order, voice call 2026-12-08 — the
+  // swap refinement, superseding the retirement note above for
+  // his VISIBILITY only): Ma'at holds the daily seat now (the
+  // center medallion below), and Osiris stands ON CALL like
+  // the other gods — present, kept, and callable. His call
+  // state is his own: raised when the Captain calls him (an
+  // explicit address in the command line, or a call form —
+  // the wiring stands in sendCommand), held through its
+  // leaving tail by this hook, and ended when the
+  // conversation turns to another god, when he is dismissed
+  // (he bows first), or when the Captain taps Ma'at's face to
+  // return to the daily seat. His pop-up is the standing
+  // CalledGodPopUp at presence scale — his still face in the
+  // one circle format, as he stands as a helper and in
+  // council. His records, his voice, and his gate standing
+  // are untouched: OSIRIS remains the Captain's gate key, and
+  // addressing him in the conversation (the addressee state)
+  // works exactly as it always has.
+  const [osirisCalled, setOsirisCalled] = useState(false);
+  const [osirisCallBowing, setOsirisCallBowing] = useState(false);
+  const [osirisCallGreeting, setOsirisCallGreeting] = useState<string | null>(null);
+  const osirisCallPop = usePopUpPresence(osirisCalled || osirisCallBowing);
+  const osirisCalledRef = useRef(false);
+  osirisCalledRef.current = osirisCalled;
+  const osirisBowTimerRef = useRef<number | null>(null);
   // THE HELPER's state stands below, beside `say` — its
   // dismissal speaks the allegiance line through that channel
   // (God Presence doctrine, 2026-11-26 — godPresence.ts).
@@ -1235,7 +1262,7 @@ export function AvatarStage({
   // submit / insert here while it stands; the rail's sparkle
   // and smiley keys drive the bar through this ref — the bar
   // is the one place he writes, the rail only serves it.
-  const osirisBarControlsRef = useRef<OsirisBarControls | null>(null);
+  const osirisBarControlsRef = useRef<MaatBarControls | null>(null);
   // His menu's outward controls (owner order 2026-12-06
   // ~18:43 CST): /help opens the ledger in Osiris's three-
   // lines menu through these — the ledger lives there now.
@@ -1284,6 +1311,11 @@ export function AvatarStage({
   // (Knowledge Phase 2, operator order 2026-11-21). Opens from
   // Tools → Rooms and from "open the library".
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // DNA DOSSIER WINDOW: his private office study of his own blood —
+  // every component of his DNA result, the Egyptian seat, and the
+  // hieroglyph study translator (owner order 2026-12-08). Opens from
+  // Records & safety and from "open my dna" / "open the dossier".
+  const [dossierOpen, setDossierOpen] = useState(false);
   // DEVICES WINDOW: the device-understanding sector — every connected
   // device gets a capability card (what it can do, what is unknown,
   // what was measured), from the BLE profiler or a manual probe entry
@@ -2846,6 +2878,48 @@ export function AvatarStage({
     [say, applyAddressee],
   );
 
+  // OSIRIS'S CALL — RAISE AND END (owner order, voice call
+  // 2026-12-08): raising him stands his pop-up at the call
+  // seat with his greeting on the stage; ending him without
+  // ceremony fades the pop-up on its leaving tail, and
+  // ending him under dismissal bows him out first — the same
+  // allegiance every called god shows — with the blessing
+  // spoken, and the conversation falls back to the resident
+  // commander, as a dismissal always rules.
+  const raiseOsirisCall = useCallback(() => {
+    if (osirisBowTimerRef.current !== null) {
+      window.clearTimeout(osirisBowTimerRef.current);
+      osirisBowTimerRef.current = null;
+    }
+    setOsirisCallBowing(false);
+    setOsirisCalled(true);
+    setOsirisCallGreeting(HELPER_GREETINGS.osiris);
+  }, []);
+  const endOsirisCall = useCallback(
+    (bow: boolean) => {
+      if (!bow) {
+        setOsirisCalled(false);
+        setOsirisCallGreeting(null);
+        return;
+      }
+      if (addresseeRef.current === "osiris") applyAddressee(DEFAULT_ADDRESSEE);
+      setOsirisCallBowing(true);
+      say(closeWithBlessing("As you command, Captain — Osiris bows and returns to his work"));
+      if (osirisBowTimerRef.current !== null) window.clearTimeout(osirisBowTimerRef.current);
+      osirisBowTimerRef.current = window.setTimeout(() => {
+        osirisBowTimerRef.current = null;
+        setOsirisCalled(false);
+        setOsirisCallBowing(false);
+        setOsirisCallGreeting(null);
+      }, 1600);
+    },
+    [say, applyAddressee],
+  );
+  const raiseOsirisCallRef = useRef(raiseOsirisCall);
+  raiseOsirisCallRef.current = raiseOsirisCall;
+  const endOsirisCallRef = useRef(endOsirisCall);
+  endOsirisCallRef.current = endOsirisCall;
+
   function togglePresent() {
     const b = bridgeRef.current;
     // The Captain's own Present key is his hand, not an offer:
@@ -2924,6 +2998,19 @@ export function AvatarStage({
           returnGodToSlot("montu");
         }
       }
+      // OSIRIS ON CALL (owner order, voice call 2026-12-08):
+      // an explicit address to Osiris in the command line
+      // CALLS him — his pop-up stands at the call seat for the
+      // conversation, the way Montu's call follows the address
+      // above. Turning the address to another god ends his
+      // call; the pop-up fades on its leaving tail. A plain
+      // line with no address never raises him — including
+      // lines from Ma'at's bar, which set the addressee
+      // directly (the core answering through her seat) without
+      // passing through this detection: he stands forward
+      // only when he is called.
+      if (addressedGod === "osiris") raiseOsirisCallRef.current();
+      else if (addressedGod) endOsirisCallRef.current(false);
       const applyInterfaceCommand = (type: "clear-screen" | "show-screen" | "silence") => {
         if (type === "clear-screen") {
           setClearScreen(true);
@@ -3239,6 +3326,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "dna-dossier") {
+        setDossierOpen(true);
+        say(
+          "Your dossier is open — every piece of your blood, where each place is, and what its people held sacred. The Egyptian seat and the hieroglyph translator are inside it.",
+        );
+        return;
+      }
       if (room === "listening") {
         setListeningOpen(true);
         say(
@@ -3528,6 +3622,23 @@ export function AvatarStage({
         say(HELPER_GREETINGS[helperCall]);
         return;
       }
+      // OSIRIS CALLED BY NAME (owner order, voice call
+      // 2026-12-08): a call form naming Osiris — "call Osiris",
+      // "summon Osiris", "bring Osiris", "Osiris come here" —
+      // raises him ON CALL when no other god holds the
+      // conversation (when one does, the helper path above has
+      // already raised him as a helper). The conversation
+      // turns to him, his pop-up stands at the call seat, and
+      // his greeting is spoken, as a called god's is.
+      if (
+        /^(?:call|summon|bring|get)\s+osiris$/i.test(avatarRequest.trim()) ||
+        /^osiris\s+come\s+here$/i.test(avatarRequest.trim())
+      ) {
+        applyAddressee("osiris");
+        raiseOsirisCallRef.current();
+        say(HELPER_GREETINGS.osiris);
+        return;
+      }
       // SUMMON A GOD BY NAME (presence doctrine, owner order
       // 2026-11-22): his name — typed here or spoken through the
       // same command path — calls him onto the stage, where he
@@ -3553,6 +3664,17 @@ export function AvatarStage({
         // returns to its rest.
         if (councilRef.current !== null) {
           closeCouncil(true);
+          return;
+        }
+        // OSIRIS ON CALL, DISMISSED (owner order, voice call
+        // 2026-12-08): while his call stands, a dismissal aimed
+        // at him — or spoken while he holds the conversation —
+        // bows him out, as it does every called god.
+        if (
+          osirisCalledRef.current &&
+          (/osiris/i.test(avatarRequest) || addresseeRef.current === "osiris")
+        ) {
+          endOsirisCallRef.current(true);
           return;
         }
         // A helper standing with the call is sent back FIRST
@@ -5057,6 +5179,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     captainsLogOpen ||
     sandboxOpen ||
     libraryOpen ||
+    dossierOpen ||
     deitiesOpen ||
     lawOpen ||
     analyticsOpen ||
@@ -5163,6 +5286,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: ScrollText, label: "Logs", open: () => setLogsOpen(true) },
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
+        { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
       ],
@@ -5567,6 +5691,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={BookOpen}
                     label="Library"
                     onClick={() => setLibraryOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Dna}
+                    label="DNA Dossier"
+                    onClick={() => setDossierOpen(true)}
                   />
                   <CommandAction
                     icon={Sun}
@@ -6109,6 +6238,42 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onSelect={openChatBox}
         />
       )}
+      {/* OSIRIS ON CALL (owner order, voice call 2026-12-08):
+          Ma'at holds the daily seat; Osiris stands on call
+          like the other gods. When the Captain calls him — an
+          explicit address or a call form in the command line —
+          his pop-up stands at PRESENCE scale at the call seat:
+          his still face in the one circle format with his ring
+          standing around him, his card naming him and his role
+          ("the core — memory, knowledge, the record"), state
+          "On the call". A tap on his face opens the chat
+          addressed to him, as every god's does. The call ends
+          when the conversation turns to another god (his
+          pop-up fades on its leaving tail), when he is
+          dismissed (he bows first), or when the Captain taps
+          Ma'at's face to return to the daily seat. He never
+          stands twice: while he serves as a helper or sits in
+          council, those seats are his standing and this mount
+          stands down. In the Captain's Office no pop-up
+          stands, as with every god. */}
+      {!clearScreen &&
+        worldScreen === "live" &&
+        !captainsOfficeOpen &&
+        osirisCallPop.shown &&
+        helperGod !== "osiris" &&
+        !councilOsirisPop.shown && (
+          <CalledGodPopUp
+            god="osiris"
+            speaking={addressee === "osiris" && state === "SPEAKING"}
+            bowing={osirisCallBowing}
+            leaving={osirisCallPop.leaving}
+            scale="presence"
+            onSelect={() => {
+              applyAddressee("osiris");
+              openChatBox();
+            }}
+          />
+        )}
       {/* THE HELPER (God Presence doctrine, owner order
           2026-11-26 ~13:51 CST): a god called BY a god stands
           SMALLER — the Osiris medallion scale — on the stage's
@@ -6281,11 +6446,24 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           OsirisPresence of the earlier arrangement is retired
           from the stage (the component stays on disk; nothing
           of his is deleted). */}
-      {!clearScreen &&
-        worldScreen === "live" &&
-        !captainsOfficeOpen &&
-        !councilOsirisPop.shown &&
-        helperGod !== "osiris" && (
+      {/* MA'AT AT THE CENTER (owner order, voice call
+          2026-12-08 — THE LIVE SWAP, superseding the seat's
+          occupant above; the seat itself, its §43 measure, its
+          anchored stillness, and its furniture stand as they
+          were): Ma'at holds the daily seat now — her own clips
+          in the medallion, her name plate, her bubble, her
+          bar, her menu. The seat no longer hides for Osiris's
+          standings: he is a different figure now, on call, and
+          his helper and council seats stand on the left field
+          clear of her center. The office gate stands, as
+          ever. Her bar is the seat's direct line to the core:
+          a line sent from it turns the addressee to Osiris —
+          the core answering through her seat — and her bubble
+          carries his answer under her name, the seat's
+          occupant presenting the construct's words. It does
+          NOT raise his call: he stands forward only when
+          called (see the call wiring in sendCommand). */}
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
           <div className="stage-osiris-center">
             {/* THE MATRIX LINING (owner order 2026-12-07
                 06:12 CST): his binary lines the inside of
@@ -6294,29 +6472,26 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                 (§55): Osiris, the Matrix lining behind him,
                 nothing else around him. */}
             <OsirisMatrixLining />
-            <OsirisMedallion
+            <MaatMedallion
               ready={ready}
               avatarState={state}
               voiceListening={voiceListening}
               acting={presenting}
               speaking={addressee === "osiris" && state === "SPEAKING"}
-              battleReady={battleOpen}
-              gesture={osirisGesture}
               anchored={chatWindowAnchored}
               onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}
               onResetWindow={() => chatWindowControlsRef.current?.resetLayout()}
               onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
-              teardropOn={teardropOn}
-              onToggleTeardrop={toggleTeardrop}
               line={addressee === "osiris" ? (lastWords !== "No response yet." ? lastWords : (startupLine ?? undefined)) : undefined}
               onSelectFace={() => {
-                // THE BOTTOM BAR IS ANUBIS'S (owner order
-                // 2026-12-01 ~07:43 EST): a tap on Osiris's
-                // face turns the conversation to him — it does
-                // NOT surface Anubis's bar. Osiris's own box is
-                // his menu's toggle, under him.
-                applyAddressee("osiris");
+                // MA'AT'S FACE TAPPED (owner order, voice call
+                // 2026-12-08): the conversation returns to the
+                // daily seat — her — and a god standing forward
+                // on call (Osiris) is sent back to his standing
+                // place. Her own lines are typed in her bar.
+                if (osirisCalledRef.current) endOsirisCallRef.current(false);
+                applyAddressee(DEFAULT_ADDRESSEE);
               }}
               onDirectMessage={(text) => {
                 applyAddressee("osiris");
@@ -6390,6 +6565,20 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           {frontGreeting}
         </p>
       )}
+      {/* OSIRIS'S CALL GREETING (owner order, voice call
+          2026-12-08): while his call stands, his greeting
+          stands on the stage in the same seat as every called
+          god's — unless a front god's greeting already stands
+          there. */}
+      {!clearScreen &&
+        worldScreen === "live" &&
+        osirisCallPop.shown &&
+        osirisCallGreeting &&
+        !frontGreeting && (
+          <p className="god-front-greeting" role="status">
+            {osirisCallGreeting}
+          </p>
+        )}
       {/* THE TOOLBAR IS GONE FROM THE STAGE (owner order 2026-11-22
           — consolidation): the standalone bottom-center bar's seats
           and construct-position orders moved INSIDE the chat box
@@ -6719,6 +6908,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {captainsLogOpen && <CaptainsLogWindow onClose={() => setCaptainsLogOpen(false)} />}
       {sandboxOpen && <SandboxWindow onClose={() => setSandboxOpen(false)} />}
       {libraryOpen && <LibraryWindow onClose={() => setLibraryOpen(false)} />}
+      {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
       {listeningOpen && <ListeningWindow onClose={() => setListeningOpen(false)} />}

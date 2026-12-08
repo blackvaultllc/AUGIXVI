@@ -38,6 +38,7 @@ export type RoomTarget =
   | "captains-log"
   | "sandbox"
   | "library"
+  | "dna-dossier"
   | "listening"
   | "devices"
   | "law-desk"
@@ -146,6 +147,14 @@ const LIBRARY_PATTERNS: readonly RegExp[] = [
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?library$/,
 ];
 
+// The DNA Dossier (owner order 2026-12-08): his office study of his
+// own blood — "my dna", "the dossier", "bloodline". Checked after the
+// library patterns; no library phrase can collide with these.
+const DNA_DOSSIER_PATTERNS: readonly RegExp[] = [
+  /^(?:dna|my\s+dna|dna\s+dossier|the\s+dossier|bloodline)$/,
+  /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:dna|my\s+dna|dna\s+dossier|dossier|bloodline)$/,
+];
+
 // The device-understanding sector: "devices", "device capabilities",
 // "open devices" — the registry of everything Augie has met and what
 // each device can do (operator order 2026-11-21). "Check Wi-Fi
@@ -206,6 +215,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (CAPTAINS_LOG_PATTERNS.some((p) => p.test(phrase))) return "captains-log";
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
+  if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
   if (LISTENING_PATTERNS.some((p) => p.test(phrase))) return "listening";
   if (DEVICES_PATTERNS.some((p) => p.test(phrase))) return "devices";
   if (LAW_DESK_PATTERNS.some((p) => p.test(phrase))) return "law-desk";
