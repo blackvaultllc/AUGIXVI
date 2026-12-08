@@ -34,14 +34,17 @@ const EMBED_MODELS = ["nomic-embed-text", "mxbai-embed-large"] as const;
 const RECORD_CAP = 150;
 const HIT_CAP = 20;
 
-async function embed(texts: string[]): Promise<{ model: string; vectors: number[][] } | null> {
+async function embed(
+  texts: string[],
+  timeoutMs = 60_000,
+): Promise<{ model: string; vectors: number[][] } | null> {
   for (const model of EMBED_MODELS) {
     try {
       const res = await fetch("http://127.0.0.1:11434/api/embed", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ model, input: texts }),
-        signal: AbortSignal.timeout(60_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) continue;
       const data = (await res.json()) as { embeddings?: unknown };
@@ -70,6 +73,41 @@ function cosine(a: number[], b: number[]): number {
 
 function recordText(record: CoreRecord): string {
   return record.kind === "fact" ? record.content : `${record.question} ${record.answer}`;
+}
+
+export interface SemanticRecordHit {
+  record: CoreRecord;
+  score: number;
+}
+
+/**
+ * The ranking itself, lifted out of the search endpoint so the
+ * brain pipe can recall by meaning too (owner order 2026-12-08):
+ * embed the query and the records with the home core's models,
+ * rank by cosine, keep what clears the same 0.3 bar the search
+ * uses. Null when no embedding model answers — the caller falls
+ * back to the word search, exactly as the search window does.
+ * The timeout is the caller's: a search window can wait for a
+ * cold model; a live conversation cannot.
+ */
+export async function semanticRecallFromRecords(
+  records: CoreRecord[],
+  query: string,
+  timeoutMs = 60_000,
+): Promise<{ model: string; hits: SemanticRecordHit[] } | null> {
+  if (records.length === 0) return null;
+  const embedded = await embed([query, ...records.map(recordText)], timeoutMs);
+  if (!embedded) return null;
+  const [queryVector, ...recordVectors] = embedded.vectors;
+  const hits = records
+    .map((record, index) => ({
+      record,
+      score: Math.round(cosine(queryVector!, recordVectors[index]!) * 1000) / 1000,
+    }))
+    .filter((hit) => hit.score > 0.3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, HIT_CAP);
+  return { model: embedded.model, hits };
 }
 
 export interface SemanticHit {
@@ -116,8 +154,8 @@ export const semanticSearch = createServerFn({ method: "POST" })
     if (records.length === 0) {
       return { authorized: true, available: true, model: null, hits: [], note: "Core memory holds nothing yet to recall." };
     }
-    const embedded = await embed([data.query, ...records.map(recordText)]);
-    if (!embedded) {
+    const ranked = await semanticRecallFromRecords(records, data.query);
+    if (!ranked) {
       return {
         authorized: true,
         available: false,
@@ -126,26 +164,21 @@ export const semanticSearch = createServerFn({ method: "POST" })
         note: "No embedding model answered on the home core — the meaning search is unavailable here; the word search still stands.",
       };
     }
-    const [queryVector, ...recordVectors] = embedded.vectors;
-    const hits = records
-      .map((record, index) => {
-        const memoryClass = classOfCoreRecord(record);
-        return {
-          title: recordText(record).slice(0, 140),
-          at: record.at,
-          score: Math.round(cosine(queryVector!, recordVectors[index]!) * 1000) / 1000,
-          memoryClass,
-          grade: gradeOfClass(memoryClass),
-        };
-      })
-      .filter((hit) => hit.score > 0.3)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, HIT_CAP);
+    const hits = ranked.hits.map(({ record, score }) => {
+      const memoryClass = classOfCoreRecord(record);
+      return {
+        title: recordText(record).slice(0, 140),
+        at: record.at,
+        score,
+        memoryClass,
+        grade: gradeOfClass(memoryClass),
+      };
+    });
     return {
       authorized: true,
       available: true,
-      model: embedded.model,
+      model: ranked.model,
       hits,
-      note: `Recalled by meaning (${embedded.model}) over ${records.length} records.`,
+      note: `Recalled by meaning (${ranked.model}) over ${records.length} records.`,
     };
   });

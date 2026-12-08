@@ -156,6 +156,45 @@ describe("Ollama AI speech notifications", () => {
     ai.dispose();
   });
 
+  it("carries the core recall block per message — before the directive, which stays last", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ message: { content: "Khadija, Captain." } }), {
+          status: 200,
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    // The stage's recall state, as sendCommand fills it: consulted
+    // fresh on every ask, so this question's recall is this
+    // question's — and a question with nothing recalled carries
+    // no block at all.
+    let recall: string | null =
+      "[WHAT YOU REMEMBER — recalled from your core memory for this question.]\n- (fact · family · 2026-12-07) daughter's name is Khadija";
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice: { speak: vi.fn(), stop: vi.fn() },
+      getCoreRecall: () => recall,
+      getSpeakerDirective: () => "You are speaking as Anubis",
+    });
+
+    await ai.handleText("What is my daughter's name?");
+    const first = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string) as {
+      messages: { role: string; content: string }[];
+    };
+    expect(first.messages[0]?.content).toContain("daughter's name is Khadija");
+    expect(first.messages[0]?.content.trimEnd().endsWith("You are speaking as Anubis")).toBe(
+      true,
+    );
+
+    recall = null;
+    await ai.handleText("What is the weather like?");
+    const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string) as {
+      messages: { role: string; content: string }[];
+    };
+    expect(second.messages[0]?.content).not.toContain("WHAT YOU REMEMBER");
+    ai.dispose();
+  });
+
   it("uses the offline reply when Ollama cannot be reached", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network unavailable")));
     const voice = { speak: vi.fn(), stop: vi.fn() };

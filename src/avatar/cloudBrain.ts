@@ -12,6 +12,7 @@
  * "On-phone brain (small)", like every other provider is named.
  */
 import { askCloudBrain, getCloudKeyStatus } from "./cloud/brainPipe.server";
+import { getOperatorAccessToken } from "./coreLinkClient";
 import { PHONE_BRAIN_PROVIDER, askPhoneBrain } from "./phoneBrain";
 
 export type CloudKeyLight = {
@@ -41,7 +42,15 @@ export async function askCloud(
   history: { role: string; content: string }[] = [],
 ): Promise<CloudAnswer> {
   try {
-    const result = await askCloudBrain({ data: { message, history } });
+    // The operator's token rides the ask when this surface holds
+    // his session: it is what lets the pipe recall the core's
+    // retained memory into the answer (the recall road, owner
+    // order 2026-12-08). No session — the ask goes without it,
+    // persona and history only, exactly as before.
+    const accessToken = await getOperatorAccessToken().catch(() => null);
+    const result = await askCloudBrain({
+      data: { message, history, ...(accessToken ? { accessToken } : {}) },
+    });
     if (result.offlineNotice) {
       // Every real brain in the pipe died and it fell to simulated —
       // the on-phone brain gets its turn before we accept that.

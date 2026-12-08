@@ -85,6 +85,18 @@ export type OllamaAIOptions = {
    * answer, and the Captain gets neither.
    */
   getCapabilitiesBrief?: () => string | null;
+  /**
+   * CORE RECALL (owner order 2026-12-08): what the core memory
+   * holds that bears on the Captain's current question — the
+   * formatted recall block (coreMemory.ts formatCoreRecallBlock),
+   * consulted per message like the capability brief and carried
+   * in the system content just BEFORE the speaker directive (the
+   * directive stays last, per the routing law). The stage fills
+   * it from the core store before the question reaches the brain;
+   * empty means nothing was recalled for this question, and the
+   * prompt stands exactly as it did before this seam existed.
+   */
+  getCoreRecall?: () => string | null;
 };
 
 export const DEFAULT_SYSTEM =
@@ -335,6 +347,11 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
                 // the facts a "can you access…?" question is answered
                 // from — refreshed per message like the directive.
                 opts.getCapabilitiesBrief?.() ?? "",
+                // Core recall (owner order 2026-12-08): the records
+                // the core retained that bear on THIS question,
+                // recalled by the stage before the ask — memory the
+                // brain answers FROM, not merely memory it keeps.
+                opts.getCoreRecall?.() ?? "",
                 // The speaker directive rides LAST (routing law):
                 // the name this reply speaks as, read fresh from
                 // the room's addressee state on every message.

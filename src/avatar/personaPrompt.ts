@@ -54,6 +54,17 @@ export const OSIRIS_CLOUD_SYSTEM_PROMPT =
 export type BrainHistoryTurn = { role: string; content: string };
 
 /**
+ * The persona as it rides a call: the standing prompt, plus —
+ * when the pipe recalled core records for this question (owner
+ * order 2026-12-08, the recall road in brainPipe.server.ts) —
+ * the recall block appended under it. No block, the persona
+ * rides exactly as it always has.
+ */
+function personaWithRecall(recallBlock?: string): string {
+  return recallBlock ? `${OSIRIS_CLOUD_SYSTEM_PROMPT}\n${recallBlock}` : OSIRIS_CLOUD_SYSTEM_PROMPT;
+}
+
+/**
  * The OpenAI-shaped message list (Groq, OpenRouter, Mistral,
  * NVIDIA — and Ollama's chat shape): the persona rides FIRST,
  * as a system message, ahead of history and the new message.
@@ -62,9 +73,10 @@ export type BrainHistoryTurn = { role: string; content: string };
 export function personaChatMessages(
   history: BrainHistoryTurn[],
   message: string,
+  recallBlock?: string,
 ): { role: string; content: string }[] {
   return [
-    { role: "system", content: OSIRIS_CLOUD_SYSTEM_PROMPT },
+    { role: "system", content: personaWithRecall(recallBlock) },
     ...history,
     { role: "user", content: message },
   ];
@@ -74,12 +86,13 @@ export function personaChatMessages(
 export function personaGeminiBody(
   history: BrainHistoryTurn[],
   message: string,
+  recallBlock?: string,
 ): {
   systemInstruction: { parts: { text: string }[] };
   contents: { role: string; parts: { text: string }[] }[];
 } {
   return {
-    systemInstruction: { parts: [{ text: OSIRIS_CLOUD_SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: personaWithRecall(recallBlock) }] },
     contents: [
       ...history.map((h) => ({
         role: h.role === "assistant" ? "model" : "user",

@@ -36,6 +36,17 @@ async function operatorToken(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
+/**
+ * The signed-in operator's access token, for surfaces that must
+ * present it to an operator-gated endpoint themselves — the
+ * brain pipe's recall road (cloudBrain.ts) is the standing
+ * example. Null when there is no session: the caller proceeds
+ * without it and the endpoint answers for an unverified ask.
+ */
+export async function getOperatorAccessToken(): Promise<string | null> {
+  return operatorToken();
+}
+
 export function createCoreTransport(): CoreTransport {
   return {
     async status() {

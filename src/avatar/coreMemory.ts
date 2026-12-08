@@ -126,8 +126,34 @@ export function createCoreExchange(input: {
  */
 export function extractFacts(exchange: CoreExchange): CoreFact[] {
   const remember = parseRememberRequest(exchange.question);
-  if (!remember) return [];
-  const fact = createOperatorFact(remember.content, classifyFact(remember.content), new Date(exchange.at));
+  if (remember) {
+    const fact = createOperatorFact(remember.content, classifyFact(remember.content), new Date(exchange.at));
+    return [
+      {
+        kind: "fact",
+        id: fact.id.replace(/^fact-/, "corefact-"),
+        at: exchange.at,
+        category: fact.category,
+        content: fact.content,
+        sourceExchangeId: exchange.id,
+      },
+    ];
+  }
+  // THE IMPORTANCE PASS (owner order 2026-12-08: "make sure Augie
+  // always learns, retains important information, so the offline
+  // database can build"). The remember-only rule above meant an
+  // order, a decision, a correction, or a teaching stated plainly
+  // in conversation was kept only as raw exchange text and never
+  // distilled into the memory the brain actually recalls from.
+  // This pass catches those — and only those: the operator's own
+  // declarative statements carrying an unmistakable marker of the
+  // classes the construct knowledge already uses (teachings and
+  // standing orders, decisions, corrections, commitments, facts
+  // about his people). Questions never teach. Small talk never
+  // teaches. At most one fact per exchange, linked like any other.
+  const important = parseImportantStatement(exchange.question);
+  if (!important) return [];
+  const fact = createOperatorFact(important.content, important.category, new Date(exchange.at));
   return [
     {
       kind: "fact",
@@ -138,6 +164,82 @@ export function extractFacts(exchange: CoreExchange): CoreFact[] {
       sourceExchangeId: exchange.id,
     },
   ];
+}
+
+type ImportantStatement = { content: string; category: OperatorFactCategory };
+
+/**
+ * The importance markers, strongest first. Each returns the fact's
+ * content (the operator's own words, marker prefix stripped where
+ * the marker is a label rather than part of the statement) or null.
+ * Pure and pinned by tests: a statement with no marker is not a
+ * fact, however interesting it sounds — the pass never guesses.
+ */
+export function parseImportantStatement(raw: string): ImportantStatement | null {
+  const text = raw.trim().replace(/\s+/g, " ");
+  if (text.length < 15) return null;
+  // A question asks; it does not teach, decide, or correct.
+  if (text.endsWith("?")) return null;
+  // Dictated speech often drops the question mark — a request or
+  // question stem at the head is still a question, never a fact.
+  if (
+    /^(?:what|who|whom|when|where|why|how|which|tell me|show me|give me|find me|can you|could you|would you|do you|does it|is there|are there|is it|are you)\b/i.test(
+      text,
+    )
+  ) {
+    return null;
+  }
+
+  const classified = (content: string, directive: boolean): ImportantStatement => {
+    const category = classifyFact(content);
+    return {
+      content,
+      // A teaching, order, decision, or correction the word-based
+      // classifier cannot place is a standing obligation on the
+      // house — the same class the owner's seeded teachings carry.
+      category: category === "conversation" && directive ? "commitment" : category,
+    };
+  };
+
+  // "remember" spoken mid-sentence ("Osiris, remember the gate…").
+  const midRemember = text.match(/\bremember\b\s*(?:that\s+|this\s*[:,]?\s*)?(.+)$/i);
+  if (midRemember && midRemember[1]!.trim().length >= 10) {
+    return classified(midRemember[1]!.trim(), false);
+  }
+  // Corrections: his word against what stood before.
+  const correction =
+    text.match(/^(?:no|nope)[,!.]\s+(.+)$/is) ??
+    text.match(/^actually[,!.]?\s+(.+)$/is) ??
+    text.match(/\bcorrection\s*:\s*(.+)$/is);
+  if (correction) return classified(correction[1]!.trim(), true);
+  // Decisions: named as such, or stated as made.
+  const decisionLabel = text.match(/\bdecision\s*:\s*(.+)$/is);
+  if (decisionLabel) return classified(decisionLabel[1]!.trim(), true);
+  if (/^(?:i|we)(?:'ve| have)? decided\b/i.test(text) || /\bgoing with\b/i.test(text)) {
+    return classified(text, true);
+  }
+  // Standing orders and teachings: the rule from this moment on.
+  if (
+    /\bfrom now on\b/i.test(text) ||
+    /\bthe rule is\b/i.test(text) ||
+    /\bstanding (?:order|rule)\b/i.test(text) ||
+    /^(?:never|always)\s+\w+/i.test(text)
+  ) {
+    return classified(text, true);
+  }
+  // Commitments in his own voice: "I will …", "I'll …", "we will …".
+  if (/^(?:i|we)\s+(?:will|shall|promise)\b/i.test(text) || /^i'll\b/i.test(text)) {
+    return classified(text, true);
+  }
+  // Facts about his people: "my daughter … is / lives / works …".
+  if (
+    /\b(?:my|his|her|their)\s+(?:daughter|son|sister|brother|mother|father|wife|husband|friend|client|tenant|manager)\b[^.!?]*\b(?:is|named|called|lives|works|stays)\b/i.test(
+      text,
+    )
+  ) {
+    return classified(text, false);
+  }
+  return null;
 }
 
 function normalize(text: string): string {
@@ -181,4 +283,33 @@ export function recallCoreMemory(
     );
   });
   return scored.slice(0, limit).map((entry) => entry.record);
+}
+
+const RECALL_BLOCK_CLIP = 300;
+
+/**
+ * The recalled records as a prompt block — the shape every brain
+ * path (the cloud pipe's persona, the local stage) puts in front
+ * of the model so a retained record can actually be USED in the
+ * reply, not merely stored. Facts carry their class and date;
+ * exchanges carry the question and the answer's head. Empty in,
+ * empty out: no records, no block, and the brain honestly has
+ * nothing recalled for this question.
+ */
+export function formatCoreRecallBlock(records: CoreRecord[], limit = 6): string {
+  const chosen = records.slice(0, limit);
+  if (chosen.length === 0) return "";
+  const clip = (text: string) =>
+    text.length > RECALL_BLOCK_CLIP ? `${text.slice(0, RECALL_BLOCK_CLIP)}…` : text;
+  const lines = chosen.map((record) => {
+    const day = record.at.slice(0, 10);
+    return record.kind === "fact"
+      ? `- (fact · ${record.category} · ${day}) ${clip(record.content)}`
+      : `- (exchange · ${day}) Q: ${clip(record.question)} A: ${clip(record.answer)}`;
+  });
+  return (
+    "[WHAT YOU REMEMBER — recalled from your core memory for this question. " +
+    "Use it. Never say you do not remember what stands here.]\n" +
+    lines.join("\n")
+  );
 }

@@ -44,6 +44,14 @@ import {
   personaChatMessages,
   personaGeminiBody,
 } from "../personaPrompt";
+import { verifySupabaseOperatorSession } from "../operatorAuth.server";
+import { readCoreRecords } from "../coreMemoryStore.server";
+import {
+  formatCoreRecallBlock,
+  recallCoreMemory,
+  type CoreRecord,
+} from "../coreMemory";
+import { semanticRecallFromRecords } from "../semanticRecall.server";
 
 type RequestWithCloudflareEnv = Request & {
   runtime?: { cloudflare?: { env?: Record<string, unknown> } };
@@ -224,7 +232,74 @@ export const getCloudKeyStatus = createServerFn({ method: "GET" }).handler(
   },
 );
 
-export type BrainAskInput = { message: string; history?: { role: string; content: string }[] };
+export type BrainAskInput = {
+  message: string;
+  history?: { role: string; content: string }[];
+  /**
+   * The operator's own session token, when the asking surface
+   * holds one — the key to the recall road below. Absent (a
+   * visitor surface, the translator, the benchmark), the pipe
+   * asks exactly as it always has: persona and history only.
+   */
+  accessToken?: string;
+};
+
+/**
+ * THE RECALL ROAD (owner order 2026-12-08: "make sure Augie
+ * always learns, retains important information"). Until now the
+ * pipe carried the persona and the conversation's own turns —
+ * but nothing the core had RETAINED. A fact he taught Osiris
+ * last week sat in the offline store while the cloud brains
+ * answered without it. Now, when the ask carries the operator's
+ * verified token, the pipe reads the core store through the one
+ * sanctioned road (the local store on the home core; the CORE
+ * BRIDGE relay on the Worker when it is configured — the same
+ * readCoreRecords every other core endpoint uses), recalls what
+ * bears on the question — by word first, and by meaning through
+ * the home core's embeddings when the word search comes back
+ * thin — and puts it in front of the provider under the persona.
+ *
+ * Every failure is an empty block, never a blocked answer and
+ * never an invented memory: no token, an unverified session, an
+ * unreachable store, or no matching record all mean the ask
+ * proceeds with persona and history alone, exactly as before.
+ * The records are the OPERATOR's own, read under his own
+ * verified session — no other account's memory can enter here.
+ */
+const RECALL_SEMANTIC_TIMEOUT_MS = 8_000;
+const RECALL_RECORD_CAP = 150;
+
+async function recallForAsk(
+  accessToken: string | undefined,
+  message: string,
+): Promise<string> {
+  if (!accessToken) return "";
+  try {
+    const verification = await verifySupabaseOperatorSession({ data: { accessToken } });
+    if (!verification.authorized) return "";
+    const { available, records } = await readCoreRecords(accessToken);
+    if (!available || records.length === 0) return "";
+    const wordHits = recallCoreMemory(records, message, 6);
+    let chosen: CoreRecord[] = wordHits;
+    if (wordHits.length < 2) {
+      const semantic = await semanticRecallFromRecords(
+        records.slice(-RECALL_RECORD_CAP),
+        message,
+        RECALL_SEMANTIC_TIMEOUT_MS,
+      ).catch(() => null);
+      if (semantic) {
+        const seen = new Set(wordHits.map((r) => r.id));
+        chosen = [
+          ...wordHits,
+          ...semantic.hits.map((h) => h.record).filter((r) => !seen.has(r.id)),
+        ].slice(0, 6);
+      }
+    }
+    return formatCoreRecallBlock(chosen);
+  } catch {
+    return "";
+  }
+}
 
 export type BrainAnswer = {
   answer: string;
@@ -250,9 +325,16 @@ export const askCloudBrain = createServerFn({ method: "POST" })
     return {
       message: input_.message.slice(0, 4000),
       history: Array.isArray(input_.history) ? input_.history.slice(-8) : [],
+      ...(typeof input_.accessToken === "string" && input_.accessToken.length <= 16_384
+        ? { accessToken: input_.accessToken }
+        : {}),
     };
   })
   .handler(async ({ data }): Promise<BrainAnswer> => {
+    // Recalled once, before the failover loop: every provider in
+    // the order hears the same memory, and a brain that dies does
+    // not take the recall down with it.
+    const recallBlock = await recallForAsk(data.accessToken, data.message);
     const deaths: string[] = [];
     for (const entry of PROVIDER_SECRETS) {
       const key = readEnv(entry.secret);
@@ -275,7 +357,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": key ?? "" },
             signal: controller.signal,
-            body: JSON.stringify(personaGeminiBody(data.history ?? [], data.message)),
+            body: JSON.stringify(personaGeminiBody(data.history ?? [], data.message, recallBlock)),
           });
           if (res.status === 429) throw new Error("rate-limited");
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -291,7 +373,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             body: JSON.stringify({
               model: entry.defaultModel,
               stream: false,
-              messages: personaChatMessages(data.history ?? [], data.message),
+              messages: personaChatMessages(data.history ?? [], data.message, recallBlock),
             }),
           });
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -304,7 +386,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             signal: controller.signal,
             body: JSON.stringify({
               model: entry.defaultModel,
-              messages: personaChatMessages(data.history ?? [], data.message),
+              messages: personaChatMessages(data.history ?? [], data.message, recallBlock),
               max_tokens: 400,
             }),
           });

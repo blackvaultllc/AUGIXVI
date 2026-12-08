@@ -446,7 +446,8 @@ import { parseSpaceNavigationCommand } from "./spaceNavigation";
 import { SpaceView } from "./SpaceView";
 import { coreStatusLabel, type CoreStatus } from "./coreLink";
 import { brainStateLine } from "./brainState";
-import { fetchCoreFacts, getCoreLink } from "./coreLinkClient";
+import { fetchCoreFacts, getCoreLink, recallFromCore } from "./coreLinkClient";
+import { formatCoreRecallBlock } from "./coreMemory";
 import { fetchDaddyInboxView, operatorAccessToken } from "./learner/daddyInboxClient";
 import { getCameraSpeech, markCameraSpeechRouted } from "./cameraPresence.server";
 import { getSectorAlertState } from "./sectorWatch.server";
@@ -636,6 +637,11 @@ export function AvatarStage({
   memoryRef.current ??= createLocalMemory();
   const silentRef = useRef(silent);
   const lastQuestionRef = useRef("");
+  // CORE RECALL (owner order 2026-12-08): the recall block for the
+  // question currently on its way to the brain — filled by
+  // sendCommand's pre-recall, read per message by the brain's
+  // getCoreRecall seam. Empty whenever nothing was recalled.
+  const coreRecallRef = useRef("");
   const micFlashTimer = useRef<number | null>(null);
   // SETTINGS THAT STICK: one store, every knob, saved on every change —
   // and, while signed in, synced to the operator's account so the same
@@ -3779,6 +3785,20 @@ export function AvatarStage({
         }
         return;
       }
+      // CORE RECALL (owner order 2026-12-08): before the brain
+      // hears the question, pull what the core has RETAINED that
+      // bears on it, so the answer can come FROM his memory and
+      // not only from the last few turns. The recall rides the
+      // same operator-gated road as every core read; it is raced
+      // against a short clock — a slow or absent core never holds
+      // a reply hostage, it just means this question is answered
+      // without recall, and the block is cleared rather than left
+      // stale from an earlier question.
+      const recalled = await Promise.race([
+        recallFromCore(commandText).catch(() => null),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 2_500)),
+      ]);
+      coreRecallRef.current = recalled ? formatCoreRecallBlock(recalled) : "";
       await aiRef.current?.handleText(commandText);
     },
     // operatorMemory is a stable ref-backed singleton; excluding it keeps
@@ -4197,6 +4217,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // this surface has synced, so Anubis's knowledge of devices is
       // the registry itself, never a hand-written paragraph.
       getCapabilitiesBrief: () => capabilitiesBrief("full", currentDeviceState()),
+      // Core recall, read fresh per message like the brief: the
+      // block sendCommand recalled from the core store for the
+      // question now being asked (empty when nothing bore on it).
+      getCoreRecall: () => coreRecallRef.current || null,
       onSpeak: (text) => {
         setLastWords(text);
         recordReply(text);

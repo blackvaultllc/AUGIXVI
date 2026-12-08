@@ -94,12 +94,51 @@ describe("every provider shape carries the persona — none is spoken to bare", 
       "utf8",
     );
     // Gemini branch, Ollama branch, and the OpenAI-shaped branch
-    // all build their requests from the persona builders.
-    expect(source).toContain("personaGeminiBody(data.history ?? [], data.message)");
-    expect(source.match(/personaChatMessages\(data\.history \?\? \[\], data\.message\)/g)).toHaveLength(2);
+    // all build their requests from the persona builders — each
+    // carrying the recall block the pipe recalled for this ask
+    // (the recall road, owner order 2026-12-08).
+    expect(source).toContain("personaGeminiBody(data.history ?? [], data.message, recallBlock)");
+    expect(
+      source.match(/personaChatMessages\(data\.history \?\? \[\], data\.message, recallBlock\)/g),
+    ).toHaveLength(2);
+    // The recall is earned before the failover loop, under the
+    // operator's verified session — never asserted, never faked.
+    expect(source).toContain("await recallForAsk(data.accessToken, data.message)");
+    expect(source).toContain("verifySupabaseOperatorSession");
+    expect(source).toContain("readCoreRecords(accessToken)");
     // The guard stands between any provider's answer and the Captain.
     expect(source).toContain("containsStrangerForm(answer)");
     expect(source).toContain("answered as a stranger — persona refused");
+  });
+});
+
+describe("the recall road — retained memory rides under the persona", () => {
+  const block =
+    "[WHAT YOU REMEMBER — recalled from your core memory for this question.]\n" +
+    "- (fact · family · 2026-12-07) daughter's name is Khadija";
+
+  it("the OpenAI-shaped list appends the recall block under the persona, never over it", () => {
+    const messages = personaChatMessages([], "What is my daughter's name?", block);
+    expect(messages[0]?.content).toBe(`${OSIRIS_CLOUD_SYSTEM_PROMPT}\n${block}`);
+    expect(messages[0]?.content.startsWith(OSIRIS_CLOUD_SYSTEM_PROMPT)).toBe(true);
+  });
+
+  it("the Gemini body carries persona plus recall as its systemInstruction", () => {
+    const body = personaGeminiBody([], "What is my daughter's name?", block);
+    expect(body.systemInstruction.parts[0]?.text).toBe(
+      `${OSIRIS_CLOUD_SYSTEM_PROMPT}\n${block}`,
+    );
+  });
+
+  it("no recall block — the persona rides exactly as it always has", () => {
+    const messages = personaChatMessages([], "Speak, Osiris.");
+    expect(messages[0]).toEqual({ role: "system", content: OSIRIS_CLOUD_SYSTEM_PROMPT });
+    const body = personaGeminiBody([], "Speak, Osiris.", "");
+    expect(body.systemInstruction.parts[0]?.text).toBe(OSIRIS_CLOUD_SYSTEM_PROMPT);
+  });
+
+  it("the recall block itself speaks no stranger form", () => {
+    expect(containsStrangerForm(block)).toBe(false);
   });
 });
 
