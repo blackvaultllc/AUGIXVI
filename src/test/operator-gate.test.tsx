@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   verifySession: vi.fn(),
   clientConfig: vi.fn(),
   doorStatus: vi.fn(),
-  doorStrike: vi.fn(),
+  doorAttempt: vi.fn(),
   clearStrikes: vi.fn(),
 }));
 
@@ -40,7 +40,7 @@ vi.mock("@/avatar/operatorAuth.server", () => ({
 
 vi.mock("@/avatar/doorSecurity.server", () => ({
   getDoorStatus: mocks.doorStatus,
-  recordDoorStrike: mocks.doorStrike,
+  recordGateNameAttempt: mocks.doorAttempt,
   clearDoorStrikesForSession: mocks.clearStrikes,
 }));
 
@@ -122,9 +122,9 @@ describe("operator sign-in gate", () => {
     mocks.doorStatus
       .mockReset()
       .mockResolvedValue({ available: true, strikes: 0, restricted: false });
-    mocks.doorStrike
+    mocks.doorAttempt
       .mockReset()
-      .mockResolvedValue({ available: true, strikes: 1, restricted: false });
+      .mockResolvedValue({ available: true, recorded: true, opened: false, strikes: 1 });
     mocks.clearStrikes.mockReset().mockResolvedValue({ authorized: true, cleared: false });
   });
 
@@ -137,28 +137,35 @@ describe("operator sign-in gate", () => {
     Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
     try {
       const html = renderToString(<OperatorGate />);
-      // The landing is the bare Matrix rain (the sandbox
-      // Matrix, owner order 2026-12-07): the rain and its tap
-      // surface render, and NO words stand on it — no
-      // heading, no status line, no medallion name.
+      // The landing is the Matrix rain (the sandbox Matrix,
+      // owner order 2026-12-07) with OSIRIS AT THE GATE on it
+      // (the gate watch, owner order 2026-12-08): the rain,
+      // its tap surface, his figure, and his greeting render —
+      // and nothing of the secure screen stands here.
       expect(html).toContain("login-wall");
       expect(html).toContain("sandbox-rain");
+      expect(html).toContain("gate-osiris");
+      expect(html).toContain("I am Osiris, and I watch this gate.");
+      expect(html).toContain("enter the name of your deity");
       expect(html).not.toContain("Operator sign-in");
       expect(html).not.toContain("Checking operator session");
-      expect(html).not.toContain("MONTU");
+      expect(html).not.toContain("Montu speaks");
     } finally {
       Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
     }
   });
 
-  it("the landing is the bare matrix — a wrong name opens nothing, in silence", async () => {
+  it("the landing is the gate watch — a wrong name opens nothing, and Osiris corrects it aloud", async () => {
     const { container } = render(<OperatorGate />);
 
     const wall = await screen.findByTestId("login-wall");
-    // The woven cover stands on the front rain, and the front
-    // carries no visible words at all.
+    // The woven cover stands on the front rain, and Osiris
+    // stands on the landing with his greeting in his bubble.
     expect(container.querySelector("[data-weave='true']")).not.toBeNull();
-    expect(container.textContent?.trim()).toBe("");
+    expect(await screen.findByTestId("gate-osiris")).toBeInTheDocument();
+    expect(screen.getByTestId("gate-speech")).toHaveTextContent(
+      "I am Osiris, and I watch this gate. To sign in, enter the name of your deity.",
+    );
     expect(screen.queryByRole("heading")).toBeNull();
 
     fireEvent.click(wall);
@@ -166,12 +173,16 @@ describe("operator sign-in gate", () => {
     fireEvent.change(input, { target: { value: "Zeus" } });
     fireEvent.submit(input.closest("form")!);
 
-    // Silence: the box is gone, the rain stands, nothing opened
-    // and nothing was said that could teach anyone anything.
-    expect(screen.queryByLabelText("The name of your god")).toBeNull();
-    expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
+    // Nothing opened — and the answer is spoken now, not
+    // silence: Osiris's correction stands in the bubble, the
+    // box stays open for another try, and the attempt was
+    // written into the gate record with the name tried.
+    expect(await screen.findByText(/That name opens nothing here\./)).toBeInTheDocument();
+    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
     expect(screen.queryByRole("heading")).toBeNull();
-    expect(container.textContent?.trim()).toBe("");
+    await waitFor(() =>
+      expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Zeus" } }),
+    );
   });
 
   it("the Captain's god-name opens the secure screen; the medallion front is retired", async () => {
@@ -640,24 +651,33 @@ describe("operator sign-in gate", () => {
     expect(readSavedLogin(localStorage)).toBeNull();
   });
 
-  it("counts a wrong name on the server — and still says nothing", async () => {
-    const { container } = render(<OperatorGate />);
+  it("records a wrong name on the server — the record carries the name that was tried", async () => {
+    render(<OperatorGate />);
     const wall = await screen.findByTestId("login-wall");
     fireEvent.click(wall);
     const input = await screen.findByLabelText("The name of your god");
     fireEvent.change(input, { target: { value: "Montu" } });
     fireEvent.submit(input.closest("form")!);
 
-    // The strike is recorded server-side; the screen's answer
-    // is the same silence as ever — no counter, no warning.
-    await waitFor(() => expect(mocks.doorStrike).toHaveBeenCalledOnce());
-    expect(screen.queryByLabelText("The name of your god")).toBeNull();
+    // Montu's own name is no key (he guards the gate; no seat
+    // carries him), so it counts like any wrong name: the
+    // attempt is written server-side with the name tried, and
+    // the door's answer is Osiris's correction — the box
+    // stands open, the wall stands, nothing is locked.
+    await waitFor(() => expect(mocks.doorAttempt).toHaveBeenCalledOnce());
+    expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Montu" } });
+    expect(await screen.findByText(/That name opens nothing here\./)).toBeInTheDocument();
+    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
     expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
-    expect(container.textContent?.trim()).toBe("");
   });
 
-  it("the third wrong name raises the cube — the door is gone", async () => {
-    mocks.doorStrike.mockResolvedValue({ available: true, strikes: 3, restricted: true });
+  it("the third wrong name raises Montu's warning — and the door still stands", async () => {
+    mocks.doorAttempt.mockResolvedValue({
+      available: true,
+      recorded: true,
+      opened: false,
+      strikes: 3,
+    });
     render(<OperatorGate />);
     const wall = await screen.findByTestId("login-wall");
     fireEvent.click(wall);
@@ -665,13 +685,44 @@ describe("operator sign-in gate", () => {
     fireEvent.change(input, { target: { value: "Zeus" } });
     fireEvent.submit(input.closest("form")!);
 
-    expect(await screen.findByTestId("cube-strike")).toBeInTheDocument();
-    expect(screen.queryByTestId("login-wall")).toBeNull();
-    expect(screen.queryByLabelText("The name of your god")).toBeNull();
+    // Montu speaks: the warning names the count and the
+    // record. His face stands in the bubble. And there is NO
+    // lockout — no cube, the wall stands, the box stands.
+    expect(await screen.findByText(/Montu speaks/)).toBeInTheDocument();
+    expect(screen.getByTestId("gate-speech")).toHaveTextContent("3 wrong names from this address");
+    expect(screen.getByTestId("gate-montu")).toBeInTheDocument();
+    expect(screen.queryByTestId("cube-strike")).toBeNull();
+    expect(screen.getByTestId("login-wall")).toBeInTheDocument();
+    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
   });
 
-  it("a restricted address gets the cube on arrival — never the door, not even by a saved login", async () => {
-    mocks.doorStatus.mockResolvedValue({ available: true, strikes: 3, restricted: true });
+  it("the fifth wrong name stands under Montu's notice — the security team, and still no lock", async () => {
+    mocks.doorAttempt.mockResolvedValue({
+      available: true,
+      recorded: true,
+      opened: false,
+      strikes: 5,
+    });
+    render(<OperatorGate />);
+    const wall = await screen.findByTestId("login-wall");
+    fireEvent.click(wall);
+    const input = await screen.findByLabelText("The name of your god");
+    fireEvent.change(input, { target: { value: "Zeus" } });
+    fireEvent.submit(input.closest("form")!);
+
+    expect(await screen.findByText(/sent to the security team/)).toBeInTheDocument();
+    expect(screen.getByTestId("gate-speech")).toHaveTextContent(
+      "to check whether it is valid to log into this construct",
+    );
+    expect(screen.queryByTestId("cube-strike")).toBeNull();
+    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
+  });
+
+  it("a flagged address meets Montu's standing line on arrival — and a saved login still passes", async () => {
+    // Five wrong names already on this address's record (and
+    // a legacy restriction flag riding the status, to prove
+    // the door ignores it — the gate watch enforces nothing).
+    mocks.doorStatus.mockResolvedValue({ available: true, strikes: 5, restricted: true });
     localStorage.setItem(
       "augi.saved-login.v1",
       JSON.stringify({
@@ -684,9 +735,23 @@ describe("operator sign-in gate", () => {
     );
     render(<OperatorGate />);
 
-    expect(await screen.findByTestId("cube-strike")).toBeInTheDocument();
-    expect(screen.queryByTestId("login-wall")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Operator sign-in" })).toBeNull();
+    // No cube, no black page: the saved login passes the name
+    // door exactly as it always has — the count never locks
+    // the keeper out of his own house.
+    expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
+    expect(screen.queryByTestId("cube-strike")).toBeNull();
+  });
+
+  it("a warned address with no saved login meets the warning, not a lockout", async () => {
+    mocks.doorStatus.mockResolvedValue({ available: true, strikes: 3, restricted: false });
+    render(<OperatorGate />);
+
+    expect(await screen.findByText(/Montu speaks/)).toBeInTheDocument();
+    expect(screen.getByTestId("login-wall")).toBeInTheDocument();
+    expect(screen.queryByTestId("cube-strike")).toBeNull();
+    // The box still opens for them — the door never closes.
+    fireEvent.click(screen.getByTestId("login-wall"));
+    expect(await screen.findByLabelText("The name of your god")).toBeInTheDocument();
   });
 
   it("a failed sign-in shuts the door — back to the rain, nothing presented", async () => {

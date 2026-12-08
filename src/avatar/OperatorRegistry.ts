@@ -6,10 +6,21 @@ import {
   sanitizeDoorStrikes,
   type DoorStrikesMap,
 } from "./doorStrikes";
+import {
+  appendGateNameAttempt,
+  gateFlaggedList,
+  gateNameAttemptsNewestFirst,
+  sanitizeGateNameAttempts,
+  GATE_NAME_MAX_CHARS,
+  type GateNameAttempt,
+  type GateNameOutcome,
+} from "./gateWatch";
+import type { GodKeyDoor } from "./loginDoor";
 
 const OWNER_KEY = "operator-user-id";
 const SETTINGS_KEY = "operator-settings";
 const DOOR_STRIKES_KEY = "door-strikes";
+const GATE_NAME_ATTEMPTS_KEY = "gate-name-attempts";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** The owner's stage settings as held by the registry (one operator, one record). */
@@ -87,6 +98,56 @@ async function readIp(request: Request): Promise<string | Response> {
   return isDoorIpUsable(ip) ? ip : jsonResponse({ error: "Invalid address." }, 400);
 }
 
+interface DoorAttemptInput {
+  ip: string;
+  nameTried: string;
+  outcome: GateNameOutcome;
+  door: GodKeyDoor | null;
+}
+
+/**
+ * One god-name attempt as the door's server function hands
+ * it over (gateWatch.ts): the address, the name as typed,
+ * and the server's own judgment of it — resolveGodKey ran on
+ * the server, so the outcome and the door are the server's
+ * facts, never the browser's claim. The timestamp is NOT
+ * accepted from the caller: the registry stamps its own.
+ */
+async function readDoorAttempt(request: Request): Promise<DoorAttemptInput | Response> {
+  let input: unknown;
+  try {
+    input = await request.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) return jsonResponse({ error: "Invalid JSON." }, 400);
+    throw error;
+  }
+  if (typeof input !== "object" || input === null) {
+    return jsonResponse({ error: "Invalid attempt." }, 400);
+  }
+  const record = input as Record<string, unknown>;
+  const ip = typeof record["ip"] === "string" ? record["ip"] : "";
+  if (!isDoorIpUsable(ip)) return jsonResponse({ error: "Invalid address." }, 400);
+  const nameTried = typeof record["nameTried"] === "string" ? record["nameTried"] : "";
+  if (nameTried.length === 0 || nameTried.length > GATE_NAME_MAX_CHARS) {
+    return jsonResponse({ error: "Invalid name." }, 400);
+  }
+  const outcome = record["outcome"];
+  if (outcome !== "opened" && outcome !== "wrong") {
+    return jsonResponse({ error: "Invalid outcome." }, 400);
+  }
+  const door = record["door"];
+  if (door !== null && door !== "operator" && door !== "violet" && door !== "learner") {
+    return jsonResponse({ error: "Invalid door." }, 400);
+  }
+  // An opened attempt must name the door it opened; a wrong
+  // name opens none. Anything else is a claim the record
+  // will not carry.
+  if ((outcome === "opened") !== (door !== null)) {
+    return jsonResponse({ error: "Invalid attempt." }, 400);
+  }
+  return { ip, nameTried, outcome, door };
+}
+
 export class OperatorRegistry {
   constructor(private readonly state: RegistryState) {}
 
@@ -147,16 +208,19 @@ export class OperatorRegistry {
       return jsonResponse({ saved: true });
     }
 
-    // DOOR STRIKES — the cube is the security (owner order
-    // 2026-11-28). Wrong god-names at the front door are counted
-    // per source address in this same registry, so the record is
-    // one record online (this object) and on the core (the local
-    // file) — never in the visitor's browser, where a strike
-    // could be wiped. The endpoints answer counts only; nothing
-    // they return is ever shown at the door. The list and the
-    // release are reached only through server functions that
-    // have already verified the operator session, exactly like
-    // the settings endpoints above.
+    // DOOR STRIKES (owner order 2026-11-28; the gate watch,
+    // 2026-12-08 — gateWatch.ts). Wrong god-names at the front
+    // door are counted per source address in this same
+    // registry, so the record is one record online (this
+    // object) and on the core (the local file) — never in the
+    // visitor's browser, where a strike could be wiped. The
+    // count drives Montu's ladder at the door (correction,
+    // warning, security-team notice) and the Captain's
+    // flagged list; it restricts nothing — the cube's lockout
+    // is retired. The list and the release are reached only
+    // through server functions that have already verified the
+    // operator session, exactly like the settings endpoints
+    // above.
     if (request.method === "POST" && url.pathname === "/door-status") {
       const ip = await readIp(request);
       if (ip instanceof Response) return ip;
@@ -195,6 +259,58 @@ export class OperatorRegistry {
         return result.released;
       });
       return jsonResponse({ released });
+    }
+
+    // THE GATE WATCH (owner order 2026-12-08 — gateWatch.ts):
+    // every god-name attempt at the front door, right and
+    // wrong, is written into this same registry — the Durable
+    // Object online, the local file on the core — with the
+    // registry's own timestamp, the address, and the name
+    // tried. A wrong name applies its strike in the same
+    // transaction, so the count and the attempt record can
+    // never disagree. The reads are reached only through
+    // server functions that have already verified the
+    // operator session, exactly like the settings endpoints
+    // above; the write is the doorbell — it grants nothing
+    // and answers only the address's own count.
+    if (request.method === "POST" && url.pathname === "/door-attempt") {
+      const attempt = await readDoorAttempt(request);
+      if (attempt instanceof Response) return attempt;
+      const outcome = await this.state.storage.transaction(async (transaction) => {
+        const map = sanitizeDoorStrikes(await transaction.get<DoorStrikesMap>(DOOR_STRIKES_KEY));
+        let strikes = map[attempt.ip]?.strikes ?? 0;
+        if (attempt.outcome === "wrong") {
+          const struck = applyDoorStrike(map, attempt.ip, new Date().toISOString());
+          strikes = struck.strikes;
+          await transaction.put(DOOR_STRIKES_KEY, struck.map);
+        }
+        const record: GateNameAttempt = {
+          ts: new Date().toISOString(),
+          ip: attempt.ip,
+          nameTried: attempt.nameTried,
+          outcome: attempt.outcome,
+          door: attempt.door,
+          strikesAfter: strikes,
+        };
+        const attempts = sanitizeGateNameAttempts(
+          await transaction.get<GateNameAttempt[]>(GATE_NAME_ATTEMPTS_KEY),
+        );
+        await transaction.put(GATE_NAME_ATTEMPTS_KEY, appendGateNameAttempt(attempts, record));
+        return { strikes };
+      });
+      return jsonResponse({ recorded: true, strikes: outcome.strikes });
+    }
+
+    if (request.method === "GET" && url.pathname === "/door-attempts") {
+      const attempts = sanitizeGateNameAttempts(
+        await this.state.storage.get<GateNameAttempt[]>(GATE_NAME_ATTEMPTS_KEY),
+      );
+      return jsonResponse({ attempts: gateNameAttemptsNewestFirst(attempts) });
+    }
+
+    if (request.method === "GET" && url.pathname === "/door-flagged") {
+      const map = sanitizeDoorStrikes(await this.state.storage.get<DoorStrikesMap>(DOOR_STRIKES_KEY));
+      return jsonResponse({ flagged: gateFlaggedList(map) });
     }
 
     return jsonResponse({ error: "Not found." }, 404);

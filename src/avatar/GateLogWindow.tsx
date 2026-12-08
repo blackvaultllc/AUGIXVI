@@ -7,6 +7,14 @@
  * facts only — time, source address, method, path, user agent — newest
  * first, with the total count. Operator-only: it renders inside the
  * signed-in stage like every other window.
+ *
+ * THE GATE WATCH RECORD rides with it (owner order 2026-12-08):
+ * every god-name tried at the front door — right and wrong, with
+ * the time, the address, and the count it left behind — and
+ * Montu's flagged list, the security team's review queue, each
+ * with the Captain's release beside it. Both live in the operator
+ * registry, so both stand online and on the core alike, and both
+ * load on their own verification, independent of the knock log.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,10 +26,13 @@ import { gateAttemptFlagged, gateAttemptResultWords } from "./loginGate";
 import { getPhotoCheckPhoto, getPhotoChecks, type PhotoChecksView } from "./photoCheck.server";
 import { photoCheckOutcomeWords } from "./photoCheck";
 import {
-  getDoorRestrictions,
+  getDoorFlagged,
+  getGateNameAttempts,
   releaseDoorRestriction,
-  type DoorRestrictionsResult,
+  type DoorFlaggedResult,
+  type GateNameAttemptsResult,
 } from "./doorSecurity.server";
+import { gateFlagStandingWords } from "./gateWatch";
 import { getStoplightLog, type StoplightView } from "./snapshotStoplight.server";
 import type { StoplightGrade } from "./snapshotStoplight";
 
@@ -65,20 +76,27 @@ async function loadAuthClient(): Promise<SupabaseClient | null> {
   });
 }
 
-type DoorRestrictionsState =
+type DoorFlaggedState =
   | { kind: "loading" }
   | { kind: "hidden" }
-  | { kind: "ready"; result: DoorRestrictionsResult };
+  | { kind: "ready"; result: DoorFlaggedResult };
+
+type GateNamesState =
+  | { kind: "loading" }
+  | { kind: "hidden" }
+  | { kind: "ready"; result: GateNameAttemptsResult };
 
 export function GateLogWindow({ onClose }: { onClose: () => void }) {
   const [state, setState] = useState<GateLogState>({ kind: "loading" });
   const [photos, setPhotos] = useState<Record<string, string>>({});
-  const [restrictions, setRestrictions] = useState<DoorRestrictionsState>({ kind: "loading" });
+  const [flagged, setFlagged] = useState<DoorFlaggedState>({ kind: "loading" });
+  const [names, setNames] = useState<GateNamesState>({ kind: "loading" });
   const tokenRef = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
-    setRestrictions({ kind: "loading" });
+    setFlagged({ kind: "loading" });
+    setNames({ kind: "loading" });
     try {
       const client = await loadAuthClient();
       const accessToken = client
@@ -86,23 +104,28 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
         : undefined;
       if (!accessToken) {
         setState({ kind: "denied", configured: true });
-        setRestrictions({ kind: "hidden" });
+        setFlagged({ kind: "hidden" });
+        setNames({ kind: "hidden" });
         return;
       }
       tokenRef.current = accessToken;
-      // The door restriction record rides its own verification
-      // and its own store (the registry — the Durable Object
+      // The gate watch record rides its own verification and
+      // its own store (the registry — the Durable Object
       // online, the local file on the core), so it loads
-      // independently of the knock log below: online, where the
-      // local gate log does not exist, the restrictions still
-      // stand here, with the Captain's release beside each one.
-      void getDoorRestrictions({ data: { accessToken } })
+      // independently of the knock log below: online, where
+      // the local gate log does not exist, the names tried at
+      // the door and Montu's flagged list still stand here,
+      // with the Captain's release beside each flagged one.
+      void getDoorFlagged({ data: { accessToken } })
         .then((result) => {
-          setRestrictions(
-            result.authorized ? { kind: "ready", result } : { kind: "hidden" },
-          );
+          setFlagged(result.authorized ? { kind: "ready", result } : { kind: "hidden" });
         })
-        .catch(() => setRestrictions({ kind: "hidden" }));
+        .catch(() => setFlagged({ kind: "hidden" }));
+      void getGateNameAttempts({ data: { accessToken } })
+        .then((result) => {
+          setNames(result.authorized ? { kind: "ready", result } : { kind: "hidden" });
+        })
+        .catch(() => setNames({ kind: "hidden" }));
       const view = await getGateLog({ data: { accessToken } });
       if (!view.authorized) {
         setState({ kind: "denied", configured: view.configured });
@@ -358,24 +381,37 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
             )}
           </>
         )}
-        {restrictions.kind === "ready" && (
+        {flagged.kind === "ready" && (
           <>
-            <h3 className="window-gate-log__section">Restricted at the door — the cube's record</h3>
-            {!restrictions.result.available ? (
+            <h3 className="window-gate-log__section">
+              Flagged at the door — Montu&apos;s record, the security team&apos;s review
+            </h3>
+            {!flagged.result.available ? (
               <p className="window-gate-log__note">
-                The restriction record is not available on this server.
+                The flagged record is not available on this server.
               </p>
-            ) : restrictions.result.restrictions.length === 0 ? (
-              <p className="window-gate-log__count">No addresses are restricted at the door.</p>
+            ) : flagged.result.flagged.length === 0 ? (
+              <p className="window-gate-log__count">
+                No addresses are flagged at the door. Montu warns an address at three wrong
+                names; at five, it stands here for the security team&apos;s review.
+              </p>
             ) : (
               <ol className="window-gate-log__list">
-                {restrictions.result.restrictions.map((entry) => (
-                  <li key={entry.ip} className="window-gate-log__item">
+                {flagged.result.flagged.map((entry) => (
+                  <li
+                    key={entry.ip}
+                    className={`window-gate-log__item${entry.standing === "ip-notice" ? " window-gate-log__item--flagged" : ""}`}
+                  >
                     <div className="window-gate-log__meta">
                       {entry.ip} · {entry.strikes} wrong name{entry.strikes === 1 ? "" : "s"}
+                      {entry.standing === "ip-notice" && (
+                        <span className="window-gate-log__flag"> · For the security team&apos;s review</span>
+                      )}
                     </div>
                     <div className="window-gate-log__path">
-                      Restricted {new Date(entry.restrictedAt).toLocaleString()}
+                      {gateFlagStandingWords(entry.standing)} · first wrong name{" "}
+                      {new Date(entry.firstStrikeAt).toLocaleString()} · last{" "}
+                      {new Date(entry.lastStrikeAt).toLocaleString()}
                     </div>
                     <button
                       type="button"
@@ -384,6 +420,36 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
                     >
                       Release this address
                     </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
+        )}
+        {names.kind === "ready" && (
+          <>
+            <h3 className="window-gate-log__section">Names tried at the door — every attempt</h3>
+            {!names.result.available ? (
+              <p className="window-gate-log__note">
+                The name record is not available on this server.
+              </p>
+            ) : names.result.attempts.length === 0 ? (
+              <p className="window-gate-log__count">No god-name attempts recorded yet.</p>
+            ) : (
+              <ol className="window-gate-log__list">
+                {names.result.attempts.map((entry, index) => (
+                  <li
+                    key={`${entry.ts}-${index}`}
+                    className={`window-gate-log__item${entry.outcome === "wrong" && entry.strikesAfter >= 5 ? " window-gate-log__item--flagged" : ""}`}
+                  >
+                    <div className="window-gate-log__meta">
+                      {new Date(entry.ts).toLocaleString()} · {entry.ip}
+                    </div>
+                    <div className="window-gate-log__path">
+                      {entry.outcome === "opened"
+                        ? `“${entry.nameTried}” — opened the ${entry.door ?? ""} door`
+                        : `“${entry.nameTried}” — opened nothing · wrong name ${entry.strikesAfter} for this address`}
+                    </div>
                   </li>
                 ))}
               </ol>

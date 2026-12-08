@@ -1,21 +1,23 @@
 /**
- * DOOR STRIKES — the cube is the security (owner order
- * 2026-11-28 ~00:50 CST: "make sure the cube is the security").
+ * DOOR STRIKES — wrong names at the god-name door, counted
+ * per visitor address.
  *
- * The god-name door counts WRONG names per visitor address:
- *
- *   · Strikes one and two are met with the same silence as
- *     ever — the box closes, the rain stands, nothing is said.
- *     Counting must never teach an attacker anything: no
- *     counter, no warning, no difference in what the screen
- *     shows. The only place a strike is ever visible is the
- *     Captain's own record, inside.
- *   · The THIRD wrong name from one address: the cube takes
- *     the screen — it spins faster and faster, then turns all
- *     black, and black is all that visitor sees.
- *   · A struck-out address is RESTRICTED: when it comes back
- *     it gets the black/cube state, never the door again,
- *     until the Captain releases it from inside.
+ * THE GATE WATCH SUPERSEDES THE CUBE (owner order 2026-12-08,
+ * superseding the cube law of 2026-11-28): the count stands,
+ * the lock is gone. Under the old law the third wrong name
+ * restricted the address — the cube took the screen and the
+ * server entry answered its page requests with black. Under
+ * the gate watch (gateWatch.ts) there is NO lockout at any
+ * count: Osiris corrects the first wrong names aloud, Montu
+ * warns at the third, and at the fifth the address is sent
+ * to the security team in the record — the warning, the
+ * notice, and the Captain's flagged list are the whole
+ * consequence. This module's record is unchanged in shape —
+ * the count, the first and last strike times — but a strike
+ * never sets a restriction again, and a record written under
+ * the old law has its restriction cleared by its next
+ * counted strike (the Captain's release clears the whole
+ * record, as it always has).
  *
  * A name is wrong when it opens nothing — resolveGodKey in
  * loginDoor.ts is the only judge: god names registered to
@@ -23,24 +25,30 @@
  * key), names of gods whose seats are held, and anything else
  * typed into the box. A right name is never a strike.
  *
- * An address we cannot name ("unknown") is never struck and
- * never restricted: a restriction we cannot tie to an address
- * would fall on strangers who share the fog. On the deployed
- * site the address is the one Cloudflare saw; on the core it
- * is the socket's own address (clientIpFromRequest).
+ * An address we cannot name ("unknown") is never struck: a
+ * record we cannot tie to an address would fall on strangers
+ * who share the fog. On the deployed site the address is the
+ * one Cloudflare saw; on the core it is the socket's own
+ * address (clientIpFromRequest).
  *
  * Strikes do not decay and a right name does not clear them —
  * the record stands until the Captain releases the address,
  * or a session from that address verifies all the way through
- * the operator gate (registry + MFA): the house does not lock
- * its own verified keeper out. The store itself lives in the
- * operator registry (doorSecurity.server.ts) — the same record
- * online (Durable Object) and on the core (the local file).
+ * the operator gate (registry + MFA). The store itself lives
+ * in the operator registry (doorSecurity.server.ts) — the
+ * same record online (Durable Object) and on the core (the
+ * local file).
  *
  * Plain TS, no I/O — the registry runs it, the tests pin it.
  */
 
-/** Wrong names one address may give before the cube answers. */
+/**
+ * The wrong-name count that once restricted the address.
+ * Kept as a named marker of the old law's threshold — under
+ * the gate watch it is simply the count at which Montu first
+ * warns (gateWatch.ts carries the ladder); nothing in the
+ * construct restricts at this count or any other.
+ */
 export const DOOR_STRIKE_LIMIT = 3;
 
 export interface DoorStrikeRecord {
@@ -50,7 +58,12 @@ export interface DoorStrikeRecord {
   firstStrikeAt: string;
   /** ISO time of the most recent counted wrong name. */
   lastStrikeAt: string;
-  /** ISO time the address was restricted (the third strike), or null. */
+  /**
+   * ISO time the address was restricted under the retired
+   * cube law, or null. Records written before 2026-12-08 may
+   * carry one; no strike writes one now (see applyDoorStrike),
+   * and nothing in the construct enforces it.
+   */
   restrictedAt: string | null;
 }
 
@@ -123,15 +136,24 @@ export function sanitizeDoorStrikes(value: unknown): DoorStrikesMap {
   return map;
 }
 
-/** True when this record has reached the limit and stands restricted. */
+/**
+ * True when this record carries a restriction written under
+ * the retired cube law. Historical data only — since the
+ * gate watch (2026-12-08) nothing sets one and nothing
+ * enforces one; the door answers every address.
+ */
 export function isDoorRecordRestricted(record: DoorStrikeRecord | undefined): boolean {
   return record !== undefined && record.restrictedAt !== null;
 }
 
 /**
  * Count one wrong name from an address. Returns the new map
- * and the address's standing. The result carries counts only —
- * nothing in it is ever shown at the door.
+ * and the address's standing. Under the gate watch the count
+ * is all a strike ever does: `restricted` is always false,
+ * and a legacy restriction on the record is cleared by the
+ * writing of the new strike — the address stands counted
+ * (and flagged for the Captain past Montu's thresholds),
+ * never locked.
  */
 export function applyDoorStrike(
   map: DoorStrikesMap,
@@ -140,14 +162,13 @@ export function applyDoorStrike(
 ): { map: DoorStrikesMap; strikes: number; restricted: boolean } {
   const existing = map[ip];
   const strikes = (existing?.strikes ?? 0) + 1;
-  const restricted = strikes >= DOOR_STRIKE_LIMIT;
   const record: DoorStrikeRecord = {
     strikes,
     firstStrikeAt: existing?.firstStrikeAt ?? nowIso,
     lastStrikeAt: nowIso,
-    restrictedAt: restricted ? (existing?.restrictedAt ?? nowIso) : null,
+    restrictedAt: null,
   };
-  return { map: { ...map, [ip]: record }, strikes, restricted };
+  return { map: { ...map, [ip]: record }, strikes, restricted: false };
 }
 
 /** The Captain's release: the address's record is struck from the book. */
@@ -161,7 +182,14 @@ export function releaseDoorIp(
   return { map: next, released: true };
 }
 
-/** The restricted addresses only, most recently restricted first. */
+/**
+ * The restricted addresses only, most recently restricted
+ * first. Under the gate watch this can only ever list records
+ * written before the law changed (no strike restricts now);
+ * the Captain's live queue is the flagged list in
+ * gateWatch.ts. Kept so the old record stays readable until
+ * each address's next strike or the Captain's release.
+ */
 export function doorRestrictionsList(map: DoorStrikesMap): DoorRestrictionView[] {
   return Object.entries(map)
     .filter(([, record]) => record.restrictedAt !== null)

@@ -14,8 +14,14 @@ import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
 import type { GateAttemptResult } from "./loginGate";
 import { postGateAttemptRecord } from "./loginGateClient";
 import { godKeyDoorPath, resolveGodKey, type GodKeyMatch } from "./loginDoor";
-import { clearDoorStrikesForSession, getDoorStatus, recordDoorStrike } from "./doorSecurity.server";
-import { CubeStrike } from "./CubeStrike";
+import {
+  clearDoorStrikesForSession,
+  getDoorStatus,
+  recordGateNameAttempt,
+} from "./doorSecurity.server";
+import { gateLineForStanding, type GateLine } from "./gateWatch";
+import { AugiePresence } from "./AugiePresence";
+import { MONTU_BINDING } from "./medallionPortraits";
 import {
   browserStorage,
   clearSavedLogin,
@@ -126,6 +132,58 @@ function DoorFrame({ weave = false, children }: { weave?: boolean; children?: Re
   );
 }
 
+/**
+ * THE GATE WATCH AT THE LANDING (owner order 2026-12-08):
+ * Osiris stands at the gate over the rain — his own living
+ * figure, the construct's AugiePresence itself (his idle and
+ * speaking clips, the same presence that stands in his panel
+ * inside): while his line stands he wears the speaking face;
+ * while Montu's line stands he rests at idle and the law
+ * speaks. His speech bubble stands under his face with the
+ * line: his greeting, his correction, or Montu's word when
+ * the count earns it. Montu himself steps in beside the
+ * bubble when he speaks — his own face (the portrait bound
+ * to his name in medallionPortraits.ts), small at the flank,
+ * the law standing next to the keeper. No new faces, no new
+ * designs: the construct's own two, at the door.
+ */
+function GateWatchFigure({ line }: { line: GateLine }) {
+  const montuSpeaking = line.speaker === "montu";
+  return (
+    <div className="login-door__gatewatch">
+      <div className="login-door__osiris" data-testid="gate-osiris">
+        <AugiePresence
+          ready
+          avatarState={montuSpeaking ? "IDLE" : "SPEAKING"}
+          voiceListening={false}
+          acting={false}
+          captioned={false}
+        />
+      </div>
+      <div
+        className={`login-door__speech login-door__speech--${line.speaker}`}
+        role="status"
+        aria-label={`${montuSpeaking ? "Montu" : "Osiris"} is saying: ${line.text}`}
+        data-testid="gate-speech"
+      >
+        {montuSpeaking && (
+          <img
+            className="login-door__montu-face"
+            src={MONTU_BINDING.portrait}
+            alt=""
+            data-testid="gate-montu"
+          />
+        )}
+        <div className="login-door__speech-words">
+          <span className="login-door__speech-name">{montuSpeaking ? "Montu" : "Osiris"}</span>
+          <p className="login-door__speech-text">{line.text}</p>
+        </div>
+        <span className="login-door__speech-tail" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
 export function OperatorGate() {
   const [initialClient] = useState(createAuthClientSync);
   const [client, setClient] = useState<SupabaseClient | null>(initialClient ?? null);
@@ -188,37 +246,40 @@ export function OperatorGate() {
   // the landing surface.
   const [disclaimerOpen, setDisclaimerOpen] = useState(false);
   const [registerNotice, setRegisterNotice] = useState(false);
-  // THE FRONT DOOR (owner order 2026-11-27 ~23:18 CST): the
-  // landing is the bare Matrix Wall; a click opens a plain box;
-  // the name of the visitor's god is the key. doorMatch is the
-  // passed door — null, nothing but rain stands. A saved login
-  // on this device passes the door on return (see below).
+  // THE FRONT DOOR (owner order 2026-11-27 ~23:18 CST; the
+  // gate watch, 2026-12-08): the landing is the Matrix rain
+  // with Osiris standing at the gate on it; a click opens a
+  // plain box; the name of the visitor's god is the key.
+  // doorMatch is the passed door — null, the gate watch
+  // stands. A saved login on this device passes the door on
+  // return (see below).
   const [doorMatch, setDoorMatch] = useState<GodKeyMatch | null>(null);
   const [boxOpen, setBoxOpen] = useState(false);
   const [godNameInput, setGodNameInput] = useState("");
   const [savedLogin, setSavedLogin] = useState<SavedLogin | null>(null);
-  // THE CUBE IS THE SECURITY (owner order 2026-11-28 ~00:50
-  // CST): wrong names at this door are counted per address on
-  // the server (doorStrikes.ts). The box does not open until
-  // this address's standing is known, and a restricted address
-  // never sees the box at all — the cube stands in its place.
-  // The count itself is never shown here: strikes one and two
-  // look exactly like the silence that has always answered a
-  // wrong name.
-  const [doorChecked, setDoorChecked] = useState(false);
-  const [doorStruck, setDoorStruck] = useState(false);
+  // THE GATE WATCH (owner order 2026-12-08, superseding the
+  // cube law of 2026-11-28): wrong names at this door are
+  // still counted per address on the server (doorStrikes.ts),
+  // but the count now drives Montu's ladder of SPOKEN lines
+  // (gateWatch.ts) instead of a lockout — Osiris corrects,
+  // Montu warns at three, the security-team notice stands at
+  // five, and the door itself never closes to anyone. The
+  // landing asks the server for this address's count on
+  // arrival so a warned address meets Montu's standing line,
+  // not a fresh greeting. gateJustWrong marks the moment
+  // right after a wrong entry, while the count is still
+  // below the warning — Osiris's correction stands there.
+  const [gateStrikes, setGateStrikes] = useState(0);
+  const [gateJustWrong, setGateJustWrong] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     getDoorStatus()
       .then((status) => {
-        if (cancelled) return;
-        if (status.restricted) setDoorStruck(true);
-        setDoorChecked(true);
+        if (cancelled || !status.available) return;
+        setGateStrikes(status.strikes);
       })
-      .catch(() => {
-        if (!cancelled) setDoorChecked(true);
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -244,26 +305,37 @@ export function OperatorGate() {
 
   // The box's answer. A right name for another door crosses to
   // that door (a full-page crossing, like the heart door — no
-  // operator state rides along). A wrong name is met with
-  // silence: the box closes, the rain stands, nothing is said
-  // that could teach anyone anything. The wrong name is still
-  // COUNTED — on the server, per address (doorStrikes.ts) —
-  // and the third one raises the cube. The counting changes
-  // nothing the visitor sees on strikes one and two.
+  // operator state rides along). EVERY attempt, right or
+  // wrong, is written into the gate record on the server
+  // (recordGateNameAttempt — the server judges the name
+  // itself, so the record never rests on the browser's say).
+  // A wrong name is answered ALOUD now (the gate watch,
+  // gateWatch.ts — superseding the silence of the old law):
+  // the box stays open, the standing line becomes Osiris's
+  // correction — or Montu's warning or notice, when the
+  // server's count has earned them — and the visitor may try
+  // again. The door never locks, at any count.
   const submitGodName = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const match = resolveGodKey(godNameInput);
+      const typed = godNameInput;
+      if (!typed.trim()) return;
+      const match = resolveGodKey(typed);
       setGodNameInput("");
       if (!match) {
-        setBoxOpen(false);
-        void recordDoorStrike()
-          .then((status) => {
-            if (status.restricted) setDoorStruck(true);
+        setGateJustWrong(true);
+        // The line answers at once from the local count; the
+        // server's count — the record's own — replaces it
+        // when the answer lands.
+        setGateStrikes((current) => current + 1);
+        void recordGateNameAttempt({ data: { nameTried: typed } })
+          .then((result) => {
+            if (result.available) setGateStrikes(result.strikes);
           })
           .catch(() => undefined);
         return;
       }
+      void recordGateNameAttempt({ data: { nameTried: typed } }).catch(() => undefined);
       if (match.door === "operator") {
         setDoorMatch(match);
         setBoxOpen(false);
@@ -585,7 +657,8 @@ export function OperatorGate() {
         // against strangers, never against its verified keeper.
         // Best-effort, like the device confirmation above.
         void clearDoorStrikesForSession({ data: { accessToken } }).catch(() => undefined);
-        setDoorStruck(false);
+        setGateStrikes(0);
+        setGateJustWrong(false);
         verifiedTokenRef.current = accessToken;
         setState("transitioning");
         transitionTimeoutRef.current = window.setTimeout(() => {
@@ -707,6 +780,7 @@ export function OperatorGate() {
     setCode("");
     setDoorMatch(null);
     setBoxOpen(false);
+    setGateJustWrong(false);
   }, []);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -858,32 +932,26 @@ export function OperatorGate() {
     return <main className="operator-auth-transition" aria-label="Opening operator interface" />;
   }
 
-  // THE CUBE STRIKE (owner order 2026-11-28 ~00:50 CST): a
-  // restricted address gets the cube and the black — never the
-  // door, never the secure screen, not even by a saved login's
-  // name tag. A session already authorized is past all this
-  // (it returned above), and one mid-MFA stands inside the
-  // door until its verification concludes, as it always has.
-  if (doorStruck && state !== "mfa") {
-    return (
-      <main className="login-door">
-        <CubeStrike />
-      </main>
-    );
-  }
-
-  // THE LANDING (owner order 2026-11-27 ~23:18 CST): until the
-  // god-name key passes, the screen is the Matrix rain and
-  // nothing else — the sandbox rain (owner order 2026-12-07:
-  // gold and red streams, his code in the streams), no words
-  // standing ON it, no names, no company information anywhere
-  // on the surface. A session
-  // still resolving behind the door changes nothing the
-  // visitor sees; a session that verifies never sees the box
-  // at all. An MFA challenge already in flight means a live
-  // session is mid-verification — that stands inside the door,
-  // not at the rain.
+  // THE LANDING (owner order 2026-11-27 ~23:18 CST; the gate
+  // watch, owner order 2026-12-08): until the god-name key
+  // passes, the screen is the Matrix rain — the sandbox rain
+  // (owner order 2026-12-07: gold and red streams, his code
+  // in the streams) — and OSIRIS STANDS AT THE GATE on it,
+  // speaking the gate's lines from his bubble (GateWatchFigure
+  // above; gateWatch.ts carries the words). The 2026-11-27
+  // law of the bare, silent rain is superseded by his word:
+  // the keeper is present and he speaks — his greeting tells
+  // the visitor to enter their deity's name, his correction
+  // answers a wrong name plainly, and Montu's warning and
+  // notice stand when the count earns them. No company
+  // information stands here beyond the keeper himself. A
+  // session still resolving behind the door changes nothing
+  // the visitor sees; a session that verifies never sees the
+  // box at all. An MFA challenge already in flight means a
+  // live session is mid-verification — that stands inside the
+  // door, not at the rain.
   if (!doorMatch && state !== "mfa") {
+    const gateLine = gateLineForStanding(gateStrikes, gateJustWrong);
     return (
       <DoorFrame weave>
         <div
@@ -892,41 +960,40 @@ export function OperatorGate() {
           role="button"
           tabIndex={0}
           aria-label="At the door"
-          onClick={() => {
-            // The box opens only once this address's standing
-            // is known clear (doorStrikes.ts) — a restricted
-            // address never sees it, not even for a moment.
-            if (doorChecked && !doorStruck) setBoxOpen(true);
-          }}
+          onClick={() => setBoxOpen(true)}
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget) return;
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              if (doorChecked && !doorStruck) setBoxOpen(true);
+              setBoxOpen(true);
             }
           }}
         >
-          {boxOpen && (
-            <form
-              className="login-door__box"
-              onSubmit={submitGodName}
-              onClick={(event) => event.stopPropagation()}
-            >
-              {/* A PLAIN BOX — no label text, no placeholder, no
-                  hint. The accessible name is for screen readers
-                  only; nothing is printed on the door. */}
-              <input
-                aria-label="The name of your god"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                autoFocus
-                value={godNameInput}
-                onChange={(event) => setGodNameInput(event.target.value)}
-              />
-            </form>
-          )}
+          <div className="login-door__gate">
+            <GateWatchFigure line={gateLine} />
+            {boxOpen && (
+              <form
+                className="login-door__box"
+                onSubmit={submitGodName}
+                onClick={(event) => event.stopPropagation()}
+              >
+                {/* A PLAIN BOX — no label text, no placeholder, no
+                    hint. The accessible name is for screen readers
+                    only; Osiris's bubble above it carries the
+                    door's spoken instruction. */}
+                <input
+                  aria-label="The name of your god"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  autoFocus
+                  value={godNameInput}
+                  onChange={(event) => setGodNameInput(event.target.value)}
+                />
+              </form>
+            )}
+          </div>
         </div>
       </DoorFrame>
     );

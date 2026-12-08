@@ -32,7 +32,7 @@ vi.mock("@/avatar/operatorAuth.server", () => ({
 
 vi.mock("@/avatar/doorSecurity.server", () => ({
   getDoorStatus: vi.fn(),
-  recordDoorStrike: vi.fn(),
+  recordGateNameAttempt: vi.fn(),
   clearDoorStrikesForSession: vi.fn(),
 }));
 

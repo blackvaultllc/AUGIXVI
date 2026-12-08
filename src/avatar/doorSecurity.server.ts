@@ -1,23 +1,31 @@
 /**
- * DOOR SECURITY — the cube is the security (owner order
- * 2026-11-28 ~00:50 CST).
+ * DOOR SECURITY — the server half of the door record
+ * (owner order 2026-11-28; the gate watch, owner order
+ * 2026-12-08 — gateWatch.ts carries the law).
  *
- * The server half of the door strikes (doorStrikes.ts is the
- * law). Wrong god-names at the front door are counted per
- * source address in the OPERATOR REGISTRY — the Durable Object
+ * Wrong god-names at the front door are counted per source
+ * address in the OPERATOR REGISTRY — the Durable Object
  * online, the local registry file on the core — so the record
  * survives the visitor's browser entirely: clearing storage,
- * switching browsers, or coming back tomorrow changes nothing.
- * Only the Captain's release (below, operator-verified like
- * the gate log) or a fully verified operator sign-in from that
- * address clears a record.
+ * switching browsers, or coming back tomorrow changes
+ * nothing. Only the Captain's release (below,
+ * operator-verified like the gate log) or a fully verified
+ * operator sign-in from that address clears a record.
  *
- * The two public functions grant NOTHING and reveal nothing:
- * the status answers only the caller's own address, and the
- * strike answers counts the door never displays. An address
- * the server cannot name ("unknown") is never counted and
- * never restricted — the functions say the store is
- * unavailable for it, and the door keeps its ordinary silence.
+ * Under the gate watch the count restricts NOTHING — the
+ * cube's lockout is retired. It drives Montu's ladder at the
+ * door (Osiris corrects, Montu warns at three, the
+ * security-team notice stands at five) and the Captain's
+ * flagged list. And every god-name attempt — right and
+ * wrong — is written into the registry's attempt record by
+ * recordGateNameAttempt below: the name tried, the server's
+ * timestamp, the address, and how it ended.
+ *
+ * The public functions grant NOTHING: the status and the
+ * attempt answer only the caller's own address and its own
+ * count. An address the server cannot name ("unknown") is
+ * never counted and never recorded — the functions say the
+ * store is unavailable for it.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -25,6 +33,12 @@ import { verifySupabaseOperatorSession } from "./operatorAuth.server";
 import { requestOperatorRegistry } from "./operatorRegistryAccess.server";
 import { clientIpFromRequest } from "./gateLogStore.server";
 import { isDoorIpUsable, type DoorRestrictionView } from "./doorStrikes";
+import { resolveGodKey } from "./loginDoor";
+import {
+  GATE_NAME_MAX_CHARS,
+  type GateFlaggedView,
+  type GateNameAttempt,
+} from "./gateWatch";
 
 export interface DoorStatusView {
   /** False where no registry can be reached, or the caller's address cannot be named. */
@@ -102,6 +116,70 @@ export const recordDoorStrike = createServerFn({ method: "POST" })
     };
   });
 
+/* ------------- the gate watch: the attempt record ------------- */
+
+export interface GateNameAttemptResult {
+  /** False where no registry can be reached, or the caller's address cannot be named. */
+  available: boolean;
+  /** The attempt stands in the registry's record. */
+  recorded: boolean;
+  /** True when the name opened its door (the server's judgment, resolveGodKey). */
+  opened: boolean;
+  /** The caller's address's wrong-name count after this attempt. */
+  strikes: number;
+}
+
+type NameAttemptInput = { nameTried: string };
+
+/**
+ * Record one god-name attempt from the caller's address —
+ * right or wrong, every attempt is written (gateWatch.ts).
+ * The SERVER judges the name (resolveGodKey): the browser
+ * says what was typed, never how it ended. A wrong name
+ * applies its strike in the same registry transaction. Like
+ * the doorbell (postGateAttempt), this stands in front of no
+ * session — a stranger at the door has none to present — and
+ * it grants nothing: a right name still only opens the door
+ * cover, exactly as the gate itself decides client-side from
+ * the same law.
+ */
+export const recordGateNameAttempt = createServerFn({ method: "POST" })
+  .validator((input: unknown): NameAttemptInput => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      typeof (input as NameAttemptInput).nameTried !== "string" ||
+      (input as NameAttemptInput).nameTried.trim().length === 0 ||
+      (input as NameAttemptInput).nameTried.trim().length > GATE_NAME_MAX_CHARS
+    ) {
+      throw new Error("Invalid gate name attempt.");
+    }
+    return { nameTried: (input as NameAttemptInput).nameTried.trim() };
+  })
+  .handler(async ({ data }): Promise<GateNameAttemptResult> => {
+    const ip = clientIpFromRequest(getRequest());
+    if (!isDoorIpUsable(ip)) {
+      return { available: false, recorded: false, opened: false, strikes: 0 };
+    }
+    const match = resolveGodKey(data.nameTried);
+    const result = await callRegistry(
+      "/door-attempt",
+      postJson({
+        ip,
+        nameTried: data.nameTried,
+        outcome: match ? "opened" : "wrong",
+        door: match?.door ?? null,
+      }),
+    );
+    if (!result) return { available: false, recorded: false, opened: match !== null, strikes: 0 };
+    return {
+      available: true,
+      recorded: result["recorded"] === true,
+      opened: match !== null,
+      strikes: typeof result["strikes"] === "number" ? (result["strikes"] as number) : 0,
+    };
+  });
+
 /* ------------- the Captain's side: list and release ------------- */
 
 type AccessInput = { accessToken: string };
@@ -164,6 +242,124 @@ export const getDoorRestrictions = createServerFn({ method: "POST" })
       authorized: true,
       available: true,
       restrictions: (result["restrictions"] as unknown[]).filter(isRestrictionView),
+    };
+  });
+
+function isGateNameAttempt(value: unknown): value is GateNameAttempt {
+  if (typeof value !== "object" || value === null) return false;
+  const attempt = value as Partial<GateNameAttempt>;
+  return (
+    typeof attempt.ts === "string" &&
+    isDoorIpUsable(attempt.ip) &&
+    typeof attempt.nameTried === "string" &&
+    (attempt.outcome === "opened" || attempt.outcome === "wrong") &&
+    (attempt.door === null ||
+      attempt.door === "operator" ||
+      attempt.door === "violet" ||
+      attempt.door === "learner") &&
+    typeof attempt.strikesAfter === "number"
+  );
+}
+
+export interface GateNameAttemptsResult {
+  configured: boolean;
+  authorized: boolean;
+  /** False where no registry can be reached. */
+  available: boolean;
+  /** Newest first. */
+  attempts: GateNameAttempt[];
+}
+
+/** The god-name attempt record, for the Captain's gate log — operator-verified. */
+export const getGateNameAttempts = createServerFn({ method: "POST" })
+  .validator((input: unknown): AccessInput => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      !isAccessToken((input as AccessInput).accessToken)
+    ) {
+      throw new Error("Invalid gate name attempts request.");
+    }
+    return input as AccessInput;
+  })
+  .handler(async ({ data }): Promise<GateNameAttemptsResult> => {
+    const verification = await verifySupabaseOperatorSession({
+      data: { accessToken: data.accessToken },
+    });
+    if (!verification.authorized) {
+      return {
+        configured: verification.configured,
+        authorized: false,
+        available: false,
+        attempts: [],
+      };
+    }
+    const result = await callRegistry("/door-attempts");
+    if (!result || !Array.isArray(result["attempts"])) {
+      return { configured: true, authorized: true, available: false, attempts: [] };
+    }
+    return {
+      configured: true,
+      authorized: true,
+      available: true,
+      attempts: (result["attempts"] as unknown[]).filter(isGateNameAttempt),
+    };
+  });
+
+function isGateFlaggedView(value: unknown): value is GateFlaggedView {
+  if (typeof value !== "object" || value === null) return false;
+  const view = value as Partial<GateFlaggedView>;
+  return (
+    isDoorIpUsable(view.ip) &&
+    typeof view.strikes === "number" &&
+    typeof view.firstStrikeAt === "string" &&
+    typeof view.lastStrikeAt === "string" &&
+    (view.standing === "warned" || view.standing === "ip-notice")
+  );
+}
+
+export interface DoorFlaggedResult {
+  configured: boolean;
+  authorized: boolean;
+  /** False where no registry can be reached. */
+  available: boolean;
+  flagged: GateFlaggedView[];
+}
+
+/**
+ * The flagged addresses — Montu's ladder at or past the
+ * warning, the security team's review queue — for the
+ * Captain's gate log, operator-verified. The release beside
+ * each one is releaseDoorRestriction: it strikes the
+ * address's whole record from the book.
+ */
+export const getDoorFlagged = createServerFn({ method: "POST" })
+  .validator((input: unknown): AccessInput => {
+    if (
+      typeof input !== "object" ||
+      input === null ||
+      !isAccessToken((input as AccessInput).accessToken)
+    ) {
+      throw new Error("Invalid door flagged request.");
+    }
+    return input as AccessInput;
+  })
+  .handler(async ({ data }): Promise<DoorFlaggedResult> => {
+    const verification = await verifySupabaseOperatorSession({
+      data: { accessToken: data.accessToken },
+    });
+    if (!verification.authorized) {
+      return { configured: verification.configured, authorized: false, available: false, flagged: [] };
+    }
+    const result = await callRegistry("/door-flagged");
+    if (!result || !Array.isArray(result["flagged"])) {
+      return { configured: true, authorized: true, available: false, flagged: [] };
+    }
+    return {
+      configured: true,
+      authorized: true,
+      available: true,
+      flagged: (result["flagged"] as unknown[]).filter(isGateFlaggedView),
     };
   });
 

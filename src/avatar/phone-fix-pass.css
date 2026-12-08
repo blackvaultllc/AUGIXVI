@@ -161,17 +161,129 @@
   outline: none;
   caret-color: #ffe98a;
 }
+
+/* ---- THE GATE WATCH (owner order 2026-12-08): Osiris stands
+   at the gate on the landing rain and speaks from his bubble;
+   Montu steps in beside the bubble when the law speaks. The
+   column stands centered on the hit surface — his face, the
+   bubble under it, and the plain box under that when it
+   opens. His figure is the construct's own AugiePresence (his
+   clips on black); the frame and the clip's seat are dressed
+   here, since his inside seats are fenced to the stage. ---- */
+.login-door__gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+.login-door__gatewatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+.login-door__osiris {
+  position: relative;
+  width: clamp(9.5rem, 30vmin, 13rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid oklch(0.78 0.14 82 / 70%);
+  box-shadow:
+    0 1.2rem 3.5rem oklch(0.03 0.01 60 / 65%),
+    0 0 3.5rem oklch(0.78 0.14 82 / 22%);
+  background: #000;
+}
+.login-door__osiris .osiris-presence {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.login-door__osiris .augie-presence {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.login-door__osiris .augie-presence__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The aura shimmers inside his own seats; at the gate the
+   frame's gold glow does that work and the aura stands down. */
+.login-door__osiris .augie-presence__aura {
+  display: none;
+}
+/* His bubble: the house comic dress (cream ground, ink frame,
+   hard shadow — god-presence.css's speech bubble), seated
+   under his face with its tail pointing up at him. */
+.login-door__speech {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  max-width: min(24rem, 84vw);
+  background: #f7efdb;
+  color: #16130c;
+  border: 3px solid #16130c;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 rgb(10 8 4 / 55%);
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+  cursor: default;
+}
+.login-door__speech-tail {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 18px;
+  height: 18px;
+  background: #f7efdb;
+  border-right: 3px solid #16130c;
+  border-bottom: 3px solid #16130c;
+  transform: translateX(-50%) rotate(225deg);
+}
+.login-door__speech-name {
+  display: block;
+  font: 800 0.72rem ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-bottom: 0.15rem;
+}
+.login-door__speech--montu .login-door__speech-name {
+  color: #9c1f1f;
+}
+.login-door__speech-text {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+/* Montu's own face stands in the bubble when he speaks — the
+   portrait bound to his name, no new design. */
+.login-door__montu-face {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #16130c;
+  background: #16130c;
+}
 /* The saved-login button's home on the secure screen. */
 .operator-auth__saved-login {
   margin-top: 1rem;
 }
 
-/* ---- THE CUBE STRIKE (owner order 2026-11-28 ~00:50 CST):
-   the third wrong name at the door, and every return of a
-   restricted address. The cube takes the whole screen over
-   black; the frame's turn compounds the cube's own spin —
-   faster and faster under an ease-in — then the veil closes
-   and black is all that remains. No words stand here. ---- */
+/* ---- THE CUBE STRIKE — RETIRED (owner order 2026-12-08,
+   the gate watch): under the 2026-11-28 law the third wrong
+   name raised this cube and a restricted address met it on
+   every return. The gate watch retires the lockout — the
+   door corrects, warns, and notices in words instead, and
+   nothing takes the screen. The dress stands here with the
+   component (CubeStrike.tsx), unrendered, for the record. ---- */
 .cube-strike {
   position: fixed;
   inset: 0;

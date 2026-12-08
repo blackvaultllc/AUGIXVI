@@ -13,15 +13,18 @@ import { OperatorRegistry } from "@/avatar/OperatorRegistry";
 import { handleDoorRestriction, isDoorPageRequest } from "@/avatar/doorRestriction.server";
 
 /**
- * THE CUBE IS THE SECURITY (owner order 2026-11-28 ~00:50
- * CST): wrong god-names at the front door are counted per
- * address, in silence; the third raises the cube and
- * restricts the address until the Captain releases it. These
- * tests pin the law in the plain module, in the registry
+ * DOOR STRIKES (owner order 2026-11-28; the gate watch,
+ * owner order 2026-12-08): wrong god-names at the front door
+ * are counted per address — and the count is ALL a strike
+ * does now. The cube law that restricted the address at the
+ * third strike is retired: nothing restricts, nothing blacks
+ * out, at any count; the count drives Montu's spoken ladder
+ * and the Captain's flagged list (gateWatch.ts). These tests
+ * pin the count in the plain module, in the registry
  * endpoints that hold the record (the Durable Object online,
  * the local file on the core — the same class), and at the
- * server entry, where a restricted address's page request is
- * answered with black before the app is reached.
+ * server entry, where the retired restriction handler now
+ * lets every request through.
  */
 
 const IP = "203.0.113.7";
@@ -29,7 +32,7 @@ const NOW = "2026-11-28T06:50:00.000Z";
 const LATER = "2026-11-28T06:51:00.000Z";
 
 describe("door strikes — the law", () => {
-  it("counts wrong names silently: strikes one and two restrict nothing", () => {
+  it("counts wrong names: strikes one and two restrict nothing", () => {
     let map: DoorStrikesMap = {};
     const first = applyDoorStrike(map, IP, NOW);
     map = first.map;
@@ -41,18 +44,32 @@ describe("door strikes — the law", () => {
     expect(second.map[IP]?.restrictedAt).toBeNull();
   });
 
-  it("the third wrong name restricts the address", () => {
+  it("no count restricts: the third wrong name and every one after only count", () => {
     let map: DoorStrikesMap = {};
     for (let i = 0; i < DOOR_STRIKE_LIMIT; i += 1) {
       map = applyDoorStrike(map, IP, LATER).map;
     }
     const record = map[IP];
     expect(record?.strikes).toBe(DOOR_STRIKE_LIMIT);
-    expect(record?.restrictedAt).toBe(LATER);
-    // Further wrong names keep it restricted; the count stands.
+    expect(record?.restrictedAt).toBeNull();
+    // Further wrong names keep counting; nothing ever locks.
     const fourth = applyDoorStrike(map, IP, LATER);
-    expect(fourth.restricted).toBe(true);
+    expect(fourth.restricted).toBe(false);
     expect(fourth.strikes).toBe(DOOR_STRIKE_LIMIT + 1);
+    expect(fourth.map[IP]?.restrictedAt).toBeNull();
+  });
+
+  it("a legacy restriction is cleared by the address's next counted strike", () => {
+    // A record written under the retired cube law carries a
+    // restriction time; the gate watch writes it away — the
+    // address stands counted, never locked.
+    const legacy: DoorStrikesMap = {
+      [IP]: { strikes: 3, firstStrikeAt: NOW, lastStrikeAt: NOW, restrictedAt: NOW },
+    };
+    const next = applyDoorStrike(legacy, IP, LATER);
+    expect(next.map[IP]?.strikes).toBe(4);
+    expect(next.map[IP]?.restrictedAt).toBeNull();
+    expect(next.restricted).toBe(false);
   });
 
   it("the release strikes the record from the book", () => {
@@ -60,20 +77,20 @@ describe("door strikes — the law", () => {
     for (let i = 0; i < DOOR_STRIKE_LIMIT; i += 1) {
       map = applyDoorStrike(map, IP, NOW).map;
     }
-    expect(doorRestrictionsList(map)).toHaveLength(1);
     const released = releaseDoorIp(map, IP);
     expect(released.released).toBe(true);
     expect(released.map[IP]).toBeUndefined();
-    expect(doorRestrictionsList(released.map)).toHaveLength(0);
     // Releasing an address with no record releases nothing.
     expect(releaseDoorIp(released.map, IP).released).toBe(false);
   });
 
-  it("the restriction list holds only restricted addresses", () => {
-    let map: DoorStrikesMap = {};
+  it("the restriction list holds only legacy records — new strikes never join it", () => {
+    let map: DoorStrikesMap = {
+      [IP]: { strikes: 3, firstStrikeAt: NOW, lastStrikeAt: NOW, restrictedAt: NOW },
+    };
     map = applyDoorStrike(map, "203.0.113.8", NOW).map;
     for (let i = 0; i < DOOR_STRIKE_LIMIT; i += 1) {
-      map = applyDoorStrike(map, IP, NOW).map;
+      map = applyDoorStrike(map, "203.0.113.9", NOW).map;
     }
     const list = doorRestrictionsList(map);
     expect(list).toHaveLength(1);
@@ -160,7 +177,7 @@ function registryRequest(path: string, body?: unknown): Request {
 }
 
 describe("door strikes — the registry record", () => {
-  it("counts through the endpoints and restricts on the third", async () => {
+  it("counts through the endpoints and never restricts — not at the third, not at the fifth", async () => {
     const { registry } = createRegistry();
     const status = async () =>
       (await (
@@ -174,11 +191,13 @@ describe("door strikes — the registry record", () => {
     await expect(status()).resolves.toEqual({ strikes: 0, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 1, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 2, restricted: false });
-    await expect(strike()).resolves.toEqual({ strikes: 3, restricted: true });
-    await expect(status()).resolves.toEqual({ strikes: 3, restricted: true });
+    await expect(strike()).resolves.toEqual({ strikes: 3, restricted: false });
+    await expect(strike()).resolves.toEqual({ strikes: 4, restricted: false });
+    await expect(strike()).resolves.toEqual({ strikes: 5, restricted: false });
+    await expect(status()).resolves.toEqual({ strikes: 5, restricted: false });
   });
 
-  it("lists restricted addresses and honors the Captain's release", async () => {
+  it("the restrictions list stays empty under the new law, and the Captain's release clears the count", async () => {
     const { registry } = createRegistry();
     for (let i = 0; i < DOOR_STRIKE_LIMIT; i += 1) {
       await registry.fetch(registryRequest("/door-strike", { ip: IP }));
@@ -186,8 +205,7 @@ describe("door strikes — the registry record", () => {
     const list = (await (
       await registry.fetch(registryRequest("/door-restrictions"))
     ).json()) as { restrictions: Array<{ ip: string; strikes: number }> };
-    expect(list.restrictions).toHaveLength(1);
-    expect(list.restrictions[0]).toMatchObject({ ip: IP, strikes: DOOR_STRIKE_LIMIT });
+    expect(list.restrictions).toHaveLength(0);
 
     const release = (await (
       await registry.fetch(registryRequest("/door-release", { ip: IP }))
@@ -198,10 +216,6 @@ describe("door strikes — the registry record", () => {
       await registry.fetch(registryRequest("/door-status", { ip: IP }))
     ).json()) as { strikes: number; restricted: boolean };
     expect(status).toEqual({ strikes: 0, restricted: false });
-    const after = (await (
-      await registry.fetch(registryRequest("/door-restrictions"))
-    ).json()) as { restrictions: unknown[] };
-    expect(after.restrictions).toHaveLength(0);
   });
 
   it("refuses an address it cannot name, and records nothing for it", async () => {
@@ -234,7 +248,7 @@ function envWithRestriction(restricted: boolean) {
   };
 }
 
-describe("door restriction — the entry", () => {
+describe("door restriction — the entry (retired)", () => {
   it("recognizes page requests and leaves files and calls alone", () => {
     expect(isDoorPageRequest(pageRequest(IP, "/"))).toBe(true);
     expect(isDoorPageRequest(pageRequest(IP, "/avatar"))).toBe(true);
@@ -252,26 +266,16 @@ describe("door restriction — the entry", () => {
     ).toBe(false);
   });
 
-  it("answers a restricted address's page request with black, and nothing else", async () => {
-    const response = await handleDoorRestriction(pageRequest(IP), envWithRestriction(true));
-    expect(response).not.toBeNull();
-    expect(response?.status).toBe(403);
-    const body = await response!.text();
-    expect(body).toContain("background:#000");
-    // No words stand on the black page (the style block is not words).
-    expect(
-      body
-        .replace(/<style[\s\S]*?<\/style>/g, "")
-        .replace(/<[^>]*>/g, "")
-        .trim(),
-    ).toBe("");
-  });
-
-  it("lets an unrestricted address through untouched", async () => {
+  it("lets EVERY address through now — even one the old law restricted", async () => {
+    // The gate watch retired the black page: the handler
+    // answers null whatever the record holds, and the server
+    // entry no longer calls it at all.
+    await expect(
+      handleDoorRestriction(pageRequest(IP), envWithRestriction(true)),
+    ).resolves.toBeNull();
     await expect(
       handleDoorRestriction(pageRequest(IP), envWithRestriction(false)),
     ).resolves.toBeNull();
-    // …and a restricted address asking for a file is not this check's business.
     await expect(
       handleDoorRestriction(pageRequest(IP, "/assets/index-abc.js"), envWithRestriction(true)),
     ).resolves.toBeNull();
