@@ -53,7 +53,7 @@ describe("the sandbox rain — the sandbox's own values", () => {
     expect(SANDBOX_GOLD).toEqual({ body: "255, 190, 10", head: "255, 244, 190" });
     expect(SANDBOX_RED).toEqual({ body: "255, 45, 45", head: "255, 210, 200" });
     expect(SANDBOX_RED_SHARE).toBe(0.38);
-    expect(SANDBOX_FONT_SIZE).toBe(34);
+    expect(SANDBOX_FONT_SIZE).toBe(21);
     expect(SANDBOX_DENSITY).toBe(0.7);
     expect(SANDBOX_SPEED_STEPS[SANDBOX_SPEED_LEVEL]).toBe(1.1);
   });

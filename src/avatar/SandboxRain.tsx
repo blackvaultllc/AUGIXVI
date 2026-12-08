@@ -145,7 +145,7 @@ export function SandboxRain({
   surface: RainSurface;
   /** "page" stands fixed behind a whole page (the login); "stage" takes the stage's background layer; "fill" fills its box (the Office, the Deck). */
   variant?: "page" | "stage" | "fill";
-  /** The glyph measure — the sandbox's 34 on full surfaces, smaller inside the Deck's boxes. */
+  /** The glyph measure — the sandbox's 21 on full surfaces, smaller inside the Deck's boxes. */
   fontSize?: number;
   /**
    * The front door's cover marker: the LANDING rain only wears

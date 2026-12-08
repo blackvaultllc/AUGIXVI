@@ -69,8 +69,15 @@ export const SANDBOX_RED_SHARE = 0.38;
 export const SANDBOX_GOLD = { body: "255, 190, 10", head: "255, 244, 190" } as const;
 export const SANDBOX_RED = { body: "255, 45, 45", head: "255, 210, 200" } as const;
 
-/** Big + bold so it reads through a window — the sandbox's measure. */
-export const SANDBOX_FONT_SIZE = 34;
+/**
+ * The sandbox's measure — FINER since the owner order of
+ * 2026-12-08 ("love the matrix but the lines of code are to
+ * big"): 21px, down from the sandbox's original 34, so the
+ * code falls in finer lines and more columns stand across
+ * the screen. The sandbox artifact carries the same 21 —
+ * one rain, one measure, everywhere.
+ */
+export const SANDBOX_FONT_SIZE = 21;
 
 /** The sandbox's speed steps; the standing level is 3 (its "normal"). */
 export const SANDBOX_SPEED_STEPS: readonly number[] = [0.3, 0.55, 0.8, 1.1, 1.5, 2.1, 2.9];
