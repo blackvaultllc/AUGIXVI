@@ -12679,3 +12679,24 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* THE EGYPTIAN CALENDAR WINDOW (owner order 2026-12-08): the old
+   reckoning in the construct's measure — black ground, gold rule,
+   red reserved for the day he stands in. Plain and readable. */
+.window-egyptian { display: flex; flex-direction: column; gap: 0.8rem; }
+.window-egyptian__date { margin: 0; font-size: 1.45rem; font-weight: 800; line-height: 1.3; color: var(--avatar-hud-accent, #d4af37); }
+.window-egyptian__season { margin: 0; font-size: 1rem; line-height: 1.5; opacity: 0.92; }
+.window-egyptian__block { border: 1px solid var(--avatar-hud-line, #d8cdb4); border-left: 4px solid var(--avatar-hud-accent, #d4af37); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.85rem; }
+.window-egyptian__block h4 { margin: 0 0 0.5rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.02em; }
+.window-egyptian__block p { margin: 0.35rem 0 0; font-size: 1rem; line-height: 1.55; }
+.window-egyptian__seasons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+.window-egyptian__season-name { margin: 0 0 0.35rem; font-size: 1.02rem; font-weight: 800; }
+.window-egyptian__season-name span { font-weight: 600; opacity: 0.85; }
+.window-egyptian__season-col ul { margin: 0; padding-left: 1.1rem; font-size: 0.98rem; line-height: 1.5; }
+.window-egyptian__month--current { color: #ff5147; font-weight: 800; }
+.window-egyptian__fine p { font-size: 0.9rem; opacity: 0.85; }
+@media (max-width: 700px) {
+  .window-egyptian__seasons { grid-template-columns: 1fr; }
+}
+/* The Status panel's Egyptian line is a door to the full window. */
+.avatar-stage .avatar-hud__egyptian-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }

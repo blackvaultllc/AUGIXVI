@@ -39,6 +39,7 @@ export type RoomTarget =
   | "sandbox"
   | "library"
   | "dna-dossier"
+  | "egyptian-calendar"
   | "listening"
   | "devices"
   | "law-desk"
@@ -155,6 +156,13 @@ const DNA_DOSSIER_PATTERNS: readonly RegExp[] = [
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:dna|my\s+dna|dna\s+dossier|dossier|bloodline)$/,
 ];
 
+// The Egyptian Calendar & Time (owner order 2026-12-08): "egyptian
+// calendar", "egyptian time" — the old reckoning, his to follow.
+const EGYPTIAN_CALENDAR_PATTERNS: readonly RegExp[] = [
+  /^(?:egyptian\s+calendar|egyptian\s+time)$/,
+  /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?egyptian\s+(?:calendar|time)$/,
+];
+
 // The device-understanding sector: "devices", "device capabilities",
 // "open devices" — the registry of everything Augie has met and what
 // each device can do (operator order 2026-11-21). "Check Wi-Fi
@@ -216,6 +224,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
+  if (EGYPTIAN_CALENDAR_PATTERNS.some((p) => p.test(phrase))) return "egyptian-calendar";
   if (LISTENING_PATTERNS.some((p) => p.test(phrase))) return "listening";
   if (DEVICES_PATTERNS.some((p) => p.test(phrase))) return "devices";
   if (LAW_DESK_PATTERNS.some((p) => p.test(phrase))) return "law-desk";

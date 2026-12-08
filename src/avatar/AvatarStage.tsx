@@ -43,6 +43,7 @@ import {
   Hammer,
   Hexagon,
   History,
+  Hourglass,
   Image as ImageIcon,
   LandPlot,
   Map as MapIcon,
@@ -325,6 +326,8 @@ import { CaptainsLogWindow } from "./CaptainsLogWindow";
 import { SandboxWindow } from "./SandboxWindow";
 import { LibraryWindow } from "./LibraryWindow";
 import { DnaDossierWindow } from "./DnaDossierWindow";
+import { EgyptianCalendarWindow } from "./EgyptianCalendarWindow";
+import { EgyptianTimeReadout } from "./EgyptianTimeReadout";
 import { DevicesWindow } from "./DevicesWindow";
 import { RemoteCodesWindow } from "./RemoteCodesWindow";
 import { CamerasWindow } from "./CamerasWindow";
@@ -1334,6 +1337,12 @@ export function AvatarStage({
   // hieroglyph study translator (owner order 2026-12-08). Opens from
   // Records & safety and from "open my dna" / "open the dossier".
   const [dossierOpen, setDossierOpen] = useState(false);
+  // THE EGYPTIAN CALENDAR WINDOW: the old reckoning — the civil
+  // date in its seasons and the seasonal hours, computed in
+  // egyptianCalendar.ts (owner order 2026-12-08). Opens from
+  // Records & safety, from the Status panel's Egyptian line, and
+  // from "egyptian calendar" / "egyptian time".
+  const [egyptianOpen, setEgyptianOpen] = useState(false);
   // DEVICES WINDOW: the device-understanding sector — every connected
   // device gets a capability card (what it can do, what is unknown,
   // what was measured), from the BLE profiler or a manual probe entry
@@ -3357,6 +3366,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "egyptian-calendar") {
+        setEgyptianOpen(true);
+        say(
+          "The Egyptian Calendar is open — the date in its seasons, the hour of the day or night you stand in, counted the old way from sunrise.",
+        );
+        return;
+      }
       if (room === "listening") {
         setListeningOpen(true);
         say(
@@ -5249,6 +5265,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     sandboxOpen ||
     libraryOpen ||
     dossierOpen ||
+    egyptianOpen ||
     deitiesOpen ||
     lawOpen ||
     analyticsOpen ||
@@ -5356,6 +5373,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
         { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
+        { icon: Hourglass, label: "Egyptian Calendar", open: () => setEgyptianOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
       ],
@@ -5765,6 +5783,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Dna}
                     label="DNA Dossier"
                     onClick={() => setDossierOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Hourglass}
+                    label="Egyptian Calendar"
+                    onClick={() => setEgyptianOpen(true)}
                   />
                   <CommandAction
                     icon={Sun}
@@ -6797,6 +6820,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         <div>
           INTENSITY: <span className="avatar-hud__value">{intensityLabel(level)}</span>
         </div>
+        {/* THE EGYPTIAN READOUT (owner order 2026-12-08): the old
+            reckoning rides the one readout cluster — the Egyptian
+            date and the seasonal hour, a tap away from the full
+            calendar window. */}
+        <EgyptianTimeReadout onOpen={() => setEgyptianOpen(true)} />
         {/* THE VOICE INDICATOR (owner order 2026-11-22 ~20:11 EST):
             the live graph of his REAL microphone level and the
             plain HEARING YOU / NOT HEARING state for the construct
@@ -6982,6 +7010,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {sandboxOpen && <SandboxWindow onClose={() => setSandboxOpen(false)} />}
       {libraryOpen && <LibraryWindow onClose={() => setLibraryOpen(false)} />}
       {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
+      {egyptianOpen && <EgyptianCalendarWindow onClose={() => setEgyptianOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
       {listeningOpen && <ListeningWindow onClose={() => setListeningOpen(false)} />}
