@@ -1112,7 +1112,6 @@ export function CommandBox({
             type="button"
             role="menuitem"
             onClick={onToggleVoice}
-            disabled={!voiceAvailable}
             aria-label={voiceListening ? "Stop microphone" : "Microphone"}
             title={voiceListening ? "Stop microphone" : "Microphone"}
           >
@@ -1209,10 +1208,11 @@ export function CommandBox({
         className="avatar-command-box__icon-button"
         type="button"
         onClick={onToggleVoice}
-        disabled={!voiceAvailable}
         aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
         title={
-          voiceAvailable ? "Toggle voice input" : "Voice input is unavailable in this browser"
+          voiceAvailable
+            ? "Toggle voice input"
+            : "Voice input — tap to hear why it is unavailable here"
         }
       >
         {voiceListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}

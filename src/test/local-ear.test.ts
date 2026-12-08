@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   LocalEar,
+  TranscriptionRouteError,
+  createAnalyserLevelMonitor,
   micErrorMessage,
   pickRecorderMimeType,
   type EarDeps,
   type EarEvents,
+  type LevelContextLike,
   type RecorderLike,
 } from "@/avatar/localEar";
 
@@ -177,6 +180,63 @@ describe("local ear", () => {
     expect(ear.currentState).toBe("error");
   });
 
+  it("hands off — never repeats the failure — when the speech service is absent on this surface", async () => {
+    const absent = new TranscriptionRouteError(
+      "The home speech service does not live on this surface — it runs on the home core, and this copy of Augie cannot reach it from here.",
+      "stt-absent",
+    );
+    const levels = [0.6, 0.6, 0.6, 0.6, 0.6, ...Array(30).fill(0)];
+    const { ear, events, tick } = makeHarness(
+      { transcribe: vi.fn(async () => Promise.reject(absent)) },
+      levels,
+    );
+    const absentCalls: string[] = [];
+    events.onServiceAbsent = (message) => absentCalls.push(message);
+    await ear.start();
+    for (let i = 0; i < 25; i += 1) tick();
+    await flush();
+    expect(events.transcripts).toEqual([]);
+    expect(events.errors).toEqual([]);
+    expect(absentCalls).toEqual([absent.message]);
+    expect(ear.currentState).toBe("idle");
+  });
+
+  it("still speaks the absent words when no handoff handler is installed", async () => {
+    const absent = new TranscriptionRouteError(
+      "The home speech service does not live on this surface.",
+      "stt-absent",
+    );
+    const levels = [0.6, 0.6, 0.6, 0.6, 0.6, ...Array(30).fill(0)];
+    const { ear, events, tick } = makeHarness(
+      { transcribe: vi.fn(async () => Promise.reject(absent)) },
+      levels,
+    );
+    await ear.start();
+    for (let i = 0; i < 25; i += 1) tick();
+    await flush();
+    expect(events.errors).toEqual([absent.message]);
+    expect(ear.currentState).toBe("error");
+  });
+
+  it("a down service on the home core (stt-down) is an error, never a handoff", async () => {
+    const down = new TranscriptionRouteError(
+      "Local speech service is not running. Start the augie-stt service on this machine, then click the mic again.",
+      "stt-down",
+    );
+    const levels = [0.6, 0.6, 0.6, 0.6, 0.6, ...Array(30).fill(0)];
+    const { ear, events, tick } = makeHarness(
+      { transcribe: vi.fn(async () => Promise.reject(down)) },
+      levels,
+    );
+    const absentCalls: string[] = [];
+    events.onServiceAbsent = (message) => absentCalls.push(message);
+    await ear.start();
+    for (let i = 0; i < 25; i += 1) tick();
+    await flush();
+    expect(absentCalls).toEqual([]);
+    expect(events.errors).toEqual([down.message]);
+  });
+
   it("says so when sound was heard but no words could be made out", async () => {
     const levels = [0.6, 0.6, 0.6, 0.6, 0.6, ...Array(30).fill(0)];
     const { ear, events, tick } = makeHarness(
@@ -210,5 +270,42 @@ describe("recorder mime choice", () => {
     expect(pickRecorderMimeType(() => true)).toBe("audio/webm;codecs=opus");
     expect(pickRecorderMimeType((m) => m === "audio/mp4")).toBe("audio/mp4");
     expect(pickRecorderMimeType(() => false)).toBe("");
+  });
+});
+
+describe("the level monitor's context", () => {
+  it("resumes a suspended context — a suspended one reads as eternal silence", () => {
+    // The defect this pins (owner, 2026-12-08): the monitor's context
+    // is created after an await, outside the click's activation, so
+    // gesture-strict browsers start it suspended; the analyser then
+    // reports a flat line forever, speech is never detected, and the
+    // mic appears to do nothing.
+    let state = "suspended";
+    const resume = vi.fn(async () => {
+      state = "running";
+    });
+    const context: LevelContextLike = {
+      get state() {
+        return state;
+      },
+      resume,
+      close: vi.fn(async () => undefined),
+      createMediaStreamSource: () => ({
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }),
+      createAnalyser: () => ({
+        fftSize: 512,
+        getByteTimeDomainData: (buffer: Uint8Array) => {
+          // A loud signal once the context runs; flat 128s while suspended.
+          buffer.fill(state === "running" ? 255 : 128);
+        },
+      }),
+    };
+    const stream = { getTracks: () => [] } as unknown as MediaStream;
+    const monitor = createAnalyserLevelMonitor(stream, () => context);
+    expect(resume).toHaveBeenCalled();
+    expect(monitor.level()).toBeGreaterThan(0.5);
+    monitor.stop();
   });
 });

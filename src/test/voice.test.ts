@@ -42,6 +42,31 @@ describe("voice provider", () => {
     expect(requestElevenLabsAudio).not.toHaveBeenCalled();
     provider.stop();
   });
+
+  it("primes speech synthesis inside the first gesture — iOS drops unprimed synthesis", () => {
+    // The defect this pins (owner, 2026-12-08): on his phone every
+    // line rides speechSynthesis (no Piper there), and iOS Safari
+    // silently swallows synthesis that was never first spoken inside
+    // a user gesture — the old unlock warmed only WebAudio, so the
+    // words printed and no voice ever sounded.
+    const speak = vi.fn();
+    const speech = { speak, cancel: vi.fn(), getVoices: vi.fn(() => []) };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      constructor(readonly text: string) {}
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+    speak.mockClear();
+
+    window.dispatchEvent(new Event("pointerdown"));
+
+    expect(speak).toHaveBeenCalledWith(expect.objectContaining({ volume: 0 }));
+    provider.stop();
+  });
 });
 
 describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () => {

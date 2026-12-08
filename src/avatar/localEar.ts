@@ -54,6 +54,18 @@ export interface VoiceRejection {
 export interface EarEvents {
   onTranscript: (text: string) => void;
   onError: (message: string) => void;
+  /**
+   * The transcribe route answered that the home speech service does
+   * not live on this surface at all (code "stt-absent" — the public
+   * Worker; see transcribe.server.ts). That is not a failure to
+   * repeat: the stage answers by handing the operator to this
+   * device's own ears (browserEar.ts). The route's plain-words
+   * message rides along: a stage that declines the handoff (the
+   * voice gate is on, the device has no ears of its own) reports
+   * those words through onError, so the phrase never dies quietly.
+   * Absent a handler, the ear reports the message itself.
+   */
+  onServiceAbsent?: (message: string) => void;
   onState?: (state: EarState) => void;
   /** A voice clip was blocked by the calibration gate (see above). */
   onVoiceRejected?: (rejection: VoiceRejection) => void;
@@ -146,6 +158,22 @@ export function micErrorMessage(error: unknown): string {
   return `Microphone unavailable${detail ? `: ${detail}` : "."}`;
 }
 
+/**
+ * A transcription failure that carries the route's machine-readable
+ * code (transcribe.server.ts): "stt-absent" when the home speech
+ * service does not live on this surface, "stt-down" when it cannot
+ * be reached on this machine, "stt-error" when it answered badly.
+ * The ear branches on the code; the words stay for the operator.
+ */
+export class TranscriptionRouteError extends Error {
+  readonly code: string | null;
+  constructor(message: string, code: string | null) {
+    super(message);
+    this.name = "TranscriptionRouteError";
+    this.code = code;
+  }
+}
+
 async function postToTranscribeRoute(audio: Blob): Promise<{ text: string }> {
   let response: Response;
   try {
@@ -155,20 +183,95 @@ async function postToTranscribeRoute(audio: Blob): Promise<{ text: string }> {
       body: audio,
     });
   } catch {
-    throw new Error(
+    throw new TranscriptionRouteError(
       "Local speech service is unreachable — the transcription route did not answer.",
+      null,
     );
   }
-  let payload: { text?: string; error?: string } = {};
+  let payload: { text?: string; error?: string; code?: string } = {};
   try {
-    payload = (await response.json()) as { text?: string; error?: string };
+    payload = (await response.json()) as { text?: string; error?: string; code?: string };
   } catch {
     /* an unreadable body falls through to the status-based message */
   }
   if (!response.ok) {
-    throw new Error(payload.error || `Transcription failed (HTTP ${response.status}).`);
+    throw new TranscriptionRouteError(
+      payload.error || `Transcription failed (HTTP ${response.status}).`,
+      typeof payload.code === "string" ? payload.code : null,
+    );
   }
   return { text: payload.text ?? "" };
+}
+
+/** The slice of an AudioContext the level monitor relies on (fakeable in tests). */
+export interface LevelContextLike {
+  state: string;
+  resume: () => Promise<void>;
+  close: () => Promise<void>;
+  createMediaStreamSource: (stream: MediaStream) => {
+    connect: (node: unknown) => void;
+    disconnect: () => void;
+  };
+  createAnalyser: () => {
+    fftSize: number;
+    getByteTimeDomainData: (buffer: Uint8Array) => void;
+  };
+}
+
+/**
+ * The analyser level monitor, with the resume the old one never did
+ * (owner voice defect, 2026-12-08 — "I try to talk to Osiris, he
+ * can't hear me, it doesn't do anything"): the ear creates this
+ * monitor AFTER `await getUserMedia(...)`, outside the click's user
+ * activation, so on gesture-strict browsers (iOS Safari, and Chrome
+ * once a permission prompt has eaten the activation) the context
+ * starts SUSPENDED and never processes the stream. A suspended
+ * context feeds the analyser a flat line of silence forever: the
+ * level graph sat dead, speech was never detected, the end-of-phrase
+ * never fired, and a second click inside a second and a half read as
+ * an accidental tap and cancelled — from his chair, the mic simply
+ * did nothing. The monitor now resumes the context on creation and
+ * keeps asking on every level read until it runs; a context that
+ * truly cannot run still records (the recorder is separate), and a
+ * manual stop still transcribes.
+ */
+export function createAnalyserLevelMonitor(
+  stream: MediaStream,
+  createContext: () => LevelContextLike = () =>
+    new AudioContext() as unknown as LevelContextLike,
+): LevelMonitorLike {
+  const context = createContext();
+  const kickResume = () => {
+    if (context.state === "suspended") {
+      void context.resume().catch(() => undefined);
+    }
+  };
+  kickResume();
+  const source = context.createMediaStreamSource(stream);
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 512;
+  source.connect(analyser);
+  const buffer = new Uint8Array(analyser.fftSize);
+  return {
+    level: () => {
+      kickResume();
+      analyser.getByteTimeDomainData(buffer);
+      let sum = 0;
+      for (const value of buffer) {
+        const delta = (value - 128) / 128;
+        sum += delta * delta;
+      }
+      return Math.sqrt(sum / buffer.length);
+    },
+    stop: () => {
+      try {
+        source.disconnect();
+      } catch {
+        /* already closed */
+      }
+      void context.close().catch(() => undefined);
+    },
+  };
 }
 
 function browserDeps(): EarDeps {
@@ -181,33 +284,7 @@ function browserDeps(): EarDeps {
         : new MediaRecorder(stream);
       return recorder as unknown as RecorderLike;
     },
-    createLevelMonitor: (stream) => {
-      const context = new AudioContext();
-      const source = context.createMediaStreamSource(stream);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 512;
-      source.connect(analyser);
-      const buffer = new Uint8Array(analyser.fftSize);
-      return {
-        level: () => {
-          analyser.getByteTimeDomainData(buffer);
-          let sum = 0;
-          for (const value of buffer) {
-            const delta = (value - 128) / 128;
-            sum += delta * delta;
-          }
-          return Math.sqrt(sum / buffer.length);
-        },
-        stop: () => {
-          try {
-            source.disconnect();
-          } catch {
-            /* already closed */
-          }
-          void context.close().catch(() => undefined);
-        },
-      };
-    },
+    createLevelMonitor: (stream) => createAnalyserLevelMonitor(stream),
     transcribe: postToTranscribeRoute,
     setIntervalFn: (cb, ms) => setInterval(cb, ms),
     clearIntervalFn: (handle) => clearInterval(handle as number),
@@ -300,6 +377,16 @@ export class LocalEar {
       return;
     }
     if (!this.supported) {
+      // Browsers only expose the microphone on secure contexts. The
+      // Parrot's own address over plain http (its tailnet IP) is not
+      // one, so there the mic key used to sit disabled and say
+      // nothing at all — the operator deserves the reason in words.
+      if (typeof globalThis.isSecureContext === "boolean" && !globalThis.isSecureContext) {
+        this.fail(
+          "Microphone unavailable: this page was opened on an unencrypted address, and browsers block the microphone there. Open Augie through its secure address (the https site, or the Parrot's own screen), then click the mic again.",
+        );
+        return;
+      }
       this.fail(
         "Microphone unavailable: this browser cannot record audio (no media devices support).",
       );
@@ -471,6 +558,20 @@ export class LocalEar {
       this.events.onTranscript(clean);
     } catch (error) {
       if (this.disposed) return;
+      // THE ABSENT SERVICE is not a failure to repeat phrase after
+      // phrase: the home speech service does not live on this
+      // surface, so the stage takes the handoff (device ears) when
+      // it offered one. Without a handler the route's own words
+      // stand, like any other failure.
+      if (
+        error instanceof TranscriptionRouteError &&
+        error.code === "stt-absent" &&
+        this.events.onServiceAbsent
+      ) {
+        this.setState("idle");
+        this.events.onServiceAbsent(error.message);
+        return;
+      }
       this.fail(
         error instanceof Error ? error.message : "Transcription failed for an unknown reason.",
       );
@@ -526,4 +627,24 @@ export class LocalEar {
 
 export function createLocalEar(events: EarEvents, deps?: EarDeps): LocalEar {
   return new LocalEar(events, deps);
+}
+
+/**
+ * The ear shape the stage holds. Two real ears satisfy it: this
+ * local ear (the home core's road — record, transcribe on this
+ * machine) and the device ear in browserEar.ts (the browser's own
+ * speech recognition, for surfaces where the home service does not
+ * live). The stage swaps between them on the transcribe route's
+ * "stt-absent" word; everything the stage calls lives here.
+ */
+export interface StageEar {
+  readonly supported: boolean;
+  readonly currentState: EarState;
+  start: () => Promise<void>;
+  toggle: () => void;
+  stop: () => void;
+  dispose: () => void;
+  hearingSnapshot: () => HearingSnapshot;
+  subscribeLevel: (cb: (level: number) => void) => () => void;
+  setVoiceVerifier: (verifier: VoiceVerifier | null) => void;
 }

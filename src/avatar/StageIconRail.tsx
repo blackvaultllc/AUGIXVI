@@ -37,7 +37,12 @@ export function StageIconRail({
   onSend,
   onInsertEmoji,
 }: {
-  /** The ear exists in this browser (the mic key's enable). */
+  /**
+   * The ear exists in this browser. The mic key is never disabled
+   * (owner voice defect, 2026-12-08): a disabled key says nothing,
+   * and on a phone its tooltip never shows — the key stays tappable
+   * and the ear itself states, in words, why it cannot listen here.
+   */
   voiceAvailable: boolean;
   /** The ear is open — the mic key shows its stop face. */
   voiceListening: boolean;
@@ -125,10 +130,11 @@ export function StageIconRail({
             type="button"
             className="stage-icon-rail__button"
             onClick={onToggleVoice}
-            disabled={!voiceAvailable}
             aria-label={voiceListening ? "Stop voice input" : "Start voice input"}
             title={
-              voiceAvailable ? "Toggle voice input" : "Voice input is unavailable in this browser"
+              voiceAvailable
+                ? "Toggle voice input"
+                : "Voice input — tap to hear why it is unavailable here"
             }
           >
             {voiceListening ? (

@@ -69,8 +69,9 @@ describe("forwardTranscription", () => {
     });
     const response = await forwardTranscription(audioRequest(), fetchFn);
     expect(response.status).toBe(503);
-    const body = (await response.json()) as { error: string };
+    const body = (await response.json()) as { error: string; code?: string };
     expect(body.error).toContain("Local speech service is not running");
+    expect(body.code).toBe("stt-down");
   });
 
   it("passes through the service's own error as a 502", async () => {
@@ -81,6 +82,35 @@ describe("forwardTranscription", () => {
     expect(response.status).toBe(502);
     await expect(response.json()).resolves.toEqual({
       error: "transcription failed: bad audio",
+      code: "stt-error",
     });
+  });
+
+  it("on a Cloudflare surface the service is ABSENT, not down — and loopback is never fetched", async () => {
+    // The public Worker has no local speech service; fetching its
+    // loopback manufactured a misleading 502 for every phrase the
+    // Captain spoke on his phone (owner voice defect, 2026-12-08).
+    const fetchFn = vi.fn(async () =>
+      Response.json({ text: "words from whoever answers on loopback" }),
+    );
+    const response = await forwardTranscription(audioRequest(), fetchFn, {
+      cloudflare: true,
+    });
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { error: string; code?: string };
+    expect(body.code).toBe("stt-absent");
+    expect(body.error).toContain("does not live on this surface");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("a request carrying a Cloudflare runtime takes the absent branch on its own", async () => {
+    const fetchFn = vi.fn(async () => Response.json({ text: "loopback words" }));
+    const request = audioRequest();
+    (request as unknown as { runtime?: unknown }).runtime = { cloudflare: { env: {} } };
+    const response = await forwardTranscription(request, fetchFn);
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { code?: string };
+    expect(body.code).toBe("stt-absent");
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 });

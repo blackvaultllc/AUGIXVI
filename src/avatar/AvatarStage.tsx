@@ -398,7 +398,8 @@ import {
   saveSilentModePreference,
 } from "./interactionControls";
 import { createHighlight, createLocalMemory, findLocalAnswer, splitDocument } from "./localMemory";
-import { createLocalEar, type EarState, type LocalEar } from "./localEar";
+import { createLocalEar, type EarState, type StageEar } from "./localEar";
+import { browserRecognitionSupported, createBrowserRecognitionEar } from "./browserEar";
 import { stageStatusLabel } from "./voiceHearing";
 import { VoiceIndicator } from "./VoiceIndicator";
 import { VoiceCalibrationPanel } from "./VoiceCalibrationPanel";
@@ -631,7 +632,7 @@ export function AvatarStage({
     }
     setBrainMsg(`Brain set to ${url} — remembered on this device.`);
   }
-  const earRef = useRef<LocalEar | null>(null);
+  const earRef = useRef<StageEar | null>(null);
   const [silent, setSilent] = useState(loadSilentModePreference);
   const memoryRef = useRef<ReturnType<typeof createLocalMemory> | null>(null);
   memoryRef.current ??= createLocalMemory();
@@ -4281,15 +4282,36 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     // box in plain words. Transcripts feed the same sendCommand voice
     // path as before, so wake word, silent mode and room routing behave
     // exactly as they do for typed input.
-    const ear = createLocalEar({
-      onTranscript: (text) => {
+    // THE EAR HANDOFF (owner voice defect, 2026-12-08): both ears
+    // share one set of stage handlers. The local ear is primary
+    // everywhere. When its transcribe route answers "stt-absent" —
+    // the home speech service does not live on this surface (the
+    // public Worker, his phone) — the stage installs the DEVICE ear
+    // (browserEar.ts: the browser's own speech recognition) in its
+    // place and announces the switch in the command box in plain
+    // words. Two guards: the handoff happens once per session, and
+    // NEVER while the voice calibration gate is on — the device ear
+    // produces no clip to check, so a gated house stays gated (the
+    // local ear's failure line stands instead). The device ear is
+    // not auto-started: on iOS a recognition start outside a tap is
+    // refused, so he is told to click the mic — his tap is the
+    // gesture that opens it.
+    let deviceEarInstalled = false;
+    const installEar = (next: StageEar) => {
+      earRef.current = next;
+      setEarState(next.currentState);
+      applyVoiceGate();
+      setVoiceAvailable(next.supported);
+    };
+    const earEvents = {
+      onTranscript: (text: string) => {
         if (text) void sendCommand(text, "voice");
       },
       // VOICE CALIBRATION GATE: a spoken phrase that is not his voice —
       // or whose check could not run — never becomes a command. The
       // lock line is spoken like any other reply, so it also lands in
       // the reply history with the attempt noted beside it.
-      onVoiceRejected: (rejection) => {
+      onVoiceRejected: (rejection: { reason: "mismatch" | "unavailable"; score: number | null }) => {
         setVoiceListening(false);
         if (rejection.reason === "mismatch") {
           lastQuestionRef.current = "Voice command — not the operator's voice";
@@ -4301,12 +4323,29 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           );
         }
       },
-      onError: (message) => {
+      onError: (message: string) => {
         setVoiceListening(false);
         setResponseSource("microphone");
         setLastWords(message);
       },
-      onState: (nextEarState) => {
+      onServiceAbsent: (message: string) => {
+        setVoiceListening(false);
+        if (deviceEarInstalled || voiceCalPrefsRef.current.enabled || !browserRecognitionSupported()) {
+          // No handoff: the gate is on (a gated house stays gated),
+          // the device ear already stands, or this device has no
+          // ears of its own. The route's own words stand.
+          earEvents.onError(message);
+          return;
+        }
+        deviceEarInstalled = true;
+        earRef.current?.dispose();
+        installEar(createBrowserRecognitionEar(earEvents));
+        setResponseSource("microphone");
+        setLastWords(
+          "The home speech service does not live on this surface, so I am listening through this device's own ears here. Click the mic and speak.",
+        );
+      },
+      onState: (nextEarState: EarState) => {
         setEarState(nextEarState);
         setVoiceListening(nextEarState === "starting" || nextEarState === "listening");
         if (nextEarState === "listening") {
@@ -4317,11 +4356,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           setLastWords("Transcribing what you said…");
         }
       },
-    });
-    earRef.current = ear;
-    setEarState(ear.currentState);
-    applyVoiceGate();
-    setVoiceAvailable(ear.supported);
+    };
+    installEar(createLocalEar(earEvents));
     bridge.setState("LISTENING");
     // Proactive watch: he tells ME — suggests, never auto-acts.
     // THREAD PURITY (owner eye-check 2026-11-23): a proactive

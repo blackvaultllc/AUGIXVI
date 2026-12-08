@@ -55,9 +55,16 @@ describe("the message tools inside Osiris's menu", () => {
     expect(props.onToggleVoice).toHaveBeenCalledTimes(1);
   });
 
-  it("the mic is disabled where voice input is unavailable", () => {
-    renderRail({ voiceAvailable: false });
-    expect(screen.getByRole("button", { name: "Start voice input" })).toBeDisabled();
+  it("the mic is never disabled — where voice input is unavailable the tap still lands, so the ear can state why", () => {
+    // Supersedes the old disabled pin (owner voice defect,
+    // 2026-12-08): a disabled key "doesn't do anything" and its
+    // tooltip never shows on a phone. The key stays live; the ear
+    // itself speaks the reason in the command box.
+    const { props } = renderRail({ voiceAvailable: false });
+    const mic = screen.getByRole("button", { name: "Start voice input" });
+    expect(mic).not.toBeDisabled();
+    fireEvent.click(mic);
+    expect(props.onToggleVoice).toHaveBeenCalledTimes(1);
   });
 
   it("the smiley opens the picker and a pick inserts into the bar's draft", () => {

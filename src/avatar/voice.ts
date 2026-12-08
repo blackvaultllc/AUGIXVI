@@ -45,6 +45,21 @@ export function createVoiceProvider(
   // keypress warms one up and throws it away, which unlocks audio
   // for the page — so a line spoken after any interaction (a typed
   // command, a tap) is heard instead of dying in a suspended graph.
+  //
+  // THE SYNTHESIS PRIME (owner voice defect, 2026-12-08 — "I haven't
+  // heard the voice at all; it's not talking at all"): the warm-up
+  // above only ever unlocked WebAudio. On his phone there is no
+  // Piper — /api/say answers 503 there and EVERY line rides the
+  // browser's speechSynthesis — and iOS Safari drops synthesis that
+  // was never first spoken inside a user gesture: the provider's
+  // speak() is deeply async (the Piper attempt is awaited first), so
+  // by the time the fallback called speak() the gesture was long
+  // gone and the engine silently swallowed line after line while the
+  // words printed on screen. The unlock now also primes the
+  // synthesis engine inside the gesture itself — one silent,
+  // zero-volume utterance — after which the engine accepts the
+  // provider's programmatic lines. Desktop engines that never needed
+  // the prime are unaffected (a volume-0 utterance says nothing).
   try {
     const unlock = () => {
       try {
@@ -57,6 +72,16 @@ export function createVoiceProvider(
         /* no WebAudio here — the plain element path still applies */
       }
       warmSpeechVoices();
+      try {
+        const synth = globalThis.speechSynthesis;
+        if (synth) {
+          const primer = new SpeechSynthesisUtterance(" ");
+          primer.volume = 0;
+          synth.speak(primer);
+        }
+      } catch {
+        /* no synthesis engine here — the Piper/element paths still apply */
+      }
     };
     globalThis.addEventListener?.("pointerdown", unlock, { once: true });
     globalThis.addEventListener?.("keydown", unlock, { once: true });
