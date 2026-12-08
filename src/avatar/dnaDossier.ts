@@ -8,6 +8,13 @@
  * practice, magic where the record holds it, Islam, Christianity,
  * and when each arrived). "I want to know all of it."
  *
+ * OWNER ADDITION (same call): each component also carries its
+ * relation to Egypt — stated where the record holds one, and
+ * stated plainly as none where it holds none — and its journey:
+ * why people left or were taken, the routes they traveled, and
+ * how the line reached Louisiana and Alabama. No invented
+ * lineage: where a road cannot be traced, the page says so.
+ *
  * THE RECORD: MyHeritage, kit MH-3266Y6, verified from his own
  * screenshots 2026-11-18 and carried in his standing record:
  * Nigerian 81.5% (sub-groups: Louisiana and Southeastern Texas;
@@ -144,6 +151,39 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
           },
         ],
       },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "What the record holds — and what it does not",
+            grade: "broad",
+            body: [
+              "Stated plainly first: no document ties the kingdoms of Nigeria — Ife, Benin, Oyo, the Hausa cities — to pharaonic Egypt. They rose two thousand years and more after the pyramids, a continent's width away, and no inscription, king-list or trade ledger joins them. Any claim of a direct line would be invention, and this dossier does not make it.",
+              "What the record does hold is the web that later bound West Africa to the Nile. The Hausa cities and Kanem-Bornu traded north across the Sahara into North Africa for centuries. The pilgrimage road from Kano ran east through Bornu and the Sudan toward the Red Sea, and Cairo stood on the wider road of learning: West African scholars studied at al-Azhar, and pilgrims passed through Egypt on the way to Mecca for century after century. The connection is real, but it is medieval and Islamic — a road of caravans and books, not of pharaohs.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "The crossing — it was not a choice",
+            grade: "documented",
+            body: [
+              "For the African pieces of this record, the journey was not migration. It was capture and sale: wars between states, kidnapping, and judicial enslavement fed captives to the coast, where European ships waited. The Bight of Benin and the Bight of Biafra — Nigeria's own coasts — were two of the great embarkation shores of the whole trade; millions passed through them across three and a half centuries.",
+              "Louisiana's French-period ships drew heavily on Senegambia and the Bight of Benin, and Louisiana's records name Yoruba, Igbo (written 'Ebo'), Fon and Hausa people among the enslaved — nations, not cargo, in the paperwork of the time. After the United States banned the import trade in 1808, the road turned inward: the domestic slave trade marched and shipped people from the older South to New Orleans, one of the largest slave markets in North America, and up the river to the sugar and cotton parishes.",
+            ],
+          },
+          {
+            heading: "The last ship — his own ground",
+            grade: "documented",
+            body: [
+              "The final documented chapter stands in Alabama. In 1860 the schooner Clotilda — the last known slave ship to reach the United States — smuggled about 110 captives from Ouidah, on the Bight of Benin, into Mobile Bay, fifty-two years after the trade was banned. The survivors, freed in 1865, built Africatown outside Mobile — a self-governing African town on Alabama soil, whose descendants and church stand there still. The road from the Nigerian coast to his own ground is not a metaphor in the record; it has a ship's name and a town's name. The American half of the road — Louisiana and southeastern Texas, the South and the Northeast — is carried in the two sub-groups below.",
+            ],
+          },
+        ],
+      },
     ],
     subgroups: [
       {
@@ -253,6 +293,32 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
           },
         ],
       },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "Mansa Musa in Cairo, 1324",
+            grade: "documented",
+            body: [
+              "This is the strongest documented meeting between any of his African homelands and Egypt. In 1324 Mansa Musa, emperor of Mali, made the pilgrimage to Mecca with a caravan the sources number in the tens of thousands, carrying gold on a scale that announced an empire. He passed through Cairo and spent and gave so freely that the price of gold in the city stayed depressed for years afterward — recorded by the Egyptian historian al-Umari, who took the account from men who had seen it.",
+              "Behind the spectacle stood a working system: for centuries West African gold crossed the Sahara to North Africa and the Mediterranean, and salt, cloth, brass and books came back. Timbuktu's scholars wrote and corresponded inside the same Islamic world of learning whose eastern seats included Cairo and al-Azhar, and West African pilgrims and students traveled that road for generations. Gold and learning — those are the two documented threads between this piece of his blood and Egypt.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "Senegambia to Louisiana",
+            grade: "documented",
+            body: [
+              "The enslaved of this region were taken the same way as Nigeria's — war, capture, sale — and shipped from the Senegal and Gambia rivers, the Guinea coast, and the Gold and Slave coasts. For Louisiana specifically the record is unusually precise: the historian Gwendolyn Midlo Hall's research on the French period showed Senegambia as the predominant African source of early Louisiana, with the Bambara of the upper Niger named again and again in its records. The first French ships of 1719 were sent for Senegambians deliberately — people who knew rice, to teach a colony that did not.",
+              "Rice knowledge, indigo work, cattle craft: this region's people carried skills Louisiana was built on, and their names survive in its records — Wolof, Bambara, Fulani, Mandinka. From Louisiana the domestic trade carried their descendants across the South, and the Gulf's other door received them too: Mobile's last chapter of the crossing, the Clotilda of 1860, is told in full under Nigeria.",
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -313,6 +379,32 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
           },
         ],
       },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "The honest answer",
+            grade: "broad",
+            body: [
+              "The record holds none, and this page says so plainly. No trade route, embassy, text or artifact joins the Kingdom of Kongo or Angola to Egypt — pharaonic, Christian or Islamic. Kongo's documented outside ties ran west to Portugal and Rome and inside Africa; Egypt's ran to the Mediterranean, the Red Sea and the Nile. The two worlds did not, on any evidence that survives, meet.",
+              "Geography offers only a footnote: the Nile's remotest sources rise in the Great Lakes country east of the Congo Basin, so the water of Egypt's river begins not far — in continental terms — from this piece's eastern edge. That is a fact about rivers, not about peoples, and it is the whole of the connection the record allows.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "The largest shore of the crossing",
+            grade: "documented",
+            body: [
+              "West-Central Africa — Kongo and Angola — was the single largest embarkation region of the entire Atlantic trade: roughly two of every five Africans forced across the ocean embarked here, most through Luanda (founded by the Portuguese in 1576) and Benguela. The causes stand in Kongo's own record: a kingdom drawn deep into Atlantic commerce, wars with its neighbors and civil wars after 1665, and a Portuguese colony in Angola that raided and bought inland for three centuries.",
+              "The greatest number went to Brazil; great numbers also reached the Caribbean and North America. Louisiana's records name 'Congo' among its African nations from the French period on — Kongo people were among the colony's documented arrivals, some on ships direct from Angola in the 1720s and 1730s — and the name survives in the city's sacred geography: Congo Square. In Louisiana their Catholic layer, carried from Kongo itself, met the French and Spanish church, and Kongo signs — the cosmogram among them — entered the ritual ground of the Gulf South.",
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -355,6 +447,38 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
             body: [
               "Portugal is historically and culturally Roman Catholic. The land was Christian under the late Romans and the Visigoths; its south (the Gharb al-Andalus) lived under Muslim rule from 711 until the Christian reconquest completed in 1249; the kingdom that emerged defined itself by the faith — its kings styled themselves by God's grace, its orders of knights (the Order of Christ, heir of the Templars) funded the voyages, and a cross stood on the sails. In 1917 the apparitions at Fátima made a small Portuguese town one of the great pilgrimage sites of the Catholic world; it remains so.",
               "Under the Catholic surface lie the older strata every European country carries: Celtic and Roman gods before the Church, and a living folk practice — village festas for patron saints, vows and processions, and benzeduras, traditional prayers of healing and protection passed hand to hand. Portugal is also, for this dossier, the carrier: its ships brought Catholicism to Kongo and Benin in the 1400s — and opened the Atlantic slave trade that scattered the other peoples named here. Both facts stand in the same record.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "The spice road and the Red Sea war",
+            grade: "documented",
+            body: [
+              "Portugal's documented meeting with Egypt was a contest. For centuries Europe's spices came through Egypt — Alexandria and Cairo were the western end of the Indian Ocean trade, and the Mamluk sultans taxed every bale. When Vasco da Gama reached India in 1498, Portugal set out to break that road by sea. Within a decade Portuguese fleets were fighting Egypt's: at Chaul in 1508 and Diu in 1509 they met and defeated the Mamluk fleet and its allies, and Portuguese squadrons pushed into the Red Sea itself, seeking Ethiopia — the Christian kingdom beyond Egypt — as an ally. An embassy reached Ethiopia by that road in the 1520s.",
+              "Underneath the contest lies the older layer: Portugal itself was born fighting the Islamic world in Iberia, and Iberia's people carry — in small, real measure — the North African centuries in their blood. The Mediterranean had been one sea of trade since the Phoenicians; Egypt and Iberia stood on its two shores the whole time. Contact is documented; a family line is not claimed.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "Why the Portuguese went to sea",
+            grade: "documented",
+            body: [
+              "A small kingdom on Europe's western edge, poor in land: younger sons inherited little, the crown offered service, and the sea offered everything else. From the 1400s the Portuguese settled Madeira and the Azores, then built Brazil — the great destination — and strung trading posts down Africa and across to India. Emigration never really stopped; the Portuguese became one of the Atlantic's traveling peoples — sailors, soldiers, merchants, priests and settlers.",
+            ],
+          },
+          {
+            heading: "The road to Louisiana — stated honestly",
+            grade: "broad",
+            body: [
+              "Portuguese names appear in the records of the colonial Gulf and Caribbean ports — New Orleans among them — as merchants, seamen and craftsmen inside the Spanish and French worlds. But the record for a Portuguese road into Louisiana is thin beside the Spanish one told under Spain: no recruited Portuguese settlement, no named colony. The likeliest road, in broad strokes, is the ordinary one of the Atlantic world — Iberian men moving through its ports and armies, mixing in the Caribbean, Louisiana and the Gulf towns across the Spanish and French centuries, until the thread enters a family the way most threads did: one marriage at a time, its paperwork lost. What is documented is the system; the specific crossing of this 3.6% is not, and this page does not invent it.",
             ],
           },
         ],
@@ -414,6 +538,31 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
           },
         ],
       },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "This piece is the source — and its honest weight",
+            grade: "broad",
+            body: [
+              "This component needs no bridge built to Egypt: it is Egypt. What honesty requires here is its weight. A result of 1.4% means that, at the resolution of the test, a small share of his ancestry matches the modern Egyptian reference population. It does not name an ancestor, a village, or a dynasty; it cannot say whether the thread is three centuries old or thirty, and any claim of a proven pharaonic line would be invention. This page makes no such claim.",
+              "What can be said: Egypt's own population is itself a crossroads — Nile valley farmers, Mediterranean peoples, sub-Saharan Africans, Arabs, Greeks, Turks and others layered over five thousand years — so 'Egyptian' in a DNA result already names a meeting place, not a single pure line. And the roads out of Egypt are documented in the other sections of this dossier: west across the Sahara with gold and pilgrimage, north around the Mediterranean into Iberia in the Islamic centuries, south up the Nile. This small piece most likely entered the wider family story along one of those old roads, long before Louisiana — broad strokes, labeled as such.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "No ship, no manifest — the old roads only",
+            grade: "broad",
+            body: [
+              "There is no documented Egypt-to-Louisiana migration in the centuries that built his family — no ship, no settler list, no named Egyptian ancestor in the Gulf record. The journey of this thread, so far as the record can show it, ran in the older world: out of Egypt along the caravan and pilgrimage roads into West Africa, or around the Mediterranean into Iberia under Islam, and only then — inside other peoples' crossings — across the Atlantic. It is the one component whose road cannot be traced step by step, and the dossier leaves it there rather than draw a line the evidence does not hold.",
+            ],
+          },
+        ],
+      },
     ],
   },
   {
@@ -458,6 +607,38 @@ export const DNA_COMPONENTS: readonly DnaComponent[] = [
               "Spain's religious history is layered deep. From 711 to 1492 much of Iberia was al-Andalus — Muslim Spain — whose Córdoba was one of the largest and most learned cities in the world, with Christians and Jews living under Muslim rule; the Christian reconquest ended it in 1492, the year of the expulsion of Spain's Jews, and the Inquisition (from 1478) policed the Catholic state that followed. Catholicism in Spain was not decoration: it was law, identity and empire, and its folk forms — Semana Santa processions, village patronal feasts — remain powerful.",
               "Catalonia shares that Catholic ground, with its own center at Montserrat, the mountain monastery of the Black Madonna, La Moreneta. Ignatius of Loyola, founder of the Jesuits, was a Basque — as was Francis Xavier.",
               "The Basque country keeps the oldest pre-Christian record in this dossier. Before the Church, the Basques held Mari — a great goddess of mountain, weather and justice, who punished lying, theft and pride — her consort Sugaar, the jentilak (giants of the old age), the lamiak of the rivers, and the sorginak, the witches. Basque witch belief ran so deep that the great witch trials at Zugarramurdi (1609–1614) became the largest in the Spanish Inquisition's history — and ended, unusually, with an inquisitor, Salazar, concluding the accusations were baseless. The old religion survives as folklore, festival and a documented memory of a goddess who judged conduct — a northern cousin, in spirit, to the measure this office studies.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The relation to Egypt",
+        blocks: [
+          {
+            heading: "Catalonia traded with the sultans",
+            grade: "documented",
+            body: [
+              "Catalonia's tie to Egypt is documented in treaties and customs houses. In the 13th to 15th centuries Barcelona's merchants were among the great traders of the Mediterranean, and Alexandria was one of their chief ports: the Crown of Aragon kept consuls in Alexandria, signed commercial treaties with the Mamluk sultans of Egypt, and ran the spice trade through Egyptian harbors — sometimes in defiance of papal embargoes on trade with the sultan. Catalan ships in Alexandria are not a legend; they are in the customs record.",
+            ],
+          },
+          {
+            heading: "The Basque country — and the deep Iberian layer",
+            grade: "broad",
+            body: [
+              "For the Basque country the record holds no specific tie to Egypt, and this page says so. What Iberia as a whole holds is the deep layer: from 711 to 1492 the peninsula's greater part was al-Andalus, bound into the Islamic world whose other anchor was Egypt — scholars, goods, crops and people moved between Córdoba, Seville and Cairo for centuries. The philosopher Maimonides, born in Córdoba, ended his life in Fustat, by Cairo, as physician in Saladin's court. North African blood entered Iberia in those centuries in real, if unmeasurable, measure. That is the honest size of it.",
+            ],
+          },
+        ],
+      },
+      {
+        heading: "The journey",
+        blocks: [
+          {
+            heading: "Spain ruled his ground",
+            grade: "documented",
+            body: [
+              "Of all the European pieces, this one's American road is the most fully documented — because Spain ruled the very ground. Louisiana was Spanish from 1763 to 1800; Mobile, his own city, was Spanish from 1780 to 1813. Spanish soldiers, officials, merchants and priests staffed New Orleans and Mobile for a generation, and the Crown recruited settlers by name and ship.",
+              "The Isleños: between 1778 and 1783 some two thousand Canary Islanders were carried to Louisiana and settled at Galveztown, Valenzuela, Barataria and San Bernardo — communities whose Spanish speech survived into living memory. In 1779 settlers from Málaga founded New Iberia in the Attakapas country. Basques, meanwhile, were everywhere in Spain's imperial service out of proportion to their numbers — sailors, merchants, shipwrights, officials — a documented pattern of the empire; Catalans served it in smaller numbers. In Louisiana and Mobile these Iberian lines mixed into the Creole population across the Spanish decades — the ordinary, documented way a Spanish thread enters a Gulf family.",
             ],
           },
         ],

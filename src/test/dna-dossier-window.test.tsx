@@ -18,10 +18,18 @@ describe("the dossier window", () => {
     expect(screen.getByText(/Benin Bronzes/)).toBeTruthy();
   });
 
+  it("shows the relation to Egypt and the journey on the opening component", () => {
+    render(<DnaDossierPanel />);
+    expect(screen.getByText("The relation to Egypt")).toBeTruthy();
+    expect(screen.getByText("The journey")).toBeTruthy();
+    expect(screen.getByText(/Clotilda/)).toBeTruthy();
+    expect(screen.getByText(/Africatown/)).toBeTruthy();
+  });
+
   it("walks to another component from the nav", () => {
     render(<DnaDossierPanel />);
     fireEvent.click(screen.getByRole("button", { name: /Central Africa/ }));
-    expect(screen.getByText(/Kingdom of Kongo/)).toBeTruthy();
+    expect(screen.getAllByText(/Kingdom of Kongo/).length).toBeGreaterThan(0);
     expect(screen.getByText(/nkisi nkondi/)).toBeTruthy();
   });
 

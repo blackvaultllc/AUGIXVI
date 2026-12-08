@@ -93,6 +93,73 @@ describe("the dossier — every component, all of it", () => {
   });
 });
 
+describe("the relation to Egypt and the journey (owner addition, same call)", () => {
+  const partOf = (c: (typeof DNA_COMPONENTS)[number], heading: string) =>
+    c.parts.find((p) => p.heading === heading);
+  const textOf = (c: (typeof DNA_COMPONENTS)[number], heading: string) =>
+    partOf(c, heading)
+      ?.blocks.flatMap((b) => b.body)
+      .join(" ") ?? "";
+
+  it("every component carries both parts, graded and substantial", () => {
+    for (const c of DNA_COMPONENTS) {
+      for (const heading of ["The relation to Egypt", "The journey"]) {
+        const part = partOf(c, heading);
+        expect(part, `${c.id} is missing "${heading}"`).toBeTruthy();
+        const text = textOf(c, heading);
+        expect(text.length, `${c.id} "${heading}" is thin`).toBeGreaterThan(400);
+        for (const b of part?.blocks ?? []) {
+          expect(["documented", "consensus", "broad"]).toContain(b.grade);
+        }
+      }
+    }
+  });
+
+  it("West Africa carries the strongest documented meeting: Mansa Musa in Cairo", () => {
+    const wa = DNA_COMPONENTS.find((c) => c.id === "west-africa");
+    const text = textOf(wa as never, "The relation to Egypt");
+    expect(text).toContain("Mansa Musa");
+    expect(text).toContain("Cairo");
+    expect(text).toContain("1324");
+  });
+
+  it("Central Africa states plainly that the record holds no Egypt tie", () => {
+    const ca = DNA_COMPONENTS.find((c) => c.id === "central-africa");
+    const text = textOf(ca as never, "The relation to Egypt");
+    expect(text).toContain("The record holds none");
+  });
+
+  it("Nigeria's journey names the Clotilda and Africatown on his own ground", () => {
+    const ng = DNA_COMPONENTS.find((c) => c.id === "nigeria");
+    const text = textOf(ng as never, "The journey");
+    expect(text).toContain("Clotilda");
+    expect(text).toContain("Africatown");
+    expect(text).toContain("New Orleans");
+  });
+
+  it("Spain's journey is the documented one: Isleños, Málaga, Spanish Mobile", () => {
+    const es = DNA_COMPONENTS.find((c) => c.id === "iberia");
+    const journey = textOf(es as never, "The journey");
+    expect(journey).toContain("Isleños");
+    expect(journey).toContain("New Iberia");
+    expect(journey).toContain("Mobile");
+    const egypt = textOf(es as never, "The relation to Egypt");
+    expect(egypt).toContain("Alexandria");
+    // The Basque half is stated as holding no specific tie.
+    expect(egypt).toContain("no specific tie to Egypt");
+  });
+
+  it("Portugal admits its Louisiana road is thin; Egypt claims no named ancestor", () => {
+    const pt = DNA_COMPONENTS.find((c) => c.id === "portugal");
+    expect(textOf(pt as never, "The journey")).toContain("thin");
+    const eg = DNA_COMPONENTS.find((c) => c.id === "egypt");
+    const rel = textOf(eg as never, "The relation to Egypt");
+    expect(rel).toContain("does not name an ancestor");
+    expect(rel).toContain("no such claim");
+    expect(textOf(eg as never, "The journey")).toContain("no documented Egypt-to-Louisiana");
+  });
+});
+
 describe("the Egyptian seat", () => {
   it("holds the timeline and the eight studies of the Studies Library", () => {
     expect(EGYPTIAN_STUDIES.length).toBe(9);
