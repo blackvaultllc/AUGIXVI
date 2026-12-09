@@ -16,10 +16,21 @@ import {
   SANDBOX_SPEED_LEVEL,
   SANDBOX_SPEED_STEPS,
   RAIN_PHONE_PAINT_MS,
+  RAIN_TIERS,
+  RAIN_TIER_MAX,
+  RAIN_TIER_RECOVER_MS,
+  RAIN_TIER_RECOVER_PAINTS,
+  RAIN_TIER_SETTLE_MS,
+  RAIN_TIER_SETTLE_PAINTS,
+  SANDBOX_FADE_ALPHA,
   makeSandboxColumn,
   pickSandboxToken,
   rainDprCap,
   rainPhoneTrim,
+  rainTierDprCap,
+  rainTierPaintMs,
+  rainTierStep,
+  sandboxFadeAlpha,
   sandboxColumnGlyphs,
   sandboxGlyph,
   stepSandboxColumn,
@@ -188,5 +199,77 @@ describe("the sandbox rain — the phone trim (owner order 2026-12-08)", () => {
     // The design values the trim must never reach:
     expect(SANDBOX_FONT_SIZE).toBe(12);
     expect(SANDBOX_DENSITY).toBe(0.7);
+  });
+});
+
+describe("the sandbox rain — the desktop ease (owner order 2026-12-09)", () => {
+  it("the ladder stands whole at the top and loosens downward: backing first, then cadence", () => {
+    expect(RAIN_TIERS[0]).toEqual({ dprCap: 2, paintMs: 0 });
+    expect(RAIN_TIERS[RAIN_TIER_MAX]).toEqual({ dprCap: 1, paintMs: 50 });
+    for (let i = 1; i < RAIN_TIERS.length; i++) {
+      expect(RAIN_TIERS[i]!.dprCap).toBeLessThanOrEqual(RAIN_TIERS[i - 1]!.dprCap);
+      expect(RAIN_TIERS[i]!.paintMs).toBeGreaterThanOrEqual(RAIN_TIERS[i - 1]!.paintMs);
+    }
+  });
+
+  it("the phone trim's fixed law stands above the ladder at every tier", () => {
+    for (let tier = 0; tier <= RAIN_TIER_MAX; tier++) {
+      expect(rainTierDprCap(tier, true)).toBe(1);
+      expect(rainTierPaintMs(tier, true)).toBe(RAIN_PHONE_PAINT_MS);
+    }
+    // Off the phone, the tier's own law stands:
+    expect(rainTierDprCap(0, false)).toBe(2);
+    expect(rainTierPaintMs(0, false)).toBe(0);
+    expect(rainTierDprCap(RAIN_TIER_MAX, false)).toBe(1);
+    expect(rainTierPaintMs(RAIN_TIER_MAX, false)).toBe(50);
+  });
+
+  it("heavy work steps the tier down one — but only after the settle spell, in paints and in time", () => {
+    const settled = RAIN_TIER_SETTLE_PAINTS;
+    const spell = RAIN_TIER_SETTLE_MS;
+    // A heavy paint cost, tier not yet settled in paints: hold.
+    expect(rainTierStep(0, 20, 16, settled - 1, spell)).toBe(0);
+    // Settled in paints but not yet in time: hold — the spell has two legs.
+    expect(rainTierStep(0, 20, 16, settled, spell - 1)).toBe(0);
+    // Settled on both legs and heavy: one step down.
+    expect(rainTierStep(0, 20, 16, settled, spell)).toBe(1);
+    expect(rainTierStep(2, 20, 16, settled, spell)).toBe(3);
+    // A laboring frame rhythm alone (cheap paint, seized frames) also steps down.
+    expect(rainTierStep(0, 2, 60, settled, spell)).toBe(1);
+    // The ladder's floor holds.
+    expect(rainTierStep(RAIN_TIER_MAX, 20, 60, settled, spell)).toBe(RAIN_TIER_MAX);
+  });
+
+  it("a long clean run steps back up one — recovery is patient, and the ceiling holds", () => {
+    const paints = RAIN_TIER_RECOVER_PAINTS;
+    const span = RAIN_TIER_RECOVER_MS;
+    expect(rainTierStep(2, 2, 16, paints - 1, span)).toBe(2);
+    expect(rainTierStep(2, 2, 16, paints, span - 1)).toBe(2);
+    expect(rainTierStep(2, 2, 16, paints, span)).toBe(1);
+    expect(rainTierStep(0, 2, 16, paints, span)).toBe(0);
+    // Clean paint but a middling frame rhythm: no recovery yet.
+    expect(rainTierStep(2, 2, 24, paints, span)).toBe(2);
+    // Clean paint but a laboring frame rhythm: the heavy path wins — it steps down.
+    expect(rainTierStep(2, 2, 40, paints, span)).toBe(3);
+  });
+
+  it("middling work holds the tier where it stands", () => {
+    expect(rainTierStep(1, 8, 24, RAIN_TIER_RECOVER_PAINTS * 2, RAIN_TIER_RECOVER_MS * 2)).toBe(1);
+    expect(rainTierStep(3, 8, 24, 0, 0)).toBe(3);
+  });
+
+  it("the ease never reaches the design: glyph size, density, palettes stand as locked", () => {
+    expect(SANDBOX_FONT_SIZE).toBe(12);
+    expect(SANDBOX_DENSITY).toBe(0.7);
+    expect(SANDBOX_GOLD).toEqual({ body: "255, 190, 10", head: "255, 244, 190" });
+    expect(SANDBOX_RED).toEqual({ body: "255, 45, 45", head: "255, 210, 200" });
+  });
+
+  it("the fade is reckoned by time: one standing frame is the standing fade, two spans fade as two frames", () => {
+    expect(sandboxFadeAlpha(1)).toBeCloseTo(SANDBOX_FADE_ALPHA, 10);
+    expect(sandboxFadeAlpha(2)).toBeCloseTo(1 - (1 - SANDBOX_FADE_ALPHA) ** 2, 10);
+    expect(sandboxFadeAlpha(0)).toBe(0);
+    expect(sandboxFadeAlpha(0.5)).toBeLessThan(SANDBOX_FADE_ALPHA);
+    expect(sandboxFadeAlpha(4)).toBeGreaterThan(sandboxFadeAlpha(2));
   });
 });

@@ -38,7 +38,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  RAIN_PHONE_PAINT_MS,
   SANDBOX_DENSITY,
   SANDBOX_FONT_SIZE,
   SANDBOX_GOLD,
@@ -46,9 +45,12 @@ import {
   SANDBOX_SPEED_LEVEL,
   SANDBOX_SPEED_STEPS,
   makeSandboxColumn,
-  rainDprCap,
   rainPhoneTrim,
+  rainTierDprCap,
+  rainTierPaintMs,
+  rainTierStep,
   sandboxColumnGlyphs,
+  sandboxFadeAlpha,
   sandboxWakeRoll,
   stepSandboxColumn,
   type SandboxColumn,
@@ -191,6 +193,24 @@ export function SandboxRain({
       );
     let lastPaint = 0;
 
+    // THE DESKTOP EASE (sandboxRain.ts carries the law): the
+    // governor's standing — which tier this surface paints
+    // at, how many paints it has served there, and the two
+    // smoothed measures it listens to (the paint's own cost,
+    // the frame's rhythm). The tier stands on the wrap's
+    // data, where a measuring eye can read it.
+    let tier = 0;
+    let paintsAtTier = 0;
+    let tierSince = 0;
+    let paintEma: number | null = null;
+    let frameEma: number | null = null;
+    let lastFrameAt = 0;
+    let appliedDpr = 0;
+    let cssWidth = 0;
+    let cssHeight = 0;
+    wrap.dataset["rainTier"] = "0";
+    const effectiveDprCap = () => rainTierDprCap(tier, phoneTrimNow());
+
     let columns: SandboxColumn[] = [];
     let width = 0;
     let height = 0;
@@ -237,29 +257,46 @@ export function SandboxRain({
       for (const column of columns) if (column.active) paintColumn(column);
     };
 
-    const resize = () => {
-      const rect = wrap.getBoundingClientRect();
-      width = Math.max(2, Math.floor(rect.width));
-      height = Math.max(2, Math.floor(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, rainDprCap(phoneTrimNow()));
-      const pxWidth = Math.floor(width * dpr);
-      const pxHeight = Math.floor(height * dpr);
+    // The canvas backing, at the cap the standing law gives
+    // (the phone trim's, or the governor tier's). Re-applying
+    // it never touches the streams: their measure is CSS
+    // pixels, which do not move when the backing does — so a
+    // tier step eases the surface without restarting the rain.
+    const applyBacking = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, effectiveDprCap());
+      appliedDpr = dpr;
+      const pxWidth = Math.floor(cssWidth * dpr);
+      const pxHeight = Math.floor(cssHeight * dpr);
       if (canvas.width !== pxWidth) canvas.width = pxWidth;
       if (canvas.height !== pxHeight) canvas.height = pxHeight;
       ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (ctx) {
         ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, cssWidth, cssHeight);
       }
-      const colCount = Math.ceil(width / fontSize) + 1;
-      columns = [];
-      for (let i = 0; i < colCount; i++) {
-        const column = makeSandboxColumn(i * fontSize, Math.random, density);
-        // A newborn word stream may take one of the user's own
-        // records (inside surfaces only — the ref stands empty
-        // everywhere else, and the standing rain stands whole).
-        applyRainDataToken(column, dataTokens.ref.current);
-        columns.push(column);
+      width = cssWidth;
+      height = cssHeight;
+    };
+
+    const resize = () => {
+      const rect = wrap.getBoundingClientRect();
+      const w = Math.max(2, Math.floor(rect.width));
+      const h = Math.max(2, Math.floor(rect.height));
+      const sizeChanged = w !== cssWidth || h !== cssHeight;
+      cssWidth = w;
+      cssHeight = h;
+      applyBacking();
+      if (sizeChanged) {
+        const colCount = Math.ceil(cssWidth / fontSize) + 1;
+        columns = [];
+        for (let i = 0; i < colCount; i++) {
+          const column = makeSandboxColumn(i * fontSize, Math.random, density);
+          // A newborn word stream may take one of the user's own
+          // records (inside surfaces only — the ref stands empty
+          // everywhere else, and the standing rain stands whole).
+          applyRainDataToken(column, dataTokens.ref.current);
+          columns.push(column);
+        }
       }
       if (reduced || settings.paused) paintStill();
     };
@@ -280,24 +317,39 @@ export function SandboxRain({
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      // The governor's ear for the frame's rhythm: a delta is
+      // folded in capped at 100ms — a tab switch or a seizure
+      // counts as a laboring frame, never as more than one.
+      if (lastFrameAt > 0) {
+        const delta = now - lastFrameAt;
+        if (delta > 0) {
+          const sample = Math.min(delta, 100);
+          frameEma = frameEma === null ? sample : frameEma * 0.95 + sample * 0.05;
+        }
+      }
+      lastFrameAt = now;
       if (!ctx || !visible || document.hidden || settings.paused) {
         lastTime = now;
         return;
       }
-      // The phone trim's paint interval: lastTime is left
-      // standing on a skipped frame, so the paint that lands
-      // advances the streams by the whole elapsed span — the
-      // fall keeps its true speed; the phone simply paints
-      // it at 30Hz instead of 60, half the canvas work for
-      // the same rain.
-      if (phoneTrimNow() && now - lastPaint < RAIN_PHONE_PAINT_MS) {
+      // The standing paint interval — the phone trim's ~33ms,
+      // or the governor tier's. lastTime is left standing on
+      // a skipped frame, so the paint that lands advances the
+      // streams by the whole elapsed span: the fall keeps its
+      // true speed at any cadence, and the fade (reckoned by
+      // elapsed time, sandboxFadeAlpha) keeps the trails
+      // their true length with it.
+      const trim = phoneTrimNow();
+      const paintMs = rainTierPaintMs(tier, trim);
+      if (paintMs > 0 && now - lastPaint < paintMs) {
         return;
       }
       lastPaint = now;
       const dt = Math.min((now - lastTime) / 16.667, 4) || 1;
       lastTime = now;
+      const paintStart = performance.now();
       /* Fade previous frame toward black -> long glowing trails */
-      ctx.fillStyle = "rgba(0, 0, 0, 0.085)";
+      ctx.fillStyle = `rgba(0, 0, 0, ${sandboxFadeAlpha(dt)})`;
       ctx.fillRect(0, 0, width, height);
       ctx.font = `700 ${fontSize}px 'Courier New', 'MS Gothic', monospace`;
       ctx.textBaseline = "top";
@@ -314,6 +366,28 @@ export function SandboxRain({
         // births, never a stream mid-fall.
         if (column.y < fellFrom) applyRainDataToken(column, dataTokens.ref.current);
         paintColumn(column);
+      }
+      // The governor's other ear: what this paint cost,
+      // smoothed. Under the phone trim the law is fixed and
+      // the governor stands down; everywhere else it steps
+      // the tier by the model's law, and a step that moves
+      // the backing cap re-applies the backing — the streams
+      // themselves never restart for it.
+      const cost = performance.now() - paintStart;
+      paintEma = paintEma === null ? cost : paintEma * 0.9 + cost * 0.1;
+      paintsAtTier++;
+      if (tierSince === 0) tierSince = now;
+      if (!trim) {
+        const next = rainTierStep(tier, paintEma, frameEma ?? 0, paintsAtTier, now - tierSince);
+        if (next !== tier) {
+          tier = next;
+          paintsAtTier = 0;
+          tierSince = now;
+          wrap.dataset["rainTier"] = String(tier);
+          if (Math.min(window.devicePixelRatio || 1, rainTierDprCap(tier, false)) !== appliedDpr) {
+            applyBacking();
+          }
+        }
       }
     };
     if (!reduced && !settings.paused) {

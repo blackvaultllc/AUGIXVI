@@ -86,6 +86,132 @@ export function rainDprCap(phoneTrim: boolean): number {
 /** The phone trim's paint interval — the rain paints at most this often on a phone. */
 export const RAIN_PHONE_PAINT_MS = 33;
 
+/**
+ * THE TRAIL'S FADE (the painter's standing measure): each
+ * paint lays this much black over the last, and the trails
+ * die by it. The fade is reckoned per unit of TIME, not per
+ * paint — sandboxFadeAlpha below — so a surface painting at
+ * a looser cadence fades its trails at the same rate per
+ * second as one painting every frame: the trails keep their
+ * true length at any cadence, and the full-rate paint is
+ * this value exactly.
+ */
+export const SANDBOX_FADE_ALPHA = 0.085;
+
+/** The fade laid down by one paint that spans dtFrames of the standing frame (16.667ms). */
+export function sandboxFadeAlpha(dtFrames: number): number {
+  return 1 - Math.pow(1 - SANDBOX_FADE_ALPHA, Math.max(0, dtFrames));
+}
+
+/**
+ * THE DESKTOP EASE (owner order 2026-12-09: on his COMPUTER
+ * "the Matrix in the back, it's really choppy — can we
+ * loosen up that Matrix so it can move smoother?"). The
+ * phone trim's thinking, carried to the desktop: the rain
+ * itself does not change — same glyphs, same 12px, same
+ * palettes, same words, same density — only how hard a
+ * struggling machine works to paint it. A governor listens
+ * to the paint's own cost and to the frame's rhythm, and
+ * steps the surface down a ladder of backing resolution and
+ * paint cadence while the machine labors, stepping back up
+ * only after a long clean run (the hysteresis keeps it from
+ * hunting). Tier 0 is the standing desktop measure, whole.
+ * The phone trim stands apart and above this ladder: where
+ * it applies, its fixed law (backing 1, ~33ms) rules, as
+ * before. Pure law, unit-tested; the painter keeps the ears.
+ */
+export interface RainTier {
+  /** Canvas backing cap at this tier, device pixels per CSS pixel. */
+  readonly dprCap: number;
+  /** Paint at most this often at this tier, ms; 0 paints every frame. */
+  readonly paintMs: number;
+}
+
+/** The ladder, whole at the top, loosest at the bottom. */
+export const RAIN_TIERS: readonly RainTier[] = [
+  { dprCap: 2, paintMs: 0 },
+  { dprCap: 1.5, paintMs: 0 },
+  { dprCap: 1, paintMs: 0 },
+  { dprCap: 1, paintMs: RAIN_PHONE_PAINT_MS },
+  { dprCap: 1, paintMs: 50 },
+];
+
+/** The loosest tier's index. */
+export const RAIN_TIER_MAX = RAIN_TIERS.length - 1;
+
+/** A paint whose smoothed cost runs past this is heavy work for the machine. */
+export const RAIN_HEAVY_PAINT_MS = 11;
+/** A frame rhythm slower than this (smoothed) is a machine laboring, whatever the cause. */
+export const RAIN_HEAVY_FRAME_MS = 34;
+/** Below this paint cost, the machine is running clean. */
+export const RAIN_CLEAN_PAINT_MS = 4.5;
+/** A frame rhythm quicker than this is clean running. */
+export const RAIN_CLEAN_FRAME_MS = 18;
+/** Paints a tier must serve before the governor steps it down — a spell, not a stumble. */
+export const RAIN_TIER_SETTLE_PAINTS = 5;
+/** Time a tier must stand before the governor steps it down, ms — the spell's other leg. */
+export const RAIN_TIER_SETTLE_MS = 1200;
+/** Paints of clean running before the governor steps back up — recovery is patient. */
+export const RAIN_TIER_RECOVER_PAINTS = 300;
+/** Time of clean running before the governor steps back up, ms. */
+export const RAIN_TIER_RECOVER_MS = 15000;
+
+function clampTier(tier: number): number {
+  return Math.min(Math.max(Math.floor(tier), 0), RAIN_TIER_MAX);
+}
+
+/**
+ * The governor's one step: from the tier standing, the
+ * smoothed paint cost, the smoothed frame rhythm, and how
+ * long this tier has stood (in paints and in time), decide
+ * the tier that stands next. Heavy work steps down one tier
+ * once the tier has stood its settle spell; a long clean
+ * run steps up one; anything between holds. The spell is
+ * reckoned in paints AND time together, because a seized
+ * machine paints rarely — a spell counted in paints alone
+ * would never complete on the very machine that needs it.
+ */
+export function rainTierStep(
+  tier: number,
+  paintEmaMs: number,
+  frameEmaMs: number,
+  paintsAtTier: number,
+  msAtTier: number,
+): number {
+  const t = clampTier(tier);
+  const heavy = paintEmaMs > RAIN_HEAVY_PAINT_MS || frameEmaMs > RAIN_HEAVY_FRAME_MS;
+  if (
+    heavy &&
+    t < RAIN_TIER_MAX &&
+    paintsAtTier >= RAIN_TIER_SETTLE_PAINTS &&
+    msAtTier >= RAIN_TIER_SETTLE_MS
+  ) {
+    return t + 1;
+  }
+  const clean = paintEmaMs < RAIN_CLEAN_PAINT_MS && frameEmaMs < RAIN_CLEAN_FRAME_MS;
+  if (
+    clean &&
+    t > 0 &&
+    paintsAtTier >= RAIN_TIER_RECOVER_PAINTS &&
+    msAtTier >= RAIN_TIER_RECOVER_MS
+  ) {
+    return t - 1;
+  }
+  return t;
+}
+
+/** The backing cap standing for a surface: the phone trim's law first, else the tier's. */
+export function rainTierDprCap(tier: number, phoneTrim: boolean): number {
+  if (phoneTrim) return rainDprCap(true);
+  return RAIN_TIERS[clampTier(tier)]?.dprCap ?? rainDprCap(false);
+}
+
+/** The paint interval standing for a surface: the phone trim's law first, else the tier's. */
+export function rainTierPaintMs(tier: number, phoneTrim: boolean): number {
+  if (phoneTrim) return RAIN_PHONE_PAINT_MS;
+  return RAIN_TIERS[clampTier(tier)]?.paintMs ?? 0;
+}
+
 /** Of the streams that carry a token, this share carries the full creed. */
 export const SANDBOX_CREED_SHARE = 0.14;
 
