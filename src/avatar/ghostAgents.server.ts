@@ -14,10 +14,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { verifySupabaseOperatorSession } from "./operatorAuth.server";
 import { getGhostInvitationStore } from "./ghostAgentsStore.server";
+import { getGhostRegistryStore } from "./ghostRegistryStore.server";
 import {
   HELD_NUMBERS,
   NUMBERLESS_CLIENTS,
   STRAIGHT_AGENTS,
+  agentSlots,
   buildGhostInvitationDraft,
   ghostInvitationEmail,
   ghostPoolCount,
@@ -26,6 +28,19 @@ import {
   type HeldNumber,
   type StraightAgent,
 } from "./ghostAgents";
+import {
+  buildGhostApplication,
+  buildGhostRegistryExport,
+  isGhostRole,
+  markGhostRegistration,
+  registrySlotCounts,
+  slotsWithRegistrations,
+  type GhostRegistration,
+  type GhostRegistryExport,
+  type GhostRole,
+  type RegistrySlot,
+  type RegistrySlotCounts,
+} from "./ghostRegistry";
 
 type TokenInput = { accessToken: string };
 
@@ -51,8 +66,17 @@ export interface GhostPoolView {
   held: readonly HeldNumber[];
   clients: readonly { name: string; standing: string }[];
   poolCount: number;
+  /** The whole number space as slots, the registry laid over them. */
+  slots: readonly RegistrySlot[];
+  slotCounts: RegistrySlotCounts;
+  /** The registrations on file — applied, active, vacated. */
+  registrations: readonly GhostRegistration[];
+  /** The export the IEM website consumes; null where no core store. */
+  registryExport: GhostRegistryExport | null;
   invitations: (GhostInvitation & { emailSubject: string; emailBody: string })[];
 }
+
+const emptySlots = slotsWithRegistrations(agentSlots(), { registrations: [] });
 
 const emptyView: GhostPoolView = {
   authorized: false,
@@ -61,6 +85,10 @@ const emptyView: GhostPoolView = {
   held: HELD_NUMBERS,
   clients: NUMBERLESS_CLIENTS,
   poolCount: ghostPoolCount(),
+  slots: emptySlots,
+  slotCounts: registrySlotCounts(emptySlots),
+  registrations: [],
+  registryExport: null,
   invitations: [],
 };
 
@@ -74,6 +102,9 @@ export const getGhostPool = createServerFn({ method: "POST" })
     const store = await getGhostInvitationStore();
     if (!store) return { ...emptyView, authorized: true };
     const file = await store.read();
+    const registryStore = await getGhostRegistryStore();
+    const registry = registryStore ? await registryStore.read() : { registrations: [] };
+    const slots = slotsWithRegistrations(agentSlots(), registry);
     return {
       authorized: true,
       storageAvailable: true,
@@ -81,6 +112,10 @@ export const getGhostPool = createServerFn({ method: "POST" })
       held: HELD_NUMBERS,
       clients: NUMBERLESS_CLIENTS,
       poolCount: ghostPoolCount(),
+      slots,
+      slotCounts: registrySlotCounts(slots),
+      registrations: registry.registrations,
+      registryExport: registryStore ? buildGhostRegistryExport(registry, Date.now()) : null,
       invitations: file.invitations.map((invitation) => {
         const email = ghostInvitationEmail(invitation);
         return { ...invitation, emailSubject: email.subject, emailBody: email.body };
@@ -141,6 +176,106 @@ export const draftGhostInvitation = createServerFn({ method: "POST" })
       authorized: true,
       ok: true,
       note: "Draft saved in the office. Nothing was sent — the invitation goes out only when you send the email.",
+    };
+  });
+
+/* ------------------------------------------------------------------ */
+/* The registry desk — applications in, the owner's marks              */
+/* ------------------------------------------------------------------ */
+
+export type RecordGhostApplicationInput = TokenInput & {
+  name: string;
+  email: string;
+  location: string;
+  role: GhostRole;
+  requestedNumber: number | null;
+};
+
+export type GhostRegistryResult = { authorized: boolean; ok: boolean; note: string };
+
+/**
+ * Record an agent application. Its submission fills a slot
+ * as APPLIED — pending the owner. It seats nobody, sends
+ * nothing, and opens nothing: the applicant never touches
+ * this construct; the IEM website is their only door, and
+ * it is a separate pass.
+ */
+export const recordGhostApplication = createServerFn({ method: "POST" })
+  .validator((input: unknown): RecordGhostApplicationInput => {
+    const v = input as RecordGhostApplicationInput;
+    if (
+      !isTokenInput(input) ||
+      typeof v.name !== "string" ||
+      typeof v.email !== "string" ||
+      typeof v.location !== "string" ||
+      !isGhostRole(v.role) ||
+      (v.requestedNumber !== null && typeof v.requestedNumber !== "number")
+    ) {
+      throw new Error("Invalid ghost application request.");
+    }
+    return v;
+  })
+  .handler(async ({ data }): Promise<GhostRegistryResult> => {
+    if (!(await authorized(data.accessToken))) {
+      return { authorized: false, ok: false, note: "The operator session is gone — sign in again." };
+    }
+    const store = await getGhostRegistryStore();
+    if (!store) {
+      return { authorized: true, ok: false, note: "The ghost registry lives on the core machine — no local store here." };
+    }
+    const file = await store.read();
+    const built = buildGhostApplication(file, {
+      name: data.name,
+      email: data.email,
+      location: data.location,
+      role: data.role,
+      requestedNumber: data.requestedNumber,
+      at: Date.now(),
+    });
+    if (!built.ok) return { authorized: true, ok: false, note: built.reason };
+    file.registrations.push(built.registration);
+    await store.write(file);
+    return {
+      authorized: true,
+      ok: true,
+      note: `Application recorded — Ghost ${String(built.registration.number).padStart(3, "0")} is filled as APPLIED. Nobody is seated until you approve.`,
+    };
+  });
+
+export type MarkGhostRegistrationInput = TokenInput & {
+  id: string;
+  mark: "active" | "vacated";
+};
+
+/**
+ * The owner's marks on a registration: "active" seats the
+ * agent (his word alone), "vacated" rotates them out and
+ * frees the slot. The machine marks nothing on its own.
+ */
+export const markGhostRegistrationStatus = createServerFn({ method: "POST" })
+  .validator((input: unknown): MarkGhostRegistrationInput => {
+    const v = input as MarkGhostRegistrationInput;
+    if (!isTokenInput(input) || typeof v.id !== "string" || (v.mark !== "active" && v.mark !== "vacated")) {
+      throw new Error("Invalid ghost registration mark.");
+    }
+    return v;
+  })
+  .handler(async ({ data }): Promise<GhostRegistryResult> => {
+    if (!(await authorized(data.accessToken))) {
+      return { authorized: false, ok: false, note: "The operator session is gone — sign in again." };
+    }
+    const store = await getGhostRegistryStore();
+    if (!store) {
+      return { authorized: true, ok: false, note: "The ghost registry lives on the core machine — no local store here." };
+    }
+    const file = await store.read();
+    const result = markGhostRegistration(file, data.id, data.mark, Date.now());
+    if (!result.ok) return { authorized: true, ok: false, note: result.reason };
+    await store.write(result.file);
+    return {
+      authorized: true,
+      ok: true,
+      note: data.mark === "active" ? "Seated on your word — the agent is active." : "Rotated out — the slot is free again.",
     };
   });
 
