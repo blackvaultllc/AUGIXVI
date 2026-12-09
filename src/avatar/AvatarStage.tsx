@@ -22,7 +22,6 @@ import {
   BookOpen,
   Box,
   Brain,
-  Bug,
   Building2,
   Clapperboard,
   Camera,
@@ -162,7 +161,9 @@ import {
 import {
   ADDRESSEE_NAMES,
   DEFAULT_ADDRESSEE,
+  SEAT_SPEAKER_NAME,
   detectAddressee,
+  seatSpeakerDirective,
   speakerDirective,
   type Addressee,
 } from "./addressee";
@@ -1217,8 +1218,18 @@ export function AvatarStage({
   // labeled ANUBIS whose words denied being Anubis).
   const [addressee, setAddressee] = useState<Addressee>(DEFAULT_ADDRESSEE);
   const addresseeRef = useRef<Addressee>(DEFAULT_ADDRESSEE);
+  // THE SEAT LAW (cleanup pass 2026-12-09 — addressee.ts): the
+  // standing conversation is with Ma'at at her seat. A god governs
+  // the reply only when he is EXPLICITLY addressed or called —
+  // applyAddressee marks that here (any move away from the default
+  // is an explicit call; a return to the default clears it, and
+  // the detection seam below marks an explicit address of the
+  // default god itself). Unaddressed, the seat directive governs
+  // and the record carries her name — label and words, one state.
+  const addresseeExplicitRef = useRef(false);
   const applyAddressee = useCallback((next: Addressee) => {
     addresseeRef.current = next;
+    addresseeExplicitRef.current = next !== DEFAULT_ADDRESSEE;
     setAddressee(next);
   }, []);
   // PRESENCE DOCTRINE (owner order 2026-11-22; rules in
@@ -1971,7 +1982,11 @@ export function AvatarStage({
         // The speaker of record (routing law): the addressee at
         // this reply's moment — the same state the reply prompt
         // carried — so the log's label is the name that spoke.
-        speaker: ADDRESSEE_NAMES[addresseeRef.current],
+        // The seat law (cleanup pass 2026-12-09): unaddressed,
+        // the reply is Ma'at's and the record carries HER name.
+        speaker: addresseeExplicitRef.current
+          ? ADDRESSEE_NAMES[addresseeRef.current]
+          : SEAT_SPEAKER_NAME,
       }),
     );
     // Every exchange also goes to the CORE's durable memory (Part 30):
@@ -3444,6 +3459,9 @@ export function AvatarStage({
       const addressedGod = detectAddressee(text);
       if (addressedGod && addressedGod !== addresseeRef.current) {
         applyAddressee(addressedGod);
+        // An explicit address governs even when it names the
+        // default god (the seat law — addressee.ts).
+        addresseeExplicitRef.current = true;
         if (addressedGod === "montu") {
           if (frontGodRef.current !== "montu") selectGodRef.current("montu");
         } else if (frontGodRef.current === "montu") {
@@ -4806,7 +4824,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // routing state (routing law): this reply speaks as the
       // addressee, under his name — the same name the thread label
       // shows for it.
-      getSpeakerDirective: () => speakerDirective(addresseeRef.current),
+      getSpeakerDirective: () =>
+        addresseeExplicitRef.current
+          ? speakerDirective(addresseeRef.current)
+          : seatSpeakerDirective(),
       // The speaker's VOICE, read fresh per spoken line from the
       // same routing state (owner expansion 2026-11-26): a reply
       // speaks in the addressed god's own voice — his Voice Lab
@@ -5914,7 +5935,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Gamepad2, label: "Games", open: () => setGamesOpen(true) },
         { icon: Sparkles, label: "Daily Training", open: () => setTrainingOpen(true) },
         { icon: Eye, label: "Sight Log", open: () => setSightLogOpen(true) },
-        { icon: Bug, label: "Sandbox", open: () => setSandboxOpen(true) },
+        /* THE SANDBOX ROW IS OUT OF THE MENU (owner order
+           2026-12-09): the sand code's options do not stand in
+           the settings/menu anymore — the Sandbox stays in its
+           own container (SandboxWindow) and opens by his word
+           ("open sandbox", the room command). The feature is
+           untouched; only its menu row is gone. */
         { icon: FlaskConical, label: "Test Area", open: () => setTestAreaOpen(true) },
         { icon: Network, label: "Anatomy", open: () => setAnatomyOpen(true) },
         { icon: Binary, label: "Binary", open: () => setBinaryOpen(true) },
@@ -6348,7 +6374,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     onClick={() => setTrainingOpen(true)}
                   />
                   <CommandAction icon={Eye} label="Sight Log" onClick={() => setSightLogOpen(true)} />
-                  <CommandAction icon={Bug} label="Sandbox" onClick={() => setSandboxOpen(true)} />
+                  {/* THE SANDBOX TILE IS OUT OF THE TOOLS SECTION
+                      (owner order 2026-12-09): no sand-code option
+                      stands in the settings anymore — the Sandbox
+                      keeps its own container (SandboxWindow) and
+                      opens by his word ("open sandbox"). */}
                   <CommandAction
                     icon={FlaskConical}
                     label="Test Area"
