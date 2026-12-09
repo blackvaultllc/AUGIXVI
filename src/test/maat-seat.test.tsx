@@ -117,11 +117,20 @@ describe("Ma'at's medallion — the seat's furniture in her name", () => {
     );
   }
 
-  it("her name plate stands: MA'AT — Truth · Balance · Order", () => {
+  it("her name plate stands OFF her (owner order 2026-12-09): not in her seat — the stage stands it in the bottom-left corner, words unchanged", () => {
     const html = renderSeat();
-    expect(html).toContain("maat-medallion__plate");
-    expect(html).toContain("Ma&#x27;at");
-    expect(html).toContain("Truth · Balance · Order");
+    expect(html).not.toContain("maat-medallion__plate");
+    const stageSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/AvatarStage.tsx"),
+      "utf8",
+    );
+    expect(stageSource).toContain("maat-medallion__plate maat-stage-plate");
+    expect(stageSource).toContain("Truth · Balance · Order");
+    const fixSheet = readFileSync(
+      path.join(process.cwd(), "src/avatar/stage-fix-round.css"),
+      "utf8",
+    );
+    expect(fixSheet).toContain(".avatar-stage .maat-stage-plate");
   });
 
   it("her bar is hers: the field and the send key name Ma'at", () => {

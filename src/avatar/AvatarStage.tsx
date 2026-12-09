@@ -7308,6 +7308,26 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onToggleVisible={toggleVoiceCluster}
         />
       )}
+      {/* HER NAME PLATE — OFF HER, IN THE CORNER (owner
+          order, voice call 2026-12-09): the gold plate that
+          stood under her face in her seat must not sit on or
+          around her — "nothing around her but her." It moves,
+          it is not deleted: the same plate, the same words
+          (MA'AT — Truth · Balance · Order), standing in the
+          stage's BOTTOM-LEFT corner, clear of her medallion
+          and clear of her bar (stage-fix-round.css §65: at
+          the bar's own level on the wide stage, where the
+          centered bar never reaches; lifted above the bar on
+          the phone, where the bar spans the width). It stands
+          with her seat and folds with it — the same gate as
+          her medallion above. Khadija's side keeps her own
+          plate where it stands; that side is untouched. */}
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
+        <div className="maat-medallion__plate maat-stage-plate" aria-label="Ma'at — Truth, Balance, Order">
+          <span className="maat-medallion__plate-name">Ma&apos;at</span>
+          <span className="maat-medallion__plate-role">Truth · Balance · Order</span>
+        </div>
+      )}
       {/* THE TOP BAR — THREE SYMBOLS (owner order 2026-11-27
           ~23:03 CST, phone fix pass 7 — superseding the left rail
           of 2026-11-26): "move the notification button make it

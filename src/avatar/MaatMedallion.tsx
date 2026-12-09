@@ -8,7 +8,9 @@
  * her own clips, waking on open, the idle loop as her living
  * state, her working clip with the gold headphones she wears
  * herself, making into milestone on a run), her name plate
- * under the face (MA'AT — Truth · Balance · Order), her
+ * (MA'AT — Truth · Balance · Order — moved off her to the
+ * stage's bottom-left corner by his order 2026-12-09; the
+ * stage renders it now, not this seat), her
  * speech bubble below her chin with its tail up at her mouth,
  * her BAR under her, and the seat's three-lines menu stack
  * with its keys, message tools, ability switches, and ledger.
@@ -913,13 +915,15 @@ export function MaatMedallion({
           actionSignal={actionSignal}
         />
       </div>
-      {/* HER NAME PLATE (the approved sandbox's plate, in
-          the seat): her name and her measure stand under her
-          face — MA'AT — Truth · Balance · Order. */}
-      <div className="maat-medallion__plate" aria-label="Ma'at — Truth, Balance, Order">
-        <span className="maat-medallion__plate-name">Ma&apos;at</span>
-        <span className="maat-medallion__plate-role">Truth · Balance · Order</span>
-      </div>
+      {/* HER NAME PLATE — MOVED OFF HER (owner order, voice
+          call 2026-12-09): the gold plate that stood under
+          her face in this seat is gone from the medallion —
+          "nothing around her but her." The plate itself is
+          not deleted: the stage stands it in the bottom-left
+          corner, clear of her and clear of her bar, with its
+          text unchanged (AvatarStage.tsx, dressed in
+          stage-fix-round.css §65). Khadija's own seat keeps
+          her plate where it stands — that side is untouched. */}
       {/* HER SPEECH BUBBLE (owner order 2026-12-06, his phone
           screenshot): his latest answer pops up at his mouth in
           a comic bubble — black, gold border, his red name at

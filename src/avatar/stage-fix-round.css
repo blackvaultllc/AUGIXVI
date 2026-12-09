@@ -4463,3 +4463,31 @@
     animation: none;
   }
 }
+
+/* ================================================================
+   65) HER NAME PLATE — OFF HER, IN THE BOTTOM-LEFT CORNER
+   (owner order, voice call 2026-12-09): the gold plate that
+   stood under her face in her seat must not sit on or around
+   her — "nothing around her but her." The plate moves; it is
+   not deleted: the same pill, the same words, the same dress
+   (.maat-medallion__plate in styles.css stands untouched —
+   Khadija's seat wears it still), seated by the stage at the
+   BOTTOM-LEFT corner of the screen. On the wide stage it
+   stands at the bar's own level: her bar is centered at
+   min(640px, 94vw), so the corner is clear of it. On the
+   phone the bar spans the width, so there the plate lifts
+   above the bar by the bar's own measure plus a breath —
+   bottom-left still, clear of the bar still. It never stands
+   on her, beside her medallion, or over the rain's center.
+   ================================================================ */
+.avatar-stage .maat-stage-plate {
+  position: fixed;
+  left: 0.75rem;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+}
+@media (max-width: 820px) {
+  .avatar-stage .maat-stage-plate {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 4.1rem);
+  }
+}

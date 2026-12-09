@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   RAIN_DATA_TOKEN_MAX,
@@ -81,5 +83,28 @@ describe("rain data — a stream takes a data token", () => {
     const column: { token: string | null } = { token: "KING ZERO" };
     applyRainDataToken(column, [], () => 0);
     expect(column.token).toBe("KING ZERO");
+  });
+});
+
+describe("rain data — the front door never carries it (owner order 2026-12-09)", () => {
+  const rainSource = readFileSync(path.join(process.cwd(), "src/avatar/SandboxRain.tsx"), "utf8");
+  const gateSource = readFileSync(path.join(process.cwd(), "src/avatar/OperatorGate.tsx"), "utf8");
+  const stageSource = readFileSync(path.join(process.cwd(), "src/avatar/AvatarStage.tsx"), "utf8");
+
+  it("the token feed only ever loads on the inside surface", () => {
+    // The one gate on the only road to the record door: an
+    // "outside" rain returns before any load is attempted, so
+    // no record token can ever reach its canvas.
+    expect(rainSource).toContain('if (surface !== "inside") return;');
+    expect(rainSource).toContain("useRainDataTokens(surface)");
+  });
+
+  it("the landing and the sign-in stand in the outside rain — decorative only", () => {
+    expect(gateSource).toContain('<SandboxRain surface="outside" variant="page"');
+    expect(gateSource).not.toContain('surface="inside"');
+  });
+
+  it("the signed-in stage keeps the true-information rain behind her", () => {
+    expect(stageSource).toContain('<SandboxRain surface="inside" variant="stage" />');
   });
 });
