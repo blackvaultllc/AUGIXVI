@@ -4062,27 +4062,56 @@
   align-items: center;
   gap: 0.55rem;
 }
+/* THE ATTEND GLOW, REBUILT FOR HER MOTION (owner order
+   2026-12-09: her window "must not cloud her moving" — she
+   must be the fastest moving thing in the system). The glow
+   used to animate the medallion's own box-shadow: a shadow
+   animation repaints her whole window every frame it runs,
+   taxing the very frames her clips need. The dress is the
+   same — the resting shadow stands static on her circle,
+   and the brightening rides a layer of its own on her
+   wrapper, as an OPACITY pulse (the compositor's cheap
+   path: no repaint of her window at all). Same gold, same
+   2.4s breath, same states — working, waiting, making. */
 .avatar-stage .osiris-medallion .maat-presence[data-presence="working"],
 .avatar-stage .osiris-medallion .maat-presence[data-presence="waiting"],
 .avatar-stage .osiris-medallion .maat-presence[data-presence="making"] {
+  box-shadow:
+    0 10px 28px rgb(10 20 40 / 28%),
+    0 0 0 1px rgb(212 175 55 / 35%);
+}
+.avatar-stage
+  .osiris-medallion
+  .osiris-presence:has(
+    > .maat-presence[data-presence="working"],
+    > .maat-presence[data-presence="waiting"],
+    > .maat-presence[data-presence="making"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 2px rgb(212 175 55 / 60%),
+    0 0 18px rgb(212 175 55 / 30%);
+  opacity: 0;
+  pointer-events: none;
   animation: maat-attend-glow 2.4s ease-in-out infinite;
 }
 @keyframes maat-attend-glow {
   0%,
   100% {
-    box-shadow:
-      0 10px 28px rgb(10 20 40 / 28%),
-      0 0 0 1px rgb(212 175 55 / 35%);
+    opacity: 0;
   }
   50% {
-    box-shadow:
-      0 10px 28px rgb(10 20 40 / 28%),
-      0 0 0 2px rgb(212 175 55 / 60%),
-      0 0 18px rgb(212 175 55 / 30%);
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .avatar-stage .osiris-medallion .maat-presence {
+    animation: none;
+  }
+  .avatar-stage .osiris-medallion .osiris-presence::after {
     animation: none;
   }
 }

@@ -23,6 +23,16 @@
  * Pure dress: aria-hidden, pointer-events none. It carries
  * no reading and invents nothing.
  *
+ * HER PRIORITY RIDES IT (owner order 2026-12-09: her motion
+ * "still runs rough" — she must be the fastest moving thing
+ * in the system): while Ma'at herself is in real motion —
+ * waking, a judged action, the working gesture — every rain
+ * surface stands at the governor ladder's loosest step, so
+ * the frame's budget is hers first (rainPriority.ts holds
+ * the signal; sandboxRain.ts carries the standing law). The
+ * governor freezes under the hold and resumes, patient as
+ * ever, when she rests. The rain's design never changes.
+ *
  * REAL DATA RIDES IT NOW (owner order 2026-12-08): on the
  * INSIDE surfaces only, a share of the word streams carry
  * the signed-in user's OWN records — gathered server-side
@@ -46,8 +56,10 @@ import {
   SANDBOX_SPEED_STEPS,
   makeSandboxColumn,
   rainPhoneTrim,
+  rainStandingDprCap,
+  rainStandingPaintMs,
+  rainStandingTier,
   rainTierDprCap,
-  rainTierPaintMs,
   rainTierStep,
   sandboxColumnGlyphs,
   sandboxFadeAlpha,
@@ -61,6 +73,7 @@ import {
   type RainSettings,
   type RainSurface,
 } from "./rainSettings";
+import { rainPriorityHeld, subscribeRainPriority } from "./rainPriority";
 import { applyRainDataToken } from "./rainData";
 import { getRainData } from "./rainData.server";
 import { getOperatorAccessToken } from "./trustedDevice";
@@ -209,7 +222,32 @@ export function SandboxRain({
     let cssWidth = 0;
     let cssHeight = 0;
     wrap.dataset["rainTier"] = "0";
-    const effectiveDprCap = () => rainTierDprCap(tier, phoneTrimNow());
+    // HER PRIORITY (rainPriority.ts carries the hold;
+    // sandboxRain.ts the standing law): while Ma'at herself
+    // is in real motion, this surface stands at the ladder's
+    // loosest step — the frame's budget is hers first. The
+    // governor's own tier never moves under the hold; it
+    // stands frozen, and when she rests its settle spell
+    // starts fresh, so the walk back up stays patient.
+    let priority = rainPriorityHeld();
+    const effectiveDprCap = () => rainStandingDprCap(tier, phoneTrimNow(), priority);
+    const showStandingTier = () => {
+      wrap.dataset["rainTier"] = String(rainStandingTier(tier, priority));
+    };
+    const unsubscribePriority = subscribeRainPriority(() => {
+      priority = rainPriorityHeld();
+      showStandingTier();
+      // A hold or a release can move the standing cap; the
+      // backing follows it, the streams never restart.
+      if (cssWidth > 0 && Math.min(window.devicePixelRatio || 1, effectiveDprCap()) !== appliedDpr) {
+        applyBacking();
+      }
+      if (!priority) {
+        paintsAtTier = 0;
+        tierSince = 0;
+      }
+    });
+    showStandingTier();
 
     let columns: SandboxColumn[] = [];
     let width = 0;
@@ -340,7 +378,7 @@ export function SandboxRain({
       // elapsed time, sandboxFadeAlpha) keeps the trails
       // their true length with it.
       const trim = phoneTrimNow();
-      const paintMs = rainTierPaintMs(tier, trim);
+      const paintMs = rainStandingPaintMs(tier, trim, priority);
       if (paintMs > 0 && now - lastPaint < paintMs) {
         return;
       }
@@ -377,13 +415,16 @@ export function SandboxRain({
       paintEma = paintEma === null ? cost : paintEma * 0.9 + cost * 0.1;
       paintsAtTier++;
       if (tierSince === 0) tierSince = now;
-      if (!trim) {
+      // Under her priority the governor stands frozen: the
+      // surface already stands at the ladder's loosest step,
+      // and her motion is not a signal for it to answer.
+      if (!trim && !priority) {
         const next = rainTierStep(tier, paintEma, frameEma ?? 0, paintsAtTier, now - tierSince);
         if (next !== tier) {
           tier = next;
           paintsAtTier = 0;
           tierSince = now;
-          wrap.dataset["rainTier"] = String(tier);
+          showStandingTier();
           if (Math.min(window.devicePixelRatio || 1, rainTierDprCap(tier, false)) !== appliedDpr) {
             applyBacking();
           }
@@ -401,6 +442,7 @@ export function SandboxRain({
       cancelAnimationFrame(raf);
       observer.disconnect();
       visibility?.disconnect();
+      unsubscribePriority();
     };
   }, [surface, fontSize, settings.density, settings.speed, settings.paused]);
 
