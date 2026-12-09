@@ -4599,3 +4599,27 @@
   color: rgb(255 240 200 / 97%);
   font-weight: 700;
 }
+
+/* ================================================================
+   66) HER SEAT STACK — EVERY CLIP RESIDENT, THE SWAP A FLIP
+   (owner field report 2026-12-09 ~08:24 CST: "small little
+   bufferings in between" her movements on his computer). The
+   seat's nine clips stand mounted in a stack inside her
+   medallion (MaatPresence, MAAT_STACK); the one she is
+   performing stands visible, the rest hidden — a transition
+   never waits on a fetch or a first-frame decode again
+   (bench: blank 17–50ms per first-run swap under the old
+   single img, 0ms under the stack; full numbers in the pass
+   record). The stack layers exactly where the single img
+   stood: over her rain, filling her window, object-fit as it
+   always was. Her daughter's seat keeps the single img and
+   none of this reaches it.
+   ================================================================ */
+.avatar-stage .osiris-medallion .maat-presence--in-rain {
+  position: relative;
+}
+.avatar-stage .osiris-medallion .maat-presence--in-rain .maat-presence__img--stack {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}

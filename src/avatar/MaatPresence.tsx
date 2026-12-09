@@ -148,6 +148,38 @@ export const MAAT_WORKING_LOOP = {
 /** The working gesture's own length: 23 frames at 12fps. */
 export const MAAT_WORKING_INTRO_MS = 1900;
 
+/** HER SEAT STACK (owner field report 2026-12-09 ~08:24 CST:
+ *  on his computer he still sees "small little bufferings in
+ *  between" her movements). The seat used to carry ONE img
+ *  whose src was swapped per state (keyed remount): every
+ *  transition paid the new clip's fetch + first-frame decode
+ *  while the old figure was already gone — the measured cost
+ *  of that swap on a desktop bench: the figure BLANK for
+ *  17–50ms on a clip's first showing (idle 44ms, the
+ *  working-loop settle 33ms, thumbs-up 50ms) and 11–15ms to
+ *  first frame even with every clip warm. His seat now keeps
+ *  every clip RESIDENT — all nine mounted from the start,
+ *  loading and decoding behind her waking — and a transition
+ *  is a visibility flip: measured 0ms blank on every swap,
+ *  7–13ms to the new clip's frame, warm or first-run. The
+ *  play-once clips (waking, the working gesture, the
+ *  milestone flash, the three actions) restart from frame 0
+ *  on each activation by remounting that one img cache-hot;
+ *  the loops (idle, working-loop, making) are never
+ *  restarted, only shown and hidden. Her daughter's figure
+ *  keeps the single img exactly as it was. */
+export const MAAT_STACK: readonly { id: string; src: string; playOnce: boolean }[] = [
+  { id: "waking", src: MAAT_CLIPS.connecting.src, playOnce: true },
+  { id: "idle", src: MAAT_CLIPS.idle.src, playOnce: false },
+  { id: "working", src: MAAT_CLIPS.working.src, playOnce: true },
+  { id: "working-loop", src: MAAT_WORKING_LOOP.src, playOnce: false },
+  { id: "making", src: MAAT_CLIPS.making.src, playOnce: false },
+  { id: "milestone", src: MAAT_CLIPS.milestone.src, playOnce: true },
+  { id: "action-wave", src: "/maat-presence/action-wave.webp", playOnce: true },
+  { id: "action-thumbs-up", src: "/maat-presence/action-thumbs-up.webp", playOnce: true },
+  { id: "action-orb-play", src: "/maat-presence/action-orb-play.webp", playOnce: true },
+];
+
 /** The first figure's set — Khadija's, preserved byte-for-byte
  *  under its own roof when his seat took the wave look. */
 const MAAT_FIRST_CLIPS: Record<AugiePresenceKind, { src: string; label: string }> = {
@@ -327,6 +359,45 @@ export function MaatPresence({
       ? `action-${actionAsset.id}`
       : kind;
 
+  // THE STACK'S ACTIVE CLIP (his seat only): speaking rides
+  // the idle clip and waiting rides the working clip, exactly
+  // as the single img mapped them; the settled working loop
+  // stands over both while the work lasts.
+  const activeClipId =
+    figure !== "wave"
+      ? null
+      : workAsset
+        ? "working-loop"
+        : waking
+          ? "waking"
+          : actionAsset
+            ? `action-${actionAsset.id}`
+            : kind === "speaking"
+              ? "idle"
+              : kind === "waiting"
+                ? "working"
+                : kind === "connecting"
+                  ? "waking"
+                  : kind;
+  // PLAY-ONCE RESTARTS: when a play-once clip becomes the
+  // active one (not on first mount — it stands at frame 0
+  // already), its epoch turns, remounting that one img
+  // cache-hot so the clip starts from its first frame. The
+  // flip itself lands in the same render; the restart
+  // follows within a frame, and the figure never blanks.
+  const [clipEpochs, setClipEpochs] = useState<Record<string, number>>({});
+  const lastClipId = useRef<string | null>(null);
+  useEffect(() => {
+    if (figure !== "wave" || activeClipId === null) return;
+    const prev = lastClipId.current;
+    lastClipId.current = activeClipId;
+    if (prev === null || prev === activeClipId) return;
+    const entry = MAAT_STACK.find((c) => c.id === activeClipId);
+    if (entry?.playOnce) {
+      setClipEpochs((e) => ({ ...e, [activeClipId]: (e[activeClipId] ?? 0) + 1 }));
+    }
+  }, [activeClipId, figure]);
+
   return (
     <div className="osiris-presence">
       <div
@@ -337,13 +408,28 @@ export function MaatPresence({
         title={`Ma'at — Truth, Balance, Order, ${asset.label}`}
       >
         {figure === "wave" && <SandboxRain surface="inside" variant="fill" />}
-        <img
-          key={asset.src}
-          className="augie-presence__video maat-presence__img"
-          src={asset.src}
-          alt=""
-          draggable={false}
-        />
+        {figure === "wave" ? (
+          MAAT_STACK.map((clip) => (
+            <img
+              key={`${clip.id}:${clipEpochs[clip.id] ?? 0}`}
+              className="augie-presence__video maat-presence__img maat-presence__img--stack"
+              src={clip.src}
+              alt=""
+              draggable={false}
+              data-clip={clip.id}
+              data-active={clip.id === activeClipId || undefined}
+              style={{ visibility: clip.id === activeClipId ? "visible" : "hidden" }}
+            />
+          ))
+        ) : (
+          <img
+            key={asset.src}
+            className="augie-presence__video maat-presence__img"
+            src={asset.src}
+            alt=""
+            draggable={false}
+          />
+        )}
       </div>
       {captioned && (
         <span className="osiris-presence__caption" aria-hidden="true">
