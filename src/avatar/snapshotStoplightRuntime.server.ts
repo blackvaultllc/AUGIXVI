@@ -18,6 +18,14 @@
  * cannot be read strictly — the outcome is null and the
  * pure law records UNGRADED with the honest reason. A grade
  * is never faked.
+ *
+ * THE OWNER'S WEIGHING (owner order 2026-12-09) rides this
+ * same machinery through gradeSnapshotOutcome: the owner's
+ * own sign-in snapshot, graded against his own pictures under
+ * a server-side account key, with the entry handed back so
+ * the breach challenge can act on a red grade. The road is
+ * different (an authenticated weighing, after his entry —
+ * ownerChallengeRuntime.server.ts), the look is the same.
  */
 import { askVisionText } from "./cameraPresenceRuntime.server";
 import { readGateAttemptPhoto } from "./loginGateStore.server";
@@ -27,24 +35,26 @@ import {
   parseStoplightAnswer,
   stoplightAccountKey,
   stoplightPrompt,
+  type StoplightLogEntry,
 } from "./snapshotStoplight";
 
 /**
  * Grade one recorded snapshot against its account's
- * reference set and write the security-log entry. Never
- * throws: any failure along the road lands as an UNGRADED
- * entry when the store can take it, and as silence when it
- * cannot — the sign-in it rode in on is already concluded
- * either way.
+ * reference set, write the security-log entry, and hand the
+ * entry back (null when no entry could be written — no store
+ * on this surface, or the write failed). Never throws: any
+ * failure along the road lands as an UNGRADED entry when the
+ * store can take it, and as null when it cannot — the sign-in
+ * it rode in on is already concluded either way.
  */
-export async function gradeSnapshotForAccount(input: {
+export async function gradeSnapshotOutcome(input: {
   account: string;
   snapshotId: string;
   snapshotBytes: Uint8Array;
-}): Promise<void> {
+}): Promise<StoplightLogEntry | null> {
   try {
     const store = await getStoplightStore();
-    if (!store) return;
+    if (!store) return null;
     const account = stoplightAccountKey(input.account);
     const current = await store.read();
     const record = current.accounts.find((a) => a.account === account);
@@ -66,18 +76,38 @@ export async function gradeSnapshotForAccount(input: {
         outcome = parseStoplightAnswer(answer);
       }
     }
-    await store.update(
-      (file) =>
-        applyStoplightOutcome({
-          file,
-          account,
-          at: Date.now(),
-          snapshotId: input.snapshotId,
-          outcome,
-        }).file,
-    );
+    let entry: StoplightLogEntry | null = null;
+    await store.update((file) => {
+      const applied = applyStoplightOutcome({
+        file,
+        account,
+        at: Date.now(),
+        snapshotId: input.snapshotId,
+        outcome,
+      });
+      entry = applied.entry;
+      return applied.file;
+    });
+    return entry;
   } catch {
     // The light never breaks the door: a failed grading is
     // simply an entry the log does not hold.
+    return null;
   }
+}
+
+/**
+ * Grade one recorded snapshot against its account's
+ * reference set and write the security-log entry. Never
+ * throws: any failure along the road lands as an UNGRADED
+ * entry when the store can take it, and as silence when it
+ * cannot — the sign-in it rode in on is already concluded
+ * either way.
+ */
+export async function gradeSnapshotForAccount(input: {
+  account: string;
+  snapshotId: string;
+  snapshotBytes: Uint8Array;
+}): Promise<void> {
+  await gradeSnapshotOutcome(input);
 }

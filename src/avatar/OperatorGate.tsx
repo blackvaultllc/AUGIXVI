@@ -8,6 +8,8 @@ import {
 import { AvatarStage } from "./AvatarStage";
 import { LOGIN_DISCLAIMER } from "./loginDisclaimer";
 import { GateSnapshot } from "./GateSnapshot";
+import { OwnerBreachChallenge } from "./OwnerBreachChallenge";
+import { getOwnerChallenge, postOwnerWeighing } from "./ownerChallenge.server";
 import { SandboxRain } from "./SandboxRain";
 import { MummyGuardianDeterrent } from "./MummyGuardian";
 import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
@@ -419,13 +421,13 @@ export function OperatorGate() {
   // snapshot was taken and saved as usual, and no waiver was
   // needed.
   const recordGateConclusion = useCallback((result: GateAttemptResult) => {
-    if (!gateArmedRef.current || gateRecordedRef.current) return;
+    if (!gateArmedRef.current || gateRecordedRef.current) return null;
     gateRecordedRef.current = true;
     const ownerWaived =
       result === "credentials-fallback" &&
       doorMatchRef.current?.seat === OWNER_SEAT &&
       !gatePhotoRef.current;
-    void postGateAttemptRecord({
+    return postGateAttemptRecord({
       door: "operator",
       result: ownerWaived ? "owner-entry" : result,
       namedAs: null,
@@ -451,6 +453,41 @@ export function OperatorGate() {
           : null,
     });
   }, []);
+  // THE OWNER BREACH CHALLENGE (owner design, voice call
+  // 2026-12-09 ~13:10 CST): after his entry has concluded, the
+  // snapshot his door saved is weighed against his own pictures
+  // (ownerChallenge.server.ts — under his verified session
+  // only). A red grade raises the challenge state here, and
+  // Ma'at speaks it over his stage (OwnerBreachChallenge). The
+  // weighing never stands on his road in: it runs off the
+  // concluded entry, and its failure changes nothing he sees.
+  const [breachChallenge, setBreachChallenge] = useState<{
+    id: string;
+    question: string;
+    resurfaced: boolean;
+    token: string;
+  } | null>(null);
+  const challengeCheckedTokenRef = useRef("");
+
+  const runOwnerWeighing = useCallback(
+    async (accessToken: string, snapshotId: string | null) => {
+      try {
+        const view = await postOwnerWeighing({ data: { accessToken, snapshotId } });
+        if (view.authorized && view.challengeId && view.question) {
+          setBreachChallenge({
+            id: view.challengeId,
+            question: view.question,
+            resurfaced: false,
+            token: accessToken,
+          });
+        }
+      } catch {
+        /* the weighing never breaks the door */
+      }
+    },
+    [],
+  );
+
   const activeAccessTokenRef = useRef("");
   const verifiedTokenRef = useRef("");
   const verifyingTokenRef = useRef("");
@@ -643,7 +680,28 @@ export function OperatorGate() {
           setMessage("This account is not authorized for operator access.");
           return;
         }
-        recordGateConclusion("credentials-fallback");
+        const conclusion = recordGateConclusion("credentials-fallback");
+        // THE WEIGHING (owner breach challenge, 2026-12-09):
+        // his entry has concluded — the record above is
+        // written and his door has answered. Only now, and
+        // only on his own seat, is the snapshot his door saved
+        // carried to the weighing under his verified session.
+        // A photo the post could not name is not weighed on a
+        // guess; no photo at all is weighed as an absence,
+        // which the record states plainly.
+        if (conclusion && doorMatchRef.current?.seat === OWNER_SEAT) {
+          void conclusion
+            .then((posted) => {
+              if (posted?.photoFile) {
+                return runOwnerWeighing(accessToken, posted.photoFile);
+              }
+              if (!gatePhotoRef.current) {
+                return runOwnerWeighing(accessToken, null);
+              }
+              return undefined;
+            })
+            .catch(() => undefined);
+        }
         setOperatorName(result.operatorName ?? null);
         setOperatorFullName(result.operatorFullName ?? null);
         setOperatorClaimed(true);
@@ -673,7 +731,7 @@ export function OperatorGate() {
         if (verifyingTokenRef.current === accessToken) verifyingTokenRef.current = "";
       }
     },
-    [beginMfa, client, recordGateConclusion],
+    [beginMfa, client, recordGateConclusion, runOwnerWeighing],
   );
 
   useEffect(() => {
@@ -717,6 +775,8 @@ export function OperatorGate() {
         gatePhotoRef.current = null;
         gateArmedRef.current = false;
         gateRecordedRef.current = false;
+        setBreachChallenge(null);
+        challengeCheckedTokenRef.current = "";
         if (transitionTimeoutRef.current !== null) {
           window.clearTimeout(transitionTimeoutRef.current);
           transitionTimeoutRef.current = null;
@@ -760,6 +820,32 @@ export function OperatorGate() {
       }
     };
   }, [client, clientSettled, refreshBootstrapStatus, verifySession]);
+
+  // A STANDING CHALLENGE RESURFACES (owner breach challenge,
+  // 2026-12-09): when his stage opens and a challenge from an
+  // earlier sign-in still stands unanswered, it is asked again
+  // here — the spoken alert at his next true sign-in. Checked
+  // once per verified token; a challenge this session's own
+  // weighing raises is never overwritten by its resurfaced twin.
+  useEffect(() => {
+    if (state !== "authorized") return;
+    const token = activeAccessTokenRef.current;
+    if (!token || challengeCheckedTokenRef.current === token) return;
+    challengeCheckedTokenRef.current = token;
+    void getOwnerChallenge({ data: { accessToken: token } })
+      .then((view) => {
+        if (view.authorized && view.challengeId && view.question) {
+          const challengeId = view.challengeId;
+          const question = view.question;
+          setBreachChallenge((current) =>
+            current
+              ? current
+              : { id: challengeId, question, resurfaced: true, token },
+          );
+        }
+      })
+      .catch(() => undefined);
+  }, [state]);
 
   // NO BUTTONS FOR THE UNVERIFIED (owner order 2026-11-28
   // ~00:50 CST): a session that got past the name but cannot
@@ -904,6 +990,8 @@ export function OperatorGate() {
       activeAccessTokenRef.current = "";
       verifiedTokenRef.current = "";
       verifyingTokenRef.current = "";
+      setBreachChallenge(null);
+      challengeCheckedTokenRef.current = "";
       setOperatorName(null);
       setOperatorFullName(null);
       // Signing out ends the saved login on this device and
@@ -919,12 +1007,23 @@ export function OperatorGate() {
 
   if (state === "authorized") {
     return (
-      <AvatarStage
-        onSignOut={signOut}
-        operatorFullName={operatorFullName}
-        operatorName={operatorName}
-        signOutError={signOutError}
-      />
+      <>
+        <AvatarStage
+          onSignOut={signOut}
+          operatorFullName={operatorFullName}
+          operatorName={operatorName}
+          signOutError={signOutError}
+        />
+        {breachChallenge && (
+          <OwnerBreachChallenge
+            accessToken={breachChallenge.token}
+            challengeId={breachChallenge.id}
+            question={breachChallenge.question}
+            resurfaced={breachChallenge.resurfaced}
+            onStoodDown={() => setBreachChallenge(null)}
+          />
+        )}
+      </>
     );
   }
 

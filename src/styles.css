@@ -6315,6 +6315,74 @@
   font-weight: 600;
   margin: 0;
 }
+
+/* The owner breach challenge (2026-12-09) — Ma'at's spoken
+   challenge stands over the stage when the weighing of his
+   sign-in snapshot came back red. A panel, not a lock: fixed
+   clear of the stage's own furniture, gold on the house's dark
+   ground, dismissed only by the keys or by sign-out. */
+.owner-challenge {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 120;
+  width: min(30rem, calc(100vw - 2rem));
+  border: 1px solid var(--avatar-hud-line, rgba(201, 162, 39, 0.65));
+  border-radius: 12px;
+  background: rgba(8, 8, 6, 0.94);
+  color: #f3e9c8;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  text-align: left;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+.owner-challenge__title {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.owner-challenge__question {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.owner-challenge__hear {
+  align-self: flex-start;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.owner-challenge__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.owner-challenge__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+.owner-challenge__form input {
+  min-height: 2.6rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+}
+.owner-challenge__form button {
+  align-self: flex-start;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.1rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.owner-challenge__note {
+  margin: 0;
+  font-size: 0.9rem;
+}
 .gate-check p {
   margin: 0;
   font-size: 0.9rem;

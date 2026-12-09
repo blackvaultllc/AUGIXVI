@@ -23,6 +23,12 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+export interface GateAttemptPostResult {
+  recorded: boolean;
+  /** The core-made name of the stored snapshot, when one was saved. */
+  photoFile: string | null;
+}
+
 export async function postGateAttemptRecord(input: {
   door: GateDoor;
   result: GateAttemptResult;
@@ -36,10 +42,10 @@ export async function postGateAttemptRecord(input: {
    * override stands exactly as it is.
    */
   account?: string | null;
-}): Promise<void> {
+}): Promise<GateAttemptPostResult> {
   try {
     const photoBase64 = input.photo ? await blobToBase64(input.photo) : undefined;
-    await postGateAttempt({
+    const result = await postGateAttempt({
       data: {
         door: input.door,
         result: input.result,
@@ -49,7 +55,12 @@ export async function postGateAttemptRecord(input: {
         ...(input.account ? { account: input.account } : {}),
       },
     });
+    return {
+      recorded: Boolean(result?.recorded),
+      photoFile: result?.photoFile ?? null,
+    };
   } catch {
     /* the doorbell never blocks the door */
+    return { recorded: false, photoFile: null };
   }
 }

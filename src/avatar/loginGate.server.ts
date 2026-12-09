@@ -110,7 +110,8 @@ export const postGateAttempt = createServerFn({ method: "POST" })
     }
     return input;
   })
-  .handler(async ({ data }): Promise<{ recorded: boolean }> => {
+  .handler(
+    async ({ data }): Promise<{ recorded: boolean; photoFile: string | null }> => {
     const photo = decodePhoto(data.photoBase64);
     const record: GateAttemptRecord = {
       ts: new Date().toISOString(),
@@ -143,8 +144,14 @@ export const postGateAttempt = createServerFn({ method: "POST" })
         snapshotBytes: photo,
       });
     }
-    return { recorded: stored !== null };
-  });
+    // The stored photo's name rides back so the OWNER's
+    // weighing (ownerChallenge.server.ts) can name the exact
+    // snapshot his door saved — the weighing itself is called
+    // only under his verified session, after this entry has
+    // already concluded. No other flow reads the name.
+    return { recorded: stored !== null, photoFile: stored?.photoFile ?? null };
+    },
+  );
 
 /* ---------------- reading (operator only) ---------------- */
 
