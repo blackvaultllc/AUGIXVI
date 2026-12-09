@@ -106,6 +106,7 @@ export const HALL_SECTION_ORDER = [
   "amun-ra",
   "the-house",
   "of-this-house",
+  "the-beasts",
 ] as const;
 export type HallSectionId = (typeof HALL_SECTION_ORDER)[number];
 
@@ -442,6 +443,11 @@ export const HALL_SECTIONS: readonly HallSection[] = [
     id: "of-this-house",
     layer: "captains-order",
     heading: "Also of This House — Hathor, Ptah, Thoth, and Agamoss",
+  },
+  {
+    id: "the-beasts",
+    layer: "captains-order",
+    heading: "The Beasts of Order — the creatures on the side of Ma'at",
   },
 ];
 

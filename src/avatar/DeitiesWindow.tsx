@@ -37,6 +37,12 @@
  */
 import { FloatingWindow } from "./windows/FloatingWindow";
 import {
+  PROTOCOL_X_GATE_LINE,
+  abilitiesForBeast,
+  BEASTS_OF_ORDER,
+  type BeastProfile,
+} from "./beasts";
+import {
   ABOVE_THE_NUMBERING,
   ALSO_OF_THIS_HOUSE,
   AMUN_RA,
@@ -113,6 +119,67 @@ function ProfileCard({ profile }: { profile: HallProfile }) {
         </div>
       ) : null}
       {profile.awaitNote ? <p className="window-deities__await">{profile.awaitNote}</p> : null}
+    </article>
+  );
+}
+
+/**
+ * One beast of order: its picture, the record of it, its post,
+ * and the ability set standing under that post — every ability
+ * a system the construct already holds, offense carrying the
+ * Protocol X gate in the open (owner order 2026-12-09).
+ */
+function BeastCard({ beast }: { beast: BeastProfile }) {
+  const abilities = abilitiesForBeast(beast);
+  return (
+    <article className="window-deities__god window-deities__profile">
+      <div className="window-deities__fig">
+        <img
+          className="window-deities__portrait"
+          src={beast.portrait}
+          alt={`${beast.name} — portrait`}
+          loading="lazy"
+        />
+        <div>
+          <h4>{beast.name}</h4>
+          <p className="window-deities__say">{beast.subtitle}</p>
+        </div>
+      </div>
+      {beast.blocks.map((block, blockIndex) => (
+        <div key={`${beast.id}-block-${blockIndex}`}>
+          {block.layer ? (
+            <p className="window-deities__tag">{layerMarker(block.layer)}</p>
+          ) : null}
+          {block.heading ? (
+            <h5 className="window-deities__subheading">{block.heading}</h5>
+          ) : null}
+          {block.paragraphs.map((paragraph, paragraphIndex) => (
+            <p key={`${beast.id}-block-${blockIndex}-p-${paragraphIndex}`}>{paragraph}</p>
+          ))}
+          {block.source ? (
+            <p className="window-deities__source">Source: {block.source}</p>
+          ) : null}
+        </div>
+      ))}
+      <div>
+        <p className="window-deities__tag">{CAPTAINS_ORDER_MARKER}</p>
+        <h5 className="window-deities__subheading">
+          Its post — {beast.post} — and the abilities under it
+        </h5>
+        <ul className="window-deities__abilities">
+          {abilities.map((ability) => (
+            <li key={ability.id}>
+              <strong>{ability.name}</strong> ({ability.kind}) — {ability.line}
+              {ability.protocolX ? (
+                <span className="window-deities__gate"> {PROTOCOL_X_GATE_LINE}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <p className="window-deities__say">
+          Call it by name — “call {beast.name}” — and it stands forward with this set.
+        </p>
+      </div>
     </article>
   );
 }
@@ -298,6 +365,25 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
           <div className="window-deities__gods">
             {ALSO_OF_THIS_HOUSE.map((profile) => (
               <ProfileCard key={profile.id} profile={profile} />
+            ))}
+          </div>
+        </section>
+
+        <section className="window-deities__section">
+          <p className="window-deities__tag">{CAPTAINS_ORDER_MARKER}</p>
+          <h3 className="window-deities__heading">
+            The Beasts of Order — the creatures on the side of Ma'at
+          </h3>
+          <p>
+            The old texts keep beasts on the side of order, and they stand here with the
+            system's own abilities under their posts — nothing invented, every ability a
+            system this construct already holds. Call any of them by name and it stands
+            forward with its set. Apep is not among them: the great serpent of Isfet is the
+            enemy they stood against, and he holds no seat in this Hall.
+          </p>
+          <div className="window-deities__gods">
+            {BEASTS_OF_ORDER.map((beast) => (
+              <BeastCard key={beast.id} beast={beast} />
             ))}
           </div>
         </section>

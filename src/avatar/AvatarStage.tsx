@@ -465,6 +465,7 @@ import {
 } from "./settingsSync";
 import { lookupKnowledge } from "./knowledgeBase";
 import { answerDefenseQuestion, snapshotKnowledge } from "./defenseRegister";
+import { beastCallAnswer, beastCallTarget } from "./beasts";
 
 /** Montu's register, parsed once for this stage copy (snapshot road). */
 const DEFENSE_KNOWLEDGE_LOCAL = snapshotKnowledge();
@@ -4128,6 +4129,18 @@ export function AvatarStage({
         applyAddressee("osiris");
         raiseOsirisCallRef.current();
         say(HELPER_GREETINGS.osiris);
+        return;
+      }
+      // CALL A BEAST OF ORDER BY NAME (owner order 2026-12-09):
+      // the beasts seated in the Hall are called the way the
+      // gods are called — whole-line call forms only (beasts.ts).
+      // A call brings the beast forward: the Hall opens at its
+      // profile and its answer names its post and the abilities
+      // standing under it.
+      const calledBeast = beastCallTarget(avatarRequest);
+      if (calledBeast) {
+        setDeitiesOpen(true);
+        say(beastCallAnswer(calledBeast));
         return;
       }
       // SUMMON A GOD BY NAME (presence doctrine, owner order

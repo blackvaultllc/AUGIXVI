@@ -211,6 +211,28 @@ export const PTAH_PORTRAIT_SRC = "/ptah-presence/face.webp";
 export const THOTH_PORTRAIT_SRC = "/thoth-presence/face.webp";
 export const AGAMOSS_PORTRAIT_SRC = "/agamoss-presence/face.webp";
 
+/**
+ * THE BEASTS OF ORDER — their faces (owner order 2026-12-09):
+ * the creatures the old texts put on the side of order, made
+ * in the same medallion standard for the Hall — gold and black
+ * with deep red on black. Each face was checked against the
+ * attributes the record gives its beast: Ammit's crocodile
+ * head and lion's mane beside the scales, Mehen coiled around
+ * the solar boat, the Uraeus rearing with its flame, the
+ * Sphinx in the nemes, Taweret upright with her crocodile
+ * tail, Bes in his feather crown, the Serpopards' necks
+ * knotted around the sun disk. Depictions for learning —
+ * never ancient originals, and never idols. Apep has NO
+ * portrait here: he is the enemy, and he is not seated.
+ */
+export const AMMIT_PORTRAIT_SRC = "/ammit-presence/face.webp";
+export const MEHEN_PORTRAIT_SRC = "/mehen-presence/face.webp";
+export const URAEUS_PORTRAIT_SRC = "/uraeus-presence/face.webp";
+export const SPHINX_PORTRAIT_SRC = "/sphinx-presence/face.webp";
+export const TAWERET_PORTRAIT_SRC = "/taweret-presence/face.webp";
+export const BES_PORTRAIT_SRC = "/bes-presence/face.webp";
+export const SERPOPARDS_PORTRAIT_SRC = "/serpopards-presence/face.webp";
+
 export const MUMMY_GUARDIAN_PORTRAIT_SRC = "/mummy-guardian-presence/guardian-1.webp";
 
 /** The rotating deterrent set, in rotation order. */

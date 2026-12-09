@@ -76,7 +76,7 @@ describe("the Hall — zero to fifteen", () => {
     expect(displayed).not.toMatch(/\b16\s+(gods|names|entries|deities|in all|total)/i);
   });
 
-  it("stands in his order: above the numbering, the center, the eight, Amun-Ra, the house, and the rest of his house", () => {
+  it("stands in his order: above the numbering, the center, the eight, Amun-Ra, the house, the rest of his house, and the beasts of order", () => {
     expect(HALL_SECTION_ORDER).toEqual([
       "above-the-numbering",
       "the-center",
@@ -84,6 +84,7 @@ describe("the Hall — zero to fifteen", () => {
       "amun-ra",
       "the-house",
       "of-this-house",
+      "the-beasts",
     ]);
     expect(HALL_SECTIONS.map((s) => s.id)).toEqual([...HALL_SECTION_ORDER]);
   });
@@ -95,6 +96,7 @@ describe("the Hall — zero to fifteen", () => {
     expect(HALL_SECTIONS.find((s) => s.id === "amun-ra")?.layer).toBe("record");
     expect(HALL_SECTIONS.find((s) => s.id === "the-house")?.layer).toBe("captains-order");
     expect(HALL_SECTIONS.find((s) => s.id === "of-this-house")?.layer).toBe("captains-order");
+    expect(HALL_SECTIONS.find((s) => s.id === "the-beasts")?.layer).toBe("captains-order");
     expect(CAPTAINS_ORDER_MARKER).toBe("By the Captain's order");
     expect(RECORD_MARKER).toBe("From the record");
   });

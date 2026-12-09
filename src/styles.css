@@ -10549,6 +10549,9 @@
 .window-deities__source { font-size: 0.8rem; opacity: 0.75; }
 .window-deities__await { font-style: italic; opacity: 0.85; }
 .window-deities__doctrine { font-size: 0.88rem; }
+.window-deities__abilities { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; font-size: 0.88rem; }
+.window-deities__abilities li { margin-bottom: 0.3rem; }
+.window-deities__gate { font-style: italic; }
 .window-deities__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; margin-top: 0.4rem; }
 .window-deities__gallery figure { margin: 0; }
 .window-deities__gallery img { width: 100%; border-radius: 0.5rem; border: 1px solid var(--border, #d8cdb4); display: block; }
