@@ -23,10 +23,13 @@
  * exception he spoke himself: One's key is not a god at all,
  * but her teacher's name.
  *
- *   · "Osiris" — the Captain's own key (his word, 2026-12-05,
- *     superseding the 2026-11-27 assignment that put Anubis
- *     here and Osiris on his daughter's seat). Opens the
- *     operator door: the gate check and the sign-in.
+ *   · "Ma'at" — the name typed at THIS gate to open the
+ *     operator door (his word, 2026-12-09, superseding the
+ *     entry name of 2026-12-05). Osiris is still the Captain's
+ *     god and his door-key record, and he still watches and
+ *     speaks at this gate (gateWatch.ts) — but his name no
+ *     longer opens it. The name that opens it is Ma'at,
+ *     spelled M-a-'-a-t, apostrophe and all.
  *   · "Hathor" — Violet's god (seat 011). Her secure screen is
  *     her own door at /violet; the name routes her there, the
  *     same full-page crossing the heart door makes, so no
@@ -69,8 +72,25 @@ export interface GodKeyMatch {
   door: GodKeyDoor;
 }
 
-/** The Captain's own key name — his word (owner order 2026-12-05, superseding 2026-11-27). */
+/**
+ * The Captain's god and door-key record — his word (owner
+ * order 2026-12-05, superseding 2026-11-27). This record
+ * stands unchanged; what changed (below) is only the name
+ * typed at the landing gate to open the operator door.
+ */
 export const CAPTAIN_KEY_GOD_NAME = "Osiris";
+
+/**
+ * THE LANDING-GATE ENTRY NAME for the operator door — his
+ * word (owner order 2026-12-09 ~05:31 CST): "The name to get
+ * in is Ma'at." Spelled exactly M-a-'-a-t. Judged like every
+ * key here (trimmed, single-spaced, case-folded, apostrophe
+ * style forgiven — see normalizeGodKey), but the apostrophe
+ * itself is part of the name: "Maat" opens nothing. Osiris
+ * watches and speaks at the gate; his name opens nothing
+ * there anymore.
+ */
+export const OPERATOR_GATE_ENTRY_NAME = "Ma'at";
 
 /**
  * One's key name — her teacher, the AI of her own construct
@@ -88,9 +108,20 @@ const DOOR_BY_SEAT: Readonly<Record<number, GodKeyDoor>> = {
   11: "violet",
 };
 
-/** Comparable form of a typed name: trimmed, single-spaced, case-folded. */
+/**
+ * Comparable form of a typed name: trimmed, single-spaced,
+ * case-folded. The apostrophe's STYLE is forgiven too — a
+ * phone keyboard's curly ’ or ʼ folds to the straight ' —
+ * because the apostrophe is part of the entry name (Ma'at)
+ * and a keyboard's glyph for it must not lock the door; the
+ * apostrophe itself is never optional.
+ */
 export function normalizeGodKey(typed: string): string {
-  return typed.trim().replace(/\s+/g, " ").toLowerCase();
+  return typed
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[’ʼ]/g, "'")
+    .toLowerCase();
 }
 
 /**
@@ -98,20 +129,27 @@ export function normalizeGodKey(typed: string): string {
  * answer for a wrong name: nothing opens, nothing is said.
  * Only a seated person with a key name has a key — the god's
  * name, or the record's own gateKeyName where one stands (One's
- * teacher). The seats are the record, and the record is the
- * only source.
+ * teacher), or — for the operator door alone — the landing-gate
+ * entry name spoken 2026-12-09. The seats are the record, and
+ * the record is the only source.
  */
 export function resolveGodKey(typed: string): GodKeyMatch | null {
   const wanted = normalizeGodKey(typed);
   if (!wanted) return null;
   for (const seat of AGENT_SEATS) {
     if (!seat.agentName) continue;
-    // The key a seat names: its own gateKeyName where the record
-    // carries one (One's teacher), otherwise its god's name.
-    const keyName = seat.gateKeyName ?? seat.god?.name ?? null;
-    if (!keyName) continue;
     const door = DOOR_BY_SEAT[seat.seat];
     if (!door) continue;
+    // The key a seat names: its own gateKeyName where the record
+    // carries one (One's teacher), otherwise its god's name. The
+    // operator door is the one exception spoken 2026-12-09: at
+    // the landing gate it opens to the entry name Ma'at, not to
+    // the Captain's god — Osiris's name opens nothing here.
+    const keyName =
+      door === "operator"
+        ? OPERATOR_GATE_ENTRY_NAME
+        : (seat.gateKeyName ?? seat.god?.name ?? null);
+    if (!keyName) continue;
     if (normalizeGodKey(keyName) === wanted) {
       return { seat: seat.seat, personName: seat.agentName, godName: keyName, door };
     }

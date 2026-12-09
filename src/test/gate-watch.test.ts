@@ -101,7 +101,7 @@ describe("gate watch — the attempt record's shape", () => {
   it("keeps well-formed attempts and drops malformed ones", () => {
     const cleaned = sanitizeGateNameAttempts([
       attempt(),
-      attempt({ nameTried: "Osiris", outcome: "opened", door: "operator", strikesAfter: 0 }),
+      attempt({ nameTried: "Ma'at", outcome: "opened", door: "operator", strikesAfter: 0 }),
       attempt({ ip: "unknown" }),
       attempt({ nameTried: "" }),
       attempt({ nameTried: "x".repeat(65) }),
@@ -207,7 +207,7 @@ describe("gate watch — the registry record", () => {
       post({ ip: IP, nameTried: "Zeus", outcome: "wrong", door: null }),
     ).resolves.toEqual({ recorded: true, strikes: 1 });
     await expect(
-      post({ ip: IP, nameTried: "Osiris", outcome: "opened", door: "operator" }),
+      post({ ip: IP, nameTried: "Ma'at", outcome: "opened", door: "operator" }),
     ).resolves.toEqual({ recorded: true, strikes: 1 });
     await expect(
       post({ ip: IP, nameTried: "Montu", outcome: "wrong", door: null }),
@@ -226,7 +226,7 @@ describe("gate watch — the registry record", () => {
       strikesAfter: 2,
     });
     expect(read.attempts[1]).toMatchObject({
-      nameTried: "Osiris",
+      nameTried: "Ma'at",
       outcome: "opened",
       door: "operator",
       strikesAfter: 1,

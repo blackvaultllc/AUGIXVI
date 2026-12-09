@@ -9,9 +9,10 @@ import { readSavedLogin } from "@/avatar/savedLogin";
  * anything else, the landing is the bare Matrix Wall — a click
  * opens a plain box, and the name of the visitor's god is the
  * key. This helper walks a test through the Captain's door:
- * click the rain, type "Osiris", and the secure screen opens.
+ * click the rain, type "Ma'at" — the gate's entry name
+ * since his word of 2026-12-09 — and the secure screen opens.
  */
-async function passDoor(name = "Osiris") {
+async function passDoor(name = "Ma'at") {
   fireEvent.click(await screen.findByTestId("login-wall"));
   const input = await screen.findByLabelText("The name of your god");
   fireEvent.change(input, { target: { value: name } });
@@ -605,7 +606,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Osiris",
+        godName: "Ma'at",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },
@@ -637,7 +638,7 @@ describe("operator sign-in gate", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save my login on this device" }));
     const saved = readSavedLogin(localStorage);
     expect(saved?.seat).toBe(0);
-    expect(saved?.godName).toBe("Osiris");
+    expect(saved?.godName).toBe("Ma'at");
     expect(saved?.personName).toBe("Domenick Arlon Hall");
     expect(saved?.device.userAgent.length).toBeGreaterThan(0);
     expect(await screen.findByRole("button", { name: "Forget this device" })).toBeInTheDocument();
@@ -727,7 +728,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Osiris",
+        godName: "Ma'at",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },
@@ -846,7 +847,7 @@ describe("operator sign-in gate", () => {
       "augi.saved-login.v1",
       JSON.stringify({
         seat: 0,
-        godName: "Osiris",
+        godName: "Ma'at",
         personName: "Domenick Arlon Hall",
         savedAt: "2026-11-28T05:30:00.000Z",
         device: { userAgent: "Test Browser", platform: "TestOS", language: "en-US" },

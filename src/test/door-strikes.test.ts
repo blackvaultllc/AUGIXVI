@@ -119,17 +119,19 @@ describe("door strikes — the law", () => {
   });
 
   it("only registered god names are keys — every other name is a wrong name", () => {
-    // The seated keys resolve…
-    expect(resolveGodKey("Osiris")?.door).toBe("operator");
+    // The seated keys resolve — the operator door to the
+    // gate's entry name Ma'at (his word, 2026-12-09)…
+    expect(resolveGodKey("Ma'at")?.door).toBe("operator");
     expect(resolveGodKey("Hathor")?.door).toBe("violet");
     expect(resolveGodKey("Augie the Flower")?.door).toBe("learner");
     // …and nothing else does: gods registered to nobody (Montu
     // stands in the structure but no seat carries him as a
     // key), Anubis (he stands in the back with Ma'at, not at
-    // the front door), other pantheons, near-misses, and the
-    // Captain's own names — all open nothing, so all count as
-    // wrong names.
-    for (const name of ["Montu", "Anubis", "Zeus", "Ra", "Anubis2", "Zero", "Domenick", "Horus", ""]) {
+    // the front door), Osiris himself (he watches the gate; his
+    // name opens nothing there since 2026-12-09), other
+    // pantheons, near-misses, and the Captain's own names — all
+    // open nothing, so all count as wrong names.
+    for (const name of ["Montu", "Anubis", "Osiris", "Zeus", "Ra", "Anubis2", "Zero", "Domenick", "Horus", ""]) {
       expect(resolveGodKey(name), name).toBeNull();
     }
   });
