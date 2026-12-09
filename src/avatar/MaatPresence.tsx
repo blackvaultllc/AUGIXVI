@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarState } from "./AvatarBridge";
 import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./presenceState";
+import { holdRainPriority } from "./rainPriority";
 import { SandboxRain } from "./SandboxRain";
 
 /**
@@ -63,6 +64,25 @@ import { SandboxRain } from "./SandboxRain";
  *   seat clip was audited frame by frame against the still:
  *   idle, waking, milestone, making/orb, the actions and the
  *   poster hold her face; only working had drifted.
+ * - THE IDLE'S GLANCE — REMOVED (owner field report
+ *   2026-12-09: "she keeps looking to the right every three
+ *   to five seconds"): the audit found it in the idle itself
+ *   — frames 0–33 faced him (a blink at 32), then the gaze
+ *   swung to his right and HELD for the rest of the loop, so
+ *   every 4.98s pass of the loop carried the look-away (the
+ *   iris track moves +1.9px at frame 36 and stays). The idle
+ *   is rebuilt from her own forward frames only: 0–31, her
+ *   blink at 32, then the same frames returning (31–1) — a
+ *   seamless 64-frame loop, gaze on him throughout, one
+ *   blink per pass, the frame-diff audit flat (iris wander
+ *   0.8px, no excursion; the seam inside her standing
+ *   motion). Speaking rides the same idle, so the fix covers
+ *   both. A look-away may live in an action, played once on
+ *   his tap — never in the loop she stands in. The whole
+ *   seat set was also re-encoded lighter the same pass
+ *   (q72: the set drops ~42% of its bytes at a measured
+ *   1.3–2.6/255 mean frame difference — her face unchanged
+ *   to the eye), because decode weight is frame time.
  * - MAKING (carrying out an action) is her making clip — her
  *   hands shaping the golden orb, the making gesture from her
  *   approved action set.
@@ -283,6 +303,22 @@ export function MaatPresence({
     figure === "wave" && workKind && !waking && workSettled
       ? MAAT_WORKING_LOOP
       : null;
+  // HER PRIORITY OVER THE RAIN (owner order 2026-12-09: her
+  // motion "still runs rough" — she must be the fastest
+  // moving thing in the system): while she is in real motion
+  // — waking, performing an action, the working gesture —
+  // she holds the rain's priority, and every rain surface
+  // stands at the ladder's loosest step until she rests
+  // (rainPriority.ts). His seat only: her daughter's figure
+  // never holds it, and her side is untouched.
+  const herMotion =
+    figure === "wave" &&
+    (waking || activeAction !== null || (workKind && !workSettled));
+  useEffect(() => {
+    if (!herMotion) return undefined;
+    return holdRainPriority();
+  }, [herMotion]);
+
   const asset =
     workAsset ?? (waking ? clips.connecting : (actionAsset ?? clips[kind]));
   const presenceName = waking

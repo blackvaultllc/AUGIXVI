@@ -4062,27 +4062,56 @@
   align-items: center;
   gap: 0.55rem;
 }
+/* THE ATTEND GLOW, REBUILT FOR HER MOTION (owner order
+   2026-12-09: her window "must not cloud her moving" — she
+   must be the fastest moving thing in the system). The glow
+   used to animate the medallion's own box-shadow: a shadow
+   animation repaints her whole window every frame it runs,
+   taxing the very frames her clips need. The dress is the
+   same — the resting shadow stands static on her circle,
+   and the brightening rides a layer of its own on her
+   wrapper, as an OPACITY pulse (the compositor's cheap
+   path: no repaint of her window at all). Same gold, same
+   2.4s breath, same states — working, waiting, making. */
 .avatar-stage .osiris-medallion .maat-presence[data-presence="working"],
 .avatar-stage .osiris-medallion .maat-presence[data-presence="waiting"],
 .avatar-stage .osiris-medallion .maat-presence[data-presence="making"] {
+  box-shadow:
+    0 10px 28px rgb(10 20 40 / 28%),
+    0 0 0 1px rgb(212 175 55 / 35%);
+}
+.avatar-stage
+  .osiris-medallion
+  .osiris-presence:has(
+    > .maat-presence[data-presence="working"],
+    > .maat-presence[data-presence="waiting"],
+    > .maat-presence[data-presence="making"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow:
+    0 0 0 2px rgb(212 175 55 / 60%),
+    0 0 18px rgb(212 175 55 / 30%);
+  opacity: 0;
+  pointer-events: none;
   animation: maat-attend-glow 2.4s ease-in-out infinite;
 }
 @keyframes maat-attend-glow {
   0%,
   100% {
-    box-shadow:
-      0 10px 28px rgb(10 20 40 / 28%),
-      0 0 0 1px rgb(212 175 55 / 35%);
+    opacity: 0;
   }
   50% {
-    box-shadow:
-      0 10px 28px rgb(10 20 40 / 28%),
-      0 0 0 2px rgb(212 175 55 / 60%),
-      0 0 18px rgb(212 175 55 / 30%);
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .avatar-stage .osiris-medallion .maat-presence {
+    animation: none;
+  }
+  .avatar-stage .osiris-medallion .osiris-presence::after {
     animation: none;
   }
 }
@@ -4519,4 +4548,54 @@
 }
 .avatar-stage .osiris-medallion__bar-key {
   padding: 0.3rem 0.5rem;
+}
+
+/* ================================================================
+   67) THE GHOST SLOTS (owner order 2026-12-09): the agent
+   numbers registry shows the whole space as slots — seated in
+   gold, the held 015 marked apart, and every vacant ghost
+   number dim and empty. Small type, tight grid: the owner
+   reads the whole house at a glance, and a vacant slot shows
+   nothing but its number — no name, no email, no invitation.
+   ================================================================ */
+.avatar-stage .ghost-pool__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.4rem;
+  border: 1px solid rgb(255 217 77 / 25%);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 60%);
+}
+.avatar-stage .ghost-pool__slot {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  padding: 0.08rem 0.3rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgb(255 217 77 / 14%);
+  color: rgb(255 233 168 / 38%);
+}
+.avatar-stage .ghost-pool__slot--seated {
+  border-color: rgb(255 217 77 / 80%);
+  background: rgb(255 217 77 / 14%);
+  color: rgb(255 240 200 / 97%);
+  font-weight: 800;
+}
+.avatar-stage .ghost-pool__slot--held {
+  border-color: rgb(229 50 45 / 70%);
+  color: rgb(255 210 200 / 90%);
+  font-weight: 700;
+}
+.avatar-stage .ghost-pool__slot--applied {
+  border-color: rgb(255 217 77 / 45%);
+  border-style: dashed;
+  color: rgb(255 233 168 / 75%);
+}
+.avatar-stage .ghost-pool__slot--active {
+  border-color: rgb(255 217 77 / 80%);
+  background: rgb(229 50 45 / 16%);
+  color: rgb(255 240 200 / 97%);
+  font-weight: 700;
 }

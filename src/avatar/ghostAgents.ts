@@ -168,6 +168,72 @@ export function ghostPoolCount(): number {
 }
 
 /* ------------------------------------------------------------------ */
+/* The slots — the whole number space as empty structure               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A SLOT is one number's place in the registry, and nothing
+ * more. Its state comes from its class alone:
+ *   · "seated" — a straight agent's number, occupied as the
+ *     roster above stands;
+ *   · "held" — the 015 seat, held for somebody else;
+ *   · "vacant" — a ghost number: an EMPTY slot. Unassigned,
+ *     no name, no email, no invitation. A draft saved in the
+ *     office does NOT change a slot — drafting is not
+ *     assigning, and nobody is seated by anything in this
+ *     module. Seating anyone is the owner's word alone.
+ * A vacant slot carries name: null by construction — there
+ * is no field on a slot for an email or an invitation, so
+ * no slot can carry one.
+ */
+export type AgentSlotState = "seated" | "held" | "vacant";
+
+export interface AgentSlot {
+  number: number;
+  /** "Agent …" for seated and held, "Ghost …" for vacant — the designation law. */
+  designation: string;
+  state: AgentSlotState;
+  /** The seated agent's name; null on held and vacant slots. */
+  name: string | null;
+}
+
+/** Every number in the space, in order, as a slot. */
+export function agentSlots(): AgentSlot[] {
+  const slots: AgentSlot[] = [];
+  for (let n = AGENT_NUMBER_MIN; n <= AGENT_NUMBER_MAX; n++) {
+    const cls = classOfNumber(n);
+    if (cls === "straight") {
+      const agent = STRAIGHT_AGENTS.find((a) => a.number === n)!;
+      slots.push({ number: n, designation: agent.designation, state: "seated", name: agent.name });
+    } else if (cls === "held") {
+      const held = HELD_NUMBERS.find((h) => h.number === n)!;
+      slots.push({ number: n, designation: held.designation, state: "held", name: null });
+    } else {
+      slots.push({ number: n, designation: `Ghost ${String(n).padStart(3, "0")}`, state: "vacant", name: null });
+    }
+  }
+  return slots;
+}
+
+export interface AgentSlotCounts {
+  seated: number;
+  held: number;
+  vacant: number;
+  total: number;
+}
+
+/** The reconciliation: seated + held + vacant = the whole space. */
+export function agentSlotCounts(): AgentSlotCounts {
+  const slots = agentSlots();
+  return {
+    seated: slots.filter((s) => s.state === "seated").length,
+    held: slots.filter((s) => s.state === "held").length,
+    vacant: slots.filter((s) => s.state === "vacant").length,
+    total: slots.length,
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Invitations — drafts only. Nothing here sends anything.             */
 /* ------------------------------------------------------------------ */
 

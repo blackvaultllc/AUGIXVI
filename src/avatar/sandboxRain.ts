@@ -212,6 +212,39 @@ export function rainTierPaintMs(tier: number, phoneTrim: boolean): number {
   return RAIN_TIERS[clampTier(tier)]?.paintMs ?? 0;
 }
 
+/**
+ * HER PRIORITY (owner order 2026-12-09: she must be "the
+ * fastest moving in this system" — while she is in real
+ * motion, the rain yields to her; rainPriority.ts carries
+ * the hold itself). The standing measure under her priority
+ * is the ladder's own loosest step, nothing new: the backing
+ * never stands above the loosest tier's cap while she moves,
+ * and the paint never runs faster than the loosest tier's
+ * cadence. The phone trim's backing law (1:1) already stands
+ * at that cap, so on a phone her priority loosens only the
+ * cadence, from the trim's ~33ms to the ladder's 50ms. When
+ * she rests, the standing measure is the governor's again,
+ * untouched. The design — glyphs, palettes, words, density,
+ * the locked font measure — is never reached by any of this.
+ */
+export function rainStandingDprCap(tier: number, phoneTrim: boolean, priorityHeld: boolean): number {
+  const standing = rainTierDprCap(tier, phoneTrim);
+  if (!priorityHeld) return standing;
+  return Math.min(standing, rainTierDprCap(RAIN_TIER_MAX, phoneTrim));
+}
+
+/** The paint interval standing under the same law: hers first while she moves. */
+export function rainStandingPaintMs(tier: number, phoneTrim: boolean, priorityHeld: boolean): number {
+  const standing = rainTierPaintMs(tier, phoneTrim);
+  if (!priorityHeld) return standing;
+  return Math.max(standing, RAIN_TIERS[RAIN_TIER_MAX]?.paintMs ?? 0);
+}
+
+/** The tier a measuring eye reads while her priority stands: the loosest. */
+export function rainStandingTier(tier: number, priorityHeld: boolean): number {
+  return priorityHeld ? RAIN_TIER_MAX : clampTier(tier);
+}
+
 /** Of the streams that carry a token, this share carries the full creed. */
 export const SANDBOX_CREED_SHARE = 0.14;
 

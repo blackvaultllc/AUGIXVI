@@ -12,6 +12,8 @@
 import { describe, expect, it } from "vitest";
 import {
   STRAIGHT_AGENTS,
+  agentSlotCounts,
+  agentSlots,
   buildGhostInvitationDraft,
   classOfNumber,
   designationFor,
@@ -60,6 +62,49 @@ describe("the ghost pool", () => {
     expect(designationFor(7)).toBe("Agent 007");
     expect(designationFor(15)).toBe("Agent 015");
     expect(designationFor(1000)).toBeNull();
+  });
+});
+
+describe("the slots — the whole space as empty structure", () => {
+  it("reconciles: seated + held + vacant = the full number range", () => {
+    const counts = agentSlotCounts();
+    expect(counts.total).toBe(1000);
+    expect(counts.seated).toBe(6);
+    expect(counts.held).toBe(1);
+    expect(counts.vacant).toBe(993);
+    expect(counts.seated + counts.held + counts.vacant).toBe(counts.total);
+    expect(counts.vacant).toBe(ghostPoolCount());
+    const slots = agentSlots();
+    expect(slots).toHaveLength(1000);
+    expect(slots.map((s) => s.number)).toEqual(Array.from({ length: 1000 }, (_, i) => i));
+  });
+
+  it("a vacant slot is empty: no name, no email, no invitation, no extra fields", () => {
+    for (const slot of agentSlots()) {
+      // The slot shape is exactly four fields — there is no
+      // field on a slot that could carry an email, an
+      // invitation, an account, or an enrollment.
+      expect(Object.keys(slot).sort()).toEqual(["designation", "name", "number", "state"]);
+      if (slot.state === "vacant") {
+        expect(slot.name).toBeNull();
+        expect(slot.designation).toBe(`Ghost ${String(slot.number).padStart(3, "0")}`);
+      }
+      if (slot.state === "held") expect(slot.name).toBeNull();
+    }
+  });
+
+  it("015 is held, 16 is the assistant's, and 7 stands designated but unenrolled", () => {
+    const byNumber = new Map(agentSlots().map((s) => [s.number, s]));
+    expect(byNumber.get(15)?.state).toBe("held");
+    expect(byNumber.get(15)?.designation).toBe("Agent 015");
+    expect(byNumber.get(16)?.state).toBe("seated");
+    expect(byNumber.get(16)?.designation).toBe("Agent 16");
+    // 007 stands on the roster by the owner's naming — and
+    // nothing in the slot structure enrolls her: a slot
+    // carries a designation and a name, never an account.
+    expect(byNumber.get(7)?.state).toBe("seated");
+    expect(byNumber.get(7)?.designation).toBe("Agent 007");
+    expect(byNumber.get(7)?.name).toBe("Britt Britt");
   });
 });
 
