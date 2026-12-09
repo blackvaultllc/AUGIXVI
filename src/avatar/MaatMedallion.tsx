@@ -8,12 +8,15 @@
  * her own clips, waking on open, the idle loop as her living
  * state, her working clip with the gold headphones she wears
  * herself, making into milestone on a run), her name plate
- * (MA'AT — Truth · Balance · Order — moved off her to the
- * stage's bottom-left corner by his order 2026-12-09; the
- * stage renders it now, not this seat), her
- * speech bubble below her chin with its tail up at her mouth,
- * her BAR under her, and the seat's three-lines menu stack
+ * (MA'AT — Truth · Balance · Order — moved off her by his
+ * order 2026-12-09; the stage renders it now, not this
+ * seat, and clear of every word on the stage), her BAR
+ * under her, and the seat's three-lines menu stack
  * with its keys, message tools, ability switches, and ledger.
+ * NO SPEECH BUBBLE STANDS IN THIS SEAT (owner order, voice
+ * call 2026-12-09 ~13:05 CST — the voice-first law): she
+ * speaks her answers, and the written record lives in
+ * History only.
  *
  * THE SEAT'S DRESS IS UNCHANGED: the stylesheet seats this
  * furniture through the .osiris-medallion* class names across
@@ -28,17 +31,16 @@
  *
  * THE BAR, NOT A BOX (standing law, carried over whole): one
  * slim bar under her — he types in it and the line goes
- * through the seat's direct-message path; her answer stands
- * in her speech bubble at her mouth, never in the bar. The
+ * through the seat's direct-message path; her answer is
+ * SPOKEN, never shown in the bar or anywhere on the stage
+ * (the voice-first law, 2026-12-09). The
  * phone seat stands as fixed (the 2026-12-08 phone pass):
  * position fixed at the screen's bottom with the safe-area
  * inset. Typed commands ride the same command line as every
  * other line he sends. THE RECORD KEY stands at the bar's
  * left end (owner order 2026-12-08, the voice repair): the
  * record-and-send flow — press, speak, send — on the stage
- * itself, never in a menu, and her reply STANDS in her
- * bubble until he sends his next line (the seat line, kept
- * by the stage — no timer takes it down).
+ * itself, never in a menu.
  *
  * THE STRIP IS GONE — THE KEYS STAND IN THE BAR ROW
  * (owner order 2026-12-09, his desktop screenshot + voice
@@ -48,9 +50,10 @@
  * words live where he works: while he records,
  * the words the ear has heard so far stand INSIDE the bar
  * itself, in the message field's place; after he sends, his
- * line stands in the conversation's record (the History
- * window reads it back) and her answer stands in her
- * bubble, as before. The strip's keys moved INTO the bar
+ * line pops briefly above the bar and clears (the
+ * voice-first law, 2026-12-09), and it stands in the
+ * conversation's record (the History window reads it back)
+ * beside her spoken answer. The strip's keys moved INTO the bar
  * row, PC and phone alike, small, beside the send key, in
  * his order: the mic, the field, her Eyes, History
  * (small, beside send), send. Speak up takes his fallback
@@ -188,7 +191,6 @@ export function MaatMedallion({
   menuTools,
   toolsOpen,
   onToolsOpenChange,
-  line,
   heardLive,
   onOpenHistory,
   initiativeMuted = false,
@@ -270,10 +272,10 @@ export function MaatMedallion({
    *  opened through the registered ledger control alone. */
   toolsOpen?: boolean;
   onToolsOpenChange?: (open: boolean) => void;
-  /** Osiris's latest response — it stands in his speech
-   *  bubble at his mouth, where the Captain reads it (the
-   *  2026-12-06 speech-bubble law; the bar is input only). */
-  line?: string | undefined;
+  /** NO LINE PROP STANDS HERE ANYMORE (owner order, voice
+   *  call 2026-12-09 ~13:05 CST — the voice-first law): her
+   *  latest response is never handed to this seat as text.
+   *  She speaks it; the record of it lives in History. */
   /** HIS WORDS, LIVE (owner live report 2026-12-08: "I tap
    *  the mic, speak, and see my words nowhere"; placement
    *  corrected 2026-12-09): while he records, the words the
@@ -372,17 +374,6 @@ export function MaatMedallion({
   const rootRef = useRef<HTMLDivElement>(null);
   const menuStackRef = useRef<HTMLDivElement>(null);
   const barInputRef = useRef<HTMLInputElement>(null);
-  const speechScrollRef = useRef<HTMLDivElement>(null);
-
-  // HIS WORDS SCROLL INSIDE THE BUBBLE (owner order 2026-12-06):
-  // as his answer lands — whole or streaming in pieces — the
-  // bubble's scroll follows the newest words to the bottom, so
-  // the Captain always reads the end of what Osiris is saying
-  // without the bubble ever growing past its cap.
-  useEffect(() => {
-    const scroller = speechScrollRef.current;
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
-  }, [line]);
 
   // THE PRESENTATION GOVERNS THE TOOLS PANEL (owner order
   // 2026-12-07 06:12 CST): while his tools stand open, the
@@ -1013,41 +1004,27 @@ export function MaatMedallion({
         />
       </div>
       {/* HER NAME PLATE — MOVED OFF HER (owner order, voice
-          call 2026-12-09): the gold plate that stood under
-          her face in this seat is gone from the medallion —
-          "nothing around her but her." The plate itself is
-          not deleted: the stage stands it in the bottom-left
-          corner, clear of her and clear of her bar, with its
+          call 2026-12-09; seat corrected the same day): the
+          gold plate that stood under her face in this seat is
+          gone from the medallion — "nothing around her but
+          her." The plate itself is not deleted: the stage
+          stands it centered at the bottom, by her bar, its
+          lining removed and its body transparent over the
+          rain, clear of every word on the stage, with its
           text unchanged (AvatarStage.tsx, dressed in
           stage-fix-round.css §65). Khadija's own seat keeps
           her plate where it stands — that side is untouched. */}
-      {/* HER SPEECH BUBBLE (owner order 2026-12-06, his phone
-          screenshot): his latest answer pops up at his mouth in
-          a comic bubble — black, gold border, his red name at
-          its head, a tail pointing back at his mouth — anchored
-          to THIS medallion so it rides his head at every size.
-          The stylesheet caps its height and seats it beside him
-          on the wide stage, and on the phone below his chin,
-          its tail up at his mouth (owner eye-check 2026-12-07:
-          the seat above his head was unreadable and is
-          retired); his words scroll inside it (the effect
-          above follows the newest line to the bottom). It
-          folds with his bar — his chat surface stands down
-          whole, as it did when the answer stood in the bar.
-          Not the word box: that law is untouched. */}
-      {line && !barFolded && (
-        <div
-          className="osiris-medallion__speech"
-          role="status"
-          aria-label={`Ma'at said: ${line}`}
-        >
-          <span className="osiris-medallion__speech-name">Ma'at</span>
-          <div className="osiris-medallion__speech-scroll" ref={speechScrollRef}>
-            <p className="osiris-medallion__speech-text">{line}</p>
-          </div>
-          <span className="osiris-medallion__speech-tail" aria-hidden="true" />
-        </div>
-      )}
+      {/* NO BUBBLE STANDS ON HER STAGE (owner order, voice
+          call 2026-12-09 ~13:05 CST — THE VOICE-FIRST LAW,
+          superseding the speech-bubble law of 2026-12-06):
+          her words do not belong on the stage screen. She
+          SPEAKS her answers; the written record lives in
+          History only, where every spoken line already
+          lands through the record path. No text without
+          voice anywhere on her stage — a line that would
+          have stood here is spoken instead, the load
+          greeting included. The bubble's dress stands down
+          with it (stage-fix-round.css §68). */}
       {/* NO MENU BUTTON STANDS ON OSIRIS (owner order
           2026-12-07 06:12 CST): the three-lines trigger left
           him entirely — it is a circle in the stage's top

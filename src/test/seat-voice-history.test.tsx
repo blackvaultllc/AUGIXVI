@@ -85,46 +85,47 @@ describe("the record key in her bar — press, speak, send", () => {
   });
 });
 
-describe("the seat line — her reply stands until he moves on", () => {
-  it("the stage keeps a seat line and feeds her bubble from it, not the gated lastWords", () => {
-    expect(stageSource).toContain("const [seatLine, setSeatLine] = useState<string | null>(null)");
-    expect(stageSource).toContain(
-      "line={seatLine ?? (transcript.length === 0 ? (startupLine ?? undefined) : undefined)}",
-    );
-    // The old gate is gone from her seat.
+describe("the voice-first law — her words are spoken, never shown (owner order 2026-12-09 ~13:05 CST)", () => {
+  it("no seat line stands anywhere: the stage keeps no display line for her words", () => {
+    // The seat-line state of the bubble law is gone outright —
+    // there is nothing left to feed a bubble from.
+    expect(stageSource).not.toContain("seatLine");
+    expect(stageSource).not.toContain("startupLine");
+    // Her medallion is rendered with no line at all.
+    expect(stageSource).not.toContain("line={seatLine");
     expect(stageSource).not.toContain('line={addressee === "osiris" ? (lastWords');
   });
 
-  it("a reply through the seat's own channel sets the seat line; a front god's does not", () => {
+  it("every spoken line is recorded under its own speaker — the record is History's", () => {
     const onSpeakAt = stageSource.indexOf("onSpeak: (text, speakerGodId) => {");
     const seatRule = stageSource.slice(onSpeakAt, onSpeakAt + 2400);
-    expect(seatRule).toContain("setSeatLine(text)");
-    // THE SPEAKER LAW (2026-12-09): a line spoken AS a god —
-    // the explicit speaker onSpeak now carries — never stands
-    // in her bubble; only unclaimed lines (her replies) do.
-    expect(seatRule).toContain("speakerGodId === undefined");
-    // The front at rest is the resident himself (RESTING_FRONT,
-    // "anubis") — the seat channel is his exactly then; a null
-    // front (a dismissal emptied it) is the same channel.
-    expect(seatRule).toContain(
-      'frontGodRef.current === null || frontGodRef.current === "anubis"',
-    );
-    expect(seatRule).toContain("!osirisCalledRef.current");
+    // THE SPEAKER LAW (2026-12-09) lives in the RECORD now:
+    // the line is filed by recordReply, whose own label is
+    // the addressee at the reply's moment — a god's line
+    // under the god's name, an unaddressed reply under
+    // Ma'at's — and nothing is displayed either way.
+    expect(seatRule).toContain("recordReply(text);");
+    expect(seatRule).toContain("setLastWords(text);");
+    expect(seatRule).not.toContain("setSeatLine");
+    expect(stageSource).toContain("speaker: addresseeExplicitRef.current");
+    expect(stageSource).toContain(": SEAT_SPEAKER_NAME,");
   });
 
-  it("his next sent line is the only thing that retires the standing reply", () => {
+  it("his sent line pops briefly above the bar, then clears — the one text he sees", () => {
     const sendAt = stageSource.indexOf('async (text: string, source: "typed" | "voice" = "typed")');
-    expect(stageSource.slice(sendAt, sendAt + 700)).toContain("setSeatLine(null)");
-    // No timer anywhere retires it: the seat line is never
-    // cleared from a timeout.
-    expect(stageSource).not.toMatch(/setTimeout\([^)]*setSeatLine/s);
+    expect(stageSource.slice(sendAt, sendAt + 700)).toContain("setSentPop({ text, at: Date.now() })");
+    // The pop retires on its short timer; nothing of hers is
+    // ever set or cleared by one.
+    expect(stageSource).toContain("setSentPop(null), 3200");
+    expect(stageSource).toContain('className="maat-sent-pop"');
   });
 
-  it("the ear's own lines stand in her bubble too — a refusal is seen, not silence", () => {
-    expect(stageSource).toContain("setSeatLine(message)");
-    expect(stageSource).toContain("setSeatLine(handoffLine)");
-    expect(stageSource).toContain("setSeatLine(listeningLine)");
+  it("the ear's own lines are SPOKEN, not shown — a refusal is heard, not silence", () => {
+    expect(stageSource).toContain("say(line);");
+    expect(stageSource).toContain("say(message);");
+    expect(stageSource).toContain("say(handoffLine);");
     expect(stageSource).toContain("Tap the mic again to send.");
+    expect(stageSource).not.toContain("setSeatLine(message)");
   });
 
   it("her speaking face follows the seat channel, not the old addressee gate", () => {

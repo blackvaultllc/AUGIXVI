@@ -4494,31 +4494,40 @@
 }
 
 /* ================================================================
-   65) HER NAME PLATE — OFF HER, IN THE BOTTOM-LEFT CORNER
-   (owner order, voice call 2026-12-09): the gold plate that
-   stood under her face in her seat must not sit on or around
-   her — "nothing around her but her." The plate moves; it is
-   not deleted: the same pill, the same words, the same dress
-   (.maat-medallion__plate in styles.css stands untouched —
-   Khadija's seat wears it still), seated by the stage at the
-   BOTTOM-LEFT corner of the screen. On the wide stage it
-   stands at the bar's own level: her bar is centered at
-   min(640px, 94vw), so the corner is clear of it. On the
-   phone the bar spans the width, so there the plate lifts
-   above the bar by the bar's own measure plus a breath —
-   bottom-left still, clear of the bar still. It never stands
-   on her, beside her medallion, or over the rain's center.
+   65) HER NAME PLATE — OFF HER, CENTERED BY HIS CHAT BOX,
+   TRANSPARENT (owner order, voice call 2026-12-09; seat
+   corrected in the same call — his field report first: at
+   the bottom-left the plate stood IN THE WAY of the text
+   she was writing, and he could not read her words under
+   it; his correction: the plate sits CENTERED AT THE
+   BOTTOM, BY HIS CHAT BOX, its gold lining removed, FULLY
+   TRANSPARENT so the Matrix shows through): the plate
+   moves; it is not deleted. The same words (MA'AT —
+   Truth · Balance · Order), the same gold letters, seated
+   by the stage centered just above his bar at every
+   width — and its body is no body at all: no background,
+   no border, no lining, the rain falling straight through
+   it, a soft dark shade behind the letters alone so they
+   stay readable over the rain (a shadow, not a ground).
+   The shared plate dress (.maat-medallion__plate in
+   styles.css) stands untouched — Khadija's seat wears it
+   still; the transparency is this stage plate's alone.
+   Under the voice-first law (§68) her words are not text
+   on this screen at all, and his sent pop stacks above
+   the plate while it shows, so the plate never covers a
+   word of his either. It stands with her seat and folds
+   with it — the same gate as her medallion.
    ================================================================ */
 .avatar-stage .maat-stage-plate {
   position: fixed;
-  left: 0.75rem;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 50px + 0.35rem);
+  transform: translateX(-50%);
   z-index: 55;
-}
-@media (max-width: 820px) {
-  .avatar-stage .maat-stage-plate {
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 4.1rem);
-  }
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 85%);
 }
 
 /* ================================================================
@@ -4622,4 +4631,120 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+/* ================================================================
+   68) THE VOICE-FIRST STAGE (owner order, voice call
+   2026-12-09 ~13:05 CST — his orders while watching her
+   live): three stands in one section.
+   (a) THE GOLD RING GOES: the circular medallion frame
+   around her is OUT — no circle clip, no gold ring edge,
+   no ring pulse. She stands directly IN the Matrix rain:
+   her window is a plain square with no radius and no
+   clipping, its own rain disc stands down, and the rain
+   behind her is the stage's rain alone, showing through
+   her matted frames as through the rest of the
+   interface. THE MATRIX MATCH (owner order 2026-12-09
+   ~13:18 CST): the rain inside her area rendered LIGHTER
+   than the rain outside it — so every private layer of
+   hers stands down on this seat: her medallion's tinted
+   ground, her inner rain canvas, and the lining rain.
+   ONE rain, the stage's own canvas, identical color and
+   transparency inside her area and out, no inner tint.
+   Her figure keeps its full measure —
+   nothing about her is shrunk or moved; only the frame
+   around her is gone. Light is not lining (§57's law):
+   the soft drop shade under her and the diffuse glows
+   (speaking, attending) stay as light; every hard ring
+   edge — the 1px gold edge on her working states, the
+   2px ring of the attend pulse — stands down. Her
+   daughter's seat keeps its circle exactly as it was:
+   every rule here is scoped to his seat's own classes.
+   (b) THE SENT POP: his own just-sent line pops above his
+   bar, centered on it, in a small dark pill with the gold
+   border — his words, shown once, briefly (the stage
+   clears it at 3.2s). It is the ONLY text the stage shows
+   him outside the indicators: her words are spoken, and
+   their record is History. The pop stacks ABOVE her name
+   plate (§65: centered by the bar, transparent) while it
+   shows — the bar's measure, the plate's measure, and a
+   breath separate them at every width, so neither ever
+   covers the other.
+   (c) HER BUBBLE'S DRESS STANDS DOWN with the bubble
+   (§52's rules remain for the seat that still wears
+   them — Osiris's own medallion, unrendered; her seat
+   renders no .osiris-medallion__speech at all now).
+   ================================================================ */
+.avatar-stage .osiris-medallion .maat-presence--in-rain {
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 45%);
+}
+.avatar-stage .osiris-medallion .maat-presence--in-rain .sandbox-rain {
+  display: none;
+}
+/* THE MATRIX MATCH (§68a): her medallion's own tinted
+   ground and the lining rain stand down with the inner
+   canvas — the stage's one rain shows behind her exactly
+   as it shows everywhere else on the stage. */
+.avatar-stage .osiris-medallion:has(.maat-presence--in-rain) {
+  background: transparent;
+  border-radius: 0;
+}
+.avatar-stage .osiris-medallion:has(.maat-presence--in-rain) .maat-rain-lining {
+  display: none;
+}
+.avatar-stage .osiris-medallion .maat-presence[data-presence="working"],
+.avatar-stage .osiris-medallion .maat-presence[data-presence="waiting"],
+.avatar-stage .osiris-medallion .maat-presence[data-presence="making"] {
+  box-shadow: 0 10px 28px rgb(10 20 40 / 28%);
+}
+.avatar-stage
+  .osiris-medallion
+  .osiris-presence:has(
+    > .maat-presence[data-presence="working"],
+    > .maat-presence[data-presence="waiting"],
+    > .maat-presence[data-presence="making"]
+  )::after {
+  border-radius: 0;
+  box-shadow: 0 0 18px rgb(212 175 55 / 30%);
+}
+.avatar-stage .maat-sent-pop {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 50px + 3.65rem);
+  transform: translateX(-50%);
+  z-index: 92;
+  max-width: min(34rem, 86vw);
+  padding: 0.45rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 217 77 / 50%);
+  background: rgb(0 0 0 / 88%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  pointer-events: none;
+  animation: osiris-speech-in 160ms ease-out;
+}
+.avatar-stage .maat-sent-pop__text {
+  display: block;
+  overflow: hidden;
+  color: #f5e7bd;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage .maat-sent-pop {
+    animation: none;
+  }
+}
+/* Her speaking glow stands (§68's own exception): while she
+   speaks, the diffuse gold light rides her as it did — light,
+   not lining — over the ring's stand-down above. */
+.avatar-stage .osiris-medallion--speaking .maat-presence--in-rain {
+  box-shadow:
+    0 10px 28px rgb(0 0 0 / 28%),
+    0 0 22px 2px rgb(255 215 94 / 45%),
+    0 0 16px rgb(255 217 77 / 14%);
 }

@@ -40,7 +40,11 @@ import { SandboxRain } from "./SandboxRain";
  *   during the wake stands in her place, as a pressed control
  *   did in the sandbox.
  * - IDLE is her living state, filling the medallion.
- * - WORKING (the brain thinking) and WAITING (the ear open)
+ * - WORKING (the brain thinking) and WAITING (the ear open
+ *   AND his voice coming in — the stenographer; a waiting
+ *   with the ear closed settles to the attentive idle, by
+ *   his order 2026-12-09: she must not sit typing after
+ *   the words are already there)
  *   are her WORKING clip — she wears the gold headphones and
  *   types at the gold laptop in it herself. The headphones
  *   state is her clip, never an overlay.
@@ -83,6 +87,23 @@ import { SandboxRain } from "./SandboxRain";
  *   (q72: the set drops ~42% of its bytes at a measured
  *   1.3–2.6/255 mean frame difference — her face unchanged
  *   to the eye), because decode weight is frame time.
+ * - THE GLANCE, SECOND REPORT (owner field report
+ *   2026-12-09 ~13:15 CST, twice given — "she tries to
+ *   look right and snaps back left, in the idle"): the
+ *   rebuilt idle was measured in Chromium itself (28
+ *   compositor screenshots across a full loop): the iris
+ *   track wanders 0.53px, no excursion, no damaged frame
+ *   paints — the idle is clean. The remaining source
+ *   stood in the MILESTONE FLASH: its clear timer lived
+ *   in the state effect's cleanup, so a fast state
+ *   sequence (THINKING → SPEAKING → LISTENING) cancelled
+ *   the clear and the milestone face stood indefinitely —
+ *   a different, closer framing than the idle's, frozen
+ *   on its clip's last frame — and the next state change
+ *   snapped her back to the idle's framing: a look away
+ *   and a snap back, recurring after answers. The timer
+ *   now stands in a ref and the flash always falls
+ *   (2.6s). His eye is the final verdict, as ever.
  * - MAKING (carrying out an action) is her making clip — her
  *   hands shaping the golden orb, the making gesture from her
  *   approved action set.
@@ -139,7 +160,15 @@ export const MAAT_POSTER = "/maat-presence/poster.png";
 /** His seat's settled working presence: once the working
  *  gesture has played, this calm typing loop carries her
  *  for as long as the work lasts (owner field report
- *  2026-12-09 — play and settle, never the gesture looping). */
+ *  2026-12-09 — play and settle, never the gesture looping).
+ *  THE SEAM (owner field report 2026-12-09 ~13:05 CST: he
+ *  could see the jerk where the loop restarts — the last
+ *  frame stood 7.9/255 from the first against a 3.0 mean
+ *  step): the loop is rebuilt ping-pong from its own
+ *  frames (0–47, then 46–1, 94 frames at the same 83ms),
+ *  the road the idle's rebuild proved — the seam step is
+ *  now an ordinary internal step (4.8 max, the loop's own
+ *  largest), and the loop reads continuous. */
 export const MAAT_WORKING_LOOP = {
   src: "/maat-presence/working-loop.webp",
   label: "working — headphones on",
@@ -232,6 +261,7 @@ export function MaatPresence({
 }) {
   const [milestone, setMilestone] = useState(false);
   const previousState = useRef<AvatarState>(avatarState);
+  const milestoneTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const was = previousState.current;
@@ -239,10 +269,30 @@ export function MaatPresence({
     if (was !== "THINKING" || avatarState === "THINKING") return;
     // A thinking cycle just completed — flash the milestone
     // face, then fall back to whatever she is doing now.
+    // THE FLASH MUST ALWAYS END (owner field report
+    // 2026-12-09 ~13:15 CST — the glance that persisted):
+    // the clear timer stands in a ref, NOT in this effect's
+    // cleanup — a state change landing inside the flash
+    // window (THINKING → SPEAKING → LISTENING lands in
+    // milliseconds when an answer is quick) used to cancel
+    // the pending clear and leave the milestone face
+    // standing indefinitely, frozen on its clip's last
+    // frame in its own closer framing, until some later
+    // state change snapped her back to the idle. That stuck
+    // face and its snap-back are what his eye caught. Now
+    // the flash is armed once and always falls.
     setMilestone(true);
-    const timer = window.setTimeout(() => setMilestone(false), MILESTONE_FLASH_MS);
-    return () => window.clearTimeout(timer);
+    window.clearTimeout(milestoneTimer.current);
+    milestoneTimer.current = window.setTimeout(
+      () => setMilestone(false),
+      MILESTONE_FLASH_MS,
+    );
   }, [avatarState]);
+
+  useEffect(
+    () => () => window.clearTimeout(milestoneTimer.current),
+    [],
+  );
 
   // ON OPEN SHE WAKES (the sandbox's law): the waking clip
   // plays once, about five seconds, then she settles to idle.
@@ -289,13 +339,28 @@ export function MaatPresence({
   }, [actionSignal, playNextAction]);
 
   const clips = figure === "first" ? MAAT_FIRST_CLIPS : MAAT_CLIPS;
-  const kind = presenceKindFor({
+  const rawKind = presenceKindFor({
     ready,
     avatarState,
     voiceListening,
     acting,
     milestone,
   });
+  // TYPING FOLLOWS HIS VOICE (owner order, voice call
+  // 2026-12-09 ~13:05 CST): in HIS seat her typing stands
+  // only while he is speaking into the open ear (the
+  // stenographer — the ear open, his words coming in) or
+  // while she composes (THINKING, which presenceKindFor
+  // already reads as working). The bridge's resting state
+  // is LISTENING, which the shared mapping reads as
+  // waiting — the typing clip — so she sat typing long
+  // after the words were already there. Here, in her seat
+  // only, a waiting with the ear CLOSED settles to the
+  // attentive idle: she faces him, still, until he speaks
+  // or she composes. Her daughter's figure keeps the
+  // shared mapping exactly as it was.
+  const kind =
+    figure === "wave" && rawKind === "waiting" && !voiceListening ? "idle" : rawKind;
 
   // PLAY AND SETTLE (his seat only): when the work begins,
   // the gesture stands for its own length; then she settles

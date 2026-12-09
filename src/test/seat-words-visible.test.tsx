@@ -193,8 +193,11 @@ describe("the stage wiring — ears, eyes, initiative", () => {
     expect(stageSource).toContain("initiativeVerdict({");
   });
 
-  it("his sent line re-arms her initiative and clears the live-heard words", () => {
-    const headAt = stageSource.indexOf("setSeatLine(null);");
+  it("his sent line pops above the bar and re-arms her initiative", () => {
+    // Under the voice-first law (2026-12-09 ~13:05 CST) his
+    // sent line is the one text that shows: it pops at the
+    // head of the send, and her initiative re-arms after it.
+    const headAt = stageSource.indexOf("setSentPop({ text, at: Date.now() });");
     const rearmAt = stageSource.indexOf("initiativeSpentRef.current = false;");
     expect(headAt).toBeGreaterThan(-1);
     expect(rearmAt).toBeGreaterThan(headAt);

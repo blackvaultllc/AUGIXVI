@@ -97,7 +97,7 @@ describe("Ma'at's presence — her own clips, the sandbox's mapping", () => {
 });
 
 describe("Ma'at's medallion — the seat's furniture in her name", () => {
-  function renderSeat(line?: string) {
+  function renderSeat() {
     return renderToStaticMarkup(
       <MaatMedallion
         ready
@@ -112,12 +112,11 @@ describe("Ma'at's medallion — the seat's furniture in her name", () => {
         onMinimizeWindow={() => undefined}
         onSelectFace={() => undefined}
         onDirectMessage={() => undefined}
-        line={line}
       />,
     );
   }
 
-  it("her name plate stands OFF her (owner order 2026-12-09): not in her seat — the stage stands it in the bottom-left corner, words unchanged", () => {
+  it("her name plate stands OFF her (owner order 2026-12-09): not in her seat — the stage stands it centered by her bar, transparent, words unchanged", () => {
     const html = renderSeat();
     expect(html).not.toContain("maat-medallion__plate");
     const stageSource = readFileSync(
@@ -140,11 +139,53 @@ describe("Ma'at's medallion — the seat's furniture in her name", () => {
     expect(html).not.toContain("Message Osiris");
   });
 
-  it("her answer stands in her bubble, her name at its head", () => {
-    const html = renderSeat("It is weighed, and it stands.");
-    expect(html).toContain("osiris-medallion__speech");
-    expect(html).toContain(">Ma&#x27;at</span>");
-    expect(html).toContain("It is weighed, and it stands.");
+  it("no bubble stands on her stage (owner order 2026-12-09 ~13:05 CST — the voice-first law): her words are spoken, their record is History", () => {
+    const html = renderSeat();
+    expect(html).not.toContain("osiris-medallion__speech");
+    // The seat takes no line at all any more — there is no
+    // prop left to display her words with.
+    const medallionSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatMedallion.tsx"),
+      "utf8",
+    );
+    expect(medallionSource).not.toContain("osiris-medallion__speech");
+    expect(medallionSource).not.toContain("line?: string");
+  });
+
+  it("the milestone flash always falls: its clear timer stands in a ref, never in the state effect's cleanup", () => {
+    // Owner field report 2026-12-09 ~13:15 CST (the glance,
+    // second report): a fast THINKING → SPEAKING → LISTENING
+    // sequence used to cancel the flash's pending clear, and
+    // the milestone face — a closer framing than the idle's —
+    // stood frozen until a later state change snapped her
+    // back. The timer now stands in a ref, armed once.
+    const presenceSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+      "utf8",
+    );
+    expect(presenceSource).toContain("milestoneTimer.current = window.setTimeout(");
+    expect(presenceSource).toContain("THE FLASH MUST ALWAYS END");
+    const effectAt = presenceSource.indexOf("A thinking cycle just completed");
+    const effectEnd = presenceSource.indexOf("}, [avatarState]);", effectAt);
+    const effect = presenceSource.slice(effectAt, effectEnd);
+    expect(effect).not.toContain("return () => window.clearTimeout");
+  });
+
+  it("her typing follows his voice: at rest with the ear closed she stands attentive, not typing", () => {
+    // LISTENING is the bridge's rest state; with the ear shut
+    // it must read as her idle — the typing loop stands only
+    // while he speaks or she composes (owner order 2026-12-09
+    // ~13:05 CST). The gate stands in her presence alone:
+    // the shared presenceKindFor (Osiris's and Augie's law)
+    // is untouched, and Khadija's first figure never takes
+    // the gate (figure !== "wave").
+    const presenceSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+      "utf8",
+    );
+    expect(presenceSource).toContain(
+      'figure === "wave" && rawKind === "waiting" && !voiceListening ? "idle" : rawKind',
+    );
   });
 });
 

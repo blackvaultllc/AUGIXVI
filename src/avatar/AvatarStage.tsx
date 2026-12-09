@@ -928,29 +928,34 @@ export function AvatarStage({
   const [signOutProtocol, setSignOutProtocol] = useState("");
   const [signOutProtocolError, setSignOutProtocolError] = useState(false);
   const [lastWords, setLastWords] = useState("No response yet.");
-  // THE SEAT LINE (owner order 2026-12-08 — the voice repair,
-  // fault 2): the line that stands in the daily seat's speech
-  // bubble — Ma'at's bubble, at her mouth. It carries the
-  // latest reply spoken through the seat's own channel (the
-  // resident commander, or the core answering through her
-  // seat) and the ear's standing status lines (listening,
-  // transcribing, a failure in plain words), and it STANDS
-  // until HE moves on: nothing here is on a timer, and no
-  // routing change takes it down. His next sent line clears
-  // it (in sendCommand), and the new exchange's own words
-  // replace it. Before this state existed, the bubble read
-  // lastWords through an addressee gate — so a voice reply,
-  // whose exchange never turns the addressee, never stood in
-  // her bubble at all, and a reply that did stand vanished
-  // the moment the conversation turned to another god. The
-  // full record of every line stands behind History, in the
-  // transcript this stage keeps.
-  const [seatLine, setSeatLine] = useState<string | null>(null);
+  // THE VOICE-FIRST LAW (owner order, voice call 2026-12-09
+  // ~13:05 CST, superseding the seat-line law of 2026-12-08):
+  // her words do NOT stand on the stage screen — there is no
+  // seat line and no bubble on her stage. She SPEAKS every
+  // line of hers (replies, the entry greeting, failures, the
+  // startup line below), and every spoken line lands in the
+  // transcript behind History through the record path
+  // (onSpeak → recordReply) — History is the ONLY written
+  // record of her words. The ear's standing status lines
+  // (listening, transcribing) display nowhere: the voice
+  // indicators cluster carries the ear's state, as it was
+  // built to. HIS OWN SENT LINE is the one text the stage
+  // shows, briefly: it pops above his bar and clears
+  // (the sent pop, below in sendCommand).
+  const [sentPop, setSentPop] = useState<{ text: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!sentPop) return;
+    const timer = window.setTimeout(() => setSentPop(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [sentPop]);
   // THE STARTUP LINE (Part G-4, L.Y.L.A.): one short "what
   // changed" line, computed fresh at sign-in — never a
-  // replay of old conversation. It stands in Osiris's bubble
-  // only until his first real answer replaces it.
-  const [startupLine, setStartupLine] = useState<string | null>(null);
+  // replay of old conversation. Under the voice-first law it
+  // is SPOKEN on arrival through her voice path (the voice
+  // gate holds it until his first touch, like every line
+  // spoken before it — SOUND WAITING, never displayed), and
+  // it lands in the record like every spoken line. It never
+  // stands on the screen.
   const startupFetchedRef = useRef(false);
   useEffect(() => {
     if (startupFetchedRef.current) return;
@@ -959,7 +964,21 @@ export function AvatarStage({
       if (!token) return; // no operator session yet — a later mount/run tries again
       startupFetchedRef.current = true;
       const view = await getStartupLine({ data: { accessToken: token } }).catch(() => null);
-      if (view?.authorized && view.line) setStartupLine(view.line);
+      if (!view?.authorized || !view.line) return;
+      const line = view.line;
+      // The brain attaches inside the setup effect below;
+      // give it a moment, then speak — never drop the line,
+      // and never show it unsaid.
+      let retries = 0;
+      const speakIt = () => {
+        const ai = aiRef.current;
+        if (!ai) {
+          if (retries++ < 40) window.setTimeout(speakIt, 250);
+          return;
+        }
+        ai.speak(line, undefined, { greeting: true });
+      };
+      speakIt();
     })();
   }, []);
   // THE QUIET ACTIVITY LINE (owner eye-check 2026-11-23): idle
@@ -2031,7 +2050,7 @@ export function AvatarStage({
    * engine's line, an idle-life report — comes here first.
    * When the initiative gate (initiativeGate.ts) lets it
    * through, she SPEAKS it from her seat: the line stands in
-   * her bubble and in the record with no question posed (it
+   * the record alone (the voice-first law, 2026-12-09) with no question posed (it
    * is not an answer to anything — the thread-purity law),
    * and the caller skips its record-only notify so the line
    * stands exactly once. When the gate holds it — he is
@@ -2111,7 +2130,7 @@ export function AvatarStage({
    * voice call 2026-12-09): her menu switch, the typed
    * "/converse on/off", and the spoken "talk with me" / "end
    * conversation" all land here. Her opening and closing lines
-   * ride the standing say path — the record, her bubble, and
+   * ride the standing say path — the record and
    * the voice provider's gesture gate (a line before his first
    * touch is held and released, SOUND WAITING, never dropped).
    * The mode never starts on its own.
@@ -2159,9 +2178,9 @@ export function AvatarStage({
   /**
    * HER EYES, OPENED AND CLOSED BY HIS TAP (owner order
    * 2026-12-08): the camera key in the strip beside her bar.
-   * Opening speaks the plain fact and stands the line in her
-   * bubble; closing stops every track with the tap. A camera
-   * that will not open says so in words — never a silent key.
+   * Opening speaks the plain fact; closing stops every track
+   * with the tap. A camera that will not open says so in
+   * words — never a silent key, never a shown line.
    */
   const toggleStageCamera = useCallback(async () => {
     const session = stageCamRef.current ?? (stageCamRef.current = new StageCameraSession());
@@ -2173,8 +2192,9 @@ export function AvatarStage({
     }
     const opened = await session.start();
     if (!opened) {
-      setSeatLine("The camera would not open on this device — I cannot see through it here.");
-      say("The camera would not open on this device.");
+      // Spoken, never shown (the voice-first law, 2026-12-09):
+      // the failure is her line, so her voice carries it.
+      say("The camera would not open on this device — I cannot see through it here.");
       return;
     }
     setStageCamOn(true);
@@ -3385,12 +3405,13 @@ export function AvatarStage({
   );
   const sendCommand = useCallback(
     async (text: string, source: "typed" | "voice" = "typed") => {
-      // THE SEAT LINE TURNS WITH HIM (owner order 2026-12-08):
-      // his next sent line is the ONLY thing that retires the
-      // reply standing in her bubble — never a timer. The new
-      // exchange's own answer replaces it when it lands; until
-      // then her bubble stands empty rather than stale.
-      setSeatLine(null);
+      // HIS LINE POPS, THEN CLEARS (owner order, voice call
+      // 2026-12-09 ~13:05 CST — the voice-first law): the one
+      // text the stage shows is his own just-sent line — it
+      // pops above his bar so he sees what went out, and the
+      // sent-pop timer (3.2s, at the state above) clears it.
+      // Her answer will be spoken, never shown.
+      setSentPop({ text, at: Date.now() });
       // His line re-arms her initiative (the initiative gate:
       // she speaks up at most once between his lines) and
       // clears the live-heard words — the phrase is sent now,
@@ -4874,34 +4895,18 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // question now being asked (empty when nothing bore on it).
       getCoreRecall: () => coreRecallRef.current || null,
       onSpeak: (text, speakerGodId) => {
+        void speakerGodId;
         setLastWords(text);
         recordReply(text);
-        // THE SEAT LINE (owner order 2026-12-08; the speaker law
-        // added 2026-12-09): a reply spoken through the seat's
-        // own channel stands in HER bubble — her lines, and the
-        // core's lines while Osiris is not called up front. A god
-        // standing front or called carries his own presence, and
-        // his words never take hers down. This is the line the
-        // old addressee gate kept from the seat: a voice reply
-        // never turned the addressee, so it never stood in her
-        // bubble. The front at rest is the resident himself
-        // (RESTING_FRONT — "anubis", or null where a dismissal
-        // emptied it): the seat channel is his, exactly then.
-        // THE SPEAKER LAW (2026-12-09): a line spoken AS a god —
-        // an explicit godId at speak(), which onSpeak now
-        // carries — is that god's line and NEVER stands in her
-        // bubble under her name, whatever the routing state. Her
-        // replies carry no god of their own (the reply channel
-        // passes none), so they still reach her bubble exactly
-        // as the 2026-12-08 repair restored.
-        if (
-          speakerGodId === undefined &&
-          (frontGodRef.current === null || frontGodRef.current === "anubis") &&
-          !osirisCalledRef.current &&
-          (addresseeRef.current === "anubis" || addresseeRef.current === "osiris")
-        ) {
-          setSeatLine(text);
-        }
+        // THE VOICE-FIRST LAW (owner order, voice call
+        // 2026-12-09 ~13:05 CST): a spoken line is RECORDED
+        // here — recordReply above is its whole standing on
+        // this stage. Nothing of hers is shown: no bubble, no
+        // seat line, under her name or any other. The speaker
+        // law of the cleanup pass is carried whole by this
+        // form: a god's line and her line alike live in the
+        // record under their own speaker label, and the stage
+        // screen carries none of them as text.
         // When he is talking to me he faces me, alert.
         if (text.startsWith("Yes, ")) rendRef.current?.faceOperator();
       },
@@ -5031,7 +5036,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setVoiceListening(false);
         setResponseSource("microphone");
         setLastWords(line);
-        setSeatLine(line);
+        // Spoken, never shown (the voice-first law, 2026-12-09):
+        // the ear heard nothing — she says so, and the line
+        // lands in the record through the speak path.
+        say(line);
       },
       // VOICE CALIBRATION GATE: a spoken phrase that is not his voice —
       // or whose check could not run — never becomes a command. The
@@ -5053,11 +5061,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setVoiceListening(false);
         setResponseSource("microphone");
         setLastWords(message);
-        // The seat line carries it too (owner order 2026-12-08):
-        // an ear failure is a line he must SEE — before this, it
-        // stood only in lastWords, which her bubble never read
-        // on the voice road, so a refusal read as dead silence.
-        setSeatLine(message);
+        // Spoken, never shown (the voice-first law, 2026-12-09,
+        // superseding the seat-line carry of 2026-12-08): an ear
+        // failure is HER line — her voice carries it, and it
+        // lands in the record through the speak path, so a
+        // refusal never reads as dead silence.
+        say(message);
       },
       onServiceAbsent: (message: string) => {
         setVoiceListening(false);
@@ -5075,7 +5084,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         const handoffLine =
           "The home speech service does not live on this surface, so I am listening through this device's own ears here. Tap the mic in my bar, speak, and tap it again to send.";
         setLastWords(handoffLine);
-        setSeatLine(handoffLine);
+        // Spoken, never shown (the voice-first law, 2026-12-09):
+        // the handoff is her line — her voice carries it, and
+        // it lands in the record through the speak path.
+        say(handoffLine);
       },
       onState: (nextEarState: EarState) => {
         setEarState(nextEarState);
@@ -5086,30 +5098,28 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setVoiceListening(nextEarState === "starting" || nextEarState === "listening");
         if (nextEarState === "idle" && (earStateWas === "listening" || earStateWas === "starting")) {
           // The ear closed having taken no phrase and raised no
-          // error (a stop with nothing said): the listening line
-          // must not stand as if she were still listening. A
-          // taken phrase clears the seat line itself, in
-          // sendCommand, before its reply lands — so this only
-          // ever retires a stale status line, never a reply.
-          setSeatLine(null);
-          // The live-heard words retire with the closed ear —
-          // what was sent already stands as his line instead.
+          // error (a stop with nothing said). Nothing of hers
+          // stood on the screen for it (the voice-first law) —
+          // only the live-heard words retire with the closed
+          // ear; what was sent already stands as his line in
+          // the record, and his sent pop has shown it.
           setHeardLive("");
         }
         earStateWas = nextEarState;
         if (nextEarState === "listening") {
           setResponseSource("microphone");
-          // The record-and-send words (owner order 2026-12-08):
-          // the second tap SENDS — and the line stands in her
-          // bubble, where he can see the ear is truly open.
-          const listeningLine = "Listening — speak now. Tap the mic again to send.";
-          setLastWords(listeningLine);
-          setSeatLine(listeningLine);
+          // The ear's state shows in the INDICATORS — her ear's
+          // mark, the measured level, the record key's red
+          // breathing (the voice cluster and the bar key, kept
+          // untouched) — never as a line of text on her stage
+          // (the voice-first law, 2026-12-09: the standing
+          // "Listening — speak now" seat line is retired; the
+          // second tap still SENDS, as the record key's face
+          // and label say).
+          setLastWords("Listening — speak now. Tap the mic again to send.");
         } else if (nextEarState === "transcribing") {
           setResponseSource("microphone");
-          const transcribingLine = "Transcribing what you said…";
-          setLastWords(transcribingLine);
-          setSeatLine(transcribingLine);
+          setLastWords("Transcribing what you said…");
         }
       },
     };
@@ -7138,16 +7148,17 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           occupant above; the seat itself, its §43 measure, its
           anchored stillness, and its furniture stand as they
           were): Ma'at holds the daily seat now — her own clips
-          in the medallion, her name plate, her bubble, her
+          in the medallion, her name plate, her
           bar, her menu. The seat no longer hides for Osiris's
           standings: he is a different figure now, on call, and
           his helper and council seats stand on the left field
           clear of her center. The office gate stands, as
           ever. Her bar is the seat's direct line to the core:
           a line sent from it turns the addressee to Osiris —
-          the core answering through her seat — and her bubble
-          carries his answer under her name, the seat's
-          occupant presenting the construct's words. It does
+          the core answering through her seat — and she SPEAKS
+          his answer from her seat (the voice-first law,
+          2026-12-09: no bubble carries it; the record in
+          History holds it under the speaker's name). It does
           NOT raise his call: he stands forward only when
           called (see the call wiring in sendCommand). */}
       {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
@@ -7170,7 +7181,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onResetWindow={() => chatWindowControlsRef.current?.resetLayout()}
               onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
-              line={seatLine ?? (transcript.length === 0 ? (startupLine ?? undefined) : undefined)}
               heardLive={heardLive}
               onOpenHistory={() => setHistoryOpen(true)}
               initiativeMuted={initiativeMuted}
@@ -7669,24 +7679,43 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onToggleVisible={toggleVoiceCluster}
         />
       )}
-      {/* HER NAME PLATE — OFF HER, IN THE CORNER (owner
-          order, voice call 2026-12-09): the gold plate that
-          stood under her face in her seat must not sit on or
-          around her — "nothing around her but her." It moves,
-          it is not deleted: the same plate, the same words
-          (MA'AT — Truth · Balance · Order), standing in the
-          stage's BOTTOM-LEFT corner, clear of her medallion
-          and clear of her bar (stage-fix-round.css §65: at
-          the bar's own level on the wide stage, where the
-          centered bar never reaches; lifted above the bar on
-          the phone, where the bar spans the width). It stands
-          with her seat and folds with it — the same gate as
-          her medallion above. Khadija's side keeps her own
+      {/* HER NAME PLATE — OFF HER, CENTERED BY HIS CHAT
+          BOX, TRANSPARENT (owner order, voice call
+          2026-12-09; seat corrected in the same call): the
+          gold plate that stood under her face in her seat
+          must not sit on or around her — "nothing around
+          her but her" — and at the bottom-left it stood in
+          the way of her words, by his field report. It
+          moves, it is not deleted: the same plate, the same
+          words (MA'AT — Truth · Balance · Order), standing
+          CENTERED AT THE BOTTOM, BY HIS CHAT BOX, its gold
+          lining removed and its body fully transparent so
+          the Matrix shows through (stage-fix-round.css
+          §65). His sent pop stacks above it while it shows,
+          so the plate never covers a word. It stands with
+          her seat and folds with it — the same gate as her
+          medallion above. Khadija's side keeps her own
           plate where it stands; that side is untouched. */}
       {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
         <div className="maat-medallion__plate maat-stage-plate" aria-label="Ma'at — Truth, Balance, Order">
           <span className="maat-medallion__plate-name">Ma&apos;at</span>
           <span className="maat-medallion__plate-role">Truth · Balance · Order</span>
+        </div>
+      )}
+      {/* HIS SENT LINE — THE POP (owner order, voice call
+          2026-12-09 ~13:05 CST — the voice-first law): the one
+          text the stage shows is HIS OWN, and only for a
+          breath: when he sends a line it pops above his bar
+          so he sees what went out, and the timer at the state
+          clears it (3.2s). Her words never stand here or
+          anywhere on the stage — she speaks them, and History
+          keeps them. Dressed in stage-fix-round.css §68:
+          centered on the bar, stacked above her name plate
+          while it shows, clear of every other word at every
+          width. */}
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && sentPop && (
+        <div key={sentPop.at} className="maat-sent-pop" aria-hidden="true">
+          <span className="maat-sent-pop__text">{sentPop.text}</span>
         </div>
       )}
       {/* THE TOP BAR — THREE SYMBOLS (owner order 2026-11-27

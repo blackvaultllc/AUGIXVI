@@ -62,14 +62,18 @@ describe("the entry greeting — Ma'at's opening", () => {
     expect(stageSource).not.toContain('ai.speak(OSIRIS_ENTRY_GREETING, "osiris"');
   });
 
-  it("a god's line never stands in her bubble: the seat line turns on the speaker law", () => {
+  it("a god's line is filed under the god's own name: the record turns on the speaker law", () => {
     // onSpeak hears who spoke (ollamaAI threads the explicit god
-    // through), and the seat-line gate stands only for lines no
-    // god claimed — her replies — never for a god's own line.
+    // through), and the RECORD's speaker gate turns on it: a line
+    // no god claimed is filed as hers, a god's own line under the
+    // god's name — and under the voice-first law (2026-12-09
+    // ~13:05 CST) nothing is displayed on her stage either way.
     expect(stageSource).toContain("onSpeak: (text, speakerGodId) => {");
-    expect(stageSource).toContain("speakerGodId === undefined &&");
+    expect(stageSource).toContain("recordReply(text);");
+    expect(stageSource).toContain("speaker: addresseeExplicitRef.current");
+    expect(stageSource).not.toContain("seatLine");
     // A summoned god's greeting is spoken AS that god, so it
-    // renders in his presence, not under her name.
+    // sounds in his presence, not under her name.
     expect(stageSource).toContain(
       "aiRef.current?.speak(GOD_GREETINGS[god], god, { greeting: true })",
     );
