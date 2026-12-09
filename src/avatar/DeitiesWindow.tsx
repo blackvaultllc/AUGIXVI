@@ -46,6 +46,10 @@ import {
   ABOVE_THE_NUMBERING,
   ALSO_OF_THIS_HOUSE,
   AMUN_RA,
+  AMUN_RA_PROFILE,
+  APPROVAL_CHAIN_BLOCKS,
+  OLD_ORDER_BESIDE_HIM_LINE,
+  OLD_ORDER_GOD_FIRST_LINE,
   CAPTAINS_ORDER_MARKER,
   DOOR_GUARDIAN,
   HALL_COUNT_LINE,
@@ -206,6 +210,29 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
           word, stands directly under her. Isfet — her opposite — stands as the counterweight,
           unnumbered and not a god. Then the Hall in its recorded order.
         </p>
+
+        <section className="window-deities__section">
+          <p className="window-deities__tag">{RECORD_MARKER}</p>
+          <h3 className="window-deities__heading">The Old Order — As History Keeps It</h3>
+          <p>{OLD_ORDER_GOD_FIRST_LINE}</p>
+          <p>{OLD_ORDER_BESIDE_HIM_LINE}</p>
+          <div className="window-deities__gods">
+            <ProfileCard profile={AMUN_RA_PROFILE} />
+          </div>
+          {APPROVAL_CHAIN_BLOCKS.map((block, blockIndex) => (
+            <div key={`approval-chain-${blockIndex}`}>
+              {block.layer ? (
+                <p className="window-deities__tag">{layerMarker(block.layer)}</p>
+              ) : null}
+              {block.heading ? (
+                <h5 className="window-deities__subheading">{block.heading}</h5>
+              ) : null}
+              {block.paragraphs.map((paragraph, paragraphIndex) => (
+                <p key={`approval-chain-${blockIndex}-p-${paragraphIndex}`}>{paragraph}</p>
+              ))}
+            </div>
+          ))}
+        </section>
 
         <section className="window-deities__section">
           <h3 className="window-deities__heading">

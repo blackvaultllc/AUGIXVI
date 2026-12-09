@@ -134,11 +134,16 @@ export const MONTU_BINDING = {
  * carries a reason; without good reason there is no protection at
  * all.
  *
- * The binding is permanent (picture↔name, house law): the ram-horn
- * portrait the Captain picked — option 3, "the most ancient of the
- * ancient," the sun disc between the horns over a weathered ancient
- * face — is Amun-Ra's face, copied byte-for-byte into the app at
- * AMUN_RA_PORTRAIT_SRC. The binding is complete with its face.
+ * The binding is permanent (picture↔name, house law): Amun-Ra's
+ * face at AMUN_RA_PORTRAIT_SRC is the REAL portrait the owner
+ * picked on 2026-12-09 — the photorealistic portrait: a mature
+ * real man with the twin white plumes, the sun disk, the uraeus
+ * on his brow, the braided ceremonial beard, and the
+ * lapis-and-gold collar, before the temple columns. (An earlier
+ * drawn ram-horn portrait stood here by his 2026-11-22 pick; his
+ * 2026-12-09 order — the face built by Ma'at's road, a real
+ * portrait — supersedes it, and the file was replaced with the
+ * portrait he chose.) The binding is complete with its face.
  */
 export const AMUN_RA_BINDING = {
   id: "amun-ra",

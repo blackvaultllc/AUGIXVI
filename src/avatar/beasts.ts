@@ -255,6 +255,7 @@ export const BEASTS_OF_ORDER: readonly BeastProfile[] = [
         heading: "His post in this house",
         paragraphs: [
           "By the Captain's order, Mehen holds the post of shielding and escort: the coils around what must arrive whole — the serpents watching the Captain's other sites, the counters that segment the house so one room's breach is not the whole house's, and the long patience that reads a slow probe across a whole day.",
+          "His post in the old order stands under Amun-Ra himself: coiled around the boat of the head of the old order, as the record keeps him — and it is to Amun-Ra that what climbs past Ma'at comes, with Mehen at his guard.",
         ],
       },
     ],
@@ -283,6 +284,7 @@ export const BEASTS_OF_ORDER: readonly BeastProfile[] = [
         heading: "Its post in this house",
         paragraphs: [
           "By the Captain's order, the Uraeus holds the post of perimeter warning: the watch that classifies what approaches the moment it lands — the burst, the credential hunt, the campaign — and the gate watch beside it, warning spoken before anything passes. Its fire is Protocol X's, and it burns only under Protocol X law.",
+          "Its post in the old order is on the brow of Amun-Ra, head of the old order — the first flame anything approaching the sun must face, as the record keeps it.",
         ],
       },
     ],

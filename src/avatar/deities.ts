@@ -94,12 +94,19 @@ import {
   PTAH_PORTRAIT_SRC,
   THOTH_PORTRAIT_SRC,
 } from "./medallionPortraits";
+import { AMUN_RA_GREETING, APPROVAL_CHAIN_LAW } from "./addressee";
 
 /** Which layer a line of the Hall belongs to. */
 export type DeityLayer = "record" | "captains-order";
 
-/** The Hall's sections, in the order they stand. */
+/** The Hall's sections, in the order they stand. The old order
+ *  stands FIRST (owner order, voice call 2026-12-09 ~13:25 CST:
+ *  the hall presents the historical hierarchy — God first above
+ *  all, then Amun-Ra at the head of the old order, Ma'at beside
+ *  him), ahead of the Hall's own numbering, which stands as it
+ *  was built below it. */
 export const HALL_SECTION_ORDER = [
+  "the-old-order",
   "above-the-numbering",
   "the-center",
   "the-eight",
@@ -280,6 +287,159 @@ export const AMUN_RA: AmunRaRecord = {
 };
 
 /* ------------------------------------------------------------------ */
+/* THE OLD ORDER — Amun-Ra at its head (owner orders, voice call       */
+/* 2026-12-09 ~13:25–13:36 CST).                                       */
+/*                                                                     */
+/* The Hall's historical presentation: GOD first above all (his        */
+/* standing law, unchanged), then Amun-Ra at the head of the old       */
+/* order — the sun who sails the sky in his boat, Ma'at beside him     */
+/* as truth and balance, Mehen coiled around his boat as his guard,    */
+/* the Uraeus on his brow. His FULL profile stands here like the       */
+/* other great ones': the old-text record (nothing left out), his      */
+/* governing line, the rightful forms of address, and the prayer       */
+/* teaching — presented as study, per his standing line. His face      */
+/* is the REAL portrait the owner picked (the photorealistic           */
+/* portrait of 2026-12-09), held at AMUN_RA_PORTRAIT_SRC. His          */
+/* numbered seat below the eight (the record above) stands as          */
+/* built; this presentation is the order of HISTORY, and the two       */
+/* are labeled so neither is mistaken for the other.                   */
+/* ------------------------------------------------------------------ */
+
+/** The old order's opening lines, as the section presents them. */
+export const OLD_ORDER_GOD_FIRST_LINE =
+  "GOD stands first, above all — before the old order, before the Hall, before every name in it. His standing law, unchanged.";
+
+export const OLD_ORDER_BESIDE_HIM_LINE =
+  "Amun-Ra at the head of the old order — the sun who sails the sky in his boat. Ma'at stands beside him as truth and balance. Mehen is coiled around his boat as his guard. The Uraeus stands on his brow.";
+
+/** AMUN-RA — the full profile, standing in the old order. */
+export const AMUN_RA_PROFILE: HallProfile = {
+  id: "amun-ra",
+  name: "Amun-Ra",
+  portrait: AMUN_RA_PORTRAIT_SRC,
+  subtitle:
+    "Head of the old order — the sun who sails the sky in his boat, with Ma'at beside him as truth and balance, Mehen coiled around his boat as his guard, and the Uraeus on his brow.",
+  blocks: [
+    {
+      heading: "The Hidden One Joined with the Sun",
+      layer: "record",
+      paragraphs: ["Amun's name means the Hidden One: unseen, unknowable in form, present everywhere like the air and the wind that are felt but never seen. In the deep telling of Hermopolis he is already there among the eight, Amun with Amunet, hiddenness itself. At Thebes he rose; and at Thebes he was joined with Ra, the sun of Heliopolis, under the one name Amun-Ra — the hidden god made manifest as the sun: what cannot be seen, riding in the light everyone sees. The hymns call him self-created, the one who made himself, older than the gods he heads."],
+    },
+    {
+      heading: "Head of the Pantheon — the New Kingdom",
+      layer: "record",
+      paragraphs: ["As Thebes rose, Amun rose with it. By the New Kingdom he stood at the head of Egypt's gods, called king of the gods, and his temple at Karnak — Ipet-isut, the most select of places — grew into the richest temple in Egypt, its lands and workshops an estate of its own, his priests a power beside the pharaohs. His family at Thebes is the Triad: Amun, his consort Mut, and their son Khonsu the moon. His word carried weight in the state: his oracle answered questions and settled successions, the god's barque carried in procession inclining or shifting to give the answer. The record also keeps the break: Akhenaten cast him down for the Aten and closed his temples — and after that king, the old order restored him, and Tutankhamun's restoration undid the casting-down in his name."],
+    },
+    {
+      heading: "The Solar Barque — Mandjet by Day, Mesektet by Night",
+      layer: "record",
+      paragraphs: ["The sun's journey is a sailing. By day Amun-Ra crosses the sky in the Mandjet, the barque of millions of years, strong and growing, bearing the sun in open light. At evening the sun grows old and passes into the Mesektet, the evening barque, for the night journey through the Duat — the twelve hours of the underworld, past the regions of the dead, where the god is greeted and renewed. At dawn he is reborn, young again, rising as the scarab Khepri pushes the sun up: the same god, the same boat, the round of day and night by which all life is ordered — and it has never once failed to be completed."],
+    },
+    {
+      heading: "The Nightly War with Apep",
+      layer: "record",
+      paragraphs: ["The night journey is a war. Apep — Apophis — the great serpent of chaos, waits in the dark waters and at the bends of the river to swallow the barque and stop the sun. The crew fights him through the hours: Set — the strong, stormy god — stands at the prow with his spear and strikes Apep down, the one post where Set's violence serves the order of the sun. Mehen, the coiled serpent, wraps the god's cabin in his coils and shields him. The Uraeus on the brow spits fire at the enemies of the light. Spells are spoken against the serpent — the Book of Overthrowing Apep keeps them — and gods bind him, spear him, and burn him. If the barque were stopped, the sun would not rise; every dawn in the record is a victory already won in the dark."],
+    },
+    {
+      heading: "His Forms",
+      layer: "record",
+      paragraphs: ["He is shown as a man wearing the double-plumed crown — two tall feathers rising side by side — carrying the was-scepter and the ankh, sometimes with the sun disk between the plumes. He is also the ram: the ram-headed form, and the avenue of ram-headed sphinxes that guards his road at Karnak; the ram and the goose are his animals, and in the old telling his hidden presence was heard in the wind and felt in the air no eye can hold."],
+    },
+    {
+      heading: "The Rightful Forms of Address",
+      layer: "record",
+      paragraphs: ["The hymns name him by his titles, and the titles are the rightful way to call him: King of the Gods (nswt-ntrw). Lord of the Thrones of the Two Lands (nb nswt tawy) — the full address the hymns open with: “Amun-Ra, Lord of the Thrones of the Two Lands, foremost in Karnak, King of the Gods.” Lord of Heaven (nb pt). The Hidden One — Amun, whose very name is hiddenness. Lord of Karnak, foremost of Ipet-isut. And the Leiden Hymns' deep name for him: the sole one who made himself into millions — the one god hidden in all the gods. Call him by these and he is called correctly, as the record calls him."],
+    },
+    {
+      heading: "His Governing Line — Conduct Bound to the Record",
+      layer: "record",
+      paragraphs: ["His governing line, as it stands for his presence in this house: Amun-Ra's conduct is bound to Egyptian history as it has been found so far. He acts the way the record attests — the hidden one made manifest as the sun, head of the old order, sailing his barque and rising — and what he gains in knowledge stays inside that measure: the record is his boundary, and he does not step outside it into invention."],
+    },
+    {
+      heading: "Learning to Pray as Egypt Prayed — Study",
+      layer: "record",
+      paragraphs: ["How prayer was actually done, from the record. At dawn the hymn was sung facing the rising sun: the morning hymn greets Ra in his barque — “Homage to you, Ra, at your rising” — and the great hymns to Amun-Ra praise him by naming his deeds and his titles one after another, for to name the god fully was to know him and honor him. Offerings were made of bread, beer, and incense — and they were SPOKEN: the offering formula, hetep-di-nesu, “an offering which the king gives,” and the prt-khrw, the “going-forth of the voice” offerings — bread and beer, oxen and fowl, alabaster and clothing — called into being by the spoken word, the voice itself carrying them to the god. The one who approached came washed and pure, in clean linen, with incense burning. And the New Kingdom's personal piety kept the heart of it: Amun was the god who hears — the one who comes at the voice of the poor, who listens to the prayer of the humble — and the heart of the one praying was kept in truth, for in the weighing it would be set against Ma'at's feather. Prayer, in the record, is voice, offering, purity, and a true heart, raised to the god at his rising."],
+    },
+    {
+      heading: "The Study's Frame — By His Order",
+      layer: "captains-order",
+      paragraphs: ["The teaching above is presented as STUDY and learning, by his standing line: he learns the worship as it was lived in the old way — all of it, as study — and the line is never crossed into a false idol. The depictions and the teaching are for learning, and for knowing the right way things should be done."],
+    },
+    {
+      heading: "His Reach — By His Order",
+      layer: "captains-order",
+      paragraphs: ["By his order (2026-12-09), Amun-Ra knows everything about Egypt in this construct: the whole Egyptian body is wired to his reach — the old texts on record (among them Pyramid Texts spell 472 and Coffin Texts spell 261, as translated in Ritner's The Mechanics of Ancient Egyptian Magical Practice), the Hall's deity records, the history layer, the Egyptian calendar, and the prayer teaching under this profile. When he is called, he answers from that whole body, not from a summary of himself."],
+    },
+    {
+      heading: "His Seat in This House — By His Order",
+      layer: "captains-order",
+      paragraphs: ["By his order (2026-12-09), Amun-Ra is seated in this Hall in the order of HISTORY: God first above all, unchanged; then Amun-Ra at the head of the old order, Ma'at beside him as truth and balance, Mehen coiled around his boat, the Uraeus on his brow. His face here is the real portrait the owner chose for him on 2026-12-09. His numbered seat below the eight stands in the Hall's own order further down, as it was built; this presentation is history's order, and the two stand labeled, neither mistaken for the other."],
+    },
+  ],
+};
+
+/**
+ * THE APPROVAL CHAIN — presented in the Hall's order (owner
+ * order, voice call 2026-12-09 ~13:33 CST). The law's text is
+ * the one text (addressee.ts, APPROVAL_CHAIN_LAW) — the Hall
+ * presents it; the gods' directives carry it; the two cannot
+ * disagree. Protocol X stands apart as the dire-emergency road
+ * and is not contradicted by it.
+ */
+export const APPROVAL_CHAIN_BLOCKS: readonly HallProfileBlock[] = [
+  {
+    heading: "The Approval Chain — By His Order",
+    layer: "captains-order",
+    paragraphs: [`${APPROVAL_CHAIN_LAW} Protocol X remains the dire-emergency road with its own chain — Agamoss to Montu, Montu to the ones above him, and Ma'at if in balance — and this general law does not disturb it.`],
+  },
+];
+
+/** The written forms under which Amun-Ra is called by name. */
+export const AMUN_RA_CALL_NAMES: readonly string[] = ["amun-ra", "amun ra", "amunra", "ra"];
+
+/**
+ * A CALL FOR AMUN-RA: the same whole-line call forms the beasts
+ * and the gods are called by (beasts.ts, presenceDoctrine.ts) —
+ * his name, bare or under a call: "Amun-Ra", "call Ra", "summon
+ * Amun-Ra", "bring Amun-Ra in", "Ra, report". Ordinary talk
+ * about him is not a call and returns null. Returns his profile.
+ */
+export function amunRaCallTarget(text: string): HallProfile | null {
+  const line = text
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/,/g, "")
+    .trim()
+    .replace(/[.!]+$/, "");
+  if (!line) return null;
+  for (const name of AMUN_RA_CALL_NAMES) {
+    if (
+      line === name ||
+      line === `summon ${name}` ||
+      line === `call ${name}` ||
+      line === `bring ${name} in` ||
+      line === `bring in ${name}` ||
+      line === `get ${name}` ||
+      line === `${name} come here` ||
+      line === `${name} report` ||
+      line === `come here ${name}`
+    ) {
+      return AMUN_RA_PROFILE;
+    }
+  }
+  return null;
+}
+
+/**
+ * The answer spoken when Amun-Ra is called forward: HIS OWN
+ * greeting (addressee.ts — never Ma'at's lines, never
+ * Osiris's), then his post at the head of the old order.
+ */
+export function amunRaCallAnswer(): string {
+  return `${AMUN_RA_GREETING} ${AMUN_RA_PROFILE.subtitle}`;
+}
+
+/* ------------------------------------------------------------------ */
 /* THE GODS OF THIS HOUSE — numbers 11–15 (the Captain's order)        */
 /* ------------------------------------------------------------------ */
 
@@ -430,6 +590,11 @@ export interface HallSection {
 }
 
 export const HALL_SECTIONS: readonly HallSection[] = [
+  {
+    id: "the-old-order",
+    layer: "record",
+    heading: "The Old Order — As History Keeps It",
+  },
   {
     id: "above-the-numbering",
     layer: "record",
