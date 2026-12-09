@@ -4177,85 +4177,91 @@
 }
 
 /* ================================================================
-   62) THE STRIP ABOVE HER BAR (owner live report 2026-12-08 —
-   three finds from his own hands on his iPhone):
-   - HIS WORDS STOOD NOWHERE: he tapped the mic, spoke, and
-     saw his words on no surface — the seat line carried HER
-     replies, and his own line's echo lived in the Command
-     box that no longer renders on this stage. The strip
-     carries his words now: while he records, the words the
-     ear has heard so far stream into it; when he sends, the
-     line he sent stands in it, beside her answer in the
-     bubble, until he sends another.
-   - HISTORY COULD NOT BE FOUND in the top cluster. A labeled
-     History key stands in the strip, at the bar he uses,
-     phone-sized — the same history, one tap.
-   - HER EYES AND HER INITIATIVE'S SILENCE stand in the strip
-     too: the camera key (with the small live preview of what
-     she sees and its red on-air dot while her eyes are open)
-     and the speak-up key that silences her suggestions
-     without ever muting her answers.
-   The strip rides the bar's own seat — fixed, centered, the
-   bar's width — directly above it, in the bar's dress:
-   black ground, gold border, mono words. Keys are 2.75rem
-   tall: a phone-sized tap target, labeled in words.
+   63) THE BAR ROW — THE STRIP STANDS DOWN, THE KEYS MOVE INTO
+   THE BAR (owner order 2026-12-09, his desktop screenshot +
+   voice call; supersedes §62 whole):
+   - THE STRIP IS GONE: the standing container that stood
+     above the bar ("Your words stand here as you speak
+     them.") is removed entirely — no standing box, no idle
+     placeholder, on any surface. Its rules stand down with
+     it (the classes no longer render anywhere).
+   - HIS WORDS STAND INSIDE THE BAR: while he records, the
+     message field's place carries the words the ear has
+     heard so far (.osiris-medallion__bar-heard, the field's
+     own measure and dress); the typing field returns the
+     moment the recording ends.
+   - THE KEYS STAND IN THE BAR ROW, small, in his order:
+     mic, field, Eyes, History (small, beside send), send —
+     PC and phone alike. Speak up takes his fallback to the
+     three-lines menu (a labeled switch beside her ability
+     switches, in the menu stack's existing dress).
+   - HER EYES' PREVIEW: while the camera stands open, the
+     small live preview rides just above the bar's right
+     end, with its red on-air mark. It exists only while
+     her eyes are open — it is not a standing container.
    ================================================================ */
-.avatar-stage .osiris-medallion__bar-strip {
-  position: fixed;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 66px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(640px, 94vw);
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.45rem;
-  border: 1px solid rgb(255 217 77 / 45%);
-  background: rgb(0 0 0 / 94%);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
-}
-.avatar-stage .osiris-medallion__bar-strip-line {
+.avatar-stage .osiris-medallion__bar-heard {
   flex: 1;
   min-width: 0;
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgb(255 82 82 / 55%);
+  background: rgb(0 0 0 / 95%);
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  color: #e8d9a8;
+  font-size: 0.95rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.avatar-stage .osiris-medallion__bar-strip-line .is-listening {
-  color: #f3d27a;
-}
-.avatar-stage .osiris-medallion__bar-strip-line .is-heard {
+.avatar-stage .osiris-medallion__bar-heard .is-heard {
   color: #fff3cf;
 }
-.avatar-stage .osiris-medallion__bar-strip-line .is-idle {
-  color: rgb(232 217 168 / 55%);
-}
-.avatar-stage .osiris-medallion__bar-strip-who {
-  display: inline-block;
-  margin-right: 0.45rem;
-  padding: 0 0.35rem;
-  border: 1px solid rgb(255 217 77 / 55%);
-  border-radius: 0.3rem;
+.avatar-stage .osiris-medallion__bar-heard .is-listening {
   color: #f3d27a;
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+}
+.avatar-stage .osiris-medallion__bar-key {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid rgb(255 217 77 / 50%);
+  background: rgb(0 0 0 / 92%);
+  color: #f3d27a;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.avatar-stage .osiris-medallion__bar-key svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.avatar-stage .osiris-medallion__bar-key:hover,
+.avatar-stage .osiris-medallion__bar-key:focus-visible {
+  border-color: rgb(255 217 77 / 95%);
+  outline: none;
+}
+.avatar-stage .osiris-medallion__bar-key.is-on {
+  border-color: rgb(255 82 82 / 85%);
+  color: #ffb3ab;
 }
 .avatar-stage .osiris-medallion__bar-camwrap {
-  position: relative;
-  flex: none;
+  position: absolute;
+  right: 0.5rem;
+  top: -3.4rem;
   width: 3.4rem;
   height: 2.55rem;
   border-radius: 0.35rem;
   overflow: hidden;
   border: 1px solid rgb(255 82 82 / 70%);
   background: #000;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
 }
 .avatar-stage .osiris-medallion__bar-cam {
   display: block;
@@ -4282,41 +4288,4 @@
   .avatar-stage .osiris-medallion__bar-camdot {
     animation: none;
   }
-}
-.avatar-stage .osiris-medallion__bar-strip-keys {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.avatar-stage .osiris-medallion__bar-strip-key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: 0.4rem;
-  border: 1px solid rgb(255 217 77 / 50%);
-  background: rgb(0 0 0 / 92%);
-  color: #f3d27a;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-.avatar-stage .osiris-medallion__bar-strip-key svg {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-.avatar-stage .osiris-medallion__bar-strip-key:hover,
-.avatar-stage .osiris-medallion__bar-strip-key:focus-visible {
-  border-color: rgb(255 217 77 / 95%);
-  outline: none;
-}
-.avatar-stage .osiris-medallion__bar-strip-key.is-on {
-  border-color: rgb(255 82 82 / 85%);
-  color: #ffb3ab;
-}
-.avatar-stage .osiris-medallion__bar-strip-key.is-off {
-  opacity: 0.55;
 }

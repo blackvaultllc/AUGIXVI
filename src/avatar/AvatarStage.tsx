@@ -1593,10 +1593,11 @@ export function AvatarStage({
   // and Departments window. Open from Tools → Rooms and by phrase.
   const [lawOpen, setLawOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
-  // HIS OWN LAST MESSAGE: echoed in the Command box above Augie's reply
-  // (operator defect 2026-11-21 — the box showed only the reply, so he
-  // could not see the messages he sent, typed or spoken).
-  const [lastUserMessage, setLastUserMessage] = useState("");
+  // HIS OWN LAST MESSAGE stood echoed above her reply once
+  // (the Command box, then the strip); both surfaces are gone
+  // by his order (2026-12-09) — his lines stand in the
+  // conversation's record, read back through the History key
+  // in her bar row.
   // THE BLACK HATTER SPEAKS HIS TYPED WORDS (owner order 2026-11-22):
   // while this is true, the owner's medallion carries the talking
   // mouth for the line he just typed. Voice input never sets it —
@@ -3153,13 +3154,10 @@ export function AvatarStage({
       // His line re-arms her initiative (the initiative gate:
       // she speaks up at most once between his lines) and
       // clears the live-heard words — the phrase is sent now,
-      // and its text stands as his line in the strip instead.
+      // and it stands in the conversation's record (the
+      // transcript the History key reads back).
       initiativeSpentRef.current = false;
       setHeardLive("");
-      // Echo first: whatever he sent — typed or spoken — stays visible
-      // in the Command box above the reply, even for commands that
-      // return early (rooms, /help, wake greeting).
-      setLastUserMessage(text.trim());
       setLastUserSource(source);
       lastUserSourceRef.current = source;
       // His typed words are spoken by his own medallion: the Black
@@ -6795,7 +6793,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
               line={seatLine ?? (transcript.length === 0 ? (startupLine ?? undefined) : undefined)}
               heardLive={heardLive}
-              hisLine={lastUserMessage ?? undefined}
               onOpenHistory={() => setHistoryOpen(true)}
               initiativeMuted={initiativeMuted}
               onToggleInitiative={toggleInitiative}
@@ -7308,23 +7305,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         >
           <Menu aria-hidden="true" size={16} />
         </button>
-        {/* HISTORY, CLOSE BY (owner order 2026-12-08 — the voice
-            repair, fault 3): one tap on the stage itself, in the
-            standing cluster beside the tools circle — never a
-            trip through the menu — opens the conversation
-            history: his words and hers, in order, from the same
-            transcript the stage keeps (and mirrors to the
-            core). On the phone the window opens as the
-            full-screen sheet, like every stage window there. */}
-        <button
-          type="button"
-          className="stage-top-bar__button stage-top-bar__history"
-          aria-label="History — read back the conversation"
-          title="History — read back what was said"
-          onClick={() => setHistoryOpen(true)}
-        >
-          <History aria-hidden="true" size={16} />
-        </button>
+        {/* HISTORY stood in this cluster once (2026-12-08);
+            by his order 2026-12-09 it stands down from here —
+            one History only, small, beside the send key in
+            Ma'at's bar row, wired through her medallion's
+            onOpenHistory to the same setHistoryOpen. */}
         {!inboxOpen && (
           <button
             type="button"

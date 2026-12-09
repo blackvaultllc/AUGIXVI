@@ -18,9 +18,10 @@ import { MaatMedallion } from "@/avatar/MaatMedallion";
  *     cleared when the conversation turned. The seat line now
  *     stands until HIS next sent line — no timer, no routing
  *     change takes it down.
- *  3. No history within reach: a HISTORY key now stands in
- *     the stage's top cluster beside the tools circle, opening
- *     the same transcript the stage keeps.
+ *  3. No history within reach: a HISTORY key stands close
+ *     by, opening the same transcript the stage keeps. (Its
+ *     seat moved by his order 2026-12-09: out of the top
+ *     cluster, into her bar row beside the send key.)
  * These pins hold the shape; the rendered production checks
  * (record → send → spoken reply standing in writing, history
  * opening the real record) were run against the built app.
@@ -130,14 +131,16 @@ describe("the seat line — her reply stands until he moves on", () => {
 });
 
 describe("history, close by", () => {
-  it("a HISTORY key stands in the stage's top cluster beside the tools circle", () => {
-    const toolsAt = stageSource.indexOf("stage-top-bar__tools");
-    const historyAt = stageSource.indexOf("stage-top-bar__history");
-    expect(toolsAt).toBeGreaterThan(-1);
-    expect(historyAt).toBeGreaterThan(toolsAt);
-    const cluster = stageSource.slice(historyAt - 200, historyAt + 900);
-    expect(cluster).toContain("setHistoryOpen(true)");
-    expect(cluster).toContain('aria-label="History — read back the conversation"');
+  it("HISTORY stands in her bar row beside the send key — the top cluster carries none (owner order 2026-12-09)", () => {
+    // The top-cluster key of 2026-12-08 stands down by his
+    // word: one History, small, by the send key in her bar.
+    expect(stageSource).not.toContain("stage-top-bar__history");
+    expect(stageSource).toContain("onOpenHistory={() => setHistoryOpen(true)}");
+    const keyAt = medallionSource.indexOf("osiris-medallion__bar-history");
+    expect(keyAt).toBeGreaterThan(-1);
+    const key = medallionSource.slice(keyAt - 300, keyAt + 300);
+    expect(key).toContain("onClick={onOpenHistory}");
+    expect(key).toContain('aria-label="History — read back the conversation"');
   });
 
   it("the window it opens reads the stage's real transcript — the record the core keeps", () => {
