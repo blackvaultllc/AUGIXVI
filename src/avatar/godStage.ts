@@ -180,8 +180,8 @@ export function frontAfterDismiss(current: FrontGod, god: GodPerspective): Front
  * is open for orders.
  */
 export const GOD_GREETINGS: Readonly<Record<GodPerspective, string>> = {
-  anubis: "Anubis, at your command, Captain. What do you need?",
-  montu: "Montu, on watch and at your command, Captain. What do you need?",
+  anubis: "Anubis, at your command, Zero. What do you need?",
+  montu: "Montu, on watch and at your command, Zero. What do you need?",
 };
 
 /** The face size written for a summoned god's medallion seat:

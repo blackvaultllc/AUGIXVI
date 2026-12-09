@@ -131,7 +131,7 @@ import { speakingMsForText } from "./LivingPortrait";
 // he works in the back end only. The component stands in the
 // codebase unrendered.
 import {
-  OSIRIS_ENTRY_GREETING,
+  MAAT_ENTRY_GREETING,
   entryGreetingSpent,
   markEntryGreetingSpent,
 } from "./entryGreeting";
@@ -1376,7 +1376,7 @@ export function AvatarStage({
           // After applyAddressee, the voice speaking is his.
           // A conversation-open greeting: the Egyptian gate
           // may dress it a little more often (egyptianSpeech).
-          aiRef.current?.speak(GOD_GREETINGS[god], undefined, { greeting: true });
+          aiRef.current?.speak(GOD_GREETINGS[god], god, { greeting: true });
         }
       }
       // One god holds the front at a time: a tap no longer seats
@@ -3245,7 +3245,7 @@ export function AvatarStage({
         presentConsentRef.current = true;
         setPresenting(true);
         setResponseSource("local command");
-        aiRef.current?.speak("Pulling it up now, Captain.", "osiris");
+        aiRef.current?.speak("Pulling it up now, Zero.", "osiris");
       } else {
         bridgeRef.current.present(null);
         setResponseSource("local command");
@@ -3364,7 +3364,7 @@ export function AvatarStage({
       ) {
         applyAddressee("osiris");
         setResponseSource("local command");
-        aiRef.current?.speak("Battle mode, Captain. Calling Montu.", "osiris");
+        aiRef.current?.speak("Battle mode, Zero. Calling Montu.", "osiris");
         selectGodRef.current("montu");
         return;
       }
@@ -4491,24 +4491,22 @@ export function AvatarStage({
     }
   }, [prayerDue, say]);
 
-  // OSIRIS SPEAKS FIRST — THE ENTRY GREETING (owner order
-  // 2026-12-01): entering the stage is a GREETING RITUAL, and
-  // Osiris opens it — his opening line (entryGreeting.ts),
-  // Egyptian in its opening, royal in its register, inviting
-  // the Captain's answer; recognition completes when the
-  // Captain answers with the greeting words (the full greeting
-  // gate is a separate build, on his word, once he picks the
-  // exact words). Once per session. The line is spoken through
-  // the brain's own voice path (speak with the greeting flag,
-  // so the Egyptian gate dresses it like every greeting) and
-  // stands in the conversation record labeled Osiris — the
-  // addressee turns to him first, so label and words can never
-  // disagree (the routing law). Browsers hold speech until the
-  // visitor has interacted with the page: if the Captain has
-  // already interacted (his sign-in taps and keys count), the
-  // greeting speaks shortly after entry; if not, it waits and
-  // speaks on his FIRST interaction with the stage — the text
-  // is never faked into the record unspoken.
+  // MA'AT OPENS HER OWN STAGE — THE ENTRY GREETING (owner
+  // order 2026-12-09, superseding the Osiris-first order of
+  // 2026-12-01): the greeting that fires on entry to her stage
+  // is HERS — her line (entryGreeting.ts), spoken through her
+  // seat's own voice channel with no god named, so it stands in
+  // HER bubble under her name. Osiris does not open here: he is
+  // on call, raised only by the owner's explicit address or
+  // call forms, and no addressee turn is made for the greeting.
+  // Once per session. The line is spoken through the brain's
+  // own voice path (speak with the greeting flag, so the
+  // Egyptian gate dresses it like every greeting). Browsers
+  // hold speech until the visitor has interacted with the page:
+  // if he has already interacted (his sign-in taps and keys
+  // count), the greeting speaks shortly after entry; if not, it
+  // waits and speaks on his FIRST interaction with the stage —
+  // the text is never faked into the record unspoken.
   const entryGreetingRef = useRef(false);
   useEffect(() => {
     if (entryGreetingRef.current) return;
@@ -4529,8 +4527,7 @@ export function AvatarStage({
       }
       fired = true;
       markEntryGreetingSpent();
-      applyAddressee("osiris");
-      ai.speak(OSIRIS_ENTRY_GREETING, "osiris", { greeting: true });
+      ai.speak(MAAT_ENTRY_GREETING, undefined, { greeting: true });
     };
     const activation =
       typeof navigator !== "undefined"
@@ -4686,21 +4683,29 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // block sendCommand recalled from the core store for the
       // question now being asked (empty when nothing bore on it).
       getCoreRecall: () => coreRecallRef.current || null,
-      onSpeak: (text) => {
+      onSpeak: (text, speakerGodId) => {
         setLastWords(text);
         recordReply(text);
-        // THE SEAT LINE (owner order 2026-12-08): a reply spoken
-        // through the seat's own channel stands in HER bubble —
-        // the resident commander's lines, and the core's lines
-        // while Osiris is not called up front. A god standing
-        // front or called carries his own bubble, and his words
-        // never take hers down. This is the line the old
-        // addressee gate kept from the seat: a voice reply never
-        // turned the addressee, so it never stood in her bubble.
-        // The front at rest is the resident himself (RESTING_FRONT
-        // — "anubis", or null where a dismissal emptied it): the
-        // seat channel is his, exactly then.
+        // THE SEAT LINE (owner order 2026-12-08; the speaker law
+        // added 2026-12-09): a reply spoken through the seat's
+        // own channel stands in HER bubble — her lines, and the
+        // core's lines while Osiris is not called up front. A god
+        // standing front or called carries his own presence, and
+        // his words never take hers down. This is the line the
+        // old addressee gate kept from the seat: a voice reply
+        // never turned the addressee, so it never stood in her
+        // bubble. The front at rest is the resident himself
+        // (RESTING_FRONT — "anubis", or null where a dismissal
+        // emptied it): the seat channel is his, exactly then.
+        // THE SPEAKER LAW (2026-12-09): a line spoken AS a god —
+        // an explicit godId at speak(), which onSpeak now
+        // carries — is that god's line and NEVER stands in her
+        // bubble under her name, whatever the routing state. Her
+        // replies carry no god of their own (the reply channel
+        // passes none), so they still reach her bubble exactly
+        // as the 2026-12-08 repair restored.
         if (
+          speakerGodId === undefined &&
           (frontGodRef.current === null || frontGodRef.current === "anubis") &&
           !osirisCalledRef.current &&
           (addresseeRef.current === "anubis" || addresseeRef.current === "osiris")

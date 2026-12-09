@@ -6,13 +6,14 @@ import { configureSpeechUtterance } from "./speechVoice";
  * The stand-in's fallback lines (owner order 2026-11-22): the
  * generic assistant fillers ("Processing complete", "Standing by
  * for your next command") are GONE. Even the stand-in addresses
- * him as the Captain, in the respect forms — no canned assistant
- * phrasing anywhere in god speech.
+ * him as Zero, in the respect forms — no canned assistant
+ * phrasing anywhere in god speech, and no voice addresses him
+ * as Captain (owner order 2026-12-09).
  */
 const REPLIES = [
-  "I hear you, Captain. It is being seen to.",
-  "Understood, Captain. I stand ready for your next word.",
-  "Noted, Captain. Speak on, if you wish.",
+  "I hear you, Zero. It is being seen to.",
+  "Understood, Zero. I stand ready for your next word.",
+  "Noted, Zero. Speak on, if you wish.",
 ];
 
 /** Stand-in AI: replace with real STT/LLM/TTS by calling the same bridge methods. */
@@ -79,13 +80,13 @@ export function attachSimulatedAI(
     if (isPresentCommand(text)) {
       clear();
       bridge.present("file");
-      speak("Bringing it into view, Captain.", listen);
+      speak("Bringing it into view, Zero.", listen);
       return true;
     }
     if (/\b(put (it )?away|close (it|the file)|dismiss)\b/i.test(text)) {
       clear();
       bridge.present(null);
-      speak("It is done, Captain.", listen);
+      speak("It is done, Zero.", listen);
       return true;
     }
     return false;
@@ -102,7 +103,7 @@ export function attachSimulatedAI(
           bridge.onSummon(() => {
             clear();
             bridge.setState("GLITCH");
-            later(350, () => speak("I am listening, Captain.", listen, { greeting: true }));
+            later(350, () => speak("I am listening, Zero.", listen, { greeting: true }));
           }),
           bridge.onUserSpeechStart(() => {
             userTalking = true;

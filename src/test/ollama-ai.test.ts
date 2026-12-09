@@ -19,7 +19,29 @@ describe("Ollama AI speech notifications", () => {
 
     ai.speak("I am ready.");
 
-    expect(onSpeak).toHaveBeenCalledWith("I am ready.");
+    expect(onSpeak).toHaveBeenCalledWith("I am ready.", undefined);
+    ai.dispose();
+  });
+
+  it("names the god when a line is spoken AS a god — and only then (the speaker law, 2026-12-09)", () => {
+    const onSpeak = vi.fn();
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const ai = attachOllamaAI(new AvatarBridge(), { onSpeak });
+
+    // A god's own line carries his name to the caption, so the
+    // stage never stands it under Ma'at's name.
+    ai.speak("I am awake, Zero.", "osiris");
+    expect(onSpeak).toHaveBeenCalledWith("I am awake, Zero.", "osiris");
+
+    // Her reply channel carries no god — the seat's lines stand
+    // in her bubble unnamed, as they always have.
+    onSpeak.mockClear();
+    ai.speak("I am ready.");
+    expect(onSpeak).toHaveBeenCalledWith("I am ready.", undefined);
     ai.dispose();
   });
 
@@ -269,7 +291,7 @@ describe("Ollama AI speech notifications", () => {
     ai.setMuted(true);
     ai.speak("This should remain silent.");
     expect(voice.speak).not.toHaveBeenCalled();
-    expect(onSpeak).toHaveBeenCalledWith("This should remain silent.");
+    expect(onSpeak).toHaveBeenCalledWith("This should remain silent.", undefined);
 
     ai.setMuted(false);
     ai.speak("Yes, operator.");

@@ -86,7 +86,8 @@ describe("the one-god law — Anubis alone at rest, the others only when called"
     expect(GOD_GREETINGS.anubis).toContain("Anubis");
     expect(GOD_GREETINGS.montu).toContain("Montu");
     for (const god of MEDALLION_GODS) {
-      expect(GOD_GREETINGS[god]).toContain("Captain");
+      expect(GOD_GREETINGS[god]).toContain("Zero");
+      expect(GOD_GREETINGS[god]).not.toContain("Captain");
       expect(GOD_GREETINGS[god]).toContain("What do you need?");
     }
   });

@@ -11,8 +11,16 @@ export type OllamaAIOptions = {
   operatorFullName?: string | null;
   /** Generic system prompt for the assistant. */
   system?: string;
-  /** Called whenever the assistant starts speaking, including summon greetings. */
-  onSpeak?: (text: string) => void;
+  /**
+   * Called whenever the assistant starts speaking, including summon
+   * greetings. The second argument names the god when the line is
+   * spoken AS that god — an explicit godId handed to speak() — and
+   * is undefined for the reply channel's own lines (the seat's
+   * lines and the core's replies, which carry no god of their own).
+   * The stage routes on it: a god's line never stands under
+   * another name (owner order 2026-12-09).
+   */
+  onSpeak?: (text: string, speakerGodId?: string) => void;
   /**
    * THE OCCASIONAL EGYPTIAN (owner order 2026-11-29, as
    * corrected): the gate in egyptianSpeech.ts decides, line
@@ -210,7 +218,11 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     // caption (onSpeak — the bubble and the thread record)
     // carry the same words. Most lines pass untouched.
     const dressed = egyptianGate.dress(text, lineOpts);
-    onSpeak?.(dressed);
+    // The caption hears WHO spoke: the explicit god of this line,
+    // never the routing fallback (getSpeakerGod) — the fallback is
+    // the addressee the reply is routed through, not a god speaking
+    // in his own name, and her replies ride it unnamed.
+    onSpeak?.(dressed, godId);
     if (muted) {
       bridge.setState("LISTENING");
       return;

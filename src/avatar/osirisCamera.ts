@@ -48,7 +48,7 @@ export type CameraPhrase = "awaken" | "going-dark" | "wake-up";
 
 /** Osiris's spoken line when the wake phrase wakes his eye. */
 export const OSIRIS_WAKE_LINE =
-  "I am awake, Captain. My eye is open, and I am looking for you.";
+  "I am awake, Zero. My eye is open, and I am looking for you.";
 
 /** The camera phrases in a line of speech or typing, if any. */
 export function cameraPhraseFor(text: string): CameraPhrase | null {

@@ -164,9 +164,9 @@ describe("the stranger guard", () => {
 
   it("passes the construct's own voice untouched", () => {
     for (const line of [
-      "I hear you, Captain.",
-      "I do not have that on record, Captain.",
-      "Understood, Captain. I stand ready for your next word.",
+      "I hear you, Zero.",
+      "I do not have that on record, Zero.",
+      "Understood, Zero. I stand ready for your next word.",
       "Yes, Domenick. It is being seen to.",
       "Anubis did not create me — the Captain built us both.",
     ]) {
@@ -179,7 +179,8 @@ describe("the stand-in never speaks the stranger forms either", () => {
   it("simulatedAI's source carries none of them — its fallback lines are the Captain's forms", () => {
     const source = readFileSync(resolve(process.cwd(), "src/avatar/simulatedAI.ts"), "utf8");
     expect(containsStrangerForm(source)).toBe(false);
-    expect(source).toContain("I hear you, Captain.");
-    expect(source).toContain("I am listening, Captain.");
+    expect(source).toContain("I hear you, Zero.");
+    expect(source).toContain("I am listening, Zero.");
+    expect(source).not.toContain("Captain.");
   });
 });

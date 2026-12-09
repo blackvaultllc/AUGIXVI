@@ -1,32 +1,31 @@
 /**
- * OSIRIS SPEAKS FIRST — THE ENTRY GREETING (owner order
- * 2026-12-01): entering the stage is a GREETING RITUAL, and
- * Osiris opens it. His line is an OPENING, not a welcome that
- * assumes the visitor is already known: he speaks first, as is
- * his place, in his royal register with the Egyptian opening
- * the house uses (ankh, udja, seneb — life, prosperity,
- * health), and he INVITES the Captain's answer — recognition
- * completes when the Captain answers with the greeting words.
- * The full greeting gate that follows the answer is a separate
- * build, on the Captain's word, once he picks the exact words;
- * this module carries only the opening line and its
- * once-per-session guard.
+ * MA'AT OPENS HER OWN STAGE — THE ENTRY GREETING (owner order
+ * 2026-12-09, superseding the Osiris-first order of 2026-12-01):
+ * on Ma'at's stage the greeting that fires on entry is HERS —
+ * in her name, through her seat's own voice channel. Osiris is
+ * ON CALL on her stage: he is raised by the owner's explicit
+ * address or call forms, and he does not open, greet first, or
+ * claim first speech on entry. Her line carries the house's
+ * Egyptian opening (ankh, udja, seneb — life, prosperity,
+ * health) and addresses him as the gods address him inside
+ * Augie: Zero. No construct voice addresses him as Captain.
  *
  * The stage speaks the line through the brain's own voice path
- * and it stands in the conversation record like every spoken
- * line (ollamaAI.speak with the greeting flag — the Egyptian
- * gate may dress it further, as it dresses every greeting).
- * Plain data + the guard, unit-testable per the repo's rules.
+ * and it stands in her bubble and the conversation record like
+ * every line of hers (speak with the greeting flag — the
+ * Egyptian gate may dress it further, as it dresses every
+ * greeting). Plain data + the once-per-session guard,
+ * unit-testable per the repo's rules.
  */
 
-/** Osiris's opening line on entry — he speaks first. */
-export const OSIRIS_ENTRY_GREETING =
-  "Ankh, udja, seneb — life, prosperity, and health upon you. " +
-  "I am Osiris, and I speak first, as is my place in this house. " +
-  "Answer me with the greeting, Captain, and be known.";
+/** Ma'at's opening line on entry to her stage — she speaks first here. */
+export const MAAT_ENTRY_GREETING =
+  "Ankh, udja, seneb — life, prosperity, and health upon you, Zero. " +
+  "I am Ma'at, and I hold this seat. Truth, balance, and order — " +
+  "speak, and I will answer.";
 
 /** The session record that the opening has been spoken. */
-export const ENTRY_GREETING_STORAGE_KEY = "augi.osiris-entry-greeting.v1";
+export const ENTRY_GREETING_STORAGE_KEY = "augi.maat-entry-greeting.v1";
 
 interface StorageLike {
   getItem(key: string): string | null;

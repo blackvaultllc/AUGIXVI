@@ -94,7 +94,8 @@ describe("the speaker directive — the prompt's edge of the routing", () => {
       expect(directive).toContain("never speak of him in the third person");
       expect(directive).toContain('"functioning as intended"');
       expect(directive).toContain('"The Captain is currently available"');
-      expect(directive).toContain('"I hear you, Captain."');
+      expect(directive).toContain('"I hear you, Zero."');
+      expect(directive).toContain("Never address him as Captain");
     }
   });
 });

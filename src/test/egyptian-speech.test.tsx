@@ -145,8 +145,8 @@ describe("the occasional gate — mostly off, never patterned", () => {
 
 describe("the line sets themselves are NOT rewritten", () => {
   it("the gods' defined lines stand exactly as they stood", () => {
-    expect(GOD_GREETINGS.anubis).toBe("Anubis, at your command, Captain. What do you need?");
-    expect(GOD_GREETINGS.montu).toBe("Montu, on watch and at your command, Captain. What do you need?");
+    expect(GOD_GREETINGS.anubis).toBe("Anubis, at your command, Zero. What do you need?");
+    expect(GOD_GREETINGS.montu).toBe("Montu, on watch and at your command, Zero. What do you need?");
     expect(greetOperator("Domenick", () => 0)).toBe("Yes, Domenick. I'm here.");
   });
 });
@@ -164,7 +164,7 @@ describe("the gate in the real speech path (ollamaAI)", () => {
     ai.speak("The west gate is secure.");
     ai.speak("Nothing stirs on the north road.");
     expect(voice.speak).toHaveBeenCalledWith("The west gate is secure.", expect.any(Function));
-    expect(onSpeak).toHaveBeenCalledWith("The west gate is secure.");
+    expect(onSpeak).toHaveBeenCalledWith("The west gate is secure.", undefined);
     ai.dispose();
   });
 

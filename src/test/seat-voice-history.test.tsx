@@ -96,9 +96,13 @@ describe("the seat line — her reply stands until he moves on", () => {
   });
 
   it("a reply through the seat's own channel sets the seat line; a front god's does not", () => {
-    const onSpeakAt = stageSource.indexOf("onSpeak: (text) => {");
-    const seatRule = stageSource.slice(onSpeakAt, onSpeakAt + 1900);
+    const onSpeakAt = stageSource.indexOf("onSpeak: (text, speakerGodId) => {");
+    const seatRule = stageSource.slice(onSpeakAt, onSpeakAt + 2400);
     expect(seatRule).toContain("setSeatLine(text)");
+    // THE SPEAKER LAW (2026-12-09): a line spoken AS a god —
+    // the explicit speaker onSpeak now carries — never stands
+    // in her bubble; only unclaimed lines (her replies) do.
+    expect(seatRule).toContain("speakerGodId === undefined");
     // The front at rest is the resident himself (RESTING_FRONT,
     // "anubis") — the seat channel is his exactly then; a null
     // front (a dismissal emptied it) is the same channel.

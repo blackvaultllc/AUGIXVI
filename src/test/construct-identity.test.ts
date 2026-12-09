@@ -145,8 +145,8 @@ describe("the speaker's name — the addressee is a routing state", () => {
     const phoneReplyPrompt = `${PHONE_BRAIN_SYSTEM}\n${speakerDirective("montu")}`;
     expect(phoneReplyPrompt).toContain("You are speaking as Montu");
     // Asked if he is heard, the shape of the answer is one line.
-    expect(CORE_LAW_PROMPT).toContain('"I hear you, Captain."');
-    expect(speakerDirective("anubis")).toContain('"I hear you, Captain."');
+    expect(CORE_LAW_PROMPT).toContain('"I hear you, Zero."');
+    expect(speakerDirective("anubis")).toContain('"I hear you, Zero."');
   });
 
   it("Osiris's place is stated: the core in the chat window, never borrowing a face", () => {
