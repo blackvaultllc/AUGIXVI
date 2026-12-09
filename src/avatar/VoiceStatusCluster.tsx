@@ -54,6 +54,7 @@ export function VoiceStatusCluster({
   speaking,
   heardLive,
   soundWaiting = false,
+  conversing = false,
   visible,
   onToggleVisible,
 }: {
@@ -64,6 +65,14 @@ export function VoiceStatusCluster({
   speaking: boolean;
   /** His words as the ear has heard them so far in this phrase. */
   heardLive: string;
+  /** CONVERSATION MODE STANDS (owner order 2026-12-09): the
+   *  hands-free talk mode is on — the ear opens and reopens
+   *  on its own between turns. One quiet row names the mode
+   *  beside the ear's own marks; the marks themselves keep
+   *  their standing law (the ear's real state, her speaking
+   *  state) — the mode row never paints a state of its own.
+   *  Absent (a bare render), the cluster stands as before. */
+  conversing?: boolean;
   /** A line stands HELD in the voice provider's gesture gate
    *  (owner order 2026-12-09): she has something to say and
    *  the browser will not let her say it until he first
@@ -180,6 +189,13 @@ export function VoiceStatusCluster({
             {speaking ? "SPEAKING" : soundWaiting ? "SOUND WAITING" : "QUIET"}
           </span>
         </div>
+        {conversing && (
+          <div className="voice-cluster__row voice-cluster__talk is-live">
+            <span className="voice-cluster__dot" aria-hidden="true" />
+            <span className="voice-cluster__label">Talk</span>
+            <span className="voice-cluster__word">CONVERSING</span>
+          </div>
+        )}
         {readout && (
           <p className={`voice-cluster__readout${mark.tone === "failed" ? " is-failed" : ""}`}>
             {readout}

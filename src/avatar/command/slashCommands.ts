@@ -509,6 +509,21 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
 
   // COMMS — voice and silence
   {
+    command: "/converse on",
+    description:
+      "Conversation mode — talk with her hands-free: the ear stays open, she answers aloud, and the ear reopens on its own for your next line. No button between turns. Also a switch in her three-lines menu.",
+    category: "comms",
+    voice: true,
+    example: "talk with me",
+  },
+  {
+    command: "/converse off",
+    description: "End conversation mode — back to press-and-send voice messages.",
+    category: "comms",
+    voice: true,
+    example: "end conversation",
+  },
+  {
     command: "/osiris",
     description: "Wake word — get his attention (also: Usir).",
     category: "comms",

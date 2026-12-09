@@ -110,7 +110,7 @@ export function recognitionErrorMessage(error: string): string {
   }
 }
 
-const NO_SPEECH_LINE =
+export const NO_SPEECH_LINE =
   "I didn't hear anything — the device's ears caught no speech, so listening stopped. Click the mic and speak right after it turns on.";
 
 export class BrowserRecognitionEar implements StageEar {
@@ -277,6 +277,16 @@ export class BrowserRecognitionEar implements StageEar {
         this.events.onTranscript(heard);
         return;
       }
+      // A QUIET CLOSE (conversation mode): the engine ended a
+      // stretch in which nothing was said. With an onNoSpeech
+      // handler standing, that is a standing conversation's
+      // engine ending — idle, no error, and the handler reads
+      // the quiet. Without one, the standing failure stands.
+      if (name === "no-speech" && !heard && this.events.onNoSpeech) {
+        this.setState("idle");
+        this.events.onNoSpeech();
+        return;
+      }
       this.fail(recognitionErrorMessage(name));
     };
     recognition.onend = () => {
@@ -297,6 +307,14 @@ export class BrowserRecognitionEar implements StageEar {
       }
       // The engine ended with neither words nor an error — that is
       // the no-speech case on engines that do not fire it as one.
+      // A handler for the quiet close (conversation mode) takes
+      // it as an ending, not a failure; otherwise it fails in
+      // words, as it always has.
+      if (this.events.onNoSpeech) {
+        this.setState("idle");
+        this.events.onNoSpeech();
+        return;
+      }
       this.fail(NO_SPEECH_LINE);
     };
     try {
@@ -338,6 +356,28 @@ export class BrowserRecognitionEar implements StageEar {
       this.teardownRecognition();
       this.setState("idle");
     }
+  }
+
+  /**
+   * DROP what the ear holds and close it (conversation mode's
+   * duck, conversationMode.ts): the recognition is aborted and
+   * whatever it had heard so far is let go — never delivered,
+   * never an error. The ear itself stands ready to open again;
+   * unlike dispose(), the ear is not retired.
+   */
+  drop(): void {
+    if (this.state === "idle" || this.state === "error") return;
+    this.settled = true;
+    this.userStopped = true;
+    try {
+      this.recognition?.abort();
+    } catch {
+      /* already ended */
+    }
+    this.teardownRecognition();
+    this.heardText = "";
+    this.segments = new Map();
+    this.setState("idle");
   }
 
   dispose(): void {

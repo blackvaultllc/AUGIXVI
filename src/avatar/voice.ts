@@ -28,6 +28,14 @@ type VoiceOptions = {
    * reverse.
    */
   speakerGender?: SpeechGender;
+  /**
+   * A standing scale on this provider's loudness (default 1 —
+   * his speech level, untouched). Conversation mode's listener
+   * acknowledgments ride a provider of their own at a reduced
+   * scale: a soft sound under his voice, never a line at full
+   * reply volume (conversationMode.ts).
+   */
+  volumeScale?: number;
 };
 
 export function createVoiceProvider(
@@ -36,6 +44,7 @@ export function createVoiceProvider(
 ): VoiceProvider {
   const voiceId = options.voiceId ?? import.meta.env["VITE_ELEVENLABS_VOICE_ID"];
   const speakerGender = options.speakerGender ?? "male";
+  const volumeScale = Math.min(1, Math.max(0, options.volumeScale ?? 1));
   // Engines publish their voice lists late; warm the cache now so
   // the first spoken line already carries the gods' voice.
   warmSpeechVoices();
@@ -195,7 +204,7 @@ export function createVoiceProvider(
       // never the browser's out-of-the-box default voice.
       configureSpeechUtterance(utterance, {
         gender: speakerGender,
-        volume: loadSpeechVolume(),
+        volume: loadSpeechVolume() * volumeScale,
       });
       // UNSTICK THE ENGINE AT THE MOMENT OF SPEAKING (owner
       // refinement, 2026-12-08): every spoken line passes a
@@ -271,11 +280,16 @@ export function createVoiceProvider(
    * own output. Returns true when the staged graph carries it.
    */
   const stageAudio = async (element: HTMLAudioElement): Promise<boolean> => {
+    // The provider's scale rides the gain when the graph
+    // carries the line (below); an element that ends up
+    // playing directly carries it on its own volume instead —
+    // one application per road, never two.
     element.volume = 1;
     let context: AudioContext;
     try {
       context = new AudioContext();
     } catch {
+      element.volume = volumeScale;
       return false;
     }
     try {
@@ -288,12 +302,13 @@ export function createVoiceProvider(
     }
     if (context.state !== "running") {
       void context.close().catch(() => undefined);
+      element.volume = volumeScale;
       return false;
     }
     audioContext = context;
     const source = context.createMediaElementSource(element);
     const gain = context.createGain();
-    gain.gain.value = speechAudioGain();
+    gain.gain.value = speechAudioGain() * volumeScale;
     source.connect(gain);
     bridge.connectAudioSource(gain);
     return true;

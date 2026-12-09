@@ -81,6 +81,17 @@ export interface EarEvents {
    * Absent a handler, the ear reports the message itself.
    */
   onServiceAbsent?: (message: string) => void;
+  /**
+   * The ear listened its full stretch and heard NOTHING — a
+   * quiet close, not a failure. Absent a handler, the ear
+   * reports it through onError like any other ending (the
+   * standing single-shot law). A handler (conversation mode,
+   * conversationMode.ts) takes the close as a standing
+   * conversation's engine simply ending: the ear goes idle
+   * with no error standing, and the handler decides what the
+   * quiet means. No transcript is delivered either way.
+   */
+  onNoSpeech?: () => void;
   onState?: (state: EarState) => void;
   /** A voice clip was blocked by the calibration gate (see above). */
   onVoiceRejected?: (rejection: VoiceRejection) => void;
@@ -128,7 +139,8 @@ export interface EarDeps {
 }
 
 const TICK_MS = 100;
-const SPEECH_RMS = 0.05;
+/** The level at which the ear counts sound as speech (RMS). */
+export const SPEECH_RMS = 0.05;
 const MIN_SPEECH_MS = 300;
 /**
  * END OF PHRASE — TWO FULL SECONDS OF SILENCE (owner refinement,
@@ -141,8 +153,11 @@ const MIN_SPEECH_MS = 300;
  * on the mic) still sends at once — the window governs only the
  * ear's own decision to take the turn.
  */
-const END_OF_PHRASE_SILENCE_MS = 2000;
+export const END_OF_PHRASE_SILENCE_MS = 2000;
 const MAX_LISTEN_MS = 60_000;
+/** The ear listened its full stretch and heard nothing at all. */
+export const NO_SPEECH_TIMEOUT_LINE =
+  "I didn't hear anything — the microphone stayed silent, so listening stopped. Click the mic and speak right after it turns on.";
 /** A stop sooner than this with nothing heard is a cancel, not a phrase. */
 const ACCIDENTAL_STOP_MS = 1500;
 
@@ -485,6 +500,28 @@ export class LocalEar {
     this.beginTranscription();
   }
 
+  /**
+   * DROP what the ear holds and close it (conversation mode's
+   * duck, conversationMode.ts): her priority line preempts, or
+   * the mode stands down mid-take. The partial take is let go —
+   * never transcribed, never delivered, never an error — the
+   * way a stopped sentence is let go. A transcription already
+   * on its way is swallowed when it lands (finishRecording
+   * reads the state first, and a dropped ear no longer stands
+   * in "transcribing"). A closed ear simply closes.
+   */
+  drop(): void {
+    if (this.state === "idle" || this.state === "error") return;
+    if (this.state === "starting") {
+      // No stream yet: the pending start reads this and lets go.
+      this.cancelRequested = true;
+      this.setState("idle");
+      return;
+    }
+    this.teardown();
+    this.setState("idle");
+  }
+
   dispose(): void {
     this.disposed = true;
     this.teardown();
@@ -513,10 +550,16 @@ export class LocalEar {
     if (elapsed >= MAX_LISTEN_MS) {
       if (this.heardSpeech) {
         this.beginTranscription();
+      } else if (this.events.onNoSpeech) {
+        // A QUIET CLOSE (conversation mode): the stretch ran
+        // out with nothing said. Not a failure — the ear goes
+        // idle and the handler reads the quiet. Without a
+        // handler the standing failure line below stands.
+        this.teardown();
+        this.setState("idle");
+        this.events.onNoSpeech();
       } else {
-        this.fail(
-          "I didn't hear anything — the microphone stayed silent, so listening stopped. Click the mic and speak right after it turns on.",
-        );
+        this.fail(NO_SPEECH_TIMEOUT_LINE);
       }
     }
   }
@@ -540,6 +583,11 @@ export class LocalEar {
   }
 
   private async finishRecording(): Promise<void> {
+    // A dropped ear (drop()) lets its take go: the recorder's
+    // stop still lands here, and a transcription already in
+    // flight lands here after its awaits — both read the state
+    // first, and neither delivers for an ear that was dropped.
+    if ((this.state as EarState) !== "transcribing") return;
     const mimeType = this.recorder?.mimeType || "audio/webm";
     const chunks = this.chunks;
     this.releaseHardware();
@@ -558,12 +606,12 @@ export class LocalEar {
       try {
         verdict = await verifier(audio);
       } catch {
-        if (this.disposed) return;
+        if (this.disposed || this.state !== "transcribing") return;
         this.setState("idle");
         this.events.onVoiceRejected?.({ reason: "unavailable", score: null });
         return;
       }
-      if (this.disposed) return;
+      if (this.disposed || this.state !== "transcribing") return;
       if (!verdict.match) {
         this.setState("idle");
         this.events.onVoiceRejected?.({ reason: "mismatch", score: verdict.score });
@@ -572,7 +620,7 @@ export class LocalEar {
     }
     try {
       const { text } = await this.deps.transcribe(audio);
-      if (this.disposed) return;
+      if (this.disposed || this.state !== "transcribing") return;
       const clean = text.trim();
       if (!clean) {
         this.fail(
@@ -669,6 +717,8 @@ export interface StageEar {
   start: () => Promise<void>;
   toggle: () => void;
   stop: () => void;
+  /** Drop the held take and close, delivering nothing (conversation mode's duck). */
+  drop: () => void;
   dispose: () => void;
   hearingSnapshot: () => HearingSnapshot;
   subscribeLevel: (cb: (level: number) => void) => () => void;
