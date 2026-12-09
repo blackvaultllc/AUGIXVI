@@ -34,8 +34,13 @@ const LEAKED_GREETING =
   "happy to be part of your journey in whatever way is useful.";
 
 describe("the persona the pipe now carries", () => {
-  it("names Osiris, the construct, and the creator — with his true names", () => {
-    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("You are Osiris");
+  it("names the seat, the construct, and the creator — with his true names", () => {
+    // THE SEAT (cleanup pass 2026-12-09): the pipe's answers render
+    // at Ma'at's seat — the persona seats her as the speaker, with
+    // Osiris as the core beneath, never her speaking name.
+    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("You are Ma'at");
+    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("never name yourself Osiris");
+    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("Osiris is the core beneath");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("Augie");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("IEM");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("Domenick Arlon Hall");

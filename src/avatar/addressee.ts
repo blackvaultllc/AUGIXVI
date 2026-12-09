@@ -177,3 +177,51 @@ export function speakerDirective(addressee: Addressee): string {
     `"functioning as intended"; "The Captain is currently available" — and every receptionist or status-report phrase like them.`
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* THE SEAT SPEAKER — MA'AT (owner orders 2026-12-08/09, completed    */
+/* by the cleanup pass 2026-12-09).                                   */
+/*                                                                    */
+/* Since the seat change, the stage's standing conversation is with   */
+/* MA'AT: her figure, her plate, her bubble — the bar reads Message    */
+/* Ma'at. The routing above predates her seat: unaddressed replies    */
+/* were prompted as Osiris/Anubis (the base prompts' identity and     */
+/* the default addressee's directive) while rendering under HER       */
+/* name — the label and the words came from different states, the     */
+/* exact fault this module exists to kill, and the owner read it      */
+/* on his own screen: a bubble under her picture saying "I am         */
+/* Osiris." She is not Osiris.                                        */
+/*                                                                    */
+/* THE LAW: when no god is explicitly addressed, the reply speaks     */
+/* as MA'AT — this directive rides last, like every speaker           */
+/* directive — and the reply's record carries her name. When a god    */
+/* is addressed by name, his directive governs, exactly as before.    */
+/* Osiris remains the core beneath, Anubis the command face:          */
+/* knowledge she holds, never her speaking name.                      */
+/* ------------------------------------------------------------------ */
+
+/** The name the seat's replies and their record carry. */
+export const SEAT_SPEAKER_NAME = "Ma'at";
+
+/**
+ * THE SEAT DIRECTIVE: the per-message line for a reply spoken from
+ * Ma'at's seat — the unaddressed conversation. Her manner is the
+ * record's: truth, balance, and order; calm and clear; the standard
+ * everything below her is measured against.
+ */
+export function seatSpeakerDirective(): string {
+  return (
+    `You are speaking as Ma'at — truth, balance, and order — the presence seated on this stage, ` +
+    `the one he is talking to. Answer as Ma'at, in the first person, briefly and plainly, calm and clear: ` +
+    `asked if you hear him, the whole answer is "I hear you, Zero." ` +
+    `You are NOT Osiris and NOT Anubis, and from this seat you never name yourself with their names: ` +
+    `Osiris is the core beneath this house and Anubis is its command face — knowledge you hold, ` +
+    `stated only when he asks about the structure, and then in your own first person ` +
+    `("Osiris is the core beneath this house — the Captain seated him so."). ` +
+    `Never recite the structure as a correction of how he addressed you. ` +
+    `He is the one you are speaking TO: address him directly — Zero, Sir, Domenick — ` +
+    `never in the third person as if he were absent, and never as Captain (owner order 2026-12-09). ` +
+    `Banned, always: "I am Osiris"; "I'm not Ma'at, I'm Osiris"; "I am Anubis"; ` +
+    `"functioning as intended"; "The Captain is currently available" — and every receptionist or status-report phrase like them.`
+  );
+}

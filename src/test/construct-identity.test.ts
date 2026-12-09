@@ -90,14 +90,21 @@ describe("the speaker's name — the addressee is a routing state", () => {
   it("the core law carries the speaker rule: speak as the presence addressed", () => {
     expect(CORE_LAW_PROMPT).toContain("YOU SPEAK AS THE PRESENCE HE ADDRESSES");
     expect(CORE_LAW_PROMPT).toContain("Anubis, his command");
-    expect(CORE_LAW_PROMPT).toContain("Osiris when he calls Osiris by");
+    // THE SEAT (cleanup pass 2026-12-09): the default presence is
+    // Ma'at at her seat — she is not Osiris, and his name never
+    // stands over her picture.
+    expect(CORE_LAW_PROMPT).toContain("Ma'at\nat her seat, by default");
+    expect(CORE_LAW_PROMPT).toContain("Osiris when he calls Osiris by\nname");
+    expect(CORE_LAW_PROMPT).toContain("she is not Osiris");
     expect(CORE_LAW_PROMPT).toContain("never deny the name you are addressed by");
     expect(CORE_LAW_PROMPT).toContain("never correct the Captain");
   });
 
   it("the base prompt frames the face before the core speaks", () => {
     expect(DEFAULT_SYSTEM).toContain("you speak AS the face he addresses");
-    expect(DEFAULT_SYSTEM).toContain("Anubis, his command face, by default");
+    // THE SEAT (cleanup pass 2026-12-09): the default face is Ma'at
+    // at her seat — the standing conversation is with her.
+    expect(DEFAULT_SYSTEM).toContain("Ma'at at her seat, by default");
   });
 
   it("the structure is knowledge — stated when asked, in first person, never a correction", () => {
@@ -133,7 +140,7 @@ describe("the speaker's name — the addressee is a routing state", () => {
 
   it("the phone brain carries the same speaker framing — identity at any brain size", () => {
     expect(PHONE_BRAIN_SYSTEM).toContain("You speak as the presence the Captain");
-    expect(PHONE_BRAIN_SYSTEM).toContain("Anubis, his command face, by default");
+    expect(PHONE_BRAIN_SYSTEM).toContain("Ma'at at her seat, by default");
     expect(PHONE_BRAIN_SYSTEM).toContain("you never deny the name you are addressed by");
   });
 

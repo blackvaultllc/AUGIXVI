@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { seatSpeakerDirective } from "@/avatar/addressee";
 import { capabilitiesBrief } from "@/avatar/capabilities";
 import {
   PHONE_BRAIN_MODELS,
@@ -141,13 +142,15 @@ describe("phone brain runtime (WebLLM faked at the boundary)", () => {
     expect(request?.messages[0]?.content.indexOf("WHAT YOU CAN ACCESS AND DO")).toBeLessThan(
       request?.messages[0]?.content.indexOf("You are speaking as Osiris") ?? -1,
     );
-    // Without an addressee: system + the short brief, no directive —
-    // the base prompt's default (Anubis) holds.
+    // Without an addressee: system + the short brief + the SEAT
+    // directive (cleanup pass 2026-12-09) — the unaddressed
+    // conversation sits in Ma'at's seat, and her directive names
+    // the speaker, exactly as on the main brain.
     create.mockClear();
     await expect(askPhoneBrain("ping")).resolves.toBe("ready");
     const plain = create.mock.calls.at(-1)?.[0];
     expect(plain?.messages[0]?.content).toBe(
-      `${PHONE_BRAIN_SYSTEM}\n${capabilitiesBrief("short")}`,
+      `${PHONE_BRAIN_SYSTEM}\n${capabilitiesBrief("short")}\n${seatSpeakerDirective()}`,
     );
   });
 
