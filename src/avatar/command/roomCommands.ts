@@ -39,6 +39,7 @@ export type RoomTarget =
   | "sandbox"
   | "library"
   | "dna-dossier"
+  | "owner-reflection"
   | "egyptian-calendar"
   | "listening"
   | "devices"
@@ -156,6 +157,15 @@ const DNA_DOSSIER_PATTERNS: readonly RegExp[] = [
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:dna|my\s+dna|dna\s+dossier|dossier|bloodline)$/,
 ];
 
+// The Reflection (owner order 2026-12-09): Ma'at's holding of the
+// owner in his office, beside the dossier — "reflection", "my
+// reflection", "the reflection". Checked after the dossier
+// patterns; no dossier or library phrase can collide with these.
+const OWNER_REFLECTION_PATTERNS: readonly RegExp[] = [
+  /^(?:reflection|my\s+reflection|the\s+reflection)$/,
+  /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:reflection|my\s+reflection)$/,
+];
+
 // The Egyptian Calendar & Time (owner order 2026-12-08): "egyptian
 // calendar", "egyptian time" — the old reckoning, his to follow.
 const EGYPTIAN_CALENDAR_PATTERNS: readonly RegExp[] = [
@@ -224,6 +234,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
+  if (OWNER_REFLECTION_PATTERNS.some((p) => p.test(phrase))) return "owner-reflection";
   if (EGYPTIAN_CALENDAR_PATTERNS.some((p) => p.test(phrase))) return "egyptian-calendar";
   if (LISTENING_PATTERNS.some((p) => p.test(phrase))) return "listening";
   if (DEVICES_PATTERNS.some((p) => p.test(phrase))) return "devices";

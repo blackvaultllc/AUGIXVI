@@ -327,6 +327,7 @@ import { CaptainsLogWindow } from "./CaptainsLogWindow";
 import { SandboxWindow } from "./SandboxWindow";
 import { LibraryWindow } from "./LibraryWindow";
 import { DnaDossierWindow } from "./DnaDossierWindow";
+import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
 import { EgyptianCalendarWindow } from "./EgyptianCalendarWindow";
 import { EgyptianTimeReadout } from "./EgyptianTimeReadout";
 import { DevicesWindow } from "./DevicesWindow";
@@ -1536,6 +1537,12 @@ export function AvatarStage({
   // hieroglyph study translator (owner order 2026-12-08). Opens from
   // Records & safety and from "open my dna" / "open the dossier".
   const [dossierOpen, setDossierOpen] = useState(false);
+  // THE REFLECTION WINDOW: Ma'at's holding of the owner — his
+  // names, his order, his prayer and charge, his people, his
+  // work, and how he is to be worked with (owner order
+  // 2026-12-09). Owner-only, beside the dossier: opens from
+  // Records & safety and from "open my reflection".
+  const [reflectionOpen, setReflectionOpen] = useState(false);
   // THE EGYPTIAN CALENDAR WINDOW: the old reckoning — the civil
   // date in its seasons and the seasonal hours, computed in
   // egyptianCalendar.ts (owner order 2026-12-08). Opens from
@@ -3803,6 +3810,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "owner-reflection") {
+        setReflectionOpen(true);
+        say(
+          "The Reflection is open — what Ma'at holds of you in your deck: your names, your order, your prayer and your charge, your people, and your work. Beside your dossier, and nowhere else.",
+        );
+        return;
+      }
       if (room === "egyptian-calendar") {
         setEgyptianOpen(true);
         say(
@@ -5815,6 +5829,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     sandboxOpen ||
     libraryOpen ||
     dossierOpen ||
+    reflectionOpen ||
     egyptianOpen ||
     deitiesOpen ||
     lawOpen ||
@@ -5923,6 +5938,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
         { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
+        { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
         { icon: Hourglass, label: "Egyptian Calendar", open: () => setEgyptianOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
@@ -6338,6 +6354,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Dna}
                     label="DNA Dossier"
                     onClick={() => setDossierOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Sparkles}
+                    label="The Reflection"
+                    onClick={() => setReflectionOpen(true)}
                   />
                   <CommandAction
                     icon={Hourglass}
@@ -7582,6 +7603,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {sandboxOpen && <SandboxWindow onClose={() => setSandboxOpen(false)} />}
       {libraryOpen && <LibraryWindow onClose={() => setLibraryOpen(false)} />}
       {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
+      {reflectionOpen && <OwnerReflectionWindow onClose={() => setReflectionOpen(false)} />}
       {egyptianOpen && <EgyptianCalendarWindow onClose={() => setEgyptianOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
