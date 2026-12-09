@@ -16,6 +16,7 @@ import { Route as ManualRouteImport } from './routes/manual'
 import { Route as PhoneBridgeRouteImport } from './routes/phone-bridge'
 import { Route as SignInPhotoNoticeRouteImport } from './routes/sign-in-photo-notice'
 import { Route as VioletRouteImport } from './routes/violet'
+import { Route as ApiGhostIntakeRouteImport } from './routes/api.ghost-intake'
 import { Route as ApiSayRouteImport } from './routes/api.say'
 import { Route as ApiTranscribeRouteImport } from './routes/api.transcribe'
 import { Route as ApiVoiceRouteImport } from './routes/api.voice'
@@ -95,6 +96,11 @@ const SignInPhotoNoticeRoute = SignInPhotoNoticeRouteImport.update({
 const VioletRoute = VioletRouteImport.update({
   id: '/violet',
   path: '/violet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGhostIntakeRoute = ApiGhostIntakeRouteImport.update({
+  id: '/api/ghost-intake',
+  path: '/api/ghost-intake',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSayRoute = ApiSayRouteImport.update({
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/phone-bridge': typeof PhoneBridgeRoute
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
+  '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/phone-bridge': typeof PhoneBridgeRoute
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
+  '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -444,6 +452,7 @@ export interface FileRoutesById {
   '/phone-bridge': typeof PhoneBridgeRoute
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
+  '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -500,6 +509,7 @@ export interface FileRouteTypes {
     | '/phone-bridge'
     | '/sign-in-photo-notice'
     | '/violet'
+    | '/api/ghost-intake'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/phone-bridge'
     | '/sign-in-photo-notice'
     | '/violet'
+    | '/api/ghost-intake'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/phone-bridge'
     | '/sign-in-photo-notice'
     | '/violet'
+    | '/api/ghost-intake'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -663,6 +675,7 @@ export interface RootRouteChildren {
   PhoneBridgeRoute: typeof PhoneBridgeRoute
   SignInPhotoNoticeRoute: typeof SignInPhotoNoticeRoute
   VioletRoute: typeof VioletRoute
+  ApiGhostIntakeRoute: typeof ApiGhostIntakeRoute
   ApiSayRoute: typeof ApiSayRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
@@ -759,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/violet'
       fullPath: '/violet'
       preLoaderRoute: typeof VioletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ghost-intake': {
+      id: '/api/ghost-intake'
+      path: '/api/ghost-intake'
+      fullPath: '/api/ghost-intake'
+      preLoaderRoute: typeof ApiGhostIntakeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/say': {
@@ -1087,6 +1107,7 @@ const rootRouteChildren: RootRouteChildren = {
   PhoneBridgeRoute: PhoneBridgeRoute,
   SignInPhotoNoticeRoute: SignInPhotoNoticeRoute,
   VioletRoute: VioletRoute,
+  ApiGhostIntakeRoute: ApiGhostIntakeRoute,
   ApiSayRoute: ApiSayRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVoiceRoute: ApiVoiceRoute,
