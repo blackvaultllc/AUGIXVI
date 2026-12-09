@@ -24,6 +24,26 @@ export class AvatarBridge {
   }
   private analyser: AnalyserNode | null = null;
   private buf: Float32Array<ArrayBuffer> | null = null;
+  /**
+   * SOUND WAITING (owner order 2026-12-09): a line is HELD in
+   * the voice provider's gesture gate — spoken words are
+   * queued until his first interaction releases them, because
+   * a real browser drops page-initiated sound before it. The
+   * provider reports the hold here; the stage reads it for
+   * the top-left cluster's SOUND WAITING mark. True only
+   * while a line actually stands held — never a decoration.
+   */
+  soundWaiting = false;
+  private soundWaitingCbs = new Set<Fn<boolean>>();
+  setSoundWaiting(waiting: boolean) {
+    if (waiting === this.soundWaiting) return;
+    this.soundWaiting = waiting;
+    this.soundWaitingCbs.forEach((c) => c(waiting));
+  }
+  onSoundWaitingChange(cb: Fn<boolean>) {
+    this.soundWaitingCbs.add(cb);
+    return () => this.soundWaitingCbs.delete(cb);
+  }
 
   setState(s: AvatarState) {
     if (s === this.state) return;

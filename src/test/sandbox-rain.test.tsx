@@ -67,7 +67,7 @@ describe("the sandbox rain — the sandbox's own values", () => {
     expect(SANDBOX_GOLD).toEqual({ body: "255, 190, 10", head: "255, 244, 190" });
     expect(SANDBOX_RED).toEqual({ body: "255, 45, 45", head: "255, 210, 200" });
     expect(SANDBOX_RED_SHARE).toBe(0.38);
-    expect(SANDBOX_FONT_SIZE).toBe(12);
+    expect(SANDBOX_FONT_SIZE).toBe(10);
     expect(SANDBOX_DENSITY).toBe(0.7);
     expect(SANDBOX_SPEED_STEPS[SANDBOX_SPEED_LEVEL]).toBe(1.1);
   });
@@ -173,8 +173,8 @@ describe("the sandbox rain — where it stands (owner order 2026-12-07)", () => 
   it("the Deck's Osiris box rains inside, behind him — and the Matrix window is the same rain", () => {
     const deck = read("src/avatar/CommandDeckView.tsx");
     expect(deck).toContain("office-command-deck__core-rain");
-    expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={15} />');
-    expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={14} />');
+    expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={13} />');
+    expect(deck).toContain('<SandboxRain surface="inside" variant="fill" fontSize={12} />');
     expect(deck).not.toContain("OsirisMatrixLining");
   });
 });
@@ -197,7 +197,7 @@ describe("the sandbox rain — the phone trim (owner order 2026-12-08)", () => {
   it("the phone paint cadence is a steady ~30 a second — the rain's design untouched", () => {
     expect(RAIN_PHONE_PAINT_MS).toBe(33);
     // The design values the trim must never reach:
-    expect(SANDBOX_FONT_SIZE).toBe(12);
+    expect(SANDBOX_FONT_SIZE).toBe(10);
     expect(SANDBOX_DENSITY).toBe(0.7);
   });
 });
@@ -259,7 +259,7 @@ describe("the sandbox rain — the desktop ease (owner order 2026-12-09)", () =>
   });
 
   it("the ease never reaches the design: glyph size, density, palettes stand as locked", () => {
-    expect(SANDBOX_FONT_SIZE).toBe(12);
+    expect(SANDBOX_FONT_SIZE).toBe(10);
     expect(SANDBOX_DENSITY).toBe(0.7);
     expect(SANDBOX_GOLD).toEqual({ body: "255, 190, 10", head: "255, 244, 190" });
     expect(SANDBOX_RED).toEqual({ body: "255, 45, 45", head: "255, 210, 200" });

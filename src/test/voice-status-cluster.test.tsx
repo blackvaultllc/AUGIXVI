@@ -156,6 +156,54 @@ describe("her voice mark and his heard words", () => {
     expect(quiet?.textContent).toContain("QUIET");
   });
 
+  it("reads SOUND WAITING while a line stands held in the gesture gate — warm, never the live light", () => {
+    const { container } = renderCluster({ soundWaiting: true });
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.classList.contains("is-warm")).toBe(true);
+    expect(row?.classList.contains("is-live")).toBe(false);
+    expect(row?.textContent).toContain("SOUND WAITING");
+  });
+
+  it("speaking outranks waiting: SPEAKING stands while she speaks", () => {
+    const { container } = renderCluster({ speaking: true, soundWaiting: true });
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.classList.contains("is-live")).toBe(true);
+    expect(row?.textContent).toContain("SPEAKING");
+  });
+
+  it("the stage feeds the cluster the bridge's sound-waiting mark", () => {
+    expect(stageSource).toContain("soundWaiting={soundWaiting}");
+    expect(stageSource).toContain("bridge.onSoundWaitingChange(setSoundWaiting)");
+  });
+
+  it("the soundscape stands wired: the stage owns it off-by-default, the menu carries the Sound key", () => {
+    // Owner order 2026-12-09: the ambient loop is the app's
+    // own asset, started only from his toggle, persisted,
+    // and only "on" ever turns it on (default off).
+    expect(stageSource).toContain("augi.focus-sound.v1");
+    expect(stageSource).toContain('=== "on"');
+    expect(stageSource).toContain("/sound/focus-loop.mp3");
+    expect(stageSource).toContain("onToggleFocusSound={toggleFocusSound}");
+    expect(medallionSource).toContain("Focus sound — ambient loop");
+    expect(medallionSource).toContain("onToggleFocusSound");
+  });
+
+  it("the bar slimmed by padding only — the keys keep their 2.5rem tap targets (§66)", () => {
+    const css = readFileSync(
+      path.join(process.cwd(), "src/avatar/stage-fix-round.css"),
+      "utf8",
+    );
+    const slim = css.slice(css.indexOf("66) THE BAR SLIMS"));
+    expect(slim).toContain(".osiris-medallion__bar {");
+    expect(slim).toContain("padding: 0.25rem 0.5rem;");
+    // The slim section touches no key's height: the mic and
+    // send keys keep their standing 2.5rem (40px) targets.
+    expect(slim).not.toContain("bar-mic {");
+    expect(slim).not.toContain("bar-send {");
+    expect(css).toContain(".osiris-medallion__bar-mic {\n  flex: none;");
+    expect(css).toContain("height: 2.5rem;");
+  });
+
   it("stands his heard words in the readout while he records", () => {
     const { ear } = fakeEar({ state: "listening", supported: true, lastError: null });
     const { container } = renderCluster({ ear, heardLive: "osiris open the office" });

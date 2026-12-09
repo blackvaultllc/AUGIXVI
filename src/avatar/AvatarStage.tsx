@@ -681,6 +681,13 @@ export function AvatarStage({
   const [earState, setEarState] = useState<EarState>("idle");
   const earStateRef = useRef<EarState>("idle");
   earStateRef.current = earState;
+  // SOUND WAITING (owner order 2026-12-09): a line stands
+  // held in the voice provider's gesture gate — she has
+  // something to say and the browser will not let her say it
+  // until he first touches the page. Fed by the bridge's
+  // sound-waiting mark (the mount effect subscribes); the
+  // top-left cluster shows it as her SOUND WAITING state.
+  const [soundWaiting, setSoundWaiting] = useState(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   // HIS WORDS, LIVE (owner live report 2026-12-08): the words
@@ -805,6 +812,85 @@ export function AvatarStage({
       }
       return !on;
     });
+  }, []);
+  // THE SOUNDSCAPE (owner order 2026-12-09): a synthesized
+  // ambient loop for his work sessions — Egyptian hijaz
+  // figures over a deep drone, a dark pulse and sub, a steady
+  // low tone — generated into the app's own assets
+  // (/sound/focus-loop.mp3, 150 s, seamless), no external
+  // track, no streaming, works offline on the Parrot. The
+  // Sound key stands in her three-lines menu. OFF by default
+  // and it NEVER autoplays: the element is created and
+  // started only inside his toggle, and his choice persists
+  // on this device — a persisted "on" still waits for his
+  // first tap on the page before a browser will sound it
+  // (the gesture law); the toggle resumes it then. The menu
+  // calls it focus sound; no medical effect is claimed for
+  // it anywhere — that claim is a hypothesis some report and
+  // some dispute, and the construct does not state it as fact.
+  const [focusSoundOn, setFocusSoundOn] = useState<boolean>(() => {
+    try {
+      return globalThis.localStorage?.getItem("augi.focus-sound.v1") === "on";
+    } catch {
+      return false;
+    }
+  });
+  const focusAudioRef = useRef<HTMLAudioElement | null>(null);
+  const toggleFocusSound = useCallback(() => {
+    setFocusSoundOn((on) => {
+      const next = !on;
+      try {
+        globalThis.localStorage?.setItem("augi.focus-sound.v1", next ? "on" : "off");
+      } catch {
+        // best effort only
+      }
+      try {
+        if (next) {
+          focusAudioRef.current ??= new Audio("/sound/focus-loop.mp3");
+          const audio = focusAudioRef.current;
+          audio.loop = true;
+          void audio.play().catch(() => undefined);
+        } else {
+          focusAudioRef.current?.pause();
+        }
+      } catch {
+        /* no audio element here — the switch still stands */
+      }
+      return next;
+    });
+  }, []);
+  // A persisted "on" from an earlier session: the loop waits
+  // for his first touch on this page (the gesture law above),
+  // then starts — it never sounds on load by itself.
+  useEffect(() => {
+    if (!focusSoundOn) return;
+    const start = () => {
+      try {
+        focusAudioRef.current ??= new Audio("/sound/focus-loop.mp3");
+        const audio = focusAudioRef.current;
+        audio.loop = true;
+        if (audio.paused) void audio.play().catch(() => undefined);
+      } catch {
+        /* no audio element here */
+      }
+    };
+    window.addEventListener("pointerdown", start, { once: true });
+    window.addEventListener("keydown", start, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", start);
+      window.removeEventListener("keydown", start);
+    };
+  }, [focusSoundOn]);
+  // The loop stops with the stage — nothing sounds after he
+  // leaves her screen.
+  useEffect(() => {
+    return () => {
+      try {
+        focusAudioRef.current?.pause();
+      } catch {
+        /* already gone */
+      }
+    };
   }, []);
   // THE SIGN-OUT PROTOCOL's standing (owner order 2026-12-01
   // ~07:38 EST): the settings section's sign-out opens this
@@ -4820,6 +4906,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     proactive.start();
     proactiveRef.current = proactive;
     const off = bridge.onStateChange(setState);
+    // SOUND WAITING (owner order 2026-12-09): the voice
+    // provider's gesture gate reports its hold on the bridge;
+    // the top-left cluster's voice mark reads it from here.
+    const offSound = bridge.onSoundWaitingChange(setSoundWaiting);
     // THE OFFER GATE (owner order 2026-12-01 ~07:43 EST): a
     // present from the core is held as an OFFER until the
     // Captain agrees — Osiris speaks the offer and the chip
@@ -4896,6 +4986,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     window.addEventListener("keydown", key);
     return () => {
       off();
+      offSound();
       offP();
       clearInterval(iv);
       window.removeEventListener("pointermove", move);
@@ -6823,6 +6914,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onToggleInitiative={toggleInitiative}
               voiceClusterVisible={voiceClusterVisible}
               onToggleVoiceCluster={toggleVoiceCluster}
+              focusSoundOn={focusSoundOn}
+              onToggleFocusSound={toggleFocusSound}
               cameraOn={stageCamOn}
               onToggleCamera={() => void toggleStageCamera()}
               cameraVideoRef={cameraVideoRef}
@@ -7304,6 +7397,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             !osirisCalled && (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"
           }
           heardLive={heardLive}
+          soundWaiting={soundWaiting}
           visible={voiceClusterVisible}
           onToggleVisible={toggleVoiceCluster}
         />

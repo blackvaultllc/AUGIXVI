@@ -186,6 +186,8 @@ export function MaatMedallion({
   onToggleInitiative,
   voiceClusterVisible = true,
   onToggleVoiceCluster,
+  focusSoundOn = false,
+  onToggleFocusSound,
   cameraOn = false,
   onToggleCamera,
   cameraVideoRef,
@@ -294,6 +296,17 @@ export function MaatMedallion({
    *  carries no switch. */
   voiceClusterVisible?: boolean | undefined;
   onToggleVoiceCluster?: (() => void) | undefined;
+  /** THE SOUNDSCAPE'S STANDING (owner order 2026-12-09):
+   *  the ambient focus-sound loop (synthesized into the
+   *  app's own assets) plays or rests by his word; this
+   *  switch in her menu carries the choice. Off by default,
+   *  never autoplays — the stage owns the state, persists
+   *  it, and starts the element only inside his gesture.
+   *  The label claims no medical effect: the focus claim
+   *  for frequency sound is a hypothesis some report and
+   *  some dispute, stated nowhere here as fact. */
+  focusSoundOn?: boolean | undefined;
+  onToggleFocusSound?: (() => void) | undefined;
   /** HER EYES (owner order 2026-12-08; seat moved into the
    *  bar row 2026-12-09): the camera key in the bar row
    *  opens his stage camera so she can see him; while it
@@ -860,6 +873,38 @@ export function MaatMedallion({
             <span className="osiris-medallion__ability-label">Voice indicators — top-left</span>
             <span className="osiris-medallion__ability-state">
               {voiceClusterVisible ? "Shown" : "Hidden"}
+            </span>
+          </button>
+        )}
+        {/* THE SOUND KEY (owner order 2026-12-09): the
+            soundscape — a synthesized ambient loop (Egyptian
+            hijaz figures over a deep drone, a dark pulse, a
+            steady low tone), the app's own asset, offline on
+            every surface. Play/stop only; off by default,
+            never autoplays. Labeled "focus sound" as he
+            named it — no effect is claimed for it. */}
+        {onToggleFocusSound && (
+          <button
+            type="button"
+            className="osiris-medallion__ability"
+            role="menuitemcheckbox"
+            aria-checked={focusSoundOn}
+            aria-label={
+              focusSoundOn
+                ? "Focus sound — ambient loop: playing. Stop it"
+                : "Focus sound — ambient loop: off. Play it"
+            }
+            title={
+              focusSoundOn
+                ? "The ambient loop is playing — tap to stop it"
+                : "Play the ambient loop — Egyptian drone and dark pulse, synthesized in the construct"
+            }
+            onClick={onToggleFocusSound}
+          >
+            {focusSoundOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+            <span className="osiris-medallion__ability-label">Focus sound — ambient loop</span>
+            <span className="osiris-medallion__ability-state">
+              {focusSoundOn ? "On" : "Off"}
             </span>
           </button>
         )}

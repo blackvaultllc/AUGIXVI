@@ -317,7 +317,11 @@ export function CommandDeckView({ onClose }: { onClose: () => void }) {
                     the same color Matrix from his sandbox — not
                     the lining, not another rain. */}
                 <div className="office-command-deck__core-rain" aria-hidden="true">
-                  <SandboxRain surface="inside" variant="fill" fontSize={15} />
+                  {/* The box's own measure steps down with the
+                      locked size (owner order 2026-12-09: 12→10
+                      everywhere; the deck boxes take the same
+                      2px step, 15→13 and 14→12). */}
+                  <SandboxRain surface="inside" variant="fill" fontSize={13} />
                 </div>
                 <div className="office-command-deck__disc" aria-hidden="true">
                   <span className="office-command-deck__disc-ring" />
@@ -343,7 +347,7 @@ export function CommandDeckView({ onClose }: { onClose: () => void }) {
               <section className="office-command-deck__panel" aria-label="The Matrix window">
                 <h3 className="office-command-deck__heading">The Matrix Window</h3>
                 <div className="office-command-deck__matrix">
-                  <SandboxRain surface="inside" variant="fill" fontSize={14} />
+                  <SandboxRain surface="inside" variant="fill" fontSize={12} />
                 </div>
                 <p className="office-command-deck__note">
                   The sandbox Matrix — gold and red rain, his code and the company&apos;s words

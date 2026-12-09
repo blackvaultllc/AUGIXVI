@@ -39,6 +39,59 @@ export function createVoiceProvider(
   // Engines publish their voice lists late; warm the cache now so
   // the first spoken line already carries the gods' voice.
   warmSpeechVoices();
+  // THE GESTURE GATE (owner order 2026-12-09 — her reports
+  // arriving as text with no voice): a line the PAGE initiates
+  // (a proactive report, an idle-life line, a greeting that
+  // outran his taps) reaches this provider before he has ever
+  // touched the page, and a real browser drops it there — the
+  // audio element's play() is refused by the autoplay policy
+  // and an unprimed synthesis engine swallows the utterance —
+  // while the words print, so from his chair she "spoke" in
+  // text and said nothing. (The proof rig could never catch
+  // it: headless Chromium reports permanent user activation —
+  // hasBeenActive is true on a blank page — so every earlier
+  // rig proof ran with the gate already open.) The law now:
+  // a line spoken before his first interaction is HELD, not
+  // dropped — the newest held line stands (an older held
+  // line's waiter is released so no state machine hangs) —
+  // and his first pointer or key press primes the engines
+  // (the unlock below) and releases the held line in the
+  // same gesture. The hold stands on the bridge
+  // (setSoundWaiting) where the stage's top-left cluster
+  // reads it as her SOUND WAITING mark: the locked state is
+  // visible, quietly, never a silent swallow again.
+  let gestureUnlocked = false;
+  let heldLine: { text: string; onEnded: () => void; godId: string | undefined } | null = null;
+  let flushHeld: () => void = () => undefined;
+  const noteHeld = () => {
+    try {
+      bridge.setSoundWaiting(heldLine !== null);
+    } catch {
+      /* the bridge's mark must never cost the line */
+    }
+  };
+  const activationHeld = (): boolean => {
+    if (gestureUnlocked) return false;
+    try {
+      const ua = (
+        globalThis.navigator as
+          | (Navigator & { userActivation?: { hasBeenActive: boolean } })
+          | undefined
+      )?.userActivation;
+      // No activation API at all: the browser gives no
+      // signal a line would be dropped, so nothing is held
+      // on a guess — the gate closes only on the browser's
+      // own word that no interaction has ever landed.
+      if (!ua) return false;
+      if (ua.hasBeenActive) {
+        gestureUnlocked = true;
+        return false;
+      }
+    } catch {
+      return false;
+    }
+    return true;
+  };
   // AUTOPLAY UNLOCK (owner defect 2026-11-22 — lines printed but
   // never heard): browsers start every AudioContext suspended until
   // the operator interacts with the page. His first click or
@@ -97,6 +150,12 @@ export function createVoiceProvider(
       } catch {
         /* no synthesis engine here — the Piper/element paths still apply */
       }
+      // The same gesture that primes the engines releases
+      // any line the gate is holding (see THE GESTURE GATE
+      // above): she says what she had to say the moment he
+      // first touches the page, not never.
+      gestureUnlocked = true;
+      flushHeld();
     };
     globalThis.addEventListener?.("pointerdown", unlock, { once: true });
     globalThis.addEventListener?.("keydown", unlock, { once: true });
@@ -162,9 +221,22 @@ export function createVoiceProvider(
 
     const duration = 600 + text.length * 55;
     const startedAt = performance.now();
+    // A refused utterance (the engine has no voice to speak
+    // with, or rejects the line outright) ends the speaking
+    // state at once — the mouth must not play out a full fake
+    // duration for words nobody heard (owner order
+    // 2026-12-09: the speaking mark tells the truth too).
+    let engineFailed = false;
+    try {
+      utterance.addEventListener?.("error", () => {
+        engineFailed = true;
+      });
+    } catch {
+      /* an engine without events keeps the timed road */
+    }
     const animate = () => {
       const elapsed = performance.now() - startedAt;
-      if (elapsed > duration) {
+      if (engineFailed || elapsed > duration) {
         animationFrame = 0;
         utterance = null;
         bridge.setSpeechLevel(0);
@@ -266,8 +338,11 @@ export function createVoiceProvider(
     await audio.play();
   };
 
-  return {
-    async speak(text, onEnded, godId) {
+  const speakNow = async (
+    text: string,
+    onEnded: () => void,
+    godId?: string,
+  ): Promise<void> => {
       const currentGeneration = ++generation;
       if (!voiceId) {
         // No cloud voice configured: Piper (local) first, browser as
@@ -311,9 +386,39 @@ export function createVoiceProvider(
         console.error("ElevenLabs speech failed; using browser speech.", error);
         speakWithBrowser(text, onEnded);
       }
+  };
+
+  // The gate's release (see THE GESTURE GATE above): the
+  // unlock gesture calls this; the held line speaks at once,
+  // through the very same road an unlocked line takes.
+  flushHeld = () => {
+    const held = heldLine;
+    heldLine = null;
+    noteHeld();
+    if (held) void speakNow(held.text, held.onEnded, held.godId);
+  };
+
+  return {
+    speak(text, onEnded, godId) {
+      if (activationHeld()) {
+        // Held, not dropped: the newest line stands; a
+        // replaced line's waiter is released so nothing that
+        // waits on its end can hang on a line never spoken.
+        heldLine?.onEnded();
+        heldLine = { text, onEnded, godId };
+        noteHeld();
+        return Promise.resolve();
+      }
+      return speakNow(text, onEnded, godId);
     },
     stop() {
       generation += 1;
+      if (heldLine) {
+        const held = heldLine;
+        heldLine = null;
+        noteHeld();
+        held.onEnded();
+      }
       globalThis.speechSynthesis?.cancel();
       if (animationFrame) {
         cancelAnimationFrame(animationFrame);

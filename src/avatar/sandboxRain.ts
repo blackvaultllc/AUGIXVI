@@ -231,8 +231,18 @@ export const SANDBOX_RED = { body: "255, 45, 45", head: "255, 210, 200" } as con
  * likes seeing a smaller, finer matrix. The sandbox
  * artifact carries the same 12 — one rain, one measure,
  * everywhere.
+ *
+ * DOWN ONE STEP MORE — 10px (owner's direct order, voice
+ * call 2026-12-09, superseding the 2026-12-08 lock by the
+ * only authority that can move it — his own word): the same
+ * step down on every surface the rain runs — his stage, her
+ * seat, the office, the deck boxes (their own measures step
+ * down with it), and the landing page, which he named
+ * himself. Everything else in the locked spec stands:
+ * glyphs, palettes, his words, the creed, density, the speed
+ * ladder, the governor.
  */
-export const SANDBOX_FONT_SIZE = 12;
+export const SANDBOX_FONT_SIZE = 10;
 
 /** The sandbox's speed steps; the standing level is 3 (its "normal"). */
 export const SANDBOX_SPEED_STEPS: readonly number[] = [0.3, 0.55, 0.8, 1.1, 1.5, 2.1, 2.9];

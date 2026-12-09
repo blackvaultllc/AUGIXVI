@@ -4491,3 +4491,32 @@
     bottom: calc(14px + env(safe-area-inset-bottom, 0px) + 4.1rem);
   }
 }
+
+/* ================================================================
+   66) THE BAR SLIMS A LITTLE (owner order 2026-12-09): the
+   bottom message bar gives back a few pixels of height so
+   the phone stage reads clean — when he is reading what she
+   says or typing, NOTHING overlaps anything else. The slim
+   comes out of the bar's own padding and the field's
+   padding only: every key in the bar (mic, send, Eyes,
+   History) keeps its full 2.5rem — a 40px honest tap target
+   for bifocals — and the field keeps its 2.5rem height, so
+   the heard-words state inside it stands exactly as it did.
+   Bar height: ~54.8px → 50px. Her bubble stays capped above
+   the bar (§62's law stands untouched).
+   ================================================================ */
+.avatar-stage .osiris-medallion__bar {
+  padding: 0.25rem 0.5rem;
+}
+.avatar-stage .osiris-medallion__bar-form {
+  gap: 0.4rem;
+}
+.avatar-stage .osiris-medallion__bar-input {
+  padding: 0.35rem 0.6rem;
+}
+.avatar-stage .osiris-medallion__bar-heard {
+  padding: 0.35rem 0.6rem;
+}
+.avatar-stage .osiris-medallion__bar-key {
+  padding: 0.3rem 0.5rem;
+}

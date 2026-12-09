@@ -114,6 +114,88 @@ describe("voice provider", () => {
   });
 });
 
+describe("the gesture gate — a line before his first touch is held, not dropped (owner order 2026-12-09)", () => {
+  function stubLockedPage() {
+    const speak = vi.fn();
+    const speech = { speak, cancel: vi.fn(), resume: vi.fn(), getVoices: vi.fn(() => []) };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: unknown = null;
+      constructor(readonly text: string) {}
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    Object.defineProperty(window.navigator, "userActivation", {
+      value: { hasBeenActive: false },
+      configurable: true,
+    });
+    return { speak };
+  }
+
+  afterEach(() => {
+    Object.defineProperty(window.navigator, "userActivation", {
+      value: undefined,
+      configurable: true,
+    });
+  });
+
+  it("holds a page-initiated line until the first gesture, marks SOUND WAITING on the bridge, then speaks it", async () => {
+    const { speak } = stubLockedPage();
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+
+    await provider.speak("Business is steady. Nothing needed.", vi.fn());
+    // Nothing reached the engine — and the hold is on the bridge.
+    expect(speak).not.toHaveBeenCalled();
+    expect(bridge.soundWaiting).toBe(true);
+
+    window.dispatchEvent(new Event("pointerdown"));
+    // The primer speaks inside the gesture; the held line follows.
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(bridge.soundWaiting).toBe(false);
+    const texts = speak.mock.calls.map((call) => (call[0] as { text: string }).text);
+    expect(texts).toContain("Business is steady. Nothing needed.");
+    provider.stop();
+  });
+
+  it("the newest held line stands — a replaced line's waiter is released, never hung", async () => {
+    const { speak } = stubLockedPage();
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+    const firstEnded = vi.fn();
+
+    await provider.speak("First report.", firstEnded);
+    await provider.speak("Second report.", vi.fn());
+    expect(firstEnded).toHaveBeenCalledTimes(1);
+    expect(bridge.soundWaiting).toBe(true);
+
+    window.dispatchEvent(new Event("pointerdown"));
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const texts = speak.mock.calls.map((call) => (call[0] as { text: string }).text);
+    expect(texts).toContain("Second report.");
+    expect(texts).not.toContain("First report.");
+    provider.stop();
+  });
+
+  it("stop() releases a held line's waiter and clears the mark", async () => {
+    stubLockedPage();
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+    const ended = vi.fn();
+    await provider.speak("Held line.", ended);
+    expect(bridge.soundWaiting).toBe(true);
+    provider.stop();
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(bridge.soundWaiting).toBe(false);
+  });
+});
+
 describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () => {
   const fakeVoice = (name: string, lang: string) =>
     ({ name, lang }) as SpeechSynthesisVoice;
