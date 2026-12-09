@@ -15,6 +15,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { verifySupabaseOperatorSession } from "./operatorAuth.server";
 import { getGhostInvitationStore } from "./ghostAgentsStore.server";
 import { getGhostRegistryStore } from "./ghostRegistryStore.server";
+import { ghostIntakeConfigured } from "./ghostIntake.server";
 import {
   HELD_NUMBERS,
   NUMBERLESS_CLIENTS,
@@ -73,6 +74,8 @@ export interface GhostPoolView {
   registrations: readonly GhostRegistration[];
   /** The export the IEM website consumes; null where no core store. */
   registryExport: GhostRegistryExport | null;
+  /** Whether the IEM intake door is keyed and open on this machine. */
+  intakeConfigured: boolean;
   invitations: (GhostInvitation & { emailSubject: string; emailBody: string })[];
 }
 
@@ -89,6 +92,7 @@ const emptyView: GhostPoolView = {
   slotCounts: registrySlotCounts(emptySlots),
   registrations: [],
   registryExport: null,
+  intakeConfigured: false,
   invitations: [],
 };
 
@@ -116,6 +120,7 @@ export const getGhostPool = createServerFn({ method: "POST" })
       slotCounts: registrySlotCounts(slots),
       registrations: registry.registrations,
       registryExport: registryStore ? buildGhostRegistryExport(registry, Date.now()) : null,
+      intakeConfigured: ghostIntakeConfigured(),
       invitations: file.invitations.map((invitation) => {
         const email = ghostInvitationEmail(invitation);
         return { ...invitation, emailSubject: email.subject, emailBody: email.body };

@@ -272,9 +272,15 @@ export function GhostPoolPanel() {
           ))}
 
           <p className="people-board__note">
-            <strong>The agent application</strong> — name, email, location, and the job. Recording
-            one fills a slot as applied, pending your approval. (The applicant facing form lives on
-            the IEM website; this desk is where applications are registered.)
+            <strong>The agent application</strong> — the job sign up lives on the IEM website.
+            Applications arrive from there through the intake door and land here as applied,
+            pending your approval; the recognition goes back to IEM in the export below.{" "}
+            {view.intakeConfigured
+              ? "The intake door is keyed and open on this machine."
+              : "The intake door is CLOSED on this machine — no intake key is set, so no application can arrive until you set one."}{" "}
+            This form is your own hand record, for an application that reaches you any other way —
+            name, email, location, and the job. Recording one fills a slot as applied, pending your
+            approval.
           </p>
           <div className="people-board__note">
             <label>

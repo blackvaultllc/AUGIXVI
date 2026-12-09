@@ -226,6 +226,45 @@ export function buildGhostApplication(
 }
 
 /**
+ * Parse an application payload as it arrives from the IEM
+ * website's job sign up — untrusted input, judged field by
+ * field. The payload carries the application's own fields
+ * and nothing else: no number is required (the registry
+ * assigns the next free slot unless one is asked for), and
+ * no status can ride in — an arriving application is
+ * "applied" by construction, never seated.
+ */
+export function parseGhostApplicationPayload(
+  value: unknown,
+  at: number,
+): { ok: true; input: GhostApplicationInput } | { ok: false; reason: string } {
+  if (!value || typeof value !== "object") return { ok: false, reason: "The application payload is not an object." };
+  const v = value as Record<string, unknown>;
+  if (typeof v["name"] !== "string") return { ok: false, reason: "The application needs the person's name." };
+  if (typeof v["email"] !== "string") return { ok: false, reason: "The application needs the person's email." };
+  if (typeof v["location"] !== "string") return { ok: false, reason: "The application needs the person's location." };
+  if (!isGhostRole(v["role"])) return { ok: false, reason: "The application needs one of the house's jobs." };
+  let requestedNumber: number | null = null;
+  if (v["requestedNumber"] !== undefined && v["requestedNumber"] !== null) {
+    if (typeof v["requestedNumber"] !== "number" || !Number.isInteger(v["requestedNumber"])) {
+      return { ok: false, reason: "The number asked for must be a whole number." };
+    }
+    requestedNumber = v["requestedNumber"];
+  }
+  return {
+    ok: true,
+    input: {
+      name: v["name"],
+      email: v["email"],
+      location: v["location"],
+      role: v["role"],
+      requestedNumber,
+      at,
+    },
+  };
+}
+
+/**
  * The owner's marks, by hand — the machine takes neither on
  * its own. "active" seats the agent (his word, recorded);
  * "vacated" rotates them out and frees the slot.

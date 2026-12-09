@@ -16,6 +16,7 @@ import {
   buildGhostRegistryExport,
   markGhostRegistration,
   nextFreeGhostNumber,
+  parseGhostApplicationPayload,
   registrySlotCounts,
   sanitizeGhostRegistryFile,
   slotsWithRegistrations,
@@ -148,6 +149,49 @@ describe("the export for the IEM website", () => {
       maySignIn: false,
     });
     expect(exp.agents[0]?.roleLabel).toContain("1099");
+  });
+});
+
+describe("the IEM intake payload — applications arriving from the website", () => {
+  it("parses the application's own fields and nothing else", () => {
+    const parsed = parseGhostApplicationPayload(
+      {
+        name: "Web Applicant",
+        email: "web@example.com",
+        location: "Mobile, Alabama",
+        role: "information-hunter",
+        // An arriving payload cannot seat itself: a status
+        // riding in is ignored, never honored.
+        status: "active",
+        seatedAt: 123,
+      },
+      base.at,
+    );
+    if (!parsed.ok) throw new Error(parsed.reason);
+    expect(parsed.input.requestedNumber).toBeNull();
+    const built = buildGhostApplication(empty, parsed.input);
+    if (!built.ok) throw new Error(built.reason);
+    expect(built.registration.status).toBe("applied");
+    expect(built.registration.seatedAt).toBeNull();
+    expect(built.registration.role).toBe("information-hunter");
+  });
+
+  it("refuses malformed payloads field by field", () => {
+    expect(parseGhostApplicationPayload(null, base.at).ok).toBe(false);
+    expect(parseGhostApplicationPayload({ email: "a@b.co", location: "X", role: "it-agent" }, base.at).ok).toBe(false);
+    expect(parseGhostApplicationPayload({ name: "A", email: "a@b.co", location: "X", role: "chief" }, base.at).ok).toBe(false);
+    expect(
+      parseGhostApplicationPayload(
+        { name: "A", email: "a@b.co", location: "X", role: "it-agent", requestedNumber: 4.5 },
+        base.at,
+      ).ok,
+    ).toBe(false);
+    const numbered = parseGhostApplicationPayload(
+      { name: "A", email: "a@b.co", location: "X", role: "it-agent", requestedNumber: 42 },
+      base.at,
+    );
+    if (!numbered.ok) throw new Error(numbered.reason);
+    expect(numbered.input.requestedNumber).toBe(42);
   });
 });
 
