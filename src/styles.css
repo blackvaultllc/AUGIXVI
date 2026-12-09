@@ -10469,6 +10469,22 @@
 .window-deities__zero { border: 1px solid var(--accent, #b98a1c); margin-bottom: 0.55rem; }
 .window-deities__history { font-size: 0.88rem; opacity: 0.9; }
 .window-deities__door { margin-top: 0.55rem; border-style: dashed; }
+.window-deities__fig { display: flex; gap: 0.8rem; align-items: flex-start; }
+.window-deities__fig h4, .window-deities__fig h3 { align-self: center; }
+.window-deities__portrait { width: 6.5rem; height: 6.5rem; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent, #b98a1c); background: #000; flex: none; }
+.window-deities__portrait--small { width: 4.5rem; height: 4.5rem; }
+.window-deities__pairfigs { display: flex; gap: 0.6rem; margin-bottom: 0.3rem; }
+.window-deities__pairfigs figure { margin: 0; text-align: center; }
+.window-deities__pairfigs figcaption { font-size: 0.78rem; font-weight: 700; margin-top: 0.15rem; }
+.window-deities__noface { border: 1px dashed var(--border, #d8cdb4); border-radius: 0.6rem; padding: 0.6rem; font-style: italic; flex: none; max-width: 12rem; margin: 0; }
+.window-deities__subheading { margin: 0.65rem 0 0.2rem; font-size: 0.92rem; }
+.window-deities__source { font-size: 0.8rem; opacity: 0.75; }
+.window-deities__await { font-style: italic; opacity: 0.85; }
+.window-deities__doctrine { font-size: 0.88rem; }
+.window-deities__gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; margin-top: 0.4rem; }
+.window-deities__gallery figure { margin: 0; }
+.window-deities__gallery img { width: 100%; border-radius: 0.5rem; border: 1px solid var(--border, #d8cdb4); display: block; }
+.window-deities__gallery figcaption { font-size: 0.75rem; opacity: 0.85; margin-top: 0.15rem; }
 /* Sand form: the deities' layer is presented as formed sand — a warm granular
    field, distinct from the plain cards of the house below (owner order 2026-11-26). */
 .window-deities__sand { border: 1px solid #a97e2f; border-radius: 0.6rem; padding: 0.7rem; background-color: #e9d8a6; background-image: radial-gradient(rgba(146, 110, 40, 0.35) 1px, transparent 1.4px), radial-gradient(rgba(255, 246, 214, 0.8) 1px, transparent 1.4px), linear-gradient(160deg, #f2e2ac 0%, #e6cd85 55%, #d9b968 100%); background-size: 9px 9px, 13px 13px, 100% 100%; background-position: 0 0, 4px 6px, 0 0; }

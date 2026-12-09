@@ -178,6 +178,39 @@ export const AMUN_RA_BINDING = {
  * byte-for-byte into the app, shown as a ROTATING deterrent set —
  * each denial raises the next guardian in the rotation.
  */
+/**
+ * THE HALL'S FACES — completed by the Captain's order
+ * (2026-12-09): every figure in the Hall of the Deities
+ * carries a face. The portraits that stood in the app already
+ * are registered above (Anubis, Montu, Amun-Ra, the Captain,
+ * the Guardian set) and Ma'at's and One's below; the rest were
+ * made for the Hall in the same medallion standard — gold and
+ * black with deep red on black, front-facing — each figure
+ * with the attributes the record gives it. They are
+ * depictions for learning, in the house's art direction —
+ * never ancient originals, and never idols. Isfet has NO
+ * portrait, by design: it is a force, not a god, and has no
+ * face in the record.
+ */
+export const MAAT_PORTRAIT_SRC = "/maat-presence/poster.png";
+export const ONE_PORTRAIT_SRC = "/maat-presence-first/poster.png";
+export const HEKA_PORTRAIT_SRC = "/heka-presence/face.webp";
+export const OSIRIS_PORTRAIT_SRC = "/osiris-presence/face.webp";
+export const HORUS_PORTRAIT_SRC = "/horus-presence/face.webp";
+export const HORUSEC_PORTRAIT_SRC = "/horusec-presence/face.webp";
+export const NU_PORTRAIT_SRC = "/nu-presence/face.webp";
+export const NAUNET_PORTRAIT_SRC = "/naunet-presence/face.webp";
+export const HEH_PORTRAIT_SRC = "/heh-presence/face.webp";
+export const HAUHET_PORTRAIT_SRC = "/hauhet-presence/face.webp";
+export const KEK_PORTRAIT_SRC = "/kek-presence/face.webp";
+export const KAUKET_PORTRAIT_SRC = "/kauket-presence/face.webp";
+export const AMUN_PORTRAIT_SRC = "/amun-presence/face.webp";
+export const AMUNET_PORTRAIT_SRC = "/amunet-presence/face.webp";
+export const HATHOR_PORTRAIT_SRC = "/hathor-presence/face.webp";
+export const PTAH_PORTRAIT_SRC = "/ptah-presence/face.webp";
+export const THOTH_PORTRAIT_SRC = "/thoth-presence/face.webp";
+export const AGAMOSS_PORTRAIT_SRC = "/agamoss-presence/face.webp";
+
 export const MUMMY_GUARDIAN_PORTRAIT_SRC = "/mummy-guardian-presence/guardian-1.webp";
 
 /** The rotating deterrent set, in rotation order. */

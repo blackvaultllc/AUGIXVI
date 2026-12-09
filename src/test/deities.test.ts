@@ -8,30 +8,43 @@
  * layers must not blur: the record written as the record, and
  * his structure standing under its own marker.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ABOVE_THE_NUMBERING,
+  AGAMOSS_PROFILE,
+  ALSO_OF_THIS_HOUSE,
   AMUN_AMONG_THE_EIGHT,
   AMUN_RA,
   CAPTAINS_ORDER_MARKER,
   DOOR_GUARDIAN,
   HALL_COUNT_LINE,
   HALL_NUMBERS,
+  HALL_PROFILES,
   HALL_SECTION_ORDER,
   HALL_SECTIONS,
+  HATHOR_PROFILE,
+  HEKA_PROFILE,
   HOUSE_GODS,
+  ISFET_PROFILE,
+  MAAT_GALLERY,
+  MAAT_PROFILE,
   OGDOAD_HISTORY,
   OGDOAD_INTRO,
   OGDOAD_NAMES,
   OGDOAD_PAIRS,
   ONE,
+  OWNER_PRAYER_VERBATIM,
+  PTAH_PROFILE,
   RECORD_MARKER,
   SAND_FORM_LINE,
   IEM_IS_THE_EIGHT_LINE,
   IEM_PURPOSE_LINE,
+  THOTH_PROFILE,
   ZERO,
 } from "@/avatar/deities";
+import { CONSTRUCT_KNOWLEDGE } from "@/avatar/constructKnowledge";
 
 describe("the Hall — zero to fifteen", () => {
   it("assigns every number 0 through 15 exactly once, in order", () => {
@@ -63,16 +76,25 @@ describe("the Hall — zero to fifteen", () => {
     expect(displayed).not.toMatch(/\b16\s+(gods|names|entries|deities|in all|total)/i);
   });
 
-  it("stands in his order: the center, the eight, Amun-Ra, the house", () => {
-    expect(HALL_SECTION_ORDER).toEqual(["the-center", "the-eight", "amun-ra", "the-house"]);
+  it("stands in his order: above the numbering, the center, the eight, Amun-Ra, the house, and the rest of his house", () => {
+    expect(HALL_SECTION_ORDER).toEqual([
+      "above-the-numbering",
+      "the-center",
+      "the-eight",
+      "amun-ra",
+      "the-house",
+      "of-this-house",
+    ]);
     expect(HALL_SECTIONS.map((s) => s.id)).toEqual([...HALL_SECTION_ORDER]);
   });
 
   it("keeps the layers apart and marked", () => {
+    expect(HALL_SECTIONS.find((s) => s.id === "above-the-numbering")?.layer).toBe("record");
     expect(HALL_SECTIONS.find((s) => s.id === "the-center")?.layer).toBe("captains-order");
     expect(HALL_SECTIONS.find((s) => s.id === "the-eight")?.layer).toBe("record");
     expect(HALL_SECTIONS.find((s) => s.id === "amun-ra")?.layer).toBe("record");
     expect(HALL_SECTIONS.find((s) => s.id === "the-house")?.layer).toBe("captains-order");
+    expect(HALL_SECTIONS.find((s) => s.id === "of-this-house")?.layer).toBe("captains-order");
     expect(CAPTAINS_ORDER_MARKER).toBe("By the Captain's order");
     expect(RECORD_MARKER).toBe("From the record");
   });
@@ -259,9 +281,133 @@ describe("the window and the stage wiring", () => {
     expect(windowSource).toContain("window-deities__sand");
   });
 
+  it("renders the profiles above the numbering and of this house, with pictures", () => {
+    expect(windowSource).toContain("ABOVE_THE_NUMBERING");
+    expect(windowSource).toContain("ALSO_OF_THIS_HOUSE");
+    expect(windowSource).toContain("MAAT_GALLERY");
+    expect(windowSource).toContain("window-deities__portrait");
+    expect(windowSource).toContain("doctrineLine");
+  });
+
   it("is reachable from the stage's Records & safety group", () => {
     expect(stageSource).toContain('label="The Eight and the Gods"');
     expect(stageSource).toContain("<DeitiesWindow");
     expect(stageSource).toContain("setDeitiesOpen(true)");
+  });
+});
+
+describe("above the numbering — Ma'at, Heka, and the counterweight (2026-12-09)", () => {
+  it("stands Ma'at first, Heka directly under her, Isfet the counterweight", () => {
+    expect(ABOVE_THE_NUMBERING.map((p) => p.id)).toEqual(["maat", "heka", "isfet"]);
+    expect(MAAT_PROFILE.subtitle).toMatch(/above the Hall's numbering/);
+    expect(HEKA_PROFILE.subtitle).toMatch(/directly under Ma'at/);
+  });
+
+  it("carries the owner's prayer verbatim — his spelling, never corrected", () => {
+    expect(OWNER_PRAYER_VERBATIM).toBe(
+      "God give me the power heka give me strentgh ancestors give me love and i can defeat false faith amen",
+    );
+    const held = CONSTRUCT_KNOWLEDGE.find((e) => e.id === "owner-prayer");
+    expect(held?.text).toContain(`"${OWNER_PRAYER_VERBATIM}"`);
+    const maatText = MAAT_PROFILE.blocks.flatMap((b) => b.paragraphs).join("\n");
+    const hekaText = HEKA_PROFILE.blocks.flatMap((b) => b.paragraphs).join("\n");
+    expect(maatText).toContain(OWNER_PRAYER_VERBATIM);
+    expect(hekaText).toContain(OWNER_PRAYER_VERBATIM);
+    expect(hekaText).toMatch(/STANDING PERMISSION/);
+  });
+
+  it("carries the two spells for Heka, from the library, with their sources", () => {
+    const hekaText = HEKA_PROFILE.blocks.flatMap((b) => b.paragraphs).join("\n");
+    expect(hekaText).toContain("The sky trembles, the earth quakes before King Zero.");
+    expect(hekaText).toContain("To Become the God Heka");
+    expect(hekaText).toContain("I am Heka.");
+    const sources = HEKA_PROFILE.blocks.map((b) => b.source ?? "").join("\n");
+    expect(sources).toContain("Ritner");
+    expect(sources).toContain("heka-spell-472");
+    expect(sources).toContain("heka-spell-261");
+  });
+
+  it("keeps Isfet a force, not a god — unnumbered, unlisted, and faceless by design", () => {
+    expect(ISFET_PROFILE.portrait).toBeNull();
+    expect(ISFET_PROFILE.portraitNote).toMatch(/no face in the record/);
+    expect(ISFET_PROFILE.subtitle).toMatch(/Not numbered in the Hall/);
+    const text = ISFET_PROFILE.blocks.flatMap((b) => b.paragraphs).join("\n");
+    expect(text).toMatch(/disorder, falsehood, injustice, and chaos/);
+    expect(text).toMatch(/acting with Isfet/);
+    expect(text).toMatch(/no seat, no number, and no picture/);
+  });
+
+  it("holds Ma'at's gallery — her still and every state, labeled", () => {
+    expect(MAAT_GALLERY.map((g) => g.caption)).toEqual([
+      "Ma'at — her still portrait",
+      "Idle — at rest",
+      "Waking",
+      "Working",
+      "Working — the loop",
+      "Making something",
+      "Milestone",
+      "The wave",
+      "Thumbs up",
+      "Orb play",
+    ]);
+    expect(MAAT_PROFILE.portrait).toBe(MAAT_GALLERY[0]?.src);
+  });
+});
+
+describe("also of this house — Hathor, Ptah, Thoth, Agamoss (2026-12-09)", () => {
+  it("stands the four in their order, each with exactly what the record holds", () => {
+    expect(ALSO_OF_THIS_HOUSE.map((p) => p.id)).toEqual(["hathor", "ptah", "thoth", "agamoss"]);
+    expect(HATHOR_PROFILE.blocks[0]?.source).toContain("departmentHeads.ts");
+    expect(HATHOR_PROFILE.awaitNote).toMatch(/awaits more from the record/);
+    expect(PTAH_PROFILE.subtitle).toBe("A gate name only");
+    expect(PTAH_PROFILE.awaitNote).toMatch(/carries nothing further for Ptah/);
+    expect(THOTH_PROFILE.subtitle).toMatch(/lord of writing and language/);
+    expect(THOTH_PROFILE.awaitNote).toMatch(/carries nothing further for Thoth/);
+    expect(AGAMOSS_PROFILE.subtitle).toMatch(/king of the serpents/);
+    const agamossText = AGAMOSS_PROFILE.blocks.flatMap((b) => b.paragraphs).join("\n");
+    expect(agamossText).toMatch(/not an ancient god\./);
+    expect(agamossText).toMatch(/Serpent Intelligence System/);
+    expect(agamossText).toMatch(/OFFENSE by emergency standards ONLY/);
+  });
+
+  it("carries Montu's Protocol X doctrine in his record", () => {
+    const montu = HOUSE_GODS.find((g) => g.id === "montu");
+    expect(montu?.doctrineLine).toMatch(/Protocol X/);
+    expect(montu?.doctrineLine).toMatch(/never used unless dire emergency/);
+    expect(montu?.doctrineLine).toMatch(/Agamoss tells Montu/);
+    expect(montu?.doctrineLine).toMatch(/Ma'at judges in balance/);
+  });
+});
+
+describe("every figure carries a picture — and every picture is on disk", () => {
+  const publicPath = (src: string) => resolve(process.cwd(), "public", src.replace(/^\//, ""));
+
+  it("binds a portrait to every numbered figure, the center, and the door", () => {
+    const bound = [
+      ZERO.portrait,
+      ONE.portrait,
+      AMUN_RA.portrait,
+      DOOR_GUARDIAN.portrait,
+      ...OGDOAD_PAIRS.flatMap((p) => [p.male.portrait, p.female.portrait]),
+      ...HOUSE_GODS.map((g) => g.portrait),
+    ];
+    for (const src of bound) {
+      expect(src.length).toBeGreaterThan(0);
+      expect(existsSync(publicPath(src)), src).toBe(true);
+    }
+  });
+
+  it("binds a portrait to every profile except Isfet, whose place is empty by design", () => {
+    for (const profile of HALL_PROFILES) {
+      if (profile.id === "isfet") {
+        expect(profile.portrait).toBeNull();
+        continue;
+      }
+      expect(profile.portrait, profile.id).toBeTruthy();
+      expect(existsSync(publicPath(profile.portrait as string)), profile.id).toBe(true);
+    }
+    for (const picture of MAAT_GALLERY) {
+      expect(existsSync(publicPath(picture.src)), picture.src).toBe(true);
+    }
   });
 });
