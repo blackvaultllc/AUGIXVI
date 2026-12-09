@@ -39,6 +39,40 @@ async function getTrapHandler(): Promise<TrapHandler | null> {
   return trapHandlerPromise;
 }
 
+type SweepWatch = {
+  observeSweepHttpRequest: (request: Request, status: number) => unknown;
+};
+
+let sweepWatchPromise: Promise<SweepWatch | null> | undefined;
+
+/**
+ * SWEEP WATCH (owner order 2026-12-09): detection at request
+ * time. Answered not-founds and trap-path knocks are observed
+ * by the sweep watch (sweepWatch.ts), whose signatures — the
+ * credential hunt, the route-guessing burst, the campaign,
+ * the day-long probe — are drawn from Montu's register. An
+ * alert is written to the Ledger the moment its threshold
+ * crosses. Loaded lazily like the trap handler; where the
+ * store does not exist (the Cloudflare Worker build) the
+ * watch reports nothing and the request continues untouched.
+ * Observation never blocks or changes an answer.
+ */
+async function getSweepWatch(): Promise<SweepWatch | null> {
+  if (!sweepWatchPromise) {
+    sweepWatchPromise = import("./avatar/sweepWatchStore.server").catch(() => null);
+  }
+  return sweepWatchPromise;
+}
+
+async function observeSweep(request: Request, status: number): Promise<void> {
+  try {
+    const watch = await getSweepWatch();
+    watch?.observeSweepHttpRequest(request, status);
+  } catch {
+    // The watch never breaks the road it watches.
+  }
+}
+
 type DoorRestrictionHandler = {
   handleDoorRestriction: (request: Request, env?: unknown) => Promise<Response | null>;
 };
@@ -116,7 +150,10 @@ export default {
       const trapHandler = await getTrapHandler();
       if (trapHandler) {
         const trapResponse = await trapHandler.handleTrapRequest(request);
-        if (trapResponse) return trapResponse;
+        if (trapResponse) {
+          void observeSweep(request, trapResponse.status);
+          return trapResponse;
+        }
       }
       const doorRestrictionHandler = await getDoorRestrictionHandler();
       if (doorRestrictionHandler) {
@@ -126,6 +163,7 @@ export default {
       await bootConnectionsOnce();
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
+      if (response.status === 404) void observeSweep(request, 404);
       return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);

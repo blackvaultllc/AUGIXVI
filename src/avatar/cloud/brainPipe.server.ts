@@ -52,6 +52,7 @@ import {
   type CoreRecord,
 } from "../coreMemory";
 import { semanticRecallFromRecords } from "../semanticRecall.server";
+import { defenseRecallForAsk } from "../defenseRegister.server";
 
 type RequestWithCloudflareEnv = Request & {
   runtime?: { cloudflare?: { env?: Record<string, unknown> } };
@@ -280,6 +281,15 @@ async function recallForAsk(
     const { available, records } = await readCoreRecords(accessToken);
     if (!available || records.length === 0) return "";
     const wordHits = recallCoreMemory(records, message, 6);
+    // Montu's register rides the same road (owner order
+    // 2026-12-09): when the question touches the attacks on
+    // record, the defense knowledge block stands beside core
+    // recall in front of the provider — the frameworks, the
+    // counters, the documented timelines. It is his security
+    // posture, so it stays inside this operator-gated road,
+    // never on a visitor surface. Empty when the register
+    // holds nothing for the question.
+    const defenseBlock = await defenseRecallForAsk(message).catch(() => "");
     let chosen: CoreRecord[] = wordHits;
     if (wordHits.length < 2) {
       const semantic = await semanticRecallFromRecords(
@@ -295,7 +305,8 @@ async function recallForAsk(
         ].slice(0, 6);
       }
     }
-    return formatCoreRecallBlock(chosen);
+    const coreBlock = formatCoreRecallBlock(chosen);
+    return [coreBlock, defenseBlock].filter((block) => block.length > 0).join("\n\n");
   } catch {
     return "";
   }

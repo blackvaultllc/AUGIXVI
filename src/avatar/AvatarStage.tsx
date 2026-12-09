@@ -456,6 +456,10 @@ import {
   type SettingsSyncStatus,
 } from "./settingsSync";
 import { lookupKnowledge } from "./knowledgeBase";
+import { answerDefenseQuestion, snapshotKnowledge } from "./defenseRegister";
+
+/** Montu's register, parsed once for this stage copy (snapshot road). */
+const DEFENSE_KNOWLEDGE_LOCAL = snapshotKnowledge();
 import { parseSpaceNavigationCommand } from "./spaceNavigation";
 import { SpaceView } from "./SpaceView";
 import { coreStatusLabel, type CoreStatus } from "./coreLink";
@@ -4748,6 +4752,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         try {
           const remembered = findLocalAnswer(text, memory);
           if (remembered) return remembered;
+          // Montu's register (owner order 2026-12-09): the
+          // defense knowledge answers on the local stage too,
+          // offline included — the frameworks, the counters,
+          // the documented timelines, from the register
+          // snapshot this copy carries.
+          const defense = answerDefenseQuestion(DEFENSE_KNOWLEDGE_LOCAL, text);
+          if (defense) return { answer: defense, source: "local knowledge" };
           const known = lookupKnowledge(text);
           return known ? { answer: known, source: "local knowledge" } : null;
         } catch (error) {

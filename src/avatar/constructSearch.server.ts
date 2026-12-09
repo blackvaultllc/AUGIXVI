@@ -28,6 +28,7 @@ import { buildPeopleBoard, type PeopleBoardPerson } from "./peopleBoard";
 import { composeStartupLine } from "./startupLine";
 import { CONSTRUCT_KNOWLEDGE } from "./constructKnowledge";
 import { FOUNDATIONAL_KNOWLEDGE } from "./foundationalKnowledge";
+import { defenseSearchRecords } from "./defenseRegister.server";
 import { confidenceLabel } from "./confidence";
 
 type TokenInput = { accessToken: string };
@@ -118,6 +119,14 @@ export const searchConstruct = createServerFn({ method: "POST" })
         label: `PROVEN — ${entry.memoryClass}`,
       });
     }
+
+    // Montu's register — the defense knowledge (owner order
+    // 2026-12-09): every major incident on record with the
+    // prevention that answers it, plus the agentic-framework
+    // profiles. Live file where one is mounted beside the app,
+    // the generated snapshot everywhere else — it stands with
+    // core memory in the pull, labeled as Montu's.
+    records.push(...(await defenseSearchRecords().catch(() => [])));
 
     // Foundational knowledge — the old books (owner order
     // 2026-12-07, the tripling): classic-source reasoning
