@@ -65,6 +65,41 @@ export interface GhostIntakeResult {
 type IntakeApplicationInput = { intakeKey: string; application: unknown };
 
 /**
+ * The door's law as plain server functions. The wire route
+ * (/api/ghost-intake) calls these directly: the build
+ * carries no RPC registration for this module's server
+ * functions (nothing in the construct calls them), so the
+ * registered-endpoint road cannot reach them. The server
+ * functions below stay as thin wrappers over the same law
+ * for any future construct-side caller.
+ */
+export async function submitGhostApplication(
+  intakeKey: string,
+  application: unknown,
+): Promise<GhostIntakeResult> {
+  if (!intakeKeyAccepted(intakeKey)) {
+    return { accepted: false, ok: false, note: "The intake door is closed to that key.", number: null };
+  }
+  const store = await getGhostRegistryStore();
+  if (!store) {
+    return { accepted: true, ok: false, note: "The registry lives on the core machine — no store here.", number: null };
+  }
+  const parsed = parseGhostApplicationPayload(application, Date.now());
+  if (!parsed.ok) return { accepted: true, ok: false, note: parsed.reason, number: null };
+  const file = await store.read();
+  const built = buildGhostApplication(file, parsed.input);
+  if (!built.ok) return { accepted: true, ok: false, note: built.reason, number: null };
+  file.registrations.push(built.registration);
+  await store.write(file);
+  return {
+    accepted: true,
+    ok: true,
+    note: "Application registered — pending approval.",
+    number: built.registration.number,
+  };
+}
+
+/**
  * An application arriving from the IEM website. It fills a
  * slot as APPLIED and answers only that it registered —
  * the designation it filled, never anything about this
@@ -84,32 +119,20 @@ export const submitGhostApplicationFromIem = createServerFn({ method: "POST" })
     }
     return v;
   })
-  .handler(async ({ data }): Promise<GhostIntakeResult> => {
-    if (!intakeKeyAccepted(data.intakeKey)) {
-      return { accepted: false, ok: false, note: "The intake door is closed to that key.", number: null };
-    }
-    const store = await getGhostRegistryStore();
-    if (!store) {
-      return { accepted: true, ok: false, note: "The registry lives on the core machine — no store here.", number: null };
-    }
-    const parsed = parseGhostApplicationPayload(data.application, Date.now());
-    if (!parsed.ok) return { accepted: true, ok: false, note: parsed.reason, number: null };
-    const file = await store.read();
-    const built = buildGhostApplication(file, parsed.input);
-    if (!built.ok) return { accepted: true, ok: false, note: built.reason, number: null };
-    file.registrations.push(built.registration);
-    await store.write(file);
-    return {
-      accepted: true,
-      ok: true,
-      note: "Application registered — pending approval.",
-      number: built.registration.number,
-    };
-  });
+  .handler(async ({ data }): Promise<GhostIntakeResult> => submitGhostApplication(data.intakeKey, data.application));
 
 export type GhostFeedResult =
   | { accepted: true; feed: GhostRegistryExport }
   | { accepted: false; feed: null };
+
+/** The return feed's law, plain — see submitGhostApplication. */
+export async function getGhostRegistryFeed(intakeKey: string): Promise<GhostFeedResult> {
+  if (!intakeKeyAccepted(intakeKey)) return { accepted: false, feed: null };
+  const store = await getGhostRegistryStore();
+  if (!store) return { accepted: false, feed: null };
+  const file = await store.read();
+  return { accepted: true, feed: buildGhostRegistryExport(file, Date.now()) };
+}
 
 /**
  * The return feed: the registration as IEM consumes it for
@@ -124,10 +147,4 @@ export const getGhostRegistryFeedForIem = createServerFn({ method: "POST" })
     }
     return v;
   })
-  .handler(async ({ data }): Promise<GhostFeedResult> => {
-    if (!intakeKeyAccepted(data.intakeKey)) return { accepted: false, feed: null };
-    const store = await getGhostRegistryStore();
-    if (!store) return { accepted: false, feed: null };
-    const file = await store.read();
-    return { accepted: true, feed: buildGhostRegistryExport(file, Date.now()) };
-  });
+  .handler(async ({ data }): Promise<GhostFeedResult> => getGhostRegistryFeed(data.intakeKey));

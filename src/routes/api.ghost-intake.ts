@@ -36,16 +36,14 @@ export const Route = createFileRoute("/api/ghost-intake")({
         if (typeof v?.intakeKey !== "string" || (v.action !== "apply" && v.action !== "feed")) {
           return Response.json({ ok: false, error: "invalid intake request" }, { status: 400 });
         }
-        const { submitGhostApplicationFromIem, getGhostRegistryFeedForIem } = await import(
+        const { submitGhostApplication, getGhostRegistryFeed } = await import(
           "@/avatar/ghostIntake.server"
         );
         if (v.action === "apply") {
-          const result = await submitGhostApplicationFromIem({
-            data: { intakeKey: v.intakeKey, application: v.application },
-          });
+          const result = await submitGhostApplication(v.intakeKey, v.application);
           return Response.json(result);
         }
-        const result = await getGhostRegistryFeedForIem({ data: { intakeKey: v.intakeKey } });
+        const result = await getGhostRegistryFeed(v.intakeKey);
         return Response.json(result);
       },
     },
