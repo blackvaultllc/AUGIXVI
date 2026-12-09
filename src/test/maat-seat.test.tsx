@@ -44,6 +44,20 @@ describe("Ma'at's presence — her own clips, the sandbox's mapping", () => {
     expect(html).toContain('data-presence="working"');
   });
 
+  it("working plays and settles in his seat — the gesture once, then the calm loop", () => {
+    // Owner field report 2026-12-09: the headphones-on
+    // gesture must not loop forever; after it plays, the
+    // settled typing loop carries her. The first render of
+    // the working state is the gesture clip itself (the pin
+    // above), and the loop asset stands ready in the source.
+    const presenceSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+      "utf8",
+    );
+    expect(presenceSource).toContain("/maat-presence/working-loop.webp");
+    expect(presenceSource).toContain("MAAT_WORKING_INTRO_MS");
+  });
+
   it("her clips are her prepared set, byte-carried from the approved assets", () => {
     const presenceSource = readFileSync(
       path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),

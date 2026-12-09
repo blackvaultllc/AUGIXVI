@@ -43,6 +43,26 @@ import { SandboxRain } from "./SandboxRain";
  *   are her WORKING clip — she wears the gold headphones and
  *   types at the gold laptop in it herself. The headphones
  *   state is her clip, never an overlay.
+ *   PLAY AND SETTLE (owner field report 2026-12-09: the
+ *   headphones-on gesture "repeats in one unbroken loop over
+ *   and over — it never breaks or settles"): in HIS seat the
+ *   working state now stands in two parts — working.webp is
+ *   the gesture (headphones on, her gaze lowering to the
+ *   gold laptop) and plays once when the work begins, then
+ *   working-loop.webp carries her settled presence (calm
+ *   typing, near-still) for as long as the work lasts. The
+ *   gesture never loops. Her daughter's figure keeps the
+ *   single working clip, exactly as it was.
+ *   THE WORKING FACE (owner screenshot 2026-12-08, his
+ *   ruling "did you fix this"): the first wave working clip
+ *   drifted young under its downward gaze — a different,
+ *   younger face than the wave woman of the canonical still.
+ *   It was remade from that still until her face held under
+ *   the lowered gaze (three takes; the photoreal take and
+ *   the still-drifting take were rejected), and every other
+ *   seat clip was audited frame by frame against the still:
+ *   idle, waking, milestone, making/orb, the actions and the
+ *   poster hold her face; only working had drifted.
  * - MAKING (carrying out an action) is her making clip — her
  *   hands shaping the golden orb, the making gesture from her
  *   approved action set.
@@ -95,6 +115,18 @@ const MAAT_CLIPS: Record<AugiePresenceKind, { src: string; label: string }> = {
 };
 
 export const MAAT_POSTER = "/maat-presence/poster.png";
+
+/** His seat's settled working presence: once the working
+ *  gesture has played, this calm typing loop carries her
+ *  for as long as the work lasts (owner field report
+ *  2026-12-09 — play and settle, never the gesture looping). */
+export const MAAT_WORKING_LOOP = {
+  src: "/maat-presence/working-loop.webp",
+  label: "working — headphones on",
+} as const;
+
+/** The working gesture's own length: 23 frames at 12fps. */
+export const MAAT_WORKING_INTRO_MS = 1900;
 
 /** The first figure's set — Khadija's, preserved byte-for-byte
  *  under its own roof when his seat took the wave look. */
@@ -212,6 +244,27 @@ export function MaatPresence({
     acting,
     milestone,
   });
+
+  // PLAY AND SETTLE (his seat only): when the work begins,
+  // the gesture stands for its own length; then she settles
+  // into the calm loop until the work ends. Leaving the
+  // working kinds re-arms the gesture for the next round.
+  const workKind = kind === "working" || kind === "waiting";
+  const [workSettled, setWorkSettled] = useState(false);
+  const wasWorkKind = useRef(false);
+  useEffect(() => {
+    if (figure !== "wave") return;
+    if (workKind && !wasWorkKind.current) {
+      wasWorkKind.current = true;
+      setWorkSettled(false);
+      const timer = window.setTimeout(
+        () => setWorkSettled(true),
+        MAAT_WORKING_INTRO_MS,
+      );
+      return () => window.clearTimeout(timer);
+    }
+    if (!workKind) wasWorkKind.current = false;
+  }, [workKind, figure]);
   // The wake stands unless real work reaches her first
   // (working, making, milestone) — a state change during the
   // wake stands in its place, as in the sandbox.
@@ -223,7 +276,15 @@ export function MaatPresence({
     figure === "wave" && activeAction !== null && !waking && (kind === "idle" || kind === "speaking")
       ? (MAAT_ACTIONS[activeAction] ?? null)
       : null;
-  const asset = waking ? clips.connecting : (actionAsset ?? clips[kind]);
+  // The settled working presence stands in place of the
+  // gesture clip once the gesture has played (his seat only;
+  // her daughter's figure keeps the single working clip).
+  const workAsset =
+    figure === "wave" && workKind && !waking && workSettled
+      ? MAAT_WORKING_LOOP
+      : null;
+  const asset =
+    workAsset ?? (waking ? clips.connecting : (actionAsset ?? clips[kind]));
   const presenceName = waking
     ? "waking"
     : actionAsset
