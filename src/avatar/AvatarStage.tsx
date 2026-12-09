@@ -403,13 +403,19 @@ import {
   saveSilentModePreference,
 } from "./interactionControls";
 import { createHighlight, createLocalMemory, findLocalAnswer, splitDocument } from "./localMemory";
-import { createLocalEar, type EarState, type StageEar } from "./localEar";
-import { browserRecognitionSupported, createBrowserRecognitionEar } from "./browserEar";
+import { createLocalEar, NO_SPEECH_TIMEOUT_LINE, type EarState, type StageEar } from "./localEar";
+import {
+  browserRecognitionSupported,
+  createBrowserRecognitionEar,
+  NO_SPEECH_LINE as DEVICE_NO_SPEECH_LINE,
+} from "./browserEar";
 import {
   initiativeVerdict,
   loadInitiativeMuted,
   saveInitiativeMuted,
 } from "./initiativeGate";
+import { ConversationController, matchConversationCommand } from "./conversationMode";
+import { createVoiceProvider, type VoiceProvider } from "./voice";
 import { StageCameraSession } from "./stageCamera";
 import { describeStageFrame } from "./stageVision.server";
 import { stageStatusLabel } from "./voiceHearing";
@@ -712,6 +718,21 @@ export function AvatarStage({
   const initiativeMutedRef = useRef(initiativeMuted);
   initiativeMutedRef.current = initiativeMuted;
   const initiativeSpentRef = useRef(false);
+  // CONVERSATION MODE (owner order, voice call 2026-12-09):
+  // talk with her hands-free — the ear stays open, she answers
+  // aloud, and the ear reopens on its own for his next line;
+  // no button presses between turns, and no call button
+  // anywhere (he named that "retro mediocre"). The mode's law
+  // and its whole cycle live in conversationMode.ts (the
+  // controller); the stage owns only the standing state here.
+  // It is NEVER persisted on: a fresh page opens in the
+  // single-shot world, and the mode is his to raise each time
+  // — her menu switch, the typed "/converse on", or the spoken
+  // "talk with me".
+  const [conversationOn, setConversationOn] = useState(false);
+  const conversationOnRef = useRef(false);
+  const conversationRef = useRef<ConversationController | null>(null);
+  const backchannelVoiceRef = useRef<VoiceProvider | null>(null);
   // HER EYES (owner order 2026-12-08): his stage camera — the
   // session stands only while he has opened it from the strip
   // key beside her bar; off by default, closed by his tap.
@@ -2000,7 +2021,13 @@ export function AvatarStage({
     const verdict = initiativeVerdict({
       muted: initiativeMutedRef.current,
       spentSinceHisLine: initiativeSpentRef.current,
-      earBusy: earStateRef.current !== "idle",
+      // CONVERSATION MODE (owner order 2026-12-09): while the
+      // mode stands, the ear's business no longer holds her
+      // initiative — the mode owns the duck (the priority line
+      // drops the ear, she speaks, the ear reopens when she
+      // settles). Every other gate condition governs exactly
+      // as before; outside the mode the standing law stands.
+      earBusy: earStateRef.current !== "idle" && !conversationOnRef.current,
       seatBusy: stateRef.current === "SPEAKING" || stateRef.current === "THINKING",
       frontOccupied: !(
         (frontGodRef.current === null || frontGodRef.current === "anubis") &&
@@ -2014,9 +2041,84 @@ export function AvatarStage({
     // she was not answering.
     lastQuestionRef.current = "";
     setResponseSource("her suggestion");
+    // THE INTERJECTION (same order): a priority line spoken
+    // while the conversation stands preempts — the controller
+    // drops the ear before her first syllable can reach it,
+    // and reopens it when her voice settles.
+    if (conversationOnRef.current) conversationRef.current?.notePriorityLine();
     aiRef.current?.speak(line);
     return true;
   }, []);
+
+  /**
+   * THE CONVERSATION CONTROLLER (owner order, voice call
+   * 2026-12-09): built once, read through the ref everywhere
+   * (the mount effect's ear events, the command line, her
+   * menu) — every dep reads live refs, so the one instance
+   * never goes stale. Its law is conversationMode.ts.
+   */
+  const getConversation = useCallback((): ConversationController => {
+    conversationRef.current ??= new ConversationController({
+      openEar: () => {
+        void earRef.current?.start();
+      },
+      dropEar: () => {
+        earRef.current?.drop();
+      },
+      stopEar: () => {
+        earRef.current?.stop();
+      },
+      subscribeLevel: (cb) => earRef.current?.subscribeLevel(cb) ?? (() => undefined),
+      speakBackchannel: (line) => {
+        // HER LISTENER VOICE: a provider of its own, at a soft
+        // scale, in the seat's standing voice configuration —
+        // never the reply channel, so an acknowledgment takes
+        // no bubble, no record entry, and no speaking state.
+        backchannelVoiceRef.current ??= createVoiceProvider(bridgeRef.current, {
+          volumeScale: 0.45,
+        });
+        void backchannelVoiceRef.current.speak(line, () => undefined);
+      },
+    });
+    return conversationRef.current;
+  }, []);
+
+  /**
+   * CONVERSATION MODE, RAISED AND STOOD DOWN (owner order,
+   * voice call 2026-12-09): her menu switch, the typed
+   * "/converse on/off", and the spoken "talk with me" / "end
+   * conversation" all land here. Her opening and closing lines
+   * ride the standing say path — the record, her bubble, and
+   * the voice provider's gesture gate (a line before his first
+   * touch is held and released, SOUND WAITING, never dropped).
+   * The mode never starts on its own.
+   */
+  const setConversationMode = useCallback(
+    (on: boolean) => {
+      if (on === conversationOnRef.current) return;
+      conversationOnRef.current = on;
+      setConversationOn(on);
+      if (on) {
+        getConversation().turnOn();
+        say("Talk with me — I'm listening.");
+      } else {
+        conversationRef.current?.turnOff();
+        say("Conversation closed.");
+      }
+    },
+    [getConversation, say],
+  );
+
+  /** Her bar's record key under the mode: its tap is his one
+   *  plain way out — the conversation stands down. Outside the
+   *  mode the key keeps its standing record-and-send law. */
+  const handleBarMic = useCallback(() => {
+    if (conversationOnRef.current) {
+      setConversationMode(false);
+      return;
+    }
+    earRef.current?.toggle();
+  }, [setConversationMode]);
   const deliverSuggestionRef = useRef(deliverSuggestion);
   deliverSuggestionRef.current = deliverSuggestion;
 
@@ -3287,6 +3389,42 @@ export function AvatarStage({
           hatterSpeechTimer.current = null;
         }, speakingMsForText(text));
       }
+      // CONVERSATION MODE (owner order, voice call 2026-12-09):
+      // the mode's own command — typed ("/converse on", in the
+      // slash ledger beside /wordbox) or spoken ("talk with
+      // me", "end conversation") — is read here, whole-line
+      // only, before routing or anything else can take the
+      // words for a question. And while the mode stands, EVERY
+      // line he sends is noted to the controller before it is
+      // answered: the turn is hers until her answer settles,
+      // and the ear reopens only then (conversationMode.ts
+      // keeps that law).
+      const conversationIntent = matchConversationCommand(text);
+      if (conversationIntent === "on") {
+        if (conversationOnRef.current) {
+          say("Conversation is on — I'm listening.");
+        } else {
+          setConversationMode(true);
+        }
+        return;
+      }
+      if (conversationIntent === "off") {
+        if (conversationOnRef.current) {
+          setConversationMode(false);
+        } else {
+          say("Conversation is off. \"/converse on\" — or say \"talk with me\" — starts it.");
+        }
+        return;
+      }
+      if (conversationIntent === "status") {
+        say(
+          conversationOnRef.current
+            ? "Conversation is on — talk with me, and the ear reopens on its own after I answer. \"/converse off\" ends it."
+            : "Conversation is off. \"/converse on\" — or say \"talk with me\" — starts it.",
+        );
+        return;
+      }
+      if (conversationOnRef.current) getConversation().noteHisLine();
       // ROUTING (owner order 2026-11-23; rules in addressee.ts):
       // an explicit address — a god named at the head of the line,
       // typed or spoken — turns the conversation to that god BEFORE
@@ -4800,6 +4938,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       setEarState(next.currentState);
       applyVoiceGate();
       setVoiceAvailable(next.supported);
+      // Conversation mode reads the new ear's level feed (the
+      // device ear honestly has none — its words carry the
+      // activity there instead).
+      conversationRef.current?.noteEarInstalled();
     };
     // The ear's previous state, for the seat line's stale-status
     // retirement in onState below (declared here, in the closure
@@ -4817,6 +4959,31 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // shows its listening state instead of invented words.
       onHeard: (text: string) => {
         setHeardLive(text);
+        // Conversation mode reads his words' movement: their
+        // arrival is his speech's activity, and their standing
+        // unchanged for the end-of-phrase window is the device
+        // ear's endpoint (conversationMode.ts).
+        conversationRef.current?.noteHeardWords(text);
+      },
+      // A QUIET CLOSE (conversation mode, owner order
+      // 2026-12-09): an ear that listened its stretch and heard
+      // nothing has NOT failed — its engine simply ended. While
+      // the conversation stands, the controller reads the
+      // quiet and reopens the ear; no failure line stands in
+      // her bubble for it. Outside the mode the standing law
+      // stands: the ear's own no-speech words land exactly as
+      // its failure always has.
+      onNoSpeech: () => {
+        if (conversationOnRef.current) {
+          conversationRef.current?.noteQuietClose();
+          return;
+        }
+        const deviceEar = deviceEarInstalled;
+        const line = deviceEar ? DEVICE_NO_SPEECH_LINE : NO_SPEECH_TIMEOUT_LINE;
+        setVoiceListening(false);
+        setResponseSource("microphone");
+        setLastWords(line);
+        setSeatLine(line);
       },
       // VOICE CALIBRATION GATE: a spoken phrase that is not his voice —
       // or whose check could not run — never becomes a command. The
@@ -4864,6 +5031,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       },
       onState: (nextEarState: EarState) => {
         setEarState(nextEarState);
+        // Conversation mode keeps its own law from the ear's
+        // real state (conversationMode.ts): opens, closes,
+        // quiet endings, and the failure that parks it.
+        conversationRef.current?.noteEarState(nextEarState);
         setVoiceListening(nextEarState === "starting" || nextEarState === "listening");
         if (nextEarState === "idle" && (earStateWas === "listening" || earStateWas === "starting")) {
           // The ear closed having taken no phrase and raised no
@@ -4922,6 +5093,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     proactive.start();
     proactiveRef.current = proactive;
     const off = bridge.onStateChange(setState);
+    // Conversation mode settles its cycles on her voice's own
+    // machine: THINKING/SPEAKING seen, then rest — the ear
+    // reopens only on the far side of her answer.
+    const offConv = bridge.onStateChange((next) =>
+      conversationRef.current?.noteBridgeState(next),
+    );
     // SOUND WAITING (owner order 2026-12-09): the voice
     // provider's gesture gate reports its hold on the bridge;
     // the top-left cluster's voice mark reads it from here.
@@ -5002,6 +5179,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     window.addEventListener("keydown", key);
     return () => {
       off();
+      offConv();
       offSound();
       offP();
       clearInterval(iv);
@@ -5473,7 +5651,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       if (ability === "voice") {
         toggleSpeech();
       } else if (ability === "ears") {
-        earRef.current?.toggle();
+        // Under conversation mode the ear is the mode's to
+        // drive — the switch stands the mode down instead of
+        // fighting its cycle (the bar's record key does the
+        // same; conversationMode.ts keeps the law).
+        if (conversationOnRef.current) setConversationMode(false);
+        else earRef.current?.toggle();
       } else if (ability === "sensors") {
         if (sensRef.current) disableSensors();
         else void enableSensors();
@@ -5484,7 +5667,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         else void s.setCameraEnabled(true).then((st) => setSensor({ ...st }));
       }
     },
-    [toggleSpeech],
+    [toggleSpeech, setConversationMode],
   );
 
   function update<K extends keyof Settings>(k: K, v: Settings[K]) {
@@ -6932,11 +7115,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onToggleVoiceCluster={toggleVoiceCluster}
               focusSoundOn={focusSoundOn}
               onToggleFocusSound={toggleFocusSound}
+              conversationOn={conversationOn}
+              onToggleConversation={() => setConversationMode(!conversationOnRef.current)}
               cameraOn={stageCamOn}
               onToggleCamera={() => void toggleStageCamera()}
               cameraVideoRef={cameraVideoRef}
               earState={earState}
-              onToggleVoice={() => earRef.current?.toggle()}
+              onToggleVoice={handleBarMic}
               onSelectFace={() => {
                 // MA'AT'S FACE TAPPED (owner order, voice call
                 // 2026-12-08): the conversation returns to the
@@ -7414,6 +7599,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           }
           heardLive={heardLive}
           soundWaiting={soundWaiting}
+          conversing={conversationOn}
           visible={voiceClusterVisible}
           onToggleVisible={toggleVoiceCluster}
         />

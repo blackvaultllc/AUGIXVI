@@ -85,6 +85,15 @@
  * or show the indicators from here as from the corner
  * itself. The stage owns the state; the cluster itself is
  * VoiceStatusCluster.tsx.
+ *
+ * THE CONVERSATION SWITCH (owner order, voice call
+ * 2026-12-09): her menu carries conversation mode — talk
+ * with her hands-free, the ear open and reopening on its
+ * own — as a labeled switch beside the others. It is one
+ * of the mode's three doors (the typed "/converse on" and
+ * the spoken "talk with me" are the others); there is no
+ * call button, by his word. The mode's law and cycle live
+ * in conversationMode.ts; the stage owns the standing.
  */
 import {
   useCallback,
@@ -188,6 +197,8 @@ export function MaatMedallion({
   onToggleVoiceCluster,
   focusSoundOn = false,
   onToggleFocusSound,
+  conversationOn = false,
+  onToggleConversation,
   cameraOn = false,
   onToggleCamera,
   cameraVideoRef,
@@ -307,6 +318,17 @@ export function MaatMedallion({
    *  some dispute, stated nowhere here as fact. */
   focusSoundOn?: boolean | undefined;
   onToggleFocusSound?: (() => void) | undefined;
+  /** CONVERSATION MODE (owner order, voice call 2026-12-09):
+   *  the hands-free talk mode — the ear stays open, she
+   *  answers aloud, the ear reopens on its own; no button
+   *  presses between turns, and NO call button anywhere (he
+   *  named that "retro mediocre"). This switch in her menu
+   *  is one of its three doors (the typed "/converse on" and
+   *  the spoken "talk with me" are the others). The stage
+   *  owns the standing state and the whole cycle
+   *  (conversationMode.ts); a bare render carries no switch. */
+  conversationOn?: boolean | undefined;
+  onToggleConversation?: (() => void) | undefined;
   /** HER EYES (owner order 2026-12-08; seat moved into the
    *  bar row 2026-12-09): the camera key in the bar row
    *  opens his stage camera so she can see him; while it
@@ -906,6 +928,36 @@ export function MaatMedallion({
             <span className="osiris-medallion__ability-state">
               {focusSoundOn ? "On" : "Off"}
             </span>
+          </button>
+        )}
+        {/* CONVERSATION MODE (owner order, voice call
+            2026-12-09): talk with her hands-free — the ear
+            stays open, she answers aloud, the ear reopens by
+            itself for his next line. One switch among its
+            three doors (typed "/converse on", spoken "talk
+            with me"); there is no call button, by his word.
+            The stage owns the mode and its whole cycle. */}
+        {onToggleConversation && (
+          <button
+            type="button"
+            className="osiris-medallion__ability"
+            role="menuitemcheckbox"
+            aria-checked={conversationOn}
+            aria-label={
+              conversationOn
+                ? "Conversation — talk with her: on. End the conversation"
+                : "Conversation — talk with her: off. Start talking hands-free"
+            }
+            title={
+              conversationOn
+                ? "Conversation mode is on — the ear reopens on its own after she answers. Tap to end it"
+                : "Talk with her hands-free — the ear stays open and reopens on its own after she answers"
+            }
+            onClick={onToggleConversation}
+          >
+            <MessageSquare aria-hidden="true" />
+            <span className="osiris-medallion__ability-label">Conversation — talk with her</span>
+            <span className="osiris-medallion__ability-state">{conversationOn ? "On" : "Off"}</span>
           </button>
         )}
         {/* THE LEDGER (owner order 2026-12-06 ~18:43 CST):
