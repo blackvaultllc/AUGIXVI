@@ -66,6 +66,58 @@ export function stageStatusLabel(bridgeState: string, earState: EarState | null)
   return capturing ? bridgeState : "MIC OFF";
 }
 
+/**
+ * THE EAR MARK (owner order 2026-12-09 — the top-left voice
+ * cluster): the one word the cluster's listening mark carries,
+ * derived from the ear's real snapshot and nothing else. The
+ * tones: "live" (her ear is open and recording — the mark
+ * stands lit), "warm" (the ear is starting, or his captured
+ * words are on their way — lit, but not the recording light),
+ * "failed" (the ear failed — the mark carries the failure,
+ * never a pretend live state), "off" (dark — the mic is off,
+ * or this surface has no mic at all). An unrecognized state
+ * reads "off": this module never paints a false light.
+ */
+export interface EarMark {
+  word: string;
+  tone: "live" | "warm" | "failed" | "off";
+}
+
+export function deriveEarMark(snapshot: HearingSnapshot): EarMark {
+  if (!snapshot.supported) return { word: "NO MIC", tone: "off" };
+  switch (snapshot.state) {
+    case "listening":
+      return { word: "LISTENING", tone: "live" };
+    case "starting":
+      return { word: "STARTING", tone: "warm" };
+    case "transcribing":
+      return { word: "SENDING", tone: "warm" };
+    case "error":
+      return { word: "EAR FAILED", tone: "failed" };
+    case "idle":
+      return { word: "EAR OFF", tone: "off" };
+    default:
+      return { word: "EAR OFF", tone: "off" };
+  }
+}
+
+/** Segments in the top-left cluster's level meter. */
+export const LEVEL_SEGMENTS = 12;
+
+/**
+ * How many of the meter's segments a measured level lights.
+ * The ear's level is RMS (localEar.ts): true silence is 0 and
+ * speech crosses 0.05 (its own SPEECH_RMS). The meter's scale
+ * is presentation only — ×2.5, clamped — so ordinary speech
+ * lands mid-meter and a shout fills it; the law is the input:
+ * a measured 0 lights nothing, ever, and nothing but a
+ * measured level lights anything.
+ */
+export function levelSegments(level: number, count: number = LEVEL_SEGMENTS): number {
+  if (!Number.isFinite(level) || level <= 0) return 0;
+  return Math.min(count, Math.round(Math.min(1, level * 2.5) * count));
+}
+
 /** Samples kept in the indicator's scrolling history. */
 export const LEVEL_HISTORY_MAX = 56;
 /**

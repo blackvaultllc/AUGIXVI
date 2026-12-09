@@ -74,6 +74,15 @@
  * switches, and the whole menu stands in ONE stack portaled
  * to the stage root, capped and scrolling inside itself, so
  * every row is visible when it is open, at every width.
+ *
+ * THE VOICE INDICATORS SWITCH (owner order, voice call
+ * 2026-12-09): her menu also carries the standing of the
+ * stage's top-left voice cluster — her ear's mark, the
+ * measured level, her voice's mark, his heard words — as a
+ * labeled switch beside her ability switches, so he can hide
+ * or show the indicators from here as from the corner
+ * itself. The stage owns the state; the cluster itself is
+ * VoiceStatusCluster.tsx.
  */
 import {
   useCallback,
@@ -173,6 +182,8 @@ export function MaatMedallion({
   onOpenHistory,
   initiativeMuted = false,
   onToggleInitiative,
+  voiceClusterVisible = true,
+  onToggleVoiceCluster,
   cameraOn = false,
   onToggleCamera,
   cameraVideoRef,
@@ -272,6 +283,15 @@ export function MaatMedallion({
    *  The stage owns the standing state. */
   initiativeMuted?: boolean | undefined;
   onToggleInitiative?: (() => void) | undefined;
+  /** THE VOICE INDICATORS' STANDING (owner order, voice call
+   *  2026-12-09): the top-left cluster — her ear's mark, the
+   *  measured level, her voice's mark, his heard words —
+   *  stands or stands down by his word; this switch in her
+   *  menu carries the same choice as the cluster's own keys.
+   *  The stage owns the state and persists it; a bare render
+   *  carries no switch. */
+  voiceClusterVisible?: boolean | undefined;
+  onToggleVoiceCluster?: (() => void) | undefined;
   /** HER EYES (owner order 2026-12-08; seat moved into the
    *  bar row 2026-12-09): the camera key in the bar row
    *  opens his stage camera so she can see him; while it
@@ -809,6 +829,36 @@ export function MaatMedallion({
             {initiativeMuted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
             <span className="osiris-medallion__ability-label">Speak up — her suggestions</span>
             <span className="osiris-medallion__ability-state">{initiativeMuted ? "Hushed" : "On"}</span>
+          </button>
+        )}
+        {/* THE VOICE INDICATORS SWITCH (owner order, voice
+            call 2026-12-09): the top-left cluster — her ear's
+            mark, the measured level, her voice's mark, his
+            heard words — hides or shows at his word, here as
+            in the corner itself. The stage owns the state. */}
+        {onToggleVoiceCluster && (
+          <button
+            type="button"
+            className="osiris-medallion__ability"
+            role="menuitemcheckbox"
+            aria-checked={voiceClusterVisible}
+            aria-label={
+              voiceClusterVisible
+                ? "Voice indicators — top-left: shown. Hide them"
+                : "Voice indicators — top-left: hidden. Show them"
+            }
+            title={
+              voiceClusterVisible
+                ? "The voice indicators stand at the top-left — tap to hide them"
+                : "The voice indicators are hidden — tap to show them at the top-left"
+            }
+            onClick={onToggleVoiceCluster}
+          >
+            <Ear aria-hidden="true" />
+            <span className="osiris-medallion__ability-label">Voice indicators — top-left</span>
+            <span className="osiris-medallion__ability-state">
+              {voiceClusterVisible ? "Shown" : "Hidden"}
+            </span>
           </button>
         )}
         {/* THE LEDGER (owner order 2026-12-06 ~18:43 CST):

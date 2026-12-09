@@ -414,6 +414,7 @@ import { StageCameraSession } from "./stageCamera";
 import { describeStageFrame } from "./stageVision.server";
 import { stageStatusLabel } from "./voiceHearing";
 import { VoiceIndicator } from "./VoiceIndicator";
+import { VoiceStatusCluster } from "./VoiceStatusCluster";
 import { VoiceCalibrationPanel } from "./VoiceCalibrationPanel";
 import { VoiceLabPanel } from "./VoiceLabPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
@@ -775,6 +776,30 @@ export function AvatarStage({
     setTeardropOn((on) => {
       try {
         globalThis.localStorage?.setItem("augi.teardrop.v1", on ? "off" : "on");
+      } catch {
+        // best effort only
+      }
+      return !on;
+    });
+  }, []);
+  // THE VOICE INDICATORS' STANDING (owner order, voice call
+  // 2026-12-09): the top-left cluster — her ear's mark, the
+  // measured level, her voice's mark, his heard words — so he
+  // can SEE she hears him when he talks to her. Shown by
+  // default; he hides or shows it at his word (the cluster's
+  // own keys, or the switch in her three-lines menu), and the
+  // choice persists on this device, like the teardrop's.
+  const [voiceClusterVisible, setVoiceClusterVisible] = useState<boolean>(() => {
+    try {
+      return globalThis.localStorage?.getItem("augi.voice-cluster.v1") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const toggleVoiceCluster = useCallback(() => {
+    setVoiceClusterVisible((on) => {
+      try {
+        globalThis.localStorage?.setItem("augi.voice-cluster.v1", on ? "off" : "on");
       } catch {
         // best effort only
       }
@@ -6796,6 +6821,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onOpenHistory={() => setHistoryOpen(true)}
               initiativeMuted={initiativeMuted}
               onToggleInitiative={toggleInitiative}
+              voiceClusterVisible={voiceClusterVisible}
+              onToggleVoiceCluster={toggleVoiceCluster}
               cameraOn={stageCamOn}
               onToggleCamera={() => void toggleStageCamera()}
               cameraVideoRef={cameraVideoRef}
@@ -7254,6 +7281,33 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {camerasOpen && <CamerasWindow onClose={() => setCamerasOpen(false)} />}
       {agamossMapOpen && <AgamossCapabilityWindow onClose={() => setAgamossMapOpen(false)} />}
+      {/* THE VOICE INDICATORS — TOP-LEFT (owner order, voice
+          call 2026-12-09): "when I hit the voice to chat or
+          even when I hit the voice to record I need to see
+          some type of indicator that is actually recording or
+          not... on the top left hand corner... indicators
+          that give me the analytics if she's actually
+          listening, is my voice being heard." The cluster
+          stands at the top-LEFT (the top bar keeps the
+          top-right, untouched): her ear's mark lit while she
+          records, the measured level meter off the same ear
+          feed the Status panel's graph reads, her voice's
+          mark while she speaks, and his heard words as they
+          land. It reads the stage's one ear and the seat's
+          own speaking state — the same expression her
+          medallion's speaking glow reads below. He hides or
+          shows it at his word; the choice persists. */}
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
+        <VoiceStatusCluster
+          ear={earRef.current}
+          speaking={
+            !osirisCalled && (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"
+          }
+          heardLive={heardLive}
+          visible={voiceClusterVisible}
+          onToggleVisible={toggleVoiceCluster}
+        />
+      )}
       {/* THE TOP BAR — THREE SYMBOLS (owner order 2026-11-27
           ~23:03 CST, phone fix pass 7 — superseding the left rail
           of 2026-11-26): "move the notification button make it

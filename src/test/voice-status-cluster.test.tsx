@@ -1,0 +1,260 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { act, fireEvent, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { VoiceStatusCluster } from "@/avatar/VoiceStatusCluster";
+import { MaatMedallion } from "@/avatar/MaatMedallion";
+import type { EarSource } from "@/avatar/VoiceIndicator";
+import type { HearingSnapshot } from "@/avatar/localEar";
+import { deriveEarMark, levelSegments } from "@/avatar/voiceHearing";
+
+/**
+ * THE VOICE STATUS CLUSTER (owner order, voice call 2026-12-09):
+ * "when I hit the voice to record I need to see some type of
+ * indicator that is actually recording or not... indicators
+ * that give me the analytics if she's actually listening, is
+ * my voice being heard." The pins: the cluster stands at the
+ * top-left; its ear mark is the ear's REAL state (lit only
+ * while truly listening, the failure in words when failed,
+ * dark when off — never a false light); its meter is bound to
+ * the ear's measured level feed (the analyser on the
+ * recorder's own stream), so a fed level lights segments and
+ * silence lights none; her voice mark follows the seat's
+ * speaking state; his heard words stand in the readout while
+ * he records; and the hide/show choice is his — the corner
+ * keys, the menu switch in her three-lines menu, and the
+ * persisted stage state all carry the one choice.
+ */
+
+const stageSource = readFileSync(path.join(process.cwd(), "src/avatar/AvatarStage.tsx"), "utf8");
+const medallionSource = readFileSync(
+  path.join(process.cwd(), "src/avatar/MaatMedallion.tsx"),
+  "utf8",
+);
+
+function fakeEar(snapshot: HearingSnapshot) {
+  let levelCb: ((level: number) => void) | null = null;
+  const ear: EarSource = {
+    subscribeLevel: (cb) => {
+      levelCb = cb;
+      return () => {
+        levelCb = null;
+      };
+    },
+    hearingSnapshot: () => snapshot,
+  };
+  return {
+    ear,
+    feedLevel: (level: number) => {
+      act(() => {
+        levelCb?.(level);
+      });
+    },
+    get subscribed() {
+      return levelCb !== null;
+    },
+  };
+}
+
+function renderCluster(extra: Partial<Parameters<typeof VoiceStatusCluster>[0]> = {}) {
+  return render(
+    <VoiceStatusCluster
+      ear={null}
+      speaking={false}
+      heardLive=""
+      visible
+      onToggleVisible={() => undefined}
+      {...extra}
+    />,
+  );
+}
+
+describe("the ear mark — the ear's real state, never a false light", () => {
+  it("stands lit as LISTENING only while the ear is truly listening", () => {
+    const { ear } = fakeEar({ state: "listening", supported: true, lastError: null });
+    const { container } = renderCluster({ ear });
+    const row = container.querySelector(".voice-cluster__ear");
+    expect(row?.classList.contains("is-live")).toBe(true);
+    expect(row?.textContent).toContain("LISTENING");
+  });
+
+  it("stands dark as EAR OFF while the mic is off", () => {
+    const { ear } = fakeEar({ state: "idle", supported: true, lastError: null });
+    const { container } = renderCluster({ ear });
+    const row = container.querySelector(".voice-cluster__ear");
+    expect(row?.classList.contains("is-off")).toBe(true);
+    expect(row?.classList.contains("is-live")).toBe(false);
+    expect(row?.textContent).toContain("EAR OFF");
+  });
+
+  it("shows the failure in words when the ear fails — EAR FAILED, never lit", () => {
+    const { ear } = fakeEar({
+      state: "error",
+      supported: true,
+      lastError: "Microphone unavailable: permission was denied.",
+    });
+    const { container } = renderCluster({ ear });
+    const row = container.querySelector(".voice-cluster__ear");
+    expect(row?.classList.contains("is-failed")).toBe(true);
+    expect(row?.classList.contains("is-live")).toBe(false);
+    expect(container.textContent).toContain("EAR FAILED");
+    expect(container.textContent).toContain("permission was denied");
+  });
+
+  it("with no ear yet it tells the truth: EAR OFF", () => {
+    const { container } = renderCluster({ ear: null });
+    expect(container.querySelector(".voice-cluster__ear")?.textContent).toContain("EAR OFF");
+  });
+});
+
+describe("the level meter — bound to the ear's measured level feed", () => {
+  it("subscribes to the ear's level feed (the analyser on the recorder's stream)", () => {
+    const fake = fakeEar({ state: "listening", supported: true, lastError: null });
+    renderCluster({ ear: fake.ear });
+    expect(fake.subscribed).toBe(true);
+  });
+
+  it("lights segments on a measured level and none on silence", () => {
+    const fake = fakeEar({ state: "listening", supported: true, lastError: null });
+    const { container } = renderCluster({ ear: fake.ear });
+    const lit = () => container.querySelectorAll(".voice-cluster__seg.is-lit").length;
+    expect(lit()).toBe(0);
+    fake.feedLevel(0.2);
+    expect(lit()).toBe(levelSegments(0.2));
+    expect(lit()).toBeGreaterThan(0);
+    fake.feedLevel(0);
+    expect(lit()).toBe(0);
+  });
+
+  it("the segment law: silence lights nothing, speech lands mid-meter", () => {
+    expect(levelSegments(0)).toBe(0);
+    expect(levelSegments(-1)).toBe(0);
+    expect(levelSegments(0.2)).toBe(6);
+    expect(levelSegments(1)).toBe(12);
+    expect(levelSegments(5)).toBe(12);
+  });
+});
+
+describe("her voice mark and his heard words", () => {
+  it("stands lit as SPEAKING while she speaks, QUIET when she does not", () => {
+    const { container, rerender } = renderCluster({ speaking: true });
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.classList.contains("is-live")).toBe(true);
+    expect(row?.textContent).toContain("SPEAKING");
+    rerender(
+      <VoiceStatusCluster
+        ear={null}
+        speaking={false}
+        heardLive=""
+        visible
+        onToggleVisible={() => undefined}
+      />,
+    );
+    const quiet = container.querySelector(".voice-cluster__voice");
+    expect(quiet?.classList.contains("is-live")).toBe(false);
+    expect(quiet?.textContent).toContain("QUIET");
+  });
+
+  it("stands his heard words in the readout while he records", () => {
+    const { ear } = fakeEar({ state: "listening", supported: true, lastError: null });
+    const { container } = renderCluster({ ear, heardLive: "osiris open the office" });
+    expect(container.querySelector(".voice-cluster__readout")?.textContent).toBe(
+      "osiris open the office",
+    );
+  });
+
+  it("stands no readout at all while idle — no placeholder, ever", () => {
+    const { ear } = fakeEar({ state: "idle", supported: true, lastError: null });
+    const { container } = renderCluster({ ear, heardLive: "" });
+    expect(container.querySelector(".voice-cluster__readout")).toBeNull();
+  });
+});
+
+describe("hide / show at his word", () => {
+  it("hidden, only the small ear key stands in the corner; both keys drive the one toggle", () => {
+    const onToggleVisible = vi.fn();
+    const { container } = renderCluster({ visible: false, onToggleVisible });
+    expect(container.querySelector(".voice-cluster")).toBeNull();
+    const show = container.querySelector(".voice-cluster__show");
+    expect(show).not.toBeNull();
+    fireEvent.click(show as Element);
+    expect(onToggleVisible).toHaveBeenCalledTimes(1);
+  });
+
+  it("the cluster's own hide key drives the same toggle", () => {
+    const onToggleVisible = vi.fn();
+    const { container } = renderCluster({ onToggleVisible });
+    fireEvent.click(container.querySelector(".voice-cluster__hide") as Element);
+    expect(onToggleVisible).toHaveBeenCalledTimes(1);
+  });
+
+  it("the stage persists the choice on this device, shown by default", () => {
+    expect(stageSource).toContain('getItem("augi.voice-cluster.v1") !== "off"');
+    expect(stageSource).toContain('setItem("augi.voice-cluster.v1", on ? "off" : "on")');
+    expect(stageSource).toContain("toggleVoiceCluster");
+  });
+});
+
+describe("the stage mount — top-left, the real feeds", () => {
+  it("mounts the cluster with the stage's ear, her speaking state, and his heard words", () => {
+    expect(stageSource).toContain("<VoiceStatusCluster");
+    expect(stageSource).toContain("ear={earRef.current}");
+    expect(stageSource).toContain("heardLive={heardLive}");
+    expect(stageSource).toContain("visible={voiceClusterVisible}");
+    expect(stageSource).toContain("onToggleVisible={toggleVoiceCluster}");
+  });
+
+  it("hands the menu switch down to her medallion", () => {
+    expect(stageSource).toContain("voiceClusterVisible={voiceClusterVisible}");
+    expect(stageSource).toContain("onToggleVoiceCluster={toggleVoiceCluster}");
+    expect(medallionSource).toContain("Voice indicators — top-left");
+  });
+
+  it("the menu switch renders in her three-lines menu, beside her ability switches", () => {
+    const html = renderToStaticMarkup(
+      <MaatMedallion
+        ready
+        avatarState="IDLE"
+        voiceListening={false}
+        acting={false}
+        speaking={false}
+        anchored={false}
+        onToggleAnchor={() => undefined}
+        onResetWindow={() => undefined}
+        onOpenMenu={() => undefined}
+        onMinimizeWindow={() => undefined}
+        onSelectFace={() => undefined}
+        onDirectMessage={() => undefined}
+        toolsOpen
+        voiceClusterVisible
+        onToggleVoiceCluster={() => undefined}
+      />,
+    );
+    expect(html).toContain("Voice indicators — top-left");
+    expect(html).toContain("Shown");
+  });
+});
+
+describe("the ear mark derivation", () => {
+  it("maps every ear state to its honest word and tone", () => {
+    const base = { supported: true, lastError: null };
+    expect(deriveEarMark({ ...base, state: "listening" })).toEqual({
+      word: "LISTENING",
+      tone: "live",
+    });
+    expect(deriveEarMark({ ...base, state: "starting" }).tone).toBe("warm");
+    expect(deriveEarMark({ ...base, state: "transcribing" })).toEqual({
+      word: "SENDING",
+      tone: "warm",
+    });
+    expect(deriveEarMark({ ...base, state: "error", lastError: "x" })).toEqual({
+      word: "EAR FAILED",
+      tone: "failed",
+    });
+    expect(deriveEarMark({ ...base, state: "idle" })).toEqual({ word: "EAR OFF", tone: "off" });
+    expect(
+      deriveEarMark({ state: "listening", supported: false, lastError: null }).word,
+    ).toBe("NO MIC");
+  });
+});
