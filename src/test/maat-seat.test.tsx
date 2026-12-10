@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MaatPresence, MAAT_ACTIONS } from "@/avatar/MaatPresence";
+import { MaatAnimatedFigure } from "@/avatar/MaatAnimatedFigure";
 import { MaatMedallion } from "@/avatar/MaatMedallion";
 import { CalledGodPopUp } from "@/avatar/CalledGodPopUp";
 
@@ -26,57 +27,129 @@ const learnerSource = readFileSync(
   "utf8",
 );
 
-describe("Ma'at's presence — her own clips, the sandbox's mapping", () => {
-  it("on open she wakes: the waking clip stands first", () => {
+describe("Ma'at's presence — the animated figure, the standing state mapping", () => {
+  it("on open she wakes: the animated figure stands in the waking pose first", () => {
+    // THE ANIMATED RULING (owner, voice call 2026-12-09
+    // ~20:35 CST — "Not working let's do animated"): his
+    // seat's figure is the drawn animated rendition now —
+    // one SVG, poses by transition, no clip under her.
     const html = renderToStaticMarkup(
       <MaatPresence ready avatarState="IDLE" voiceListening={false} acting={false} captioned={false} />,
     );
-    expect(html).toContain("/maat-presence/waking.webp");
+    expect(html).toContain('data-figure="maat-animated"');
+    expect(html).toContain('data-pose="waking"');
     expect(html).toContain('data-presence="waking"');
     expect(html).toContain("Ma&#x27;at — Truth, Balance, Order");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("/maat-presence/");
   });
 
-  it("the working state is her working clip — the headphones she wears herself", () => {
+  it("the working state is her working pose — the headphones she wears herself", () => {
     const html = renderToStaticMarkup(
       <MaatPresence ready avatarState="THINKING" voiceListening={false} acting={false} captioned={false} />,
     );
-    expect(html).toContain("/maat-presence/working.webp");
+    expect(html).toContain('data-pose="working"');
     expect(html).toContain('data-presence="working"');
+    // Her headphones stand in the figure, drawn on her.
+    expect(html).toContain('data-part="headphones"');
+    expect(html).toContain('data-part="laptop"');
+    expect(html).not.toContain("/maat-presence/");
   });
 
-  it("working plays and settles in his seat — the gesture once, then the calm loop", () => {
-    // Owner field report 2026-12-09: the headphones-on
-    // gesture must not loop forever; after it plays, the
-    // settled typing loop carries her. The first render of
-    // the working state is the gesture clip itself (the pin
-    // above), and the loop asset stands ready in the source.
+  it("the speaking pose carries the moving mouth — and the seat maps SPEAKING to it", () => {
+    // On open the wake stands first for every state but
+    // work (the seat's standing law), so the speaking pose
+    // is pinned at the figure herself, and the seat's
+    // mapping at its source: the kind passes straight
+    // through to the pose.
+    const html = renderToStaticMarkup(<MaatAnimatedFigure pose="speaking" />);
+    expect(html).toContain('data-pose="speaking"');
+    expect(html).toContain("maf-mouth--open");
     const presenceSource = readFileSync(
       path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
       "utf8",
     );
-    expect(presenceSource).toContain("/maat-presence/working-loop.webp");
-    expect(presenceSource).toContain("MAAT_WORKING_INTRO_MS");
+    expect(presenceSource).toContain("const pose: MaatAnimatedPose = waking");
+    expect(presenceSource).toContain(": kind;");
   });
 
-  it("her clips are her prepared set, byte-carried from the approved assets", () => {
+  it("the waiting pose is the stenographer — headphones on, hands over the laptop", () => {
+    // Typing follows his voice (owner order 2026-12-09
+    // ~13:05 CST): the waiting kind — LISTENING with the
+    // ear open — is this pose; with the ear shut the seat's
+    // gate settles the same bridge state to her idle (the
+    // verbatim gate is pinned in the medallion describe
+    // below). The pose itself stands here at the figure.
+    const html = renderToStaticMarkup(<MaatAnimatedFigure pose="waiting" />);
+    expect(html).toContain('data-pose="waiting"');
+    expect(html).toContain('data-part="headphones"');
+    expect(html).toContain('data-part="laptop"');
+    const figureCss = readFileSync(
+      path.join(process.cwd(), "src/avatar/maat-animated.css"),
+      "utf8",
+    );
+    expect(figureCss).toContain('[data-pose="waiting"] .maf-phones');
+    expect(figureCss).toContain('[data-pose="working"] .maf-phones');
+  });
+
+  it("the making state is her making pose — the orb between her hands", () => {
+    const html = renderToStaticMarkup(
+      <MaatPresence ready avatarState="IDLE" voiceListening={false} acting captioned={false} />,
+    );
+    expect(html).toContain('data-pose="making"');
+    expect(html).toContain('data-part="orb"');
+  });
+
+  it("working plays and settles in his seat — the gesture's beat, then the calm measure", () => {
+    // Owner field report 2026-12-09: the headphones-on
+    // gesture must not run at its fresh pace forever; after
+    // its beat the settled measure carries her. The settle
+    // timer and its hand-off to the figure stand in the
+    // source; the clip loop it once named is gone.
+    const presenceSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+      "utf8",
+    );
+    expect(presenceSource).toContain("MAAT_WORKING_INTRO_MS");
+    expect(presenceSource).toContain("settled={workKind && workSettled && !waking}");
+    expect(presenceSource).not.toContain("MAAT_WORKING_LOOP");
+    expect(presenceSource).not.toContain("/maat-presence/working-loop.webp");
+    const figureSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatAnimatedFigure.tsx"),
+      "utf8",
+    );
+    expect(figureSource).toContain('data-settled={settled || undefined}');
+  });
+
+  it("his seat carries no clip dependency at all — her prepared set stands in the repo, unrendered", () => {
+    // The realistic clips stay on disk untouched (the ruling
+    // keeps them); her seat's source names none of them.
+    // Her still is named only by her poster export.
     const presenceSource = readFileSync(
       path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
       "utf8",
     );
     for (const clip of ["idle", "waking", "working", "making", "milestone"]) {
-      expect(presenceSource).toContain(`/maat-presence/${clip}.webp`);
+      expect(presenceSource).not.toContain(`/maat-presence/${clip}.webp`);
     }
+    expect(presenceSource).not.toContain("/maat-presence/action-");
     expect(presenceSource).toContain("/maat-presence/poster.png");
+    // Her daughter's set stands in the same source, whole.
+    for (const clip of ["idle", "waking", "working", "making", "milestone"]) {
+      expect(presenceSource).toContain(`/maat-presence-first/${clip}.webp`);
+    }
   });
 
   it("her seated actions are exactly the lab's WORKS set — wave, thumbs up, orb play", () => {
     // Read back from the Animation Lab's judgments 2026-12-08:
     // those three carry his WORKS verdict; the rest of the
-    // lab's set stands unjudged and is not seated.
+    // lab's set stands unjudged and is not seated. The
+    // animated figure performs them herself now — the set
+    // carries no clip, only each performance's measure.
     expect(MAAT_ACTIONS.map((action) => action.id)).toEqual(["wave", "thumbs-up", "orb-play"]);
     for (const action of MAAT_ACTIONS) {
-      expect(action.src).toBe(`/maat-presence/action-${action.id}.webp`);
       expect(action.ms).toBeGreaterThan(0);
+      expect(action).not.toHaveProperty("src");
     }
   });
 
@@ -93,6 +166,7 @@ describe("Ma'at's presence — her own clips, the sandbox's mapping", () => {
     );
     expect(html).toContain("/maat-presence-first/waking.webp");
     expect(html).not.toContain("/maat-presence/action-");
+    expect(html).not.toContain("maat-animated");
   });
 });
 

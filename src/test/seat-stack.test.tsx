@@ -1,59 +1,72 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MAAT_STACK, MaatPresence } from "../avatar/MaatPresence";
+import { MaatPresence } from "../avatar/MaatPresence";
 
 /**
- * HER SEAT STACK (owner field report 2026-12-09 ~08:24 CST:
- * "small little bufferings in between" her movements on his
- * computer — the single-img remount swap blanked her for
- * 17–50ms on a clip's first showing). His seat keeps every
- * clip resident and swaps by visibility; these pins hold
- * the shape: the whole stack mounted, exactly one clip
- * active and visible, the play-once law on the stack
- * entries, and her daughter's single img untouched.
+ * HER SEAT, ANIMATED (owner ruling, voice call 2026-12-09
+ * ~20:35 CST — "Not working let's do animated"). This file
+ * held the seat-stack pins of the clip era (every clip
+ * resident, the swap a flip — the road that answered the
+ * buffering report of 2026-12-09 ~08:24 CST). The animated
+ * figure ends the question the stack answered: there is
+ * nothing to swap. One drawn figure stands in her seat and
+ * her states are poses on it, moved by transition — so
+ * these pins hold the new shape: exactly one figure, no
+ * img, no clip path, no stack machinery in her source, the
+ * waking pose on open, and her daughter's single img
+ * untouched.
  */
-describe("Ma'at's seat stack — every clip resident, the swap a flip", () => {
-  it("mounts all nine of her clips from the start", () => {
+describe("Ma'at's animated seat — one figure, poses, no swaps", () => {
+  it("mounts exactly one figure from the start — the animated Ma'at, no img at all", () => {
     const html = renderToStaticMarkup(
       <MaatPresence ready avatarState="IDLE" voiceListening={false} acting={false} captioned={false} />,
     );
-    expect(MAAT_STACK).toHaveLength(9);
-    for (const clip of MAAT_STACK) {
-      expect(html).toContain(clip.src);
-      expect(html).toContain(`data-clip="${clip.id}"`);
-    }
-    expect(html.match(/maat-presence__img--stack/g)).toHaveLength(9);
+    expect(html.match(/data-figure="maat-animated"/g)).toHaveLength(1);
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("/maat-presence/");
+    expect(html).not.toContain("maat-presence__img--stack");
+    expect(html).not.toContain("data-clip=");
   });
 
-  it("exactly one clip stands active and visible — the waking on open", () => {
+  it("the waking pose stands on open — her eyes closed, her head bowed", () => {
     const html = renderToStaticMarkup(
       <MaatPresence ready avatarState="IDLE" voiceListening={false} acting={false} captioned={false} />,
     );
-    expect(html.match(/data-active="true"/g)).toHaveLength(1);
-    expect(html).toContain('data-clip="waking" data-active="true"');
-    expect(html.match(/visibility:visible/g)).toHaveLength(1);
-    expect(html.match(/visibility:hidden/g)).toHaveLength(8);
+    expect(html).toContain('data-presence="waking"');
+    expect(html).toContain('data-pose="waking"');
   });
 
-  it("the play-once law: gestures and actions restart, loops never do", () => {
-    const byId = new Map(MAAT_STACK.map((c) => [c.id, c.playOnce]));
-    expect(byId.get("waking")).toBe(true);
-    expect(byId.get("working")).toBe(true);
-    expect(byId.get("milestone")).toBe(true);
-    expect(byId.get("action-wave")).toBe(true);
-    expect(byId.get("action-thumbs-up")).toBe(true);
-    expect(byId.get("action-orb-play")).toBe(true);
-    expect(byId.get("idle")).toBe(false);
-    expect(byId.get("working-loop")).toBe(false);
-    expect(byId.get("making")).toBe(false);
+  it("no stack machinery stands in her source — the stack is retired whole", () => {
+    const presenceSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+      "utf8",
+    );
+    expect(presenceSource).not.toContain("MAAT_STACK");
+    expect(presenceSource).not.toContain("clipEpochs");
+    expect(presenceSource).toContain("<MaatAnimatedFigure");
   });
 
-  it("her daughter's figure keeps the single img — no stack, no wave clips", () => {
+  it("the figure carries her whole identity — feather, circlet, collar, dress", () => {
+    const html = renderToStaticMarkup(
+      <MaatPresence ready avatarState="IDLE" voiceListening={false} acting={false} captioned={false} />,
+    );
+    expect(html).toContain("maf-feather");
+    expect(html).toContain("maf-collar");
+    expect(html).toContain('data-part="headphones"');
+    expect(html).toContain('data-part="laptop"');
+    expect(html).toContain('data-part="orb"');
+  });
+
+  it("her daughter's figure keeps the single img — no animated figure, no wave paths", () => {
     const html = renderToStaticMarkup(
       <MaatPresence ready avatarState="IDLE" voiceListening={false} acting={false} captioned={false} figure="first" />,
     );
+    expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("maat-presence__img--stack");
     expect(html).not.toContain("/maat-presence/action-");
     expect(html.match(/<img/g)).toHaveLength(1);
+    expect(html).toContain("/maat-presence-first/waking.webp");
   });
 });

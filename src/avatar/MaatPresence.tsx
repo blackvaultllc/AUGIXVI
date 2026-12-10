@@ -3,6 +3,7 @@ import type { AvatarState } from "./AvatarBridge";
 import { MILESTONE_FLASH_MS, presenceKindFor, type AugiePresenceKind } from "./presenceState";
 import { holdRainPriority } from "./rainPriority";
 import { SandboxRain } from "./SandboxRain";
+import { MaatAnimatedFigure, type MaatAnimatedPose } from "./MaatAnimatedFigure";
 
 /**
  * MA'AT IN THE SEAT (owner order, voice call 2026-12-08 — the
@@ -11,6 +12,30 @@ import { SandboxRain } from "./SandboxRain";
  * value Osiris held it. Her figure is HER OWN — carried as her
  * own prepared motion clips (the animated WebPs in
  * public/maat-presence).
+ *
+ * MA'AT, ANIMATED — HER FORM IN HIS SEAT NOW (owner ruling,
+ * voice call 2026-12-09 ~20:35 CST — "Not working let's do
+ * animated"): he tested her after the keys-first reply fix
+ * (b6043a6) and chose the animated road — the realistic clip
+ * figure had carried repeated animation trouble (seams, the
+ * loop jerk, the glance, the flash, the gold box), and an
+ * animated figure moves smoothly the way the Osiris version
+ * does. In HIS seat her figure is now the ANIMATED rendition
+ * (MaatAnimatedFigure.tsx): one drawn figure of the wave-look
+ * woman — same identity, same dress, same feather and collar,
+ * the same gold headphones when she types — whose every state
+ * is a pose on one standing figure, moved by transition, with
+ * NO clip under her at all. The clip paragraphs below stand
+ * as the record of the road here; where they speak of his
+ * seat in the present tense, this section supersedes them.
+ * The state machine is UNCHANGED — presenceKindFor, the
+ * wake, the action rotation, play-and-settle, typing follows
+ * his voice, the milestone timer in its ref — only the
+ * figure that performs the states has changed. The realistic
+ * clips stay in the repo untouched; her seat no longer
+ * renders them. Khadija's side is untouched by this section
+ * whole: her figure, her clips, her poster, exactly as the
+ * paragraphs below still describe.
  *
  * THE WAVE LOOK IS HER ONE LOOK IN HIS SEAT (owner ruling
  * 2026-12-08, after judging the unified set in the Ma'at
@@ -122,8 +147,13 @@ import { SandboxRain } from "./SandboxRain";
  *   her motion untouched, the golden ground and its rim cut
  *   away — in the milestone she stands in the rain like
  *   every other state, nothing around her but the rain.
- * - SPEAKING is her idle clip with the seat's speaking glow:
- *   her clips are silent and no lip movement is faked.
+ * - SPEAKING (the clip era's record): her idle clip with the
+ *   seat's speaking glow — her clips were silent and no lip
+ *   movement was faked. THE ANIMATED FIGURE SUPERSEDES THIS
+ *   in his seat: her mouth now opens and closes in the
+ *   speaking pose, and that state follows the voice engine's
+ *   real start and end (c5c3e07), so the mouth moves only
+ *   while she is actually speaking.
  * - STILL (the poster) stands wherever a still is needed.
  *
  * HER ACTIONS (the Animation Lab's judged set): the clips he
@@ -137,11 +167,16 @@ import { SandboxRain } from "./SandboxRain";
  * spent she settles back to the idle loop. Nothing unjudged
  * and nothing he marked down is seated here.
  *
- * NO CSS MOTION IS LAID OVER HER (the sandbox's law): no gaze
- * rig, no breath, no aura — every movement on screen is the
- * movement in her own frames. The clip is chosen by the same
- * presenceKindFor signals the stage already tracks, so her
- * face only ever shows what the construct is doing.
+ * NO CSS MOTION IS LAID OVER HER (the sandbox's law, THE
+ * CLIP ERA): no gaze rig, no breath, no aura — every movement
+ * on screen was the movement in her own frames. THE ANIMATED
+ * RULING SUPERSEDES THIS in his seat by his own word: the
+ * animated figure's motion IS CSS motion, drawn as her —
+ * and the law's heart stands inside it: no sideways gaze
+ * exists in the figure, in any pose, by construction. The
+ * pose is chosen by the same presenceKindFor signals the
+ * stage already tracks, so her face only ever shows what
+ * the construct is doing.
  *
  * SHE STANDS IN THE RAIN (owner order 2026-12-08: "get rid of
  * that black circle background she's in and put the matrix
@@ -158,69 +193,33 @@ import { SandboxRain } from "./SandboxRain";
 
 export const MAAT_WAKING_MS = 5000;
 
-const MAAT_CLIPS: Record<AugiePresenceKind, { src: string; label: string }> = {
-  connecting: { src: "/maat-presence/waking.webp", label: "waking" },
-  idle: { src: "/maat-presence/idle.webp", label: "idle" },
-  working: { src: "/maat-presence/working.webp", label: "working — headphones on" },
-  speaking: { src: "/maat-presence/idle.webp", label: "speaking" },
-  making: { src: "/maat-presence/making.webp", label: "making something" },
-  waiting: { src: "/maat-presence/working.webp", label: "listening — headphones on" },
-  milestone: { src: "/maat-presence/milestone.webp", label: "done — it is weighed, and it stands" },
-};
-
+/** Her still — the canonical wave-look portrait. The seat
+ *  itself is the animated figure now (the ruling at the head
+ *  of this file); the still stands in the repo for any
+ *  surface that needs her at rest, exactly as it was. */
 export const MAAT_POSTER = "/maat-presence/poster.png";
 
-/** His seat's settled working presence: once the working
- *  gesture has played, this calm typing loop carries her
- *  for as long as the work lasts (owner field report
- *  2026-12-09 — play and settle, never the gesture looping).
- *  THE SEAM (owner field report 2026-12-09 ~13:05 CST: he
- *  could see the jerk where the loop restarts — the last
- *  frame stood 7.9/255 from the first against a 3.0 mean
- *  step): the loop is rebuilt ping-pong from its own
- *  frames (0–47, then 46–1, 94 frames at the same 83ms),
- *  the road the idle's rebuild proved — the seam step is
- *  now an ordinary internal step (4.8 max, the loop's own
- *  largest), and the loop reads continuous. */
-export const MAAT_WORKING_LOOP = {
-  src: "/maat-presence/working-loop.webp",
-  label: "working — headphones on",
-} as const;
+/** The seat's state labels in HIS seat — the same words the
+ *  clip set carried, now naming the animated figure's poses,
+ *  so her aria and title read as they always read. */
+const MAAT_KIND_LABELS: Record<AugiePresenceKind, string> = {
+  connecting: "waking",
+  idle: "idle",
+  working: "working — headphones on",
+  speaking: "speaking",
+  making: "making something",
+  waiting: "listening — headphones on",
+  milestone: "done — it is weighed, and it stands",
+};
 
-/** The working gesture's own length: 23 frames at 12fps. */
+/** The working gesture's own measure: the seat's settle
+ *  timer (owner field report 2026-12-09 — play and settle).
+ *  Under the clips this was the gesture clip's length; the
+ *  animated figure keeps the same beat — the headphones
+ *  settle and the typing runs fresh for this long, then
+ *  data-settled slows her hands to the calm measure for as
+ *  long as the work lasts. */
 export const MAAT_WORKING_INTRO_MS = 1900;
-
-/** HER SEAT STACK (owner field report 2026-12-09 ~08:24 CST:
- *  on his computer he still sees "small little bufferings in
- *  between" her movements). The seat used to carry ONE img
- *  whose src was swapped per state (keyed remount): every
- *  transition paid the new clip's fetch + first-frame decode
- *  while the old figure was already gone — the measured cost
- *  of that swap on a desktop bench: the figure BLANK for
- *  17–50ms on a clip's first showing (idle 44ms, the
- *  working-loop settle 33ms, thumbs-up 50ms) and 11–15ms to
- *  first frame even with every clip warm. His seat now keeps
- *  every clip RESIDENT — all nine mounted from the start,
- *  loading and decoding behind her waking — and a transition
- *  is a visibility flip: measured 0ms blank on every swap,
- *  7–13ms to the new clip's frame, warm or first-run. The
- *  play-once clips (waking, the working gesture, the
- *  milestone flash, the three actions) restart from frame 0
- *  on each activation by remounting that one img cache-hot;
- *  the loops (idle, working-loop, making) are never
- *  restarted, only shown and hidden. Her daughter's figure
- *  keeps the single img exactly as it was. */
-export const MAAT_STACK: readonly { id: string; src: string; playOnce: boolean }[] = [
-  { id: "waking", src: MAAT_CLIPS.connecting.src, playOnce: true },
-  { id: "idle", src: MAAT_CLIPS.idle.src, playOnce: false },
-  { id: "working", src: MAAT_CLIPS.working.src, playOnce: true },
-  { id: "working-loop", src: MAAT_WORKING_LOOP.src, playOnce: false },
-  { id: "making", src: MAAT_CLIPS.making.src, playOnce: false },
-  { id: "milestone", src: MAAT_CLIPS.milestone.src, playOnce: true },
-  { id: "action-wave", src: "/maat-presence/action-wave.webp", playOnce: true },
-  { id: "action-thumbs-up", src: "/maat-presence/action-thumbs-up.webp", playOnce: true },
-  { id: "action-orb-play", src: "/maat-presence/action-orb-play.webp", playOnce: true },
-];
 
 /** The first figure's set — Khadija's, preserved byte-for-byte
  *  under its own roof when his seat took the wave look. */
@@ -236,15 +235,19 @@ const MAAT_FIRST_CLIPS: Record<AugiePresenceKind, { src: string; label: string }
 
 export const MAAT_POSTER_FIRST = "/maat-presence-first/poster.png";
 
-/** Her performed actions in HIS seat — exactly the clips that
- *  carry his WORKS verdict in the Animation Lab (read back
+/** Her performed actions in HIS seat — exactly the set that
+ *  carries his WORKS verdict in the Animation Lab (read back
  *  2026-12-08: wave, thumbs-up, orb-play; the rest of the set
- *  stands unjudged in the lab and is NOT seated). `ms` is the
- *  clip's own length: when it is spent, she settles to idle. */
-export const MAAT_ACTIONS: readonly { id: string; src: string; label: string; ms: number }[] = [
-  { id: "wave", src: "/maat-presence/action-wave.webp", label: "waving — a greeting", ms: 8000 },
-  { id: "thumbs-up", src: "/maat-presence/action-thumbs-up.webp", label: "thumbs up", ms: 6500 },
-  { id: "orb-play", src: "/maat-presence/action-orb-play.webp", label: "playing with the golden orb", ms: 8000 },
+ *  stands unjudged in the lab and is NOT seated). Under the
+ *  animated ruling the figure performs them herself — the
+ *  arm rises and waves, the thumb comes up, the orb plays
+ *  between her hands — and `ms` is each performance's own
+ *  length, the measures the clips carried: when it is spent,
+ *  she settles back to the idle. */
+export const MAAT_ACTIONS: readonly { id: string; label: string; ms: number }[] = [
+  { id: "wave", label: "waving — a greeting", ms: 8000 },
+  { id: "thumbs-up", label: "thumbs up", ms: 6500 },
+  { id: "orb-play", label: "playing with the golden orb", ms: 8000 },
 ];
 
 export function MaatPresence({
@@ -351,7 +354,6 @@ export function MaatPresence({
     playNextAction();
   }, [actionSignal, playNextAction]);
 
-  const clips = figure === "first" ? MAAT_FIRST_CLIPS : MAAT_CLIPS;
   const rawKind = presenceKindFor({
     ready,
     avatarState,
@@ -377,7 +379,10 @@ export function MaatPresence({
 
   // PLAY AND SETTLE (his seat only): when the work begins,
   // the gesture stands for its own length; then she settles
-  // into the calm loop until the work ends. Leaving the
+  // into the calm measure until the work ends. Under the
+  // animated figure the gesture is the headphones settling
+  // and the typing at its fresh pace; the settle slows her
+  // hands (data-settled in MaatAnimatedFigure). Leaving the
   // working kinds re-arms the gesture for the next round.
   const workKind = kind === "working" || kind === "waiting";
   const [workSettled, setWorkSettled] = useState(false);
@@ -402,16 +407,9 @@ export function MaatPresence({
     !awake && kind !== "working" && kind !== "making" && kind !== "milestone";
   // An action stands only over her rest — idle or speaking.
   // Work, making, and the milestone stand in its place.
-  const actionAsset =
+  const actionEntry =
     figure === "wave" && activeAction !== null && !waking && (kind === "idle" || kind === "speaking")
       ? (MAAT_ACTIONS[activeAction] ?? null)
-      : null;
-  // The settled working presence stands in place of the
-  // gesture clip once the gesture has played (his seat only;
-  // her daughter's figure keeps the single working clip).
-  const workAsset =
-    figure === "wave" && workKind && !waking && workSettled
-      ? MAAT_WORKING_LOOP
       : null;
   // HER PRIORITY OVER THE RAIN (owner order 2026-12-09: her
   // motion "still runs rough" — she must be the fastest
@@ -429,52 +427,32 @@ export function MaatPresence({
     return holdRainPriority();
   }, [herMotion]);
 
-  const asset =
-    workAsset ?? (waking ? clips.connecting : (actionAsset ?? clips[kind]));
   const presenceName = waking
     ? "waking"
-    : actionAsset
-      ? `action-${actionAsset.id}`
+    : actionEntry
+      ? `action-${actionEntry.id}`
       : kind;
 
-  // THE STACK'S ACTIVE CLIP (his seat only): speaking rides
-  // the idle clip and waiting rides the working clip, exactly
-  // as the single img mapped them; the settled working loop
-  // stands over both while the work lasts.
-  const activeClipId =
-    figure !== "wave"
-      ? null
-      : workAsset
-        ? "working-loop"
-        : waking
-          ? "waking"
-          : actionAsset
-            ? `action-${actionAsset.id}`
-            : kind === "speaking"
-              ? "idle"
-              : kind === "waiting"
-                ? "working"
-                : kind === "connecting"
-                  ? "waking"
-                  : kind;
-  // PLAY-ONCE RESTARTS: when a play-once clip becomes the
-  // active one (not on first mount — it stands at frame 0
-  // already), its epoch turns, remounting that one img
-  // cache-hot so the clip starts from its first frame. The
-  // flip itself lands in the same render; the restart
-  // follows within a frame, and the figure never blanks.
-  const [clipEpochs, setClipEpochs] = useState<Record<string, number>>({});
-  const lastClipId = useRef<string | null>(null);
-  useEffect(() => {
-    if (figure !== "wave" || activeClipId === null) return;
-    const prev = lastClipId.current;
-    lastClipId.current = activeClipId;
-    if (prev === null || prev === activeClipId) return;
-    const entry = MAAT_STACK.find((c) => c.id === activeClipId);
-    if (entry?.playOnce) {
-      setClipEpochs((e) => ({ ...e, [activeClipId]: (e[activeClipId] ?? 0) + 1 }));
-    }
-  }, [activeClipId, figure]);
+  // HIS SEAT'S FIGURE (the animated ruling): one drawn
+  // figure, and the state machine's answer is her POSE —
+  // the wake, the kind, or the standing action — with the
+  // working settle riding as its own flag. Nothing is
+  // fetched, swapped, or restarted: the pose changes and
+  // her body follows it by transition.
+  const pose: MaatAnimatedPose = waking
+    ? "waking"
+    : actionEntry
+      ? ((`action-${actionEntry.id}`) as MaatAnimatedPose)
+      : kind;
+  const waveLabel = waking
+    ? "waking"
+    : actionEntry
+      ? actionEntry.label
+      : MAAT_KIND_LABELS[kind];
+  // Her daughter's figure keeps the single img and its own
+  // clip for the kind, exactly as it always stood.
+  const firstAsset = waking ? MAAT_FIRST_CLIPS.connecting : MAAT_FIRST_CLIPS[kind];
+  const label = figure === "wave" ? waveLabel : firstAsset.label;
 
   return (
     <div className="osiris-presence">
@@ -482,28 +460,17 @@ export function MaatPresence({
         className={`augie-presence maat-presence${figure === "wave" ? " maat-presence--in-rain" : ""}`}
         data-presence={presenceName}
         role="img"
-        aria-label={`Ma'at — Truth, Balance, Order, ${asset.label}`}
-        title={`Ma'at — Truth, Balance, Order, ${asset.label}`}
+        aria-label={`Ma'at — Truth, Balance, Order, ${label}`}
+        title={`Ma'at — Truth, Balance, Order, ${label}`}
       >
         {figure === "wave" && <SandboxRain surface="inside" variant="fill" />}
         {figure === "wave" ? (
-          MAAT_STACK.map((clip) => (
-            <img
-              key={`${clip.id}:${clipEpochs[clip.id] ?? 0}`}
-              className="augie-presence__video maat-presence__img maat-presence__img--stack"
-              src={clip.src}
-              alt=""
-              draggable={false}
-              data-clip={clip.id}
-              data-active={clip.id === activeClipId || undefined}
-              style={{ visibility: clip.id === activeClipId ? "visible" : "hidden" }}
-            />
-          ))
+          <MaatAnimatedFigure pose={pose} settled={workKind && workSettled && !waking} />
         ) : (
           <img
-            key={asset.src}
+            key={firstAsset.src}
             className="augie-presence__video maat-presence__img"
-            src={asset.src}
+            src={firstAsset.src}
             alt=""
             draggable={false}
           />

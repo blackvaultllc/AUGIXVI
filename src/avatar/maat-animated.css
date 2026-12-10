@@ -1,0 +1,345 @@
+/* ================================================================
+   MA'AT, ANIMATED (owner ruling, voice call 2026-12-09 ~20:35
+   CST — "Not working let's do animated"): her seat's figure
+   is one drawn vector (MaatAnimatedFigure.tsx), and ALL of
+   her motion lives here — pose transitions for the state
+   changes (nothing ever swaps, cuts, or snaps: her head
+   bows and lifts, the headphones settle and lift, her arms
+   rise and come forward, all by transition) and pose-scoped
+   keyframes for the continuous life inside a pose (breath,
+   blink, typing, the speaking mouth, the orb's bob).
+
+   THE STANDING LAWS, kept in this form:
+   - NO GLANCE: her iris shifts only DOWN (to the laptop,
+     to the orb) — sideways travel does not exist here.
+   - NO FLASH, NO BOX, NO GROUND: the milestone is a bow
+     and a smile; the orb's halo and the feather's halo are
+     light, the same exception the speaking glow always had.
+   - SHE STANDS IN THE ONE RAIN: the figure draws no ground;
+     where the SVG does not draw, the stage's rain shows.
+   - HER MOTION IS THE CHEAP PATH: transforms and opacity
+     only — the compositor carries her, so she stays the
+     fastest moving thing in the system.
+   ================================================================ */
+
+.maat-presence .maat-animated-figure {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Her breath — the whole figure, barely-there, the measure
+   the Osiris life layer set (1 → 1.012, never more). */
+.maat-animated-figure .maf-life {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: maf-breath 6.5s ease-in-out infinite alternate;
+}
+@keyframes maf-breath {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-1.5px) scale(1.012);
+  }
+}
+
+/* Her head — the pose group turns by transition (the state's
+   bow, tilt, or lift), the sway group carries the life. */
+.maat-animated-figure .maf-head-pose {
+  transform-box: view-box;
+  transform-origin: 180px 216px;
+  transition: transform 850ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.maat-animated-figure[data-pose="waking"] .maf-head-pose {
+  transform: translateY(8px) rotate(3deg);
+}
+.maat-animated-figure[data-pose="connecting"] .maf-head-pose {
+  transform: translateY(4px) rotate(1.5deg);
+}
+.maat-animated-figure[data-pose="working"] .maf-head-pose {
+  transform: translateY(7px) rotate(2deg);
+}
+.maat-animated-figure[data-pose="waiting"] .maf-head-pose {
+  transform: translateY(2px) rotate(-2.5deg);
+}
+.maat-animated-figure[data-pose="making"] .maf-head-pose {
+  transform: translateY(5px) rotate(1deg);
+}
+.maat-animated-figure[data-pose="milestone"] .maf-head-pose {
+  transform: translateY(5px) rotate(3.5deg);
+}
+.maat-animated-figure[data-pose="idle"] .maf-head-sway,
+.maat-animated-figure[data-pose="waiting"] .maf-head-sway {
+  transform-box: view-box;
+  transform-origin: 180px 216px;
+  animation: maf-sway 7s ease-in-out infinite alternate;
+}
+@keyframes maf-sway {
+  from {
+    transform: rotate(-0.8deg);
+  }
+  to {
+    transform: rotate(0.8deg);
+  }
+}
+.maat-animated-figure[data-pose="speaking"] .maf-head-sway {
+  transform-box: view-box;
+  transform-origin: 180px 216px;
+  animation: maf-nod 1.5s ease-in-out infinite alternate;
+}
+@keyframes maf-nod {
+  from {
+    transform: rotate(-0.6deg) translateY(0);
+  }
+  to {
+    transform: rotate(1.4deg) translateY(1.6px);
+  }
+}
+
+/* Her eyes — the blink rides the lids; her gaze lowers for
+   the laptop and the orb and NEVER travels sideways. */
+.maat-animated-figure .maf-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  transform: scaleY(0);
+  animation: maf-blink 5.6s linear infinite;
+}
+@keyframes maf-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(0);
+  }
+  94%,
+  96% {
+    transform: scaleY(1);
+  }
+  98% {
+    transform: scaleY(0);
+  }
+}
+.maat-animated-figure[data-pose="waking"] .maf-lid {
+  animation: none;
+  transform: scaleY(1);
+}
+.maat-animated-figure[data-pose="connecting"] .maf-lid {
+  animation: none;
+  transform: scaleY(0.55);
+}
+.maat-animated-figure .maf-iris {
+  transition: transform 850ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.maat-animated-figure[data-pose="working"] .maf-iris {
+  transform: translateY(3px);
+}
+.maat-animated-figure[data-pose="making"] .maf-iris,
+.maat-animated-figure[data-pose="action-orb-play"] .maf-iris {
+  transform: translateY(2px);
+}
+
+/* Her mouth — the resting line by default; the smile for
+   the milestone and her greetings; the open mouth, moving,
+   only while she speaks (the state itself now follows the
+   speech engine's real start and end). */
+.maat-animated-figure .maf-mouth {
+  transition: opacity 300ms ease;
+}
+.maat-animated-figure .maf-mouth--smile,
+.maat-animated-figure .maf-mouth--open {
+  opacity: 0;
+}
+.maat-animated-figure[data-pose="milestone"] .maf-mouth--rest,
+.maat-animated-figure[data-pose="action-wave"] .maf-mouth--rest,
+.maat-animated-figure[data-pose="action-thumbs-up"] .maf-mouth--rest,
+.maat-animated-figure[data-pose="speaking"] .maf-mouth--rest {
+  opacity: 0;
+}
+.maat-animated-figure[data-pose="milestone"] .maf-mouth--smile,
+.maat-animated-figure[data-pose="action-wave"] .maf-mouth--smile,
+.maat-animated-figure[data-pose="action-thumbs-up"] .maf-mouth--smile {
+  opacity: 1;
+}
+.maat-animated-figure[data-pose="speaking"] .maf-mouth--open {
+  opacity: 1;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: maf-talk 260ms ease-in-out infinite alternate;
+}
+@keyframes maf-talk {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Her feather's halo — light for the milestone only, the
+   speaking glow's own exception, never a ground or a box. */
+.maat-animated-figure .maf-feather-halo {
+  opacity: 0;
+  transition: opacity 800ms ease;
+}
+.maat-animated-figure[data-pose="milestone"] .maf-feather-halo {
+  opacity: 0.9;
+}
+
+/* Her headphones — they settle on when she types (working,
+   and the waiting stenographer) and lift away at rest. */
+.maat-animated-figure .maf-phones {
+  opacity: 0;
+  transform: translateY(-12px);
+  transition:
+    opacity 650ms ease,
+    transform 650ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.maat-animated-figure[data-pose="working"] .maf-phones,
+.maat-animated-figure[data-pose="waiting"] .maf-phones {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* The gold laptop — stands only while she types. */
+.maat-animated-figure .maf-laptop {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 650ms ease,
+    transform 650ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.maat-animated-figure[data-pose="working"] .maf-laptop,
+.maat-animated-figure[data-pose="waiting"] .maf-laptop {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Her arms — the pose turns them by transition at the
+   shoulder; her hands carry the typing while she works. */
+.maat-animated-figure .maf-arm {
+  transform-box: view-box;
+  transition: transform 850ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.maat-animated-figure .maf-arm--l {
+  transform-origin: 118px 258px;
+}
+.maat-animated-figure .maf-arm--r {
+  transform-origin: 242px 258px;
+}
+.maat-animated-figure[data-pose="working"] .maf-arm--l,
+.maat-animated-figure[data-pose="waiting"] .maf-arm--l {
+  transform: rotate(-30deg);
+}
+.maat-animated-figure[data-pose="working"] .maf-arm--r,
+.maat-animated-figure[data-pose="waiting"] .maf-arm--r {
+  transform: rotate(30deg);
+}
+.maat-animated-figure[data-pose="making"] .maf-arm--l {
+  transform: rotate(-100deg);
+}
+.maat-animated-figure[data-pose="making"] .maf-arm--r {
+  transform: rotate(100deg);
+}
+.maat-animated-figure[data-pose="action-orb-play"] .maf-arm--l {
+  transform: rotate(-92deg);
+}
+.maat-animated-figure[data-pose="action-orb-play"] .maf-arm--r {
+  transform: rotate(92deg);
+}
+.maat-animated-figure[data-pose="action-wave"] .maf-arm--r {
+  transform: rotate(-126deg);
+}
+.maat-animated-figure[data-pose="action-thumbs-up"] .maf-arm--r {
+  transform: rotate(-155deg);
+}
+/* Her typing — quick while the work is fresh; the calm
+   measure once the seat's settle stands. */
+.maat-animated-figure[data-pose="working"] .maf-hand--l,
+.maat-animated-figure[data-pose="waiting"] .maf-hand--l {
+  animation: maf-type 190ms ease-in-out infinite alternate;
+}
+.maat-animated-figure[data-pose="working"] .maf-hand--r,
+.maat-animated-figure[data-pose="waiting"] .maf-hand--r {
+  animation: maf-type 230ms ease-in-out infinite alternate-reverse;
+}
+.maat-animated-figure[data-settled="true"] .maf-hand--l,
+.maat-animated-figure[data-settled="true"] .maf-hand--r {
+  animation-name: maf-type-calm;
+  animation-duration: 550ms;
+}
+@keyframes maf-type {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3.5px);
+  }
+}
+@keyframes maf-type-calm {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+/* Her wave — the raised hand moves, in her greeting and
+   whenever he calls the action. */
+.maat-animated-figure[data-pose="action-wave"] .maf-hand-wave {
+  transform-box: view-box;
+  transform-origin: 246px 336px;
+  animation: maf-wave 900ms ease-in-out infinite alternate;
+}
+@keyframes maf-wave {
+  from {
+    transform: rotate(-13deg);
+  }
+  to {
+    transform: rotate(13deg);
+  }
+}
+/* Her thumb — stands only in the thumbs-up. */
+.maat-animated-figure .maf-thumb {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.maat-animated-figure[data-pose="action-thumbs-up"] .maf-thumb {
+  opacity: 1;
+}
+
+/* The orb — between her hands in the making and the orb
+   play, bobbing on its own slow measure. */
+.maat-animated-figure .maf-orb {
+  opacity: 0;
+  transition: opacity 650ms ease;
+}
+.maat-animated-figure[data-pose="making"] .maf-orb,
+.maat-animated-figure[data-pose="action-orb-play"] .maf-orb {
+  opacity: 1;
+  animation: maf-orb-bob 2.6s ease-in-out infinite alternate;
+}
+@keyframes maf-orb-bob {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: translateY(4px);
+  }
+}
+
+/* Reduced motion stands the life down; the poses still
+   read, by the transitions' own stand-down below. */
+@media (prefers-reduced-motion: reduce) {
+  .maat-animated-figure .maf-life,
+  .maat-animated-figure .maf-head-sway,
+  .maat-animated-figure .maf-lid,
+  .maat-animated-figure .maf-hand,
+  .maat-animated-figure .maf-hand-wave,
+  .maat-animated-figure .maf-orb,
+  .maat-animated-figure[data-pose="speaking"] .maf-mouth--open {
+    animation: none;
+  }
+}
