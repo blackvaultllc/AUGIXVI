@@ -196,6 +196,118 @@ describe("the gesture gate — a line before his first touch is held, not droppe
   });
 });
 
+describe("the silent acceptance — a line the engine never begins (owner voice defect 2026-12-09)", () => {
+  // The defect these pin (his third report of the same
+  // silence, 2026-12-09 ~18:32 CST): on his phone every line
+  // rides the browser engine, and every line's path ran a
+  // bare cancel() (the say path's stop before each line)
+  // followed by an awaited network attempt before speak() —
+  // after which iOS Safari's engine accepts utterances and
+  // begins none of them, silently, with no error event, while
+  // the provider's timed speaking state played out as if she
+  // had spoken. Two repairs are pinned here: stop() never
+  // cancels an idle engine, and a line the engine never
+  // begins is verified against the start event and spoken
+  // again on the engine's own default voice.
+  function stubEngine() {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    const resume = vi.fn();
+    const voices = [{ name: "Google UK English Male", lang: "en-GB" }];
+    const speech = {
+      speak,
+      cancel,
+      resume,
+      getVoices: vi.fn(() => voices),
+      speaking: false,
+      pending: false,
+    };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: unknown = null;
+      listeners = new Map<string, (() => void)[]>();
+      constructor(readonly text: string) {}
+      addEventListener(type: string, cb: () => void) {
+        const list = this.listeners.get(type) ?? [];
+        list.push(cb);
+        this.listeners.set(type, list);
+      }
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    return { speak, cancel, speech };
+  }
+
+  it("stop() leaves an idle engine untouched — no bare cancel before a line", () => {
+    const { cancel } = stubEngine();
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+    provider.stop();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it("stop() still cancels a line that is actually live", async () => {
+    const { cancel } = stubEngine();
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+    await provider.speak("A line underway.", vi.fn());
+    provider.stop();
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it("a line the engine accepts but never begins is spoken again on the engine's own voice", async () => {
+    vi.useFakeTimers();
+    try {
+      const { speak, cancel } = stubEngine();
+      const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+      await provider.speak("Can you hear me now.", vi.fn());
+      expect(speak).toHaveBeenCalledTimes(1);
+      const first = speak.mock.calls[0]?.[0] as { voice: { name: string } | null };
+      // The first attempt rides the picked voice, as standing.
+      expect(first.voice?.name).toBe("Google UK English Male");
+
+      // The engine never fires start: the watchdog finds the
+      // line unbegun, cancels the stuck utterance, and speaks
+      // the line again at once — with NO voice pick, the
+      // engine's own voice, the one road that cannot be
+      // silenced by a pick the device cannot speak.
+      vi.advanceTimersByTime(1200);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(speak).toHaveBeenCalledTimes(2);
+      const second = speak.mock.calls[1]?.[0] as { voice: unknown; text: string };
+      expect(second.text).toBe("Can you hear me now.");
+      expect(second.voice).toBeNull();
+      provider.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a line the engine begins stands — no watchdog retry rides over real speech", async () => {
+    vi.useFakeTimers();
+    try {
+      const { speak } = stubEngine();
+      const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+      await provider.speak("A line she actually says.", vi.fn());
+      const utterance = speak.mock.calls[0]?.[0] as {
+        listeners: Map<string, (() => void)[]>;
+      };
+      for (const cb of utterance.listeners.get("start") ?? []) cb();
+      vi.advanceTimersByTime(5000);
+      expect(speak).toHaveBeenCalledTimes(1);
+      provider.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () => {
   const fakeVoice = (name: string, lang: string) =>
     ({ name, lang }) as SpeechSynthesisVoice;

@@ -177,6 +177,9 @@ export function createVoiceProvider(
   let utterance: SpeechSynthesisUtterance | null = null;
   let animationFrame = 0;
   let generation = 0;
+  // The browser road's start watchdog (see speakWithBrowser):
+  // provider-scope so stop() can stand it down with the line.
+  let speechWatchdog = 0;
 
   const clearAudio = () => {
     bridge.disconnectAudioSource();
@@ -196,67 +199,148 @@ export function createVoiceProvider(
     }
   };
 
+  // THE START WATCHDOG'S BOUND: a healthy engine begins an
+  // utterance in a few hundred milliseconds at the outside.
+  // A line that has produced no start, no end, and no error
+  // inside this window was accepted and never begun — the
+  // silent acceptance named below.
+  const SPEECH_START_WATCHDOG_MS = 1200;
+
   const speakWithBrowser = (text: string, onEnded: () => void) => {
-    try {
-      utterance = new SpeechSynthesisUtterance(text);
-      // The gods' voice (owner order 2026-11-22): the deeper
-      // British man's voice, his volume level at full by default —
-      // never the browser's out-of-the-box default voice.
-      configureSpeechUtterance(utterance, {
-        gender: speakerGender,
-        volume: loadSpeechVolume() * volumeScale,
-      });
-      // UNSTICK THE ENGINE AT THE MOMENT OF SPEAKING (owner
-      // refinement, 2026-12-08): every spoken line passes a
-      // cancel() first (the provider's stop, in the speak path)
-      // and reaches this call only after an awaited network
-      // attempt — and iOS Safari leaves speechSynthesis PAUSED
-      // after exactly that pattern, accepting the utterance and
-      // saying nothing, forever, while the words print. The
-      // engine is resumed in the same breath as the speak, every
-      // line, so a paused engine can never swallow her voice.
-      try {
-        globalThis.speechSynthesis?.resume();
-      } catch {
-        /* engines without a pause state shrug this off */
+    // One line, at most two attempts, one ending: the line's
+    // waiter is released exactly once, by whichever attempt
+    // settles it (see finish below).
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (speechWatchdog) {
+        window.clearTimeout(speechWatchdog);
+        speechWatchdog = 0;
       }
-      globalThis.speechSynthesis?.speak(utterance);
-    } catch (error) {
-      console.error("Browser speech synthesis failed.", error);
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+      }
+      utterance = null;
       bridge.setSpeechLevel(0);
       onEnded();
-      return;
-    }
+    };
 
-    const duration = 600 + text.length * 55;
-    const startedAt = performance.now();
-    // A refused utterance (the engine has no voice to speak
-    // with, or rejects the line outright) ends the speaking
-    // state at once — the mouth must not play out a full fake
-    // duration for words nobody heard (owner order
-    // 2026-12-09: the speaking mark tells the truth too).
-    let engineFailed = false;
-    try {
-      utterance.addEventListener?.("error", () => {
-        engineFailed = true;
-      });
-    } catch {
-      /* an engine without events keeps the timed road */
-    }
-    const animate = () => {
-      const elapsed = performance.now() - startedAt;
-      if (engineFailed || elapsed > duration) {
-        animationFrame = 0;
-        utterance = null;
-        bridge.setSpeechLevel(0);
-        onEnded();
+    const attempt = (useDefaultVoice: boolean) => {
+      // THE ENGINE'S OWN WORD on whether this attempt ever
+      // began: the start event, or an error/end that settles
+      // it first. Until today nothing listened for the start —
+      // the speaking state ran on the timer below whether the
+      // engine said the line or said nothing, so a silently
+      // swallowed line and a spoken one looked exactly alike
+      // from his chair (owner field report 2026-12-09 ~18:32
+      // CST, the third report of the same silence: she waves,
+      // her speaking state plays, he hears no voice).
+      let started = false;
+      // A refused utterance (the engine has no voice to speak
+      // with, or rejects the line outright) ends the speaking
+      // state at once — the mouth must not play out a full fake
+      // duration for words nobody heard (owner order
+      // 2026-12-09: the speaking mark tells the truth too).
+      let engineFailed = false;
+      try {
+        utterance = new SpeechSynthesisUtterance(text);
+        // The gods' voice (owner order 2026-11-22): the deeper
+        // British man's voice, his volume level at full by default —
+        // never the browser's out-of-the-box default voice.
+        configureSpeechUtterance(utterance, {
+          gender: speakerGender,
+          volume: loadSpeechVolume() * volumeScale,
+        });
+        if (useDefaultVoice) {
+          // THE RETRY RIDES THE ENGINE'S OWN VOICE: the one
+          // voice every device is guaranteed to be able to
+          // speak — no pick, so nothing about the pick (a
+          // listed-but-undownloaded voice is the standing
+          // suspect for the silent acceptance) can silence it.
+          try {
+            utterance.voice = null;
+          } catch {
+            /* an engine that refuses the reset keeps the pick */
+          }
+        }
+        // UNSTICK THE ENGINE AT THE MOMENT OF SPEAKING (owner
+        // refinement, 2026-12-08): the engine is resumed in the
+        // same breath as the speak, every line, so a paused
+        // engine can never swallow her voice.
+        try {
+          globalThis.speechSynthesis?.resume();
+        } catch {
+          /* engines without a pause state shrug this off */
+        }
+        globalThis.speechSynthesis?.speak(utterance);
+      } catch (error) {
+        console.error("Browser speech synthesis failed.", error);
+        finish();
         return;
       }
-      const syllable = Math.abs(Math.sin(elapsed / 95)) * (0.5 + 0.5 * Math.sin(elapsed / 410));
-      bridge.setSpeechLevel(0.25 + syllable * 0.75);
-      animationFrame = requestAnimationFrame(animate);
+
+      try {
+        utterance.addEventListener?.("start", () => {
+          started = true;
+        });
+        utterance.addEventListener?.("error", () => {
+          engineFailed = true;
+        });
+      } catch {
+        /* an engine without events keeps the timed road */
+      }
+      const duration = 600 + text.length * 55;
+      const startedAt = performance.now();
+      const animate = () => {
+        const elapsed = performance.now() - startedAt;
+        if (engineFailed || elapsed > duration) {
+          finish();
+          return;
+        }
+        const syllable = Math.abs(Math.sin(elapsed / 95)) * (0.5 + 0.5 * Math.sin(elapsed / 410));
+        bridge.setSpeechLevel(0.25 + syllable * 0.75);
+        animationFrame = requestAnimationFrame(animate);
+      };
+      animate();
+
+      if (!useDefaultVoice) {
+        // THE WATCHDOG (owner voice defect, 2026-12-09 — the
+        // root the earlier fixes never reached): every line on
+        // his phone rides this road, and every line's path ran
+        // a bare cancel() (the say path's stop, below) followed
+        // by an AWAITED network attempt before speak() — the
+        // cancel-then-speak-late pattern after which iOS
+        // Safari's engine accepts utterances and begins none
+        // of them, in complete silence, with no error event.
+        // The prime (2026-12-08) and the resume (same day) each
+        // treated a symptom of that state; neither verified the
+        // line ever started, so the silence survived both. Now
+        // the start is verified: if the engine has not begun
+        // the line inside the bound, the stuck utterance is
+        // cancelled and the line is spoken again AT ONCE, in
+        // the same task, on the engine's own default voice —
+        // and if even that never begins, the timed road ends
+        // the speaking state as before, never a hang.
+        speechWatchdog = window.setTimeout(() => {
+          speechWatchdog = 0;
+          if (settled || started || engineFailed) return;
+          if (animationFrame) {
+            cancelAnimationFrame(animationFrame);
+            animationFrame = 0;
+          }
+          try {
+            globalThis.speechSynthesis?.cancel();
+          } catch {
+            /* the retry's speak rides regardless */
+          }
+          attempt(true);
+        }, SPEECH_START_WATCHDOG_MS);
+      }
     };
-    animate();
+
+    attempt(false);
   };
 
   /**
@@ -434,7 +518,36 @@ export function createVoiceProvider(
         noteHeld();
         held.onEnded();
       }
-      globalThis.speechSynthesis?.cancel();
+      // NO BARE CANCEL AGAINST AN IDLE ENGINE (owner voice
+      // defect, 2026-12-09 — the other half of the root in
+      // speakWithBrowser's watchdog note): the say path calls
+      // stop() before EVERY line, speaking or not, so on the
+      // phone road every line was preceded by a cancel() fired
+      // at an engine that had nothing playing, and the speak
+      // itself landed only after an awaited network attempt —
+      // the exact sequence after which iOS Safari's engine
+      // takes later utterances in silence. A stop now cancels
+      // only what is actually live — this provider's standing
+      // utterance, or the engine's own report of speech
+      // standing or underway — and an idle engine is left
+      // untouched, so the next line's speak meets it clean.
+      try {
+        const synth = globalThis.speechSynthesis;
+        if (utterance || synth?.speaking || synth?.pending) {
+          synth?.cancel();
+        }
+      } catch {
+        /* an engine that cannot report its state keeps the old road */
+        try {
+          globalThis.speechSynthesis?.cancel();
+        } catch {
+          /* no engine here at all */
+        }
+      }
+      if (speechWatchdog) {
+        window.clearTimeout(speechWatchdog);
+        speechWatchdog = 0;
+      }
       if (animationFrame) {
         cancelAnimationFrame(animationFrame);
         animationFrame = 0;

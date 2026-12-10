@@ -109,6 +109,19 @@ import { SandboxRain } from "./SandboxRain";
  *   approved action set.
  * - MILESTONE (a thinking cycle just completed) flashes her
  *   milestone clip for the same brief window Osiris's did.
+ *   THE GOLD GROUND IS OUT OF IT (owner field report
+ *   2026-12-09 ~18:32 CST, watching her live on augi.space:
+ *   "I saw a gold box around her for a second. I didn't like
+ *   it"): the milestone clip was the one seat clip never
+ *   matted — its frames carry a full golden aura GROUND
+ *   baked in, so for the flash's 2.6 seconds the disc around
+ *   her filled solid gold while every other state stands
+ *   figure-only in the rain. The clip is re-matted with the
+ *   poster's own figure matte (the same canonical still the
+ *   clip was generated from): her figure, her expression,
+ *   her motion untouched, the golden ground and its rim cut
+ *   away — in the milestone she stands in the rain like
+ *   every other state, nothing around her but the rain.
  * - SPEAKING is her idle clip with the seat's speaking glow:
  *   her clips are silent and no lip movement is faked.
  * - STILL (the poster) stands wherever a still is needed.
