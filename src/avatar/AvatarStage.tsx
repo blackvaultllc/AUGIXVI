@@ -31,6 +31,7 @@ import {
   CircleDot,
   Coffee,
   Cog,
+  Crown,
   DoorOpen,
   Ear,
   Expand,
@@ -328,6 +329,7 @@ import { SandboxWindow } from "./SandboxWindow";
 import { LibraryWindow } from "./LibraryWindow";
 import { DnaDossierWindow } from "./DnaDossierWindow";
 import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
+import { LifeChessWindow } from "./LifeChessWindow";
 import { EgyptianCalendarWindow } from "./EgyptianCalendarWindow";
 import { EgyptianTimeReadout } from "./EgyptianTimeReadout";
 import { DevicesWindow } from "./DevicesWindow";
@@ -1550,6 +1552,11 @@ export function AvatarStage({
   // 2026-12-09). Owner-only, beside the dossier: opens from
   // Records & safety and from "open my reflection".
   const [reflectionOpen, setReflectionOpen] = useState(false);
+  // THE LIFE CHESS WINDOW: his chess table — his life against
+  // the World, at three levels (owner order 2026-12-10).
+  // Owner-only, beside the dossier and the Reflection: opens
+  // from Records & safety and from "life chess" / "play chess".
+  const [lifeChessOpen, setLifeChessOpen] = useState(false);
   // THE EGYPTIAN CALENDAR WINDOW: the old reckoning — the civil
   // date in its seasons and the seasonal hours, computed in
   // egyptianCalendar.ts (owner order 2026-12-08). Opens from
@@ -3787,6 +3794,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "life-chess") {
+        setLifeChessOpen(true);
+        say(
+          "Life Chess is open — your life against the World, on the table in your command. The World stands at its level and plays to the final piece; it does not resign.",
+        );
+        return;
+      }
       if (room === "egyptian-calendar") {
         setEgyptianOpen(true);
         say(
@@ -5810,6 +5824,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     libraryOpen ||
     dossierOpen ||
     reflectionOpen ||
+    lifeChessOpen ||
     egyptianOpen ||
     deitiesOpen ||
     lawOpen ||
@@ -5919,6 +5934,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
         { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
         { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
+        { icon: Crown, label: "Life Chess", open: () => setLifeChessOpen(true) },
         { icon: Hourglass, label: "Egyptian Calendar", open: () => setEgyptianOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
@@ -6339,6 +6355,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Sparkles}
                     label="The Reflection"
                     onClick={() => setReflectionOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Crown}
+                    label="Life Chess"
+                    onClick={() => setLifeChessOpen(true)}
                   />
                   <CommandAction
                     icon={Hourglass}
@@ -7547,6 +7568,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {libraryOpen && <LibraryWindow onClose={() => setLibraryOpen(false)} />}
       {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
       {reflectionOpen && <OwnerReflectionWindow onClose={() => setReflectionOpen(false)} />}
+      {lifeChessOpen && <LifeChessWindow onClose={() => setLifeChessOpen(false)} />}
       {egyptianOpen && <EgyptianCalendarWindow onClose={() => setEgyptianOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}

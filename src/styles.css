@@ -12787,3 +12787,62 @@
 }
 /* The Status panel's Egyptian line is a door to the full window. */
 .avatar-stage .avatar-hud__egyptian-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ================================================================
+   LIFE CHESS (owner order 2026-12-10): the chess table in his
+   command deck. The board fills its stage — an 8×8 grid of
+   exactly equal cells, no centered square, no dead bands (the
+   sandbox table's final form, carried whole). Deep blue-black
+   machined tiles, a raised frame with a cyan neon edge, gold
+   for his life, red for the World, and every piece of
+   information in the Info overlay.
+   ================================================================ */
+.life-chess { display: flex; flex-direction: column; gap: 0.55rem; height: 100%; min-height: 0; container-type: size; }
+.life-chess__topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
+.life-chess__title { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.life-chess__sub { margin: 0.15rem 0 0; opacity: 0.85; }
+.life-chess__badge { flex: none; padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px solid #22d3ee; color: #a5f3fc; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.life-chess__badge--hot { border-color: #e5484d; color: #fecaca; }
+.life-chess__levelbar { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.life-chess__level { padding: 0.45rem 0.8rem; border-radius: 0.5rem; border: 1px solid rgb(34 211 238 / 45%); background: #0b1220; color: #e2e8f0; font-weight: 700; cursor: pointer; min-height: 2.5rem; }
+.life-chess__level.is-active { border-color: #d4af37; box-shadow: inset 0 0 0 1px #d4af37; color: #fde68a; }
+.life-chess__levelline { margin: 0; font-size: 0.9rem; opacity: 0.85; }
+.life-chess__stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.life-chess__board { flex: 1 1 auto; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 3px solid #22d3ee; border-radius: 0.6rem; overflow: hidden; box-shadow: 0 0 0 2px #0b1220, 0 0 22px rgb(34 211 238 / 35%), inset 0 0 18px rgb(0 0 0 / 55%); background: #0b1220; }
+.life-chess__sq { position: relative; border: none; margin: 0; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+.life-chess__sq--light { background: linear-gradient(145deg, #26355a, #1b2740); }
+.life-chess__sq--dark { background: linear-gradient(145deg, #131c30, #0d1526); }
+.life-chess__sq.is-selected { box-shadow: inset 0 0 0 3px #d4af37, inset 0 0 18px rgb(212 175 55 / 45%); }
+.life-chess__sq.is-last { box-shadow: inset 0 0 0 2px rgb(34 211 238 / 65%); }
+.life-chess__sq.is-selected.is-last { box-shadow: inset 0 0 0 3px #d4af37, inset 0 0 18px rgb(212 175 55 / 45%); }
+.life-chess__coord { position: absolute; top: 2px; left: 4px; font-size: 0.58rem; letter-spacing: 0.03em; color: rgb(226 232 240 / 45%); pointer-events: none; }
+.life-chess__hintdot { position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgb(212 175 55 / 55%); pointer-events: none; }
+.life-chess__hintring { position: absolute; inset: 6%; border-radius: 50%; border: 3px solid rgb(212 175 55 / 70%); pointer-events: none; }
+.life-chess__piece { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; pointer-events: none; max-width: 100%; }
+.life-chess__glyph { font-size: clamp(1.05rem, 5.2cqmin, 2.7rem); }
+.life-chess__piece--life .life-chess__glyph { color: #f5c542; text-shadow: 0 0 6px rgb(0 0 0 / 80%), 0 2px 3px rgb(0 0 0 / 70%); }
+.life-chess__piece--world .life-chess__glyph { color: #f87171; text-shadow: 0 0 6px rgb(0 0 0 / 80%), 0 2px 3px rgb(0 0 0 / 70%); }
+.life-chess__plabel { margin-top: 0.12rem; font-size: clamp(0.5rem, 1.7cqmin, 0.72rem); font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0.05rem 0.3rem; border-radius: 999px; background: rgb(2 6 17 / 78%); }
+.life-chess__piece--life .life-chess__plabel { color: #fde68a; }
+.life-chess__piece--world .life-chess__plabel { color: #fecaca; }
+.life-chess__controls { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.life-chess__btn { padding: 0.45rem 0.8rem; border-radius: 0.5rem; border: 1px solid rgb(148 163 184 / 45%); background: #0b1220; color: #e2e8f0; font-weight: 700; cursor: pointer; min-height: 2.5rem; }
+.life-chess__btn.is-active { border-color: #22d3ee; box-shadow: inset 0 0 0 1px #22d3ee; color: #a5f3fc; }
+.life-chess__standing { margin: 0; font-size: 0.9rem; opacity: 0.85; }
+.life-chess__overlay { position: absolute; inset: 0; z-index: 5; background: rgb(2 6 17 / 72%); display: flex; align-items: stretch; justify-content: center; padding: 0.6rem; }
+.life-chess__panel { flex: 1 1 auto; overflow-y: auto; background: #0d1526; border: 1px solid #22d3ee; border-radius: 0.6rem; padding: 1rem; color: #e2e8f0; }
+.life-chess__panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.life-chess__panel h3 { margin: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+.life-chess__panel h4 { margin: 1rem 0 0.4rem; color: #f5c542; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.95rem; }
+.life-chess__panel p { margin: 0.3rem 0; }
+.life-chess__detail-role { font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.life-chess__detail-role--life { color: #f5c542; }
+.life-chess__detail-role--world { color: #f87171; }
+.life-chess__detail-name { font-size: 1.1rem; font-weight: 800; }
+.life-chess__cap--world { color: #f87171; }
+.life-chess__cap--life { color: #f5c542; }
+.life-chess__list { margin: 0.3rem 0 0.3rem 1.1rem; padding: 0; }
+.life-chess__list li { margin: 0.25rem 0; }
+.life-chess__log { margin: 0.3rem 0 0 1.1rem; padding: 0; }
+.life-chess__log li { margin: 0.25rem 0; }
+.life-chess__log-side { font-weight: 800; color: #a5f3fc; }

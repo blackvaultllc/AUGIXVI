@@ -40,6 +40,7 @@ export type RoomTarget =
   | "library"
   | "dna-dossier"
   | "owner-reflection"
+  | "life-chess"
   | "egyptian-calendar"
   | "listening"
   | "devices"
@@ -166,6 +167,16 @@ const OWNER_REFLECTION_PATTERNS: readonly RegExp[] = [
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:reflection|my\s+reflection)$/,
 ];
 
+// Life Chess (owner order 2026-12-10): his chess table in the
+// command deck — "life chess", "chess", "the chess table",
+// "play chess". Full-string matching keeps these apart from the
+// game patterns ("game" / "legend of logic") and the world
+// patterns ("world of logic"): no game phrase ends in "chess".
+const LIFE_CHESS_PATTERNS: readonly RegExp[] = [
+  /^(?:life\s+chess|chess|chess\s+table|the\s+chess\s+table)$/,
+  /^(?:open|show|play)\s+(?:me\s+)?(?:the\s+)?(?:life\s+chess|chess|chess\s+table)$/,
+];
+
 // The Egyptian Calendar & Time (owner order 2026-12-08): "egyptian
 // calendar", "egyptian time" — the old reckoning, his to follow.
 const EGYPTIAN_CALENDAR_PATTERNS: readonly RegExp[] = [
@@ -235,6 +246,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
   if (OWNER_REFLECTION_PATTERNS.some((p) => p.test(phrase))) return "owner-reflection";
+  if (LIFE_CHESS_PATTERNS.some((p) => p.test(phrase))) return "life-chess";
   if (EGYPTIAN_CALENDAR_PATTERNS.some((p) => p.test(phrase))) return "egyptian-calendar";
   if (LISTENING_PATTERNS.some((p) => p.test(phrase))) return "listening";
   if (DEVICES_PATTERNS.some((p) => p.test(phrase))) return "devices";
