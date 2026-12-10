@@ -7,7 +7,7 @@
  * doesn't." The analytics he asked for, in the TOP-LEFT corner
  * (the options cluster keeps the top-right, untouched):
  *
- *  - THE EAR MARK — LISTENING, lit, while her ear is truly open
+ *  - THE EAR MARK — LISTENING, lit, while the ear is truly open
  *    and recording; STARTING / SENDING while the ear turns or
  *    his captured words are on their way; EAR FAILED with the
  *    reason in plain words when the ear fails; EAR OFF, dark,
@@ -24,12 +24,24 @@
  *    page; there the meter honestly rests and the heard-words
  *    line below carries the proof, exactly as that ear's own
  *    law states.)
- *  - HER VOICE MARK — SPEAKING, lit, while she is speaking her
- *    reply (the same speaking state her seat's glow reads);
- *    QUIET, dark, when she is not.
+ *  - THE SEAT HOLDER'S VOICE MARK — SPEAKING, lit, while the
+ *    seat holder is speaking the reply (the same speaking
+ *    state the seat's glow reads); QUIET, dark, when not.
+ *    THE LABEL FOLLOWS THE SEAT HOLDER (owner field report
+ *    2026-12-10 ~06:41 CST — his screenshot: the cluster read
+ *    "Her voice SPEAKING" while OSIRIS held the seat and his
+ *    was the voice speaking): with Osiris seated the row
+ *    reads HIS VOICE; HER VOICE stands only when Ma'at is
+ *    the one speaking/holding — the stage names the speaker
+ *    of record (its getSpeakerGod law: the explicitly
+ *    addressed god, else the seat's Osiris) and the cluster
+ *    takes the pronoun from that god's own record, the same
+ *    gender the Voice Lab speaks in. The cluster's other
+ *    seat-relative words (the ear's owner in the aria lines)
+ *    follow the same holder.
  *  - THE HEARD WORDS — while he records, the words the ear has
  *    heard so far stand in the readout line, growing as he
- *    speaks (the stage's heardLive, the same words her bar
+ *    speaks (the stage's heardLive, the same words the bar
  *    field carries). No standing placeholder: when there is
  *    nothing heard and nothing failed, the line does not
  *    render at all.
@@ -53,10 +65,10 @@
  *
  * HIDE / SHOW AT HIS WORD: a small key on the cluster hides
  * it; a small ear key stands in the corner to bring it back;
- * and a switch in her three-lines menu carries the same
+ * and a switch in the three-lines menu carries the same
  * choice. The stage owns the standing state and persists it
  * on this device. Small, quiet, gold on black, in the house
- * style — nothing over her, nothing that moves the stage.
+ * style — nothing over the seat, nothing that moves the stage.
  */
 import { useEffect, useState } from "react";
 import { Ear, EyeOff } from "lucide-react";
@@ -67,9 +79,27 @@ import {
   voiceRouteRecord,
   type VoiceRouteRecord,
 } from "./speechVoice";
+import { godVoiceSpec } from "./voiceSettings";
 import type { EarSource } from "./VoiceIndicator";
 
 const IDLE_SNAPSHOT: HearingSnapshot = { state: "idle", supported: true, lastError: null };
+
+/**
+ * THE SEAT HOLDER'S PRONOUN (owner field report 2026-12-10
+ * ~06:41 CST): the possessive the voice row and the cluster's
+ * aria lines carry, taken from the speaker of record's own
+ * record — Ma'at stands outside GOD_VOICES (the lab holds no
+ * Piper assignment for her), so she is named directly, the
+ * same special case the say road keeps; every other god
+ * reads the gender the Voice Lab speaks in (godVoiceSpec).
+ * No speaker named — the seat's holder, Osiris, a man's
+ * voice: HIS.
+ */
+export function seatVoicePossessive(speakerGodId?: string | null): "His" | "Her" {
+  if (speakerGodId === "maat") return "Her";
+  const spec = godVoiceSpec(speakerGodId ?? "osiris");
+  return spec?.gender === "female" ? "Her" : "His";
+}
 
 export function VoiceStatusCluster({
   ear,
@@ -77,30 +107,41 @@ export function VoiceStatusCluster({
   heardLive,
   soundWaiting = false,
   conversing = false,
+  speakerGodId,
   visible,
   onToggleVisible,
 }: {
   /** The stage's ear (or anything shaped like it) — the same
    *  source the Status panel's voice indicator reads. */
   ear: EarSource | null;
-  /** She is speaking her reply — the seat's own speaking state. */
+  /** The seat holder is speaking the reply — the seat's own
+   *  speaking state. */
   speaking: boolean;
+  /** The speaker of record whose voice the voice row names —
+   *  the stage's standing derivation (the explicitly
+   *  addressed god, else the seat's Osiris). The row's label
+   *  and the cluster's aria pronouns follow THIS holder:
+   *  Osiris seated reads HIS VOICE; HER VOICE stands only
+   *  when Ma'at is the one speaking/holding. Absent (a bare
+   *  render), the seat's holder stands: Osiris. */
+  speakerGodId?: string | null;
   /** His words as the ear has heard them so far in this phrase. */
   heardLive: string;
   /** CONVERSATION MODE STANDS (owner order 2026-12-09): the
    *  hands-free talk mode is on — the ear opens and reopens
    *  on its own between turns. One quiet row names the mode
    *  beside the ear's own marks; the marks themselves keep
-   *  their standing law (the ear's real state, her speaking
-   *  state) — the mode row never paints a state of its own.
+   *  their standing law (the ear's real state, the seat
+   *  holder's speaking state) — the mode row never paints a
+   *  state of its own.
    *  Absent (a bare render), the cluster stands as before. */
   conversing?: boolean;
   /** A line stands HELD in the voice provider's gesture gate
-   *  (owner order 2026-12-09): she has something to say and
-   *  the browser will not let her say it until he first
-   *  touches the page. The voice mark reads SOUND WAITING
-   *  while a line stands held — the locked state, visible
-   *  quietly, never a silent swallow. */
+   *  (owner order 2026-12-09): the seat holder has something
+   *  to say and the browser will not let it be said until he
+   *  first touches the page. The voice mark reads SOUND
+   *  WAITING while a line stands held — the locked state,
+   *  visible quietly, never a silent swallow. */
   soundWaiting?: boolean;
   /** His standing choice: the cluster stands or stands down. */
   visible: boolean;
@@ -162,13 +203,20 @@ export function VoiceStatusCluster({
     return () => window.clearInterval(timer);
   }, []);
 
+  // THE SEAT HOLDER'S PRONOUNS: the voice row's label and the
+  // aria lines name the holder the stage named — Osiris
+  // seated, HIS voice and his ear; Ma'at speaking, HERS.
+  const voicePossessive = seatVoicePossessive(speakerGodId);
+  const voicePossessiveLower = voicePossessive.toLowerCase() as "his" | "her";
+  const voiceSubject = voicePossessive === "Her" ? "she" : "he";
+
   if (!visible) {
     return (
       <button
         type="button"
         className="voice-cluster__show"
         onClick={onToggleVisible}
-        aria-label="Show the voice indicators — her ear, the level, her voice"
+        aria-label={`Show the voice indicators — ${voicePossessiveLower} ear, the level, ${voicePossessiveLower} voice`}
         title="Voice indicators — show"
       >
         <Ear aria-hidden="true" size={16} />
@@ -196,7 +244,7 @@ export function VoiceStatusCluster({
       role="status"
       aria-label={
         mark.tone === "live"
-          ? "Voice indicators: she is listening"
+          ? `Voice indicators: ${voiceSubject} is listening`
           : mark.tone === "failed"
             ? `Voice indicators: the ear failed${snapshot.lastError ? `: ${snapshot.lastError}` : ""}`
             : "Voice indicators: the ear is off"
@@ -211,7 +259,7 @@ export function VoiceStatusCluster({
         <div
           className="voice-cluster__meter"
           role="meter"
-          aria-label="Microphone level — measured from her ear"
+          aria-label={`Microphone level — measured from ${voicePossessiveLower} ear`}
           aria-valuemin={0}
           aria-valuemax={LEVEL_SEGMENTS}
           aria-valuenow={lit}
@@ -230,7 +278,7 @@ export function VoiceStatusCluster({
           }`}
         >
           <span className="voice-cluster__dot" aria-hidden="true" />
-          <span className="voice-cluster__label">Her voice</span>
+          <span className="voice-cluster__label">{voicePossessive} voice</span>
           <span className="voice-cluster__word">
             {speaking ? "SPEAKING" : soundWaiting ? "SOUND WAITING" : "QUIET"}
           </span>

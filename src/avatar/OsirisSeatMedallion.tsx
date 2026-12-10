@@ -801,15 +801,18 @@ export function OsirisSeatMedallion({
             </span>
           </button>
         ))}
-        {/* SPEAK UP — HER INITIATIVE'S SILENCE (owner orders
-            2026-12-08 + 2026-12-09): she may speak a
-            suggestion up through her seat; this switch in her
-            menu silences that initiative — his answers are
-            never muted by it. It stood in the strip, then
-            was named for the bar row; with Eyes and History
-            there the row crowds the field on the phone, so
-            by his fallback it stands HERE, a labeled switch
-            beside her abilities. The stage owns the state. */}
+        {/* SPEAK UP — HIS INITIATIVE'S SILENCE (owner orders
+            2026-12-08 + 2026-12-09; the label corrected
+            2026-12-10 — it read "her suggestions" from the
+            seat's Ma'at era while its own aria-label already
+            read "his"): he may speak a suggestion up through
+            his seat; this switch in his menu silences that
+            initiative — his answers are never muted by it. It
+            stood in the strip, then was named for the bar row;
+            with Eyes and History there the row crowds the
+            field on the phone, so by his fallback it stands
+            HERE, a labeled switch beside his abilities. The
+            stage owns the state. */}
         {onToggleInitiative && (
           <button
             type="button"
@@ -824,20 +827,21 @@ export function OsirisSeatMedallion({
             title={
               initiativeMuted
                 ? "His suggestions are silenced — tap to let him speak up"
-                : "She may speak up with a suggestion — tap to silence that"
+                : "He may speak up with a suggestion — tap to silence that"
             }
             onClick={onToggleInitiative}
           >
             {initiativeMuted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-            <span className="osiris-medallion__ability-label">Speak up — her suggestions</span>
+            <span className="osiris-medallion__ability-label">Speak up — his suggestions</span>
             <span className="osiris-medallion__ability-state">{initiativeMuted ? "Hushed" : "On"}</span>
           </button>
         )}
         {/* THE VOICE INDICATORS SWITCH (owner order, voice
-            call 2026-12-09): the top-left cluster — her ear's
-            mark, the measured level, her voice's mark, his
-            heard words — hides or shows at his word, here as
-            in the corner itself. The stage owns the state. */}
+            call 2026-12-09): the top-left cluster — the ear's
+            mark, the measured level, the seat holder's voice
+            mark, his heard words — hides or shows at his word,
+            here as in the corner itself. The stage owns the
+            state. */}
         {onToggleVoiceCluster && (
           <button
             type="button"

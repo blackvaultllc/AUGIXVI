@@ -7601,20 +7601,29 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           that give me the analytics if she's actually
           listening, is my voice being heard." The cluster
           stands at the top-LEFT (the top bar keeps the
-          top-right, untouched): her ear's mark lit while she
+          top-right, untouched): the ear's mark lit while it
           records, the measured level meter off the same ear
-          feed the Status panel's graph reads, her voice's
-          mark while she speaks, and his heard words as they
-          land. It reads the stage's one ear and the seat's
-          own speaking state — the same expression her
-          medallion's speaking glow reads below. He hides or
-          shows it at his word; the choice persists. */}
+          feed the Status panel's graph reads, the seat
+          holder's voice mark while he speaks, and his heard
+          words as they land. It reads the stage's one ear and
+          the seat's own speaking state — the same expression
+          the medallion's speaking glow reads below. He hides
+          or shows it at his word; the choice persists. */}
       {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
         <VoiceStatusCluster
           ear={earRef.current}
           speaking={
             (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"
           }
+          // The speaker of record, the stage's standing
+          // derivation (getSpeakerGod's law): the explicitly
+          // addressed god — any standing non-default addressee
+          // is explicit by applyAddressee's own marking — else
+          // the seat's Osiris. The cluster's voice label
+          // follows this holder (owner field report 2026-12-10
+          // ~06:41 CST: "Her voice" stood while Osiris held
+          // the seat).
+          speakerGodId={addressee === DEFAULT_ADDRESSEE ? "osiris" : addressee}
           heardLive={heardLive}
           soundWaiting={soundWaiting}
           conversing={conversationOn}

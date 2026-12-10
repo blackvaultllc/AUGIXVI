@@ -87,6 +87,35 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
     expect(html).toContain('title="Osiris — tap to turn the chat to him"');
   });
 
+  it("his menu's Speak up switch names HIS suggestions — label, aria, and title in one voice (2026-12-10)", () => {
+    // The Ma'at-era copy read "her suggestions" on the
+    // visible label while its own aria-label already read
+    // "his" — the seat-relative label follows the seat
+    // holder, as the voice cluster's does.
+    const html = renderToStaticMarkup(
+      <OsirisSeatMedallion
+        ready
+        avatarState="IDLE"
+        voiceListening={false}
+        acting={false}
+        speaking={false}
+        anchored={false}
+        onToggleAnchor={() => undefined}
+        onResetWindow={() => undefined}
+        onOpenMenu={() => undefined}
+        onMinimizeWindow={() => undefined}
+        onSelectFace={() => undefined}
+        onDirectMessage={() => undefined}
+        toolsOpen
+        onToggleInitiative={() => undefined}
+      />,
+    );
+    expect(html).toContain("Speak up — his suggestions");
+    expect(html).toContain("He may speak up with a suggestion");
+    expect(html).not.toContain("her suggestions");
+    expect(html).not.toContain("She may speak up");
+  });
+
   it("no plate stands in his seat, and no bubble either — the voice-first law carried over", () => {
     const html = renderSeat();
     expect(html).not.toContain("__plate");

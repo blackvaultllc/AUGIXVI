@@ -3,7 +3,7 @@ import path from "node:path";
 import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { VoiceStatusCluster } from "@/avatar/VoiceStatusCluster";
+import { VoiceStatusCluster, seatVoicePossessive } from "@/avatar/VoiceStatusCluster";
 import { noteSayRoadPick, noteSpeechVoicePick } from "@/avatar/speechVoice";
 import { MaatMedallion } from "@/avatar/MaatMedallion";
 import type { EarSource } from "@/avatar/VoiceIndicator";
@@ -373,6 +373,106 @@ describe("the readout rows — the device facts (fourth voice pass, owner field 
   it("no face on the page — no face row stands", () => {
     const { container } = renderCluster();
     expect(container.querySelector(".voice-cluster__face")).toBeNull();
+  });
+});
+
+describe("the voice label follows the seat holder (owner field report 2026-12-10 ~06:41 CST)", () => {
+  it("Osiris seated, the row reads HIS VOICE — a bare render stands with the seat's holder", () => {
+    const { container } = renderCluster();
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.textContent).toContain("His voice");
+    expect(row?.textContent).not.toContain("Her voice");
+  });
+
+  it("the stage's seat holder named outright: Osiris reads HIS VOICE", () => {
+    const { container } = renderCluster({ speakerGodId: "osiris" });
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.textContent).toContain("His voice");
+    expect(row?.textContent).not.toContain("Her voice");
+  });
+
+  it("Ma'at the one speaking/holding, the row reads HER VOICE", () => {
+    const { container } = renderCluster({ speakerGodId: "maat", speaking: true });
+    const row = container.querySelector(".voice-cluster__voice");
+    expect(row?.classList.contains("is-live")).toBe(true);
+    expect(row?.textContent).toContain("Her voice");
+    expect(row?.textContent).toContain("SPEAKING");
+    expect(row?.textContent).not.toContain("His voice");
+  });
+
+  it("the possessive is taken from the speaker's own record — gods his, goddesses and Ma'at hers", () => {
+    expect(seatVoicePossessive("osiris")).toBe("His");
+    expect(seatVoicePossessive("montu")).toBe("His");
+    expect(seatVoicePossessive("anubis")).toBe("His");
+    expect(seatVoicePossessive("maat")).toBe("Her");
+    expect(seatVoicePossessive("naunet")).toBe("Her");
+    expect(seatVoicePossessive("amunet")).toBe("Her");
+    expect(seatVoicePossessive(undefined)).toBe("His");
+    expect(seatVoicePossessive(null)).toBe("His");
+  });
+
+  it("the cluster's aria lines follow the same holder — his ear with Osiris, hers with Ma'at", () => {
+    const his = renderCluster({ visible: false });
+    expect(
+      his.container.querySelector(".voice-cluster__show")?.getAttribute("aria-label"),
+    ).toContain("his ear, the level, his voice");
+    his.unmount();
+    const hers = renderCluster({ visible: false, speakerGodId: "maat" });
+    expect(
+      hers.container.querySelector(".voice-cluster__show")?.getAttribute("aria-label"),
+    ).toContain("her ear, the level, her voice");
+    hers.unmount();
+    const listening = { state: "listening", supported: true, lastError: null } as const;
+    const hersLive = renderCluster({ ear: fakeEar(listening).ear, speakerGodId: "maat" });
+    expect(
+      hersLive.container.querySelector(".voice-cluster")?.getAttribute("aria-label"),
+    ).toBe("Voice indicators: she is listening");
+    expect(
+      hersLive.container
+        .querySelector(".voice-cluster__meter")
+        ?.getAttribute("aria-label"),
+    ).toContain("measured from her ear");
+    hersLive.unmount();
+    const hisLive = renderCluster({ ear: fakeEar(listening).ear, speakerGodId: "osiris" });
+    expect(
+      hisLive.container.querySelector(".voice-cluster")?.getAttribute("aria-label"),
+    ).toBe("Voice indicators: he is listening");
+    expect(
+      hisLive.container
+        .querySelector(".voice-cluster__meter")
+        ?.getAttribute("aria-label"),
+    ).toContain("measured from his ear");
+  });
+
+  it("the stage names the speaker of record for the cluster — the addressed god, else the seat's Osiris", () => {
+    expect(stageSource).toContain(
+      'speakerGodId={addressee === DEFAULT_ADDRESSEE ? "osiris" : addressee}',
+    );
+  });
+
+  it("the box stands placed, not jammed in the corner — a clear left margin, the cap reserving it (§64)", () => {
+    const css = readFileSync(
+      path.join(process.cwd(), "src/avatar/stage-fix-round.css"),
+      "utf8",
+    );
+    const block = css.slice(css.indexOf(".avatar-stage .voice-cluster {"));
+    const rule = block.slice(0, block.indexOf("}"));
+    expect(rule).toContain("top: 1rem;");
+    expect(rule).toContain("left: 1.25rem;");
+    // The reserve carries the wider margin at every width:
+    // §64's rule and the phone block speak the same cap, and
+    // the old narrower reserve stands nowhere.
+    expect(css.split("calc(100vw - 13.25rem)").length - 1).toBe(2);
+    expect(css).not.toContain("100vw - 12.75rem");
+    const show = css.slice(css.indexOf(".avatar-stage .voice-cluster__show {"));
+    expect(show.slice(0, show.indexOf("}"))).toContain("left: 1.25rem;");
+    // The voice row's word stands on its own line at phone
+    // widths (§64's whole-word law): the capped rows box
+    // cannot hold "His voice" and SPEAKING — let alone SOUND
+    // WAITING — on one line, and the word reads whole.
+    const phoneBlock = css.slice(css.indexOf("THE TOP-BAR CAP HOLDS AT PHONE WIDTHS TOO"));
+    expect(phoneBlock).toContain(".avatar-stage .voice-cluster__voice {");
+    expect(phoneBlock).toContain(".avatar-stage .voice-cluster__voice .voice-cluster__word {");
   });
 });
 

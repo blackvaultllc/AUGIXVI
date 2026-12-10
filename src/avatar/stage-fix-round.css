@@ -4335,8 +4335,8 @@
    ================================================================ */
 .avatar-stage .voice-cluster {
   position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
+  top: 1rem;
+  left: 1.25rem;
   z-index: 60;
   display: flex;
   align-items: flex-start;
@@ -4346,13 +4346,20 @@
      under the top-right icon row and its hide key stood on
      the menu button): the bar is four 2.3rem buttons and
      three 0.5rem gaps (10.7rem) standing 0.75rem off the
-     right edge; the cluster stands 0.75rem off the left. The
-     cap below reserves the bar's whole measure plus a
-     breathing gap at EVERY width, so the panel sizes to its
-     content and stops clear of the icons — on a 390px phone
-     it gives the panel 186px, on anything wider the standing
-     15.5rem cap governs as before. */
-  max-width: min(15.5rem, calc(100vw - 12.75rem));
+     right edge. The cap below reserves the bar's whole
+     measure plus a breathing gap at EVERY width, so the
+     panel sizes to its content and stops clear of the icons.
+     PLACED, NOT JAMMED IN THE CORNER (owner field report
+     2026-12-10 ~06:41 CST — "Information box too left"): the
+     box stands a clear 1.25rem off the left edge and 1rem
+     under the top, and the cap widened by the same half-rem
+     the margin grew — so at 390px the panel is 178px wide
+     with its right edge at 198px, the exact edge the
+     measured pass before it proved clear of the icon bar
+     (whose left edge stands at 206.8px), while the left
+     margin is now a visible placement, not a corner jam. On
+     anything wider the standing 15.5rem cap governs. */
+  max-width: min(15.5rem, calc(100vw - 13.25rem));
   padding: 0.5rem 0.55rem 0.5rem 0.65rem;
   border-radius: 0.5rem;
   border: 1px solid rgb(255 217 77 / 50%);
@@ -4430,6 +4437,16 @@
   white-space: normal;
   overflow-wrap: break-word;
 }
+/* THE VOICE ROW READS WHOLE TOO (owner field report
+   2026-12-10 ~06:41 CST, measured at 390px): the capped
+   panel's rows box is ~130px on his phone, and the voice
+   row — label and word on one line — measures ~151px
+   (SOUND WAITING, its widest word, ~172px): the word
+   overflowed the rows box toward the hide key. At phone
+   widths (the media block below) the row takes the pick
+   row's treatment: its word stands on its own line under
+   the label, at the rows' full width, so it reads whole.
+   At standing widths the one-line row stands as before. */
 .avatar-stage .voice-cluster__face .voice-cluster__word {
   min-width: 0;
   overflow: hidden;
@@ -4498,8 +4515,8 @@
 }
 .avatar-stage .voice-cluster__show {
   position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
+  top: 1rem;
+  left: 1.25rem;
   z-index: 60;
   display: grid;
   place-items: center;
@@ -4527,12 +4544,27 @@
        right edge ran 31px under the top-right icon row, the
        exact overlap in his screenshot. The cap is §64's: the
        bar's whole measure plus the breathing gap, reserved at
-       every width. */
-    max-width: min(15.5rem, calc(100vw - 12.75rem));
+       every width — since 2026-12-10 ~06:41 CST with the
+       placed box's wider left margin inside the reserve
+       (100vw - 13.25rem), so this block and §64 never part. */
+    max-width: min(15.5rem, calc(100vw - 13.25rem));
     padding: 0.42rem 0.45rem 0.42rem 0.55rem;
   }
   .avatar-stage .voice-cluster__row {
     font-size: 0.74rem;
+  }
+  /* The voice row's word stands on its own line at phone
+     widths (§64's whole-word law): the capped rows box
+     cannot hold label and word on one line, and the word
+     reads whole or not at all. */
+  .avatar-stage .voice-cluster__voice {
+    flex-wrap: wrap;
+  }
+  .avatar-stage .voice-cluster__voice .voice-cluster__word {
+    flex: 1 1 100%;
+    padding-left: 1rem;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
   .avatar-stage .voice-cluster__readout {
     font-size: 0.76rem;
