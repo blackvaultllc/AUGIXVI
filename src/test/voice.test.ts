@@ -308,6 +308,143 @@ describe("the silent acceptance — a line the engine never begins (owner voice 
   });
 });
 
+describe("the unproven engine — the fourth report: no voice at startup (owner voice defect 2026-12-09 ~19:59 CST)", () => {
+  // The defect these pin: he opened the construct on his
+  // phone, she sat there, and NO voice came at all — the
+  // greeting included. His gestures (the gate name, the
+  // sign-in) all land before the voice provider exists, so
+  // the unlock's prime never fires in the provider's life;
+  // the stage fires her greeting on a timer; and every line
+  // still awaited the Piper fetch (a guaranteed 503 on the
+  // online surface) before speak() — an unprimed iOS engine
+  // swallows such lines whole, the one watchdog re-speak
+  // dies the same death outside any gesture, and the timed
+  // road ended the line as if she had spoken. The repairs
+  // pinned here: until an utterance start PROVES the
+  // engine, a line rides the browser road at once in the
+  // caller's own task (no network first); and a line no
+  // attempt could begin on an unproven engine DEFERS to
+  // his next touch — SOUND WAITING lit, waiter unreleased —
+  // instead of ending unheard.
+  function stubEngine() {
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    const resume = vi.fn();
+    const voices = [{ name: "Google UK English Male", lang: "en-GB" }];
+    const speech = {
+      speak,
+      cancel,
+      resume,
+      getVoices: vi.fn(() => voices),
+      speaking: false,
+      pending: false,
+    };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: unknown = null;
+      listeners = new Map<string, (() => void)[]>();
+      constructor(readonly text: string) {}
+      addEventListener(type: string, cb: () => void) {
+        const list = this.listeners.get(type) ?? [];
+        list.push(cb);
+        this.listeners.set(type, list);
+      }
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    return { speak, cancel, speech };
+  }
+
+  it("the first line takes the browser road at once — no network attempt stands before speak()", async () => {
+    const { speak } = stubEngine();
+    // A Piper fetch that never settles: on the old road the
+    // line's speak() waited behind it and landed outside
+    // every gesture; the fetch must not even be attempted
+    // before the engine is proven.
+    const fetchSpy = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal("fetch", fetchSpy);
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+    const pending = provider.speak("I am Ma'at, and I hold this seat.", vi.fn());
+    // The speak landed synchronously, in the caller's task.
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await pending;
+    provider.stop();
+  });
+
+  it("a line no attempt could begin on an unproven engine is deferred to his next touch, not ended unheard", async () => {
+    vi.useFakeTimers();
+    try {
+      const { speak } = stubEngine();
+      const bridge = new AvatarBridge();
+      const provider = createVoiceProvider(bridge, { voiceId: "" });
+      const ended = vi.fn();
+
+      await provider.speak("I am Ma'at, and I hold this seat.", ended);
+      expect(speak).toHaveBeenCalledTimes(1);
+      // First watchdog: the stuck line is re-spoken on the
+      // engine's own voice (the standing repair).
+      vi.advanceTimersByTime(1200);
+      expect(speak).toHaveBeenCalledTimes(2);
+      // The retry never begins either: on an unproven engine
+      // that is the unprimed signature — the line now DEFERS.
+      // The mark stands and the waiter is NOT released: she
+      // has not spoken, and nothing may proceed as if she had.
+      vi.advanceTimersByTime(1200);
+      expect(bridge.soundWaiting).toBe(true);
+      expect(ended).not.toHaveBeenCalled();
+
+      // His next touch speaks the held line inside the
+      // gesture (the primer rides the same dispatch; the
+      // held line is the last word the engine is handed).
+      window.dispatchEvent(new Event("pointerdown"));
+      expect(bridge.soundWaiting).toBe(false);
+      const texts = speak.mock.calls.map(
+        (call) => (call[0] as { text: string }).text,
+      );
+      expect(texts[texts.length - 1]).toBe("I am Ma'at, and I hold this seat.");
+      provider.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("once a line has begun, later lines take the network road again", async () => {
+    const { speak } = stubEngine();
+    const fetchSpy = vi.fn(() => Promise.reject(new Error("no Piper here")));
+    vi.stubGlobal("fetch", fetchSpy);
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+    await provider.speak("The first line.", vi.fn());
+    expect(fetchSpy).not.toHaveBeenCalled();
+    const first = speak.mock.calls[0]?.[0] as {
+      listeners: Map<string, (() => void)[]>;
+    };
+    for (const cb of first.listeners.get("start") ?? []) cb();
+
+    // The engine is proven now: the next line tries Piper
+    // first (the fetch fires) and falls back to the browser
+    // when Piper does not answer — the standing roads.
+    await provider.speak("The second line.", vi.fn());
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/say",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const texts = speak.mock.calls.map(
+      (call) => (call[0] as { text: string }).text,
+    );
+    expect(texts).toContain("The second line.");
+    provider.stop();
+  });
+});
+
 describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () => {
   const fakeVoice = (name: string, lang: string) =>
     ({ name, lang }) as SpeechSynthesisVoice;

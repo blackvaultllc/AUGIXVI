@@ -72,6 +72,39 @@ export function createVoiceProvider(
   let gestureUnlocked = false;
   let heldLine: { text: string; onEnded: () => void; godId: string | undefined } | null = null;
   let flushHeld: () => void = () => undefined;
+  // THE ENGINE'S PROVEN START (owner voice defect, 2026-12-09,
+  // the FOURTH report of the same silence — ~19:59 CST, at
+  // STARTUP: he opened the construct, she sat there, and no
+  // voice came at all): this flag is the one fact every earlier
+  // fix lacked. It stands true only when an utterance's start
+  // event has actually been heard from the engine in this
+  // provider's life — the engine demonstrably began a line.
+  // Until it stands, NO line from this provider waits on a
+  // network attempt before speaking (see dispatchSpeak below),
+  // and a line the engine accepts but never begins is not
+  // merely retried once and dropped — it is DEFERRED to his
+  // next touch (see the deferral in speakWithBrowser), because
+  // on his phone the standing flow defeats every earlier cure:
+  // his gestures (the gate name, the sign-in taps) all land
+  // BEFORE this provider exists, so the unlock's prime — the
+  // only in-gesture utterance — never fires in the provider's
+  // life before the greeting; the stage, seeing hasBeenActive,
+  // fires her greeting on a 600ms timer; and that speak, called
+  // from a timer after an awaited 503 fetch, is the unprimed
+  // engine's first-ever utterance, which iOS Safari swallows
+  // in silence. The 1200ms watchdog's one re-speak dies the
+  // same death — it too lands outside any gesture, on an
+  // engine still unprimed — and the timed road then ended the
+  // line as if she had spoken. Prime, resume, cancel-discipline
+  // and the verified start each treated one symptom; the
+  // engine was simply never once spoken to inside a gesture.
+  let enginePrimed = false;
+  // The deferred line's failsafe (see the deferral below):
+  // a line waiting for his touch is released by the touch or
+  // by this bound, never held past it, so no state machine
+  // can hang on a line that waits forever.
+  let deferTimer = 0;
+  const DEFER_FAILSAFE_MS = 60_000;
   const noteHeld = () => {
     try {
       bridge.setSoundWaiting(heldLine !== null);
@@ -150,6 +183,18 @@ export function createVoiceProvider(
           const primer = new SpeechSynthesisUtterance("a");
           primer.volume = 0;
           try {
+            // The primer's start is one of the two events
+            // that can prove the engine (see enginePrimed
+            // above): if even the silent letter begins, the
+            // engine is primed and later lines may take the
+            // network roads again.
+            primer.addEventListener?.("start", () => {
+              enginePrimed = true;
+            });
+          } catch {
+            /* an engine without events proves itself on a real line instead */
+          }
+          try {
             synth.resume();
           } catch {
             /* an engine without a pause state must not cost the primer */
@@ -165,9 +210,29 @@ export function createVoiceProvider(
       // first touches the page, not never.
       gestureUnlocked = true;
       flushHeld();
+      // THE UNLOCK STANDS UNTIL THE ENGINE IS PROVEN (owner
+      // voice defect, 2026-12-09, fourth report): this
+      // listener used to stand down after the FIRST gesture
+      // ({ once: true }) whether or not the prime ever began
+      // a sound — and in his standing flow it never fires at
+      // all before the greeting, because his gestures land on
+      // the gate and the sign-in, before this provider
+      // exists. Now the unlock rides every gesture until an
+      // utterance start proves the engine, then removes
+      // itself: the gesture that finally primes her also
+      // flushes the deferred greeting (flushHeld above), so
+      // the first thing the proven engine says is her line.
+      if (enginePrimed) {
+        try {
+          globalThis.removeEventListener?.("pointerdown", unlock);
+          globalThis.removeEventListener?.("keydown", unlock);
+        } catch {
+          /* a listener that cannot be removed simply no-ops above */
+        }
+      }
     };
-    globalThis.addEventListener?.("pointerdown", unlock, { once: true });
-    globalThis.addEventListener?.("keydown", unlock, { once: true });
+    globalThis.addEventListener?.("pointerdown", unlock);
+    globalThis.addEventListener?.("keydown", unlock);
   } catch {
     /* listener registration must never break the provider */
   }
@@ -227,6 +292,50 @@ export function createVoiceProvider(
       onEnded();
     };
 
+    // THE DEFERRAL (owner voice defect, 2026-12-09, fourth
+    // report): a line that BOTH attempts failed to begin on
+    // an engine that has never once been proven is not ended
+    // as if spoken — it is handed to the gate's hold, the
+    // SOUND WAITING mark stands on the bridge where he can
+    // see it, and his next touch speaks the line inside that
+    // gesture (the unlock's flush rides dispatchSpeak, whose
+    // unproven-engine road is this very function, called in
+    // the gesture's own task). The failsafe bound releases
+    // the waiter if no touch ever comes, so nothing hangs.
+    const defer = () => {
+      if (settled) return;
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+      }
+      if (speechWatchdog) {
+        window.clearTimeout(speechWatchdog);
+        speechWatchdog = 0;
+      }
+      try {
+        globalThis.speechSynthesis?.cancel();
+      } catch {
+        /* the hold rides regardless of the engine's answer */
+      }
+      utterance = null;
+      bridge.setSpeechLevel(0);
+      // The newest line stands, as at the gate: an older held
+      // line's waiter is released, never hung.
+      heldLine?.onEnded();
+      const settleFromDefer = () => finish();
+      heldLine = { text, onEnded: settleFromDefer, godId: undefined };
+      noteHeld();
+      if (deferTimer) window.clearTimeout(deferTimer);
+      deferTimer = window.setTimeout(() => {
+        deferTimer = 0;
+        if (heldLine?.onEnded === settleFromDefer) {
+          heldLine = null;
+          noteHeld();
+        }
+        finish();
+      }, DEFER_FAILSAFE_MS);
+    };
+
     const attempt = (useDefaultVoice: boolean) => {
       // THE ENGINE'S OWN WORD on whether this attempt ever
       // began: the start event, or an error/end that settles
@@ -284,6 +393,11 @@ export function createVoiceProvider(
       try {
         utterance.addEventListener?.("start", () => {
           started = true;
+          // A begun line is the engine's proof (see
+          // enginePrimed above): from here the configured
+          // roads may carry later lines, and no line ever
+          // needs the deferral again.
+          enginePrimed = true;
         });
         utterance.addEventListener?.("error", () => {
           engineFailed = true;
@@ -336,6 +450,27 @@ export function createVoiceProvider(
             /* the retry's speak rides regardless */
           }
           attempt(true);
+        }, SPEECH_START_WATCHDOG_MS);
+      } else {
+        // THE RETRY'S OWN WATCHDOG (owner voice defect,
+        // 2026-12-09, fourth report): the first watchdog's
+        // re-speak was the end of the road — if it too never
+        // began, the timed animation simply played out and
+        // the line ended unheard, indistinguishable from
+        // speech. On an engine that has never been proven,
+        // that second silent acceptance is exactly the
+        // unprimed-engine signature, and the cure is not a
+        // third blind attempt in another timer task: the
+        // line DEFERS to his next touch (see defer above),
+        // which speaks it inside a gesture — the one road
+        // an unprimed engine cannot refuse. On a proven
+        // engine the retry's failure is a different fault
+        // and the timed road ends the line as before.
+        speechWatchdog = window.setTimeout(() => {
+          speechWatchdog = 0;
+          if (settled || started || engineFailed) return;
+          if (enginePrimed) return;
+          defer();
         }, SPEECH_START_WATCHDOG_MS);
       }
     };
@@ -487,14 +622,48 @@ export function createVoiceProvider(
       }
   };
 
+  // THE FIRST LINE RIDES THE ENGINE DIRECTLY (owner voice
+  // defect, 2026-12-09, fourth report): until an utterance
+  // start has PROVEN the engine (enginePrimed above), a line
+  // takes the browser road at once, in the caller's own task
+  // — no awaited network attempt (the Piper fetch that 503s
+  // on the online surface, the cloud voice fetch) stands
+  // between the call and speak(). That ordering is the whole
+  // repair for the startup greeting: when the stage's first
+  // interaction fires her line, speak() lands inside the
+  // gesture itself; when the line fires from the stage's
+  // timer (his sign-in already spent the session's gestures
+  // before this provider existed), it at least lands at once,
+  // and if the unproven engine swallows it anyway, the
+  // verified-start watchdogs defer it to his next touch
+  // instead of ending it unheard. Once a line has begun, the
+  // configured roads carry later lines as they always have.
+  const dispatchSpeak = (
+    text: string,
+    onEnded: () => void,
+    godId?: string,
+  ): Promise<void> => {
+    if (!enginePrimed) {
+      speakWithBrowser(text, onEnded);
+      return Promise.resolve();
+    }
+    return speakNow(text, onEnded, godId);
+  };
+
   // The gate's release (see THE GESTURE GATE above): the
   // unlock gesture calls this; the held line speaks at once,
-  // through the very same road an unlocked line takes.
+  // through the very same road an unlocked line takes —
+  // inside the gesture's own task, which is the one road an
+  // unproven engine cannot refuse (see dispatchSpeak above).
   flushHeld = () => {
+    if (deferTimer) {
+      window.clearTimeout(deferTimer);
+      deferTimer = 0;
+    }
     const held = heldLine;
     heldLine = null;
     noteHeld();
-    if (held) void speakNow(held.text, held.onEnded, held.godId);
+    if (held) void dispatchSpeak(held.text, held.onEnded, held.godId);
   };
 
   return {
@@ -508,10 +677,14 @@ export function createVoiceProvider(
         noteHeld();
         return Promise.resolve();
       }
-      return speakNow(text, onEnded, godId);
+      return dispatchSpeak(text, onEnded, godId);
     },
     stop() {
       generation += 1;
+      if (deferTimer) {
+        window.clearTimeout(deferTimer);
+        deferTimer = 0;
+      }
       if (heldLine) {
         const held = heldLine;
         heldLine = null;
