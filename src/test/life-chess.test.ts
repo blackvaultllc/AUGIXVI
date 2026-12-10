@@ -12,6 +12,7 @@ import {
   applyMove,
   chooseWorldMove,
   createInitialState,
+  describeMove,
   gameStatus,
   isInCheck,
   legalMovesFrom,
@@ -228,6 +229,34 @@ describe("life chess — the World's levels", () => {
       expect(move).not.toBeNull();
       expect(allLegalMoves(s, "world")).toContainEqual(move);
     }
+  });
+
+  it("a scripted game at Level 2 runs moves on both sides, in the pieces' names", () => {
+    // His scripted opening: Camera 5 forward two, the Truck out,
+    // Camera 4 forward two — the World answers each at Level 2.
+    const script: [number, number, number, number][] = [
+      [6, 4, 4, 4], // Security Camera 5 e2→e4
+      [7, 6, 5, 5], // The Drone Bee g1→f3
+      [6, 3, 4, 3], // Security Camera 4 d2→d4
+    ];
+    let s = createInitialState();
+    const spoken: string[] = [];
+    for (const [fr, fc, tr, tc] of script) {
+      const mine = findMove(s, fr, fc, tr, tc);
+      const played = applyMove(s, mine);
+      spoken.push(describeMove(s, mine, played.captured, played.piece));
+      s = played.state;
+      const answer = chooseWorldMove(s, 2, () => 0.5);
+      expect(answer).not.toBeNull();
+      const reply = applyMove(s, answer as ChessMove);
+      expect(reply.piece.side).toBe("world");
+      spoken.push(describeMove(s, answer as ChessMove, reply.captured, reply.piece));
+      s = reply.state;
+      expect(gameStatus(s).over).toBe(false);
+    }
+    expect(spoken[0]).toContain("Security Camera 5 (Pawn) e2 → e4");
+    expect(spoken[2]).toContain("The Drone Bee (Knight) g1 → f3");
+    expect(spoken.filter((t) => t.includes("(Pawn)") || t.includes("(Knight)"))).toHaveLength(6);
   });
 
   it("from the opening, every level answers with a legal move", () => {
