@@ -65,7 +65,32 @@ export function speechAudioGain(volume: number = loadSpeechVolume()): number {
   return clamp01(volume) * SPEECH_AUDIO_GAIN;
 }
 
-type VoiceLike = Pick<SpeechSynthesisVoice, "name" | "lang">;
+type VoiceLike = Pick<SpeechSynthesisVoice, "name" | "lang"> & {
+  voiceURI?: string;
+};
+
+/**
+ * A VOICE'S QUALITY TIER (owner field report 2026-12-09 ~22:07
+ * CST — "the voice of Osiris sounds too robotic"): on Apple
+ * devices the SAME named voice ships in grades, and the grade
+ * rides the voiceURI — com.apple.voice.compact.* is the small
+ * robotic build every device carries by default, .enhanced.*
+ * and .premium.* are the full voices a device downloads. The
+ * name alone cannot tell them apart ("Daniel" is both), so a
+ * pick that reads only names takes whichever namesake the list
+ * puts first — on his phone, the compact one. The tier reads
+ * name and voiceURI together: premium 3, enhanced / neural /
+ * natural 2, unmarked (a standard full voice) 1, compact 0.
+ */
+export type SpeechVoiceQuality = 0 | 1 | 2 | 3;
+
+export function speechVoiceQuality(voice: VoiceLike): SpeechVoiceQuality {
+  const id = `${voice.name} ${voice.voiceURI ?? ""}`.toLowerCase();
+  if (id.includes("premium")) return 3;
+  if (id.includes("enhanced") || id.includes("neural") || id.includes("natural")) return 2;
+  if (id.includes("compact")) return 0;
+  return 1;
+}
 
 const FEMALE_NAME_HINTS = [
   "female",
@@ -140,6 +165,22 @@ function isEnglish(voice: VoiceLike): boolean {
   return voice.lang.toLowerCase().replace("_", "-").startsWith("en");
 }
 
+/** The best voice in one rung of the ladder: highest quality
+ *  tier wins; ties keep the list's own order. */
+function bestInClass<T extends VoiceLike>(
+  voices: readonly T[],
+  match: (voice: T) => boolean,
+): T | null {
+  let best: T | null = null;
+  for (const voice of voices) {
+    if (!match(voice)) continue;
+    if (best === null || speechVoiceQuality(voice) > speechVoiceQuality(best)) {
+      best = voice;
+    }
+  }
+  return best;
+}
+
 /**
  * Pick the standing voice for a speaker. For the gods (male): the
  * deeper British man's voice first. A voice KNOWN to be a man's
@@ -152,25 +193,45 @@ function isEnglish(voice: VoiceLike): boolean {
  * British default stands last, because its tone is the deeper
  * one he chose. For a female speaker: a woman's voice or none —
  * never a man's.
+ *
+ * QUALITY RIDES THE LADDER (owner field report 2026-12-09
+ * ~22:07 CST — "too robotic"): within every rung the highest
+ * quality tier wins, so an enhanced namesake beats its compact
+ * twin; and a COMPACT voice is excluded from the pool entirely
+ * whenever any usable voice of a higher tier exists for this
+ * speaker — the compact build is never the pick while a better
+ * voice stands on the device. Compact voices are used only
+ * when they are all the device offers this speaker. The pick
+ * reads only the list it is handed, and configureSpeechUtterance
+ * hands it the engine's list read fresh at speak time — a
+ * voice not present on the device is never picked.
  */
 export function pickSpeechVoice<T extends VoiceLike>(
   voices: readonly T[],
   gender: SpeechGender = "male",
 ): T | null {
+  const usable =
+    gender === "female"
+      ? voices.filter((v) => isFemaleVoice(v))
+      : voices.filter((v) => !isFemaleVoice(v));
+  const betterExists = usable.some((v) => speechVoiceQuality(v) > 0);
+  const pool = betterExists
+    ? voices.filter((v) => speechVoiceQuality(v) > 0)
+    : voices;
   if (gender === "female") {
     return (
-      voices.find((v) => isBritish(v) && isFemaleVoice(v)) ??
-      voices.find((v) => isEnglish(v) && isFemaleVoice(v)) ??
-      voices.find((v) => isFemaleVoice(v)) ??
+      bestInClass(pool, (v) => isBritish(v) && isFemaleVoice(v)) ??
+      bestInClass(pool, (v) => isEnglish(v) && isFemaleVoice(v)) ??
+      bestInClass(pool, (v) => isFemaleVoice(v)) ??
       null
     );
   }
   return (
-    voices.find((v) => isBritish(v) && isMaleVoice(v)) ??
-    voices.find((v) => isEnglish(v) && isMaleVoice(v)) ??
-    voices.find((v) => isBritish(v) && !isFemaleVoice(v)) ??
-    voices.find((v) => isMaleVoice(v)) ??
-    voices.find((v) => isBritish(v)) ??
+    bestInClass(pool, (v) => isBritish(v) && isMaleVoice(v)) ??
+    bestInClass(pool, (v) => isEnglish(v) && isMaleVoice(v)) ??
+    bestInClass(pool, (v) => isBritish(v) && !isFemaleVoice(v)) ??
+    bestInClass(pool, (v) => isMaleVoice(v)) ??
+    bestInClass(pool, (v) => isBritish(v)) ??
     null
   );
 }
@@ -216,7 +277,20 @@ export function configureSpeechUtterance(
   options: { gender?: SpeechGender; volume?: number } = {},
 ): void {
   const gender = options.gender ?? "male";
-  utterance.rate = 0.95;
+  utterance.volume = clamp01(options.volume ?? loadSpeechVolume());
+  // The pick is made from the engine's list read FRESH at
+  // speak time (currentSpeechVoices re-reads getVoices on
+  // every call): only a voice actually present on this device
+  // can be picked, never a name remembered from an earlier
+  // list — a picked-but-absent voice is itself a road to the
+  // robotic fallback (owner field report 2026-12-09 ~22:07).
+  const picked = pickSpeechVoice(currentSpeechVoices(), gender);
+  if (picked) utterance.voice = picked;
+  if (gender === "female") {
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
+    return;
+  }
   // DEEPER (owner order 2026-11-27 ~23:03 CST, phone fix pass 7):
   // "Change his voice to a deep male voice. It sounds like a
   // robotic woman voice." The male pitch stepped 0.8 → 0.6 — the
@@ -228,8 +302,30 @@ export function configureSpeechUtterance(
   // heard the 0.6 voice — "almost there" — and ordered it one
   // step deeper still: 0.6 → 0.5. The rate stands at 0.95,
   // untouched, so the step is pitch alone.
-  utterance.pitch = gender === "male" ? 0.5 : 1;
-  utterance.volume = clamp01(options.volume ?? loadSpeechVolume());
-  const picked = pickSpeechVoice(currentSpeechVoices(), gender);
-  if (picked) utterance.voice = picked;
+  // THE DEPTH IS QUALITY-AWARE NOW (owner field report
+  // 2026-12-09 ~22:07 CST — "too robotic"): the 0.5 was tuned
+  // against the voice the pick USED to land on — on his phone
+  // the compact build, whose thin sound needed forcing down,
+  // and the forcing is itself half the robotic artifact (a
+  // pitch-shifted compact voice is the most mechanical sound
+  // the engine makes). A full voice is already deep in its own
+  // register: an enhanced or premium pick carries the depth at
+  // 0.8 with a slower, stiller rate (0.92) and stays a man's
+  // natural voice; a standard pick keeps the standing 0.5; a
+  // compact pick — only ever chosen when nothing better
+  // stands on the device — is shifted less (0.6), so the
+  // fallback he may still hear is as little forced as the
+  // depth allows. With no pick at all the standing character
+  // (0.5 / 0.95) stands untouched.
+  const quality = picked ? speechVoiceQuality(picked) : null;
+  if (quality !== null && quality >= 2) {
+    utterance.rate = 0.92;
+    utterance.pitch = 0.8;
+  } else if (quality === 0) {
+    utterance.rate = 0.95;
+    utterance.pitch = 0.6;
+  } else {
+    utterance.rate = 0.95;
+    utterance.pitch = 0.5;
+  }
 }

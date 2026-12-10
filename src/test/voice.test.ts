@@ -481,6 +481,100 @@ describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () 
     expect(picked?.name).toBe("Microsoft David - English (United States)");
   });
 
+  // THE QUALITY LADDER (owner field report 2026-12-09 ~22:07
+  // CST — "the voice of Osiris sounds too robotic"): on Apple
+  // devices the same name ships in grades and the grade rides
+  // the voiceURI — compact is the small robotic build every
+  // device carries by default, enhanced/premium are the full
+  // voices. The name alone cannot tell the twins apart.
+  const appleVoice = (name: string, lang: string, voiceURI: string) =>
+    ({ name, lang, voiceURI }) as SpeechSynthesisVoice;
+
+  it("an enhanced namesake beats its compact twin — same name, better build", () => {
+    const picked = pickSpeechVoice([
+      appleVoice("Daniel", "en-GB", "com.apple.voice.compact.en-GB.Daniel"),
+      appleVoice("Daniel", "en-GB", "com.apple.voice.enhanced.en-GB.Daniel"),
+    ]);
+    expect(picked?.voiceURI).toBe("com.apple.voice.enhanced.en-GB.Daniel");
+  });
+
+  it("a premium namesake beats the enhanced one", () => {
+    const picked = pickSpeechVoice([
+      appleVoice("Daniel", "en-GB", "com.apple.voice.enhanced.en-GB.Daniel"),
+      appleVoice("Daniel", "en-GB", "com.apple.voice.premium.en-GB.Daniel"),
+    ]);
+    expect(picked?.voiceURI).toBe("com.apple.voice.premium.en-GB.Daniel");
+  });
+
+  it("a compact voice is never picked while a better voice stands on the device", () => {
+    const picked = pickSpeechVoice([
+      appleVoice("Daniel", "en-GB", "com.apple.voice.compact.en-GB.Daniel"),
+      fakeVoice("Microsoft David - English (United States)", "en-US"),
+    ]);
+    expect(picked?.name).toBe("Microsoft David - English (United States)");
+  });
+
+  it("compact is still the pick when it is all the device offers this speaker", () => {
+    const picked = pickSpeechVoice([
+      appleVoice("Daniel", "en-GB", "com.apple.voice.compact.en-GB.Daniel"),
+      appleVoice("Samantha", "en-US", "com.apple.voice.compact.en-US.Samantha"),
+    ]);
+    expect(picked?.voiceURI).toBe("com.apple.voice.compact.en-GB.Daniel");
+  });
+
+  it("a woman's better voice never pulls a god off a compact man's voice", () => {
+    // The exclusion is judged among the voices usable for
+    // THIS speaker: her enhanced voice does not strand him
+    // with no pick at all.
+    const picked = pickSpeechVoice([
+      appleVoice("Daniel", "en-GB", "com.apple.voice.compact.en-GB.Daniel"),
+      appleVoice("Samantha", "en-US", "com.apple.voice.enhanced.en-US.Samantha"),
+    ]);
+    expect(picked?.voiceURI).toBe("com.apple.voice.compact.en-GB.Daniel");
+  });
+
+  it("a female speaker gets the enhanced build of her voice, not the compact one", () => {
+    const picked = pickSpeechVoice(
+      [
+        appleVoice("Samantha", "en-US", "com.apple.voice.compact.en-US.Samantha"),
+        appleVoice("Samantha", "en-US", "com.apple.voice.enhanced.en-US.Samantha"),
+      ],
+      "female",
+    );
+    expect(picked?.voiceURI).toBe("com.apple.voice.enhanced.en-US.Samantha");
+  });
+
+  it("an enhanced pick is spoken at the gentler depth — the full voice carries its own depth", async () => {
+    const voices = [
+      appleVoice("Daniel", "en-GB", "com.apple.voice.compact.en-GB.Daniel"),
+      appleVoice("Daniel", "en-GB", "com.apple.voice.enhanced.en-GB.Daniel"),
+    ];
+    const speak = vi.fn();
+    const speech = { speak, cancel: vi.fn(), getVoices: () => voices };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 0;
+      voice: SpeechSynthesisVoice | null = null;
+      constructor(readonly text: string) {}
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+
+    await provider.speak("The gods speak.", vi.fn());
+
+    const utterance = speak.mock.calls[0]?.[0] as MockUtterance;
+    expect(utterance.voice?.voiceURI).toBe("com.apple.voice.enhanced.en-GB.Daniel");
+    expect(utterance.pitch).toBe(0.8);
+    expect(utterance.rate).toBe(0.92);
+    provider.stop();
+  });
+
   it("a female speaker gets a woman's voice — and never a man's", () => {
     expect(pickSpeechVoice(VOICES, "female")?.name).toBe("Google UK English Female");
     expect(

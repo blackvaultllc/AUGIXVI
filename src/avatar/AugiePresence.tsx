@@ -86,6 +86,7 @@ export function AugiePresence({
 }) {
   const [milestone, setMilestone] = useState(false);
   const previousState = useRef<AvatarState>(avatarState);
+  const milestoneTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const was = previousState.current;
@@ -93,10 +94,33 @@ export function AugiePresence({
     if (was !== "THINKING" || avatarState === "THINKING") return;
     // A thinking cycle just completed — flash the milestone face,
     // then fall back to whatever Augie is doing now.
+    // THE FLASH MUST ALWAYS END (owner field report 2026-12-09
+    // ~22:07 CST — "he doesn't move his lips, and he doesn't
+    // have any animations"): the clear timer stands in a REF,
+    // not in this effect's cleanup — the same latent pattern
+    // the stage pass found and fixed in MaatPresence, standing
+    // unfixed here. A state change landing inside the flash
+    // window (THINKING → SPEAKING → LISTENING, the shape of
+    // every short reply) ran the cleanup, cancelled the
+    // pending clear, and left the milestone face standing
+    // INDEFINITELY — and presenceKindFor ranks the milestone
+    // above the live state, so from the first short reply on,
+    // the speaking face (the one clip whose mouth moves)
+    // never rendered again and no state ever changed his
+    // face: one completion face, looping, forever. Now the
+    // flash is armed once and always falls.
     setMilestone(true);
-    const timer = window.setTimeout(() => setMilestone(false), MILESTONE_FLASH_MS);
-    return () => window.clearTimeout(timer);
+    window.clearTimeout(milestoneTimer.current);
+    milestoneTimer.current = window.setTimeout(
+      () => setMilestone(false),
+      MILESTONE_FLASH_MS,
+    );
   }, [avatarState]);
+
+  useEffect(
+    () => () => window.clearTimeout(milestoneTimer.current),
+    [],
+  );
 
   const kind = presenceKindFor({
     ready,
@@ -115,6 +139,38 @@ export function AugiePresence({
   // transform; his picture, form, and anchor never change.
   const look = useOsirisLook(true, avatarState === "SPEAKING");
   const idle = useIdleLife();
+
+  // THE CLIP MUST ACTUALLY PLAY (owner field report 2026-12-09
+  // ~22:07 CST — "he doesn't have any animations"): the clips
+  // themselves are sound (H.264, 24fps, 120 frames — probed),
+  // and the element carries autoPlay/muted/playsInline, but
+  // the JSX muted prop sets the ATTRIBUTE while iOS Safari
+  // judges autoplay by the muted PROPERTY, which can stand
+  // false under it — a refused autoplay leaves the poster (a
+  // still) standing where the animation should be. So every
+  // clip change sets the property directly and calls play()
+  // on the element itself; a refusal is swallowed here (the
+  // poster stands, nothing breaks) and his first touch on the
+  // page retries the standing clip, the one road a refused
+  // autoplay cannot refuse.
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = true;
+    el.defaultMuted = true;
+    const tryPlay = () => {
+      try {
+        const attempt = el.play();
+        if (attempt) attempt.catch(() => undefined);
+      } catch {
+        /* an engine that refuses outright keeps the poster */
+      }
+    };
+    tryPlay();
+    window.addEventListener("pointerdown", tryPlay);
+    return () => window.removeEventListener("pointerdown", tryPlay);
+  }, [asset.video]);
 
   return (
     <div className="osiris-presence">
@@ -136,6 +192,7 @@ export function AugiePresence({
       >
         <video
           key={asset.video}
+          ref={videoRef}
           className="augie-presence__video"
           src={asset.video}
           poster={PRESENCE_POSTER}
@@ -143,6 +200,7 @@ export function AugiePresence({
           muted
           loop
           playsInline
+          preload="auto"
           aria-hidden="true"
         />
       </div>

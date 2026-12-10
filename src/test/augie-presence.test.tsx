@@ -128,6 +128,50 @@ describe("AugiePresence component", () => {
     expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
   });
 
+  it("a state change inside the flash window never strands the milestone face — the flash always falls (owner field report 2026-12-09 ~22:07)", () => {
+    // THE FREEZE HE REPORTED — "he doesn't move his lips, and
+    // he doesn't have any animations": a short reply runs
+    // THINKING → SPEAKING → LISTENING entirely inside the
+    // flash window. The clear timer used to stand in the
+    // effect's cleanup, so the LISTENING change cancelled it
+    // and the milestone face — which outranks every live
+    // state — stood forever: the speaking face never rendered
+    // again and no state ever moved his face again. The timer
+    // stands in a ref now; the flash falls on time whatever
+    // the states do inside its window.
+    const { container, rerender } = render(
+      <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
+    );
+    rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
+
+    rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
+    act(() => {
+      vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
+    });
+    expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
+
+    // The next speaking turn reaches the talking face — his
+    // lips move again.
+    rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
+    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+  });
+
+  it("the standing clip is told to play, muted by property — iOS judges autoplay by the property, not the attribute", () => {
+    const play = vi
+      .spyOn(window.HTMLMediaElement.prototype, "play")
+      .mockImplementation(() => Promise.resolve());
+    const { container } = render(
+      <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
+    );
+    const { video } = face(container);
+    expect(play).toHaveBeenCalled();
+    expect((video as HTMLVideoElement).muted).toBe(true);
+    expect((video as HTMLVideoElement).defaultMuted).toBe(true);
+    play.mockRestore();
+  });
+
   it("no milestone flash when speech did not come out of a thinking cycle — straight to the talking face", () => {
     const { container, rerender } = render(
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
