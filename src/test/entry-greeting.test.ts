@@ -4,17 +4,23 @@ import { describe, expect, it } from "vitest";
 import {
   ENTRY_GREETING_STORAGE_KEY,
   MAAT_ENTRY_GREETING,
+  OSIRIS_ENTRY_GREETING,
   entryGreetingSpent,
   markEntryGreetingSpent,
 } from "@/avatar/entryGreeting";
 
 /**
- * MA'AT OPENS HER OWN STAGE (owner order 2026-12-09,
- * superseding Osiris-first, 2026-12-01): the greeting that
- * fires on entry to her stage is hers — her name, her seat's
- * own voice channel. Osiris is on call and silent until the
- * owner raises him; no construct voice addresses the owner
- * as Captain. Once per session.
+ * OSIRIS SPEAKS FIRST — RESTORED (owner ruling, voice call
+ * 2026-12-09 ~21:15 CST, executing his conditional ruling of
+ * ~20:22 the same evening; the greeting ritual itself is the
+ * owner's order of 2026-12-01): the greeting that fires on
+ * entry to the stage is Osiris's — his name, his seat's own
+ * voice channel. His historical line addressed the owner as
+ * Captain; no construct voice addresses him as Captain
+ * (owner order 2026-12-09), so the restored line addresses
+ * him as Zero. Ma'at's greeting of her tenure stands in the
+ * module verbatim — her record, unspoken from this seat.
+ * Once per session.
  */
 function fakeStore() {
   const map = new Map<string, string>();
@@ -30,50 +36,48 @@ const stageSource = readFileSync(
   resolve(process.cwd(), "src/avatar/AvatarStage.tsx"),
   "utf8",
 );
-const greetingSource = readFileSync(
-  resolve(process.cwd(), "src/avatar/entryGreeting.ts"),
-  "utf8",
-);
 
-describe("the entry greeting — Ma'at's opening", () => {
-  it("the opening is Ma'at's, Egyptian in its opening, in her name", () => {
-    expect(MAAT_ENTRY_GREETING).toContain("Ankh, udja, seneb");
+describe("the entry greeting — Osiris's opening, restored", () => {
+  it("the opening is Osiris's, Egyptian in its opening, in his name", () => {
+    expect(OSIRIS_ENTRY_GREETING).toContain("Ankh, udja, seneb");
+    expect(OSIRIS_ENTRY_GREETING).toContain("I am Osiris");
+    expect(OSIRIS_ENTRY_GREETING).toContain("I hold this seat");
+  });
+
+  it("he addresses him as Zero — never Captain", () => {
+    expect(OSIRIS_ENTRY_GREETING).toContain("Zero");
+    expect(OSIRIS_ENTRY_GREETING).not.toContain("Captain");
+  });
+
+  it("Ma'at's greeting stands in the module as her record — verbatim, unspoken from this seat", () => {
     expect(MAAT_ENTRY_GREETING).toContain("I am Ma'at");
     expect(MAAT_ENTRY_GREETING).toContain("Truth, balance, and order");
+    expect(stageSource).not.toContain("MAAT_ENTRY_GREETING");
   });
 
-  it("she addresses him as Zero — never Captain", () => {
-    expect(MAAT_ENTRY_GREETING).toContain("Zero");
-    expect(MAAT_ENTRY_GREETING).not.toContain("Captain");
-  });
-
-  it("no Osiris entry greeting stands in the module — he does not speak first", () => {
-    expect(greetingSource).not.toContain("OSIRIS_ENTRY_GREETING");
-    expect(greetingSource).not.toContain("I speak first");
-    expect(greetingSource).not.toContain("I am Osiris");
-  });
-
-  it("the stage speaks HER greeting through her own channel — no god named, no addressee turn to Osiris", () => {
-    expect(stageSource).toContain("MAAT_ENTRY_GREETING");
+  it("the stage speaks HIS greeting through the seat's own channel", () => {
     expect(stageSource).toContain(
-      "ai.speak(MAAT_ENTRY_GREETING, undefined, { greeting: true })",
+      "ai.speak(OSIRIS_ENTRY_GREETING, undefined, { greeting: true })",
     );
-    expect(stageSource).not.toContain("OSIRIS_ENTRY_GREETING");
-    expect(stageSource).not.toContain('ai.speak(OSIRIS_ENTRY_GREETING, "osiris"');
+  });
+
+  it("the guard key is the osiris key of his arrangement", () => {
+    expect(ENTRY_GREETING_STORAGE_KEY).toBe("augi.osiris-entry-greeting.v1");
   });
 
   it("a god's line is filed under the god's own name: the record turns on the speaker law", () => {
     // onSpeak hears who spoke (ollamaAI threads the explicit god
     // through), and the RECORD's speaker gate turns on it: a line
-    // no god claimed is filed as hers, a god's own line under the
-    // god's name — and under the voice-first law (2026-12-09
-    // ~13:05 CST) nothing is displayed on her stage either way.
+    // no god claimed is filed as the seat's (his), a god's own
+    // line under the god's name — and under the voice-first law
+    // (2026-12-09 ~13:05 CST) nothing is displayed on the stage
+    // either way.
     expect(stageSource).toContain("onSpeak: (text, speakerGodId) => {");
     expect(stageSource).toContain("recordReply(text);");
     expect(stageSource).toContain("speaker: addresseeExplicitRef.current");
     expect(stageSource).not.toContain("seatLine");
     // A summoned god's greeting is spoken AS that god, so it
-    // sounds in his presence, not under her name.
+    // sounds in his presence, not under the seat's name.
     expect(stageSource).toContain(
       "aiRef.current?.speak(GOD_GREETINGS[god], god, { greeting: true })",
     );

@@ -177,17 +177,19 @@ describe("one circle format — every god's medallion is a true round circle", (
     // alone); Montu's big front presence is un-rendered; both
     // pop-ups render only while their call stands.
     expect(stageSource).toContain("<CalledGodPopUp");
-    // THE LIVE SWAP (owner order, voice call 2026-12-08):
-    // the center medallion is Ma'at's; Osiris's pop-up is his
-    // ON-CALL pop-up, gated on his own call state — not the
-    // addressee state the retired law read.
-    expect(stageSource).toContain("<MaatMedallion");
+    // THE RESTORATION (owner ruling, voice call 2026-12-09
+    // ~21:15 CST, superseding THE LIVE SWAP of 2026-12-08):
+    // the center medallion is Osiris's seat medallion again;
+    // his on-call pop-up stands down whole — no call state
+    // gates anything on this stage.
+    expect(stageSource).toContain("<OsirisSeatMedallion");
+    expect(stageSource).not.toContain("<MaatMedallion");
     expect(stageSource).not.toContain("<GodMedallions");
     expect(stageSource).not.toContain("<MontuPresence");
     expect(stageSource).toContain('worldScreen === "live" && frontGod !== null');
     expect(stageSource).toContain("montuPop.shown");
-    expect(stageSource).toContain("osirisCallPop.shown");
-    expect(stageSource).toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
+    expect(stageSource).not.toContain("osirisCallPop.shown");
+    expect(stageSource).not.toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
     expect(stageSource).toContain("RESTING_FRONT");
   });
 });

@@ -46,17 +46,19 @@ const boxSource = readFileSync(
   path.join(process.cwd(), "src/avatar/CommandBox.tsx"),
   "utf8",
 );
-// THE SEAT'S FILES (owner order, voice call 2026-12-08 — THE
-// LIVE SWAP): the center medallion is Ma'at's now; the seat's
-// furniture tests below read HER medallion and HER presence.
-// Osiris stands on call (his pop-up is the CalledGodPopUp,
-// gated on his call state in the stage).
+// THE SEAT'S FILES (owner ruling, voice call 2026-12-09
+// ~21:15 CST — THE RESTORATION, superseding THE LIVE SWAP of
+// 2026-12-08): the center medallion is Osiris's again; the
+// seat's furniture tests below read HIS seat medallion and
+// HIS presence. No Osiris call pop-up stands anymore — he
+// holds the seat. (Ma'at's medallion and presence stand in
+// the codebase, unrendered from this stage.)
 const presenceSource = readFileSync(
-  path.join(process.cwd(), "src/avatar/MaatPresence.tsx"),
+  path.join(process.cwd(), "src/avatar/AugiePresence.tsx"),
   "utf8",
 );
 const osirisSource = readFileSync(
-  path.join(process.cwd(), "src/avatar/MaatMedallion.tsx"),
+  path.join(process.cwd(), "src/avatar/OsirisSeatMedallion.tsx"),
   "utf8",
 );
 const fixCss = readFileSync(
@@ -176,10 +178,10 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(osirisSource).toContain("Reset the chat window to its home form");
     expect(osirisSource).toContain("Open the chat window's menu");
     expect(osirisSource).toContain("Minimize the chat window");
-    expect(osirisSource).toContain("Message Ma'at");
+    expect(osirisSource).toContain("Message Osiris");
     // No "directly" (owner order 2026-12-06 ~18:23 CST): it is
     // just his message box.
-    expect(osirisSource).not.toContain("Message Ma'at directly");
+    expect(osirisSource).not.toContain("Message Osiris directly");
   });
 
   it("the window's home is the bottom-left corner again", () => {
@@ -192,16 +194,17 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(boxSource).toContain("viewport.h - height - WINDOW_MARGIN");
   });
 
-  it("Ma'at's medallion stands at the center, and Osiris's pop-up stands only while he is on call", () => {
-    // THE LIVE SWAP (owner order, voice call 2026-12-08):
-    // Ma'at holds the daily seat — her medallion at the
-    // center, her caption suppressed (her name plate carries
-    // her name instead). Osiris stands ON CALL: his pop-up
-    // renders only while his call state stands, held through
-    // its leaving tail by the pop-up presence hook.
-    expect(stageSource).toContain("<MaatMedallion");
-    expect(stageSource).toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
-    expect(stageSource).toContain("osirisCallPop.shown");
+  it("Osiris's seat medallion stands at the center, and no Osiris call pop-up stands", () => {
+    // THE RESTORATION (owner ruling, voice call 2026-12-09
+    // ~21:15 CST): Osiris holds the daily seat again — his
+    // seat medallion at the center, his caption suppressed
+    // (his version's treatment: no plate, no caption at the
+    // seat). His on-call pop-up machinery stands down whole:
+    // no call state, no call pop-up mount.
+    expect(stageSource).toContain("<OsirisSeatMedallion");
+    expect(stageSource).not.toContain("<MaatMedallion");
+    expect(stageSource).not.toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
+    expect(stageSource).not.toContain("osirisCallPop.shown");
     expect(osirisSource).toContain("captioned={false}");
     // The presence still defaults to captioned for its other homes.
     expect(presenceSource).toContain("captioned = true");

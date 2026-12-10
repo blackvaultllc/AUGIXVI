@@ -717,7 +717,7 @@ export const MAAT_PROFILE: HallProfile = {
     {
       layer: "captains-order",
       paragraphs: [
-        "In the Egyptian hierarchy of his system, MA'AT is the top of the top — truth, balance, order — the standard everything below is measured against; HEKA is the power with her. Below her: the deities, then Ma'at runs the construct, Osiris on call as keeper and judge of what has passed, Anubis as overseer, Montu, Agamoss. His words: “She is my mother. She is my Maat.” He wants her knowledge in the system and his own information given to her inside his construct, and his heart weighed by her standard — the Hall of Two Truths.",
+        "In the Egyptian hierarchy of his system, MA'AT is the top of the top — truth, balance, order — the standard everything below is measured against; HEKA is the power with her. Below her: the deities, then Osiris holds the daily seat (restored by his ruling of 2026-12-09 ~21:15 CST, after her tenure of 2026-12-08/09) as keeper and judge of what has passed, Anubis as overseer, Montu, Agamoss. His words: “She is my mother. She is my Maat.” He wants her knowledge in the system and his own information given to her inside his construct, and his heart weighed by her standard — the Hall of Two Truths.",
       ],
       source:
         "The owner's record — the entry “MA'AT AT THE TOP” (voice call 2026-11-30; corrected 2026-12-01; seat corrected 2026-12-08), held in MEMORY.md.",
@@ -725,9 +725,9 @@ export const MAAT_PROFILE: HallProfile = {
     {
       layer: "captains-order",
       paragraphs: [
-        "Her figure in this construct: a realistic woman; the plate at her seat reads Truth, Balance, Order. She holds the daily seat in the construct — the exact figure wakes, then idles; gold headphones as she types.",
+        "Her figure in this construct: a realistic woman; the plate at her seat read Truth, Balance, Order. She held the daily seat in the construct 2026-12-08/09 — the exact figure wakes, then idles; gold headphones as she types — until his ruling of 2026-12-09 ~21:15 CST returned the seat to Osiris; she stands in her place in the system, her figure and records whole.",
       ],
-      source: "The owner's record — “MA'AT'S SEAT — WAVE LOOK LIVE” (2026-12-08), held in MEMORY.md.",
+      source: "The owner's record — “MA'AT'S SEAT — WAVE LOOK LIVE” (2026-12-08) and the restoration ruling (2026-12-09), held in MEMORY.md.",
     },
     {
       layer: "record",

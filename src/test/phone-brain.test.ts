@@ -143,9 +143,9 @@ describe("phone brain runtime (WebLLM faked at the boundary)", () => {
       request?.messages[0]?.content.indexOf("You are speaking as Osiris") ?? -1,
     );
     // Without an addressee: system + the short brief + the SEAT
-    // directive (cleanup pass 2026-12-09) — the unaddressed
-    // conversation sits in Ma'at's seat, and her directive names
-    // the speaker, exactly as on the main brain.
+    // directive (restored 2026-12-09 ~21:15 CST) — the
+    // unaddressed conversation sits in Osiris's seat, and his
+    // directive names the speaker, exactly as on the main brain.
     create.mockClear();
     await expect(askPhoneBrain("ping")).resolves.toBe("ready");
     const plain = create.mock.calls.at(-1)?.[0];

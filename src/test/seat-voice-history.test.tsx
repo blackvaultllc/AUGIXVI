@@ -130,7 +130,7 @@ describe("the voice-first law — her words are spoken, never shown (owner order
 
   it("her speaking face follows the seat channel, not the old addressee gate", () => {
     expect(stageSource).toContain(
-      "speaking={!osirisCalled && (frontGod === null || frontGod === \"anubis\") && !helperGod && state === \"SPEAKING\"}",
+      "speaking={(frontGod === null || frontGod === \"anubis\") && !helperGod && state === \"SPEAKING\"}",
     );
   });
 });

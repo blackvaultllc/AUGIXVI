@@ -109,10 +109,11 @@ describe("Ollama AI speech notifications", () => {
       messages: { role: string; content: string }[];
     };
     expect(request.model).toBe("sentinel:latest");
-    // THE SEAT (cleanup pass 2026-12-09): the base prompt no longer
-    // names Osiris as the speaker — the seat is Ma'at's by default.
+    // THE SEAT (restored 2026-12-09 ~21:15 CST): the base prompt
+    // names Osiris as the seat's speaker again — the seat is his
+    // by default, as it was before Ma'at's tenure.
     expect(request.messages[0]?.content).toContain("You are the intelligence of Augie");
-    expect(request.messages[0]?.content).toContain("Ma'at at her seat, by default");
+    expect(request.messages[0]?.content).toContain("Osiris at his seat, by default");
     expect(request.messages[0]?.content).toContain("Domenick Arlon Hall");
     expect(request.messages[0]?.content).toContain("Yes, operator.");
     expect(request.messages[0]?.content).toContain("at most 2 short sentences");

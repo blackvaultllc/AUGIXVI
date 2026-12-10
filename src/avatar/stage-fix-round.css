@@ -4748,3 +4748,28 @@
     0 0 22px 2px rgb(255 215 94 / 45%),
     0 0 16px rgb(255 217 77 / 14%);
 }
+
+/* ================================================================
+   69) OSIRIS IN THE SEAT AGAIN (owner ruling, voice call
+   2026-12-09 ~21:15 CST — the restoration): the center
+   medallion is Osiris's again, in the seat furniture's
+   standing form (OsirisSeatMedallion). His medallion stacks
+   as the seat stacks — face centered as one figure in the
+   seat — the same layout §59 laid for the seat's occupant,
+   under his own root class. The seat's shared dress (the
+   .osiris-medallion* rules across §32–§58 and styles.css)
+   was always his; nothing else is added here: his clips
+   carry their own motion, his speaking glow rides the
+   standing .osiris-medallion--speaking dress, and no ring,
+   no gold box, and no plate stands around or under him
+   (§68a's stand-downs were Ma'at's figure's; his figure
+   never carried them). Ma'at's §59/§68 dress stands in this
+   sheet untouched — her medallion renders it wherever her
+   figure stands (her daughter's home among them).
+   ================================================================ */
+.avatar-stage .stage-osiris-center .osiris-seat-medallion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}

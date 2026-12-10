@@ -8,14 +8,16 @@ import { MaatMedallion } from "@/avatar/MaatMedallion";
 import { CalledGodPopUp } from "@/avatar/CalledGodPopUp";
 
 /**
- * THE LIVE SWAP (owner order, voice call 2026-12-08, on the
- * approved proof of the Ma'at Exact Avatar — Stage Sandbox):
- * Ma'at takes the medallion seat in the same value Osiris
- * held it — her figure, her clips, her plate, her bubble,
- * her bar — on the Captain's stage AND on Khadija's home.
- * Osiris is NOT removed: he stands ON CALL, raised by an
- * explicit address or a call form, in the standing
- * CalledGodPopUp at presence scale.
+ * THE LIVE SWAP (owner order, voice call 2026-12-08) seated
+ * Ma'at in the medallion seat — her figure, her clips, her
+ * plate, her bar — and stood Osiris ON CALL. THE
+ * RESTORATION (owner ruling, voice call 2026-12-09 ~21:15
+ * CST) retired her from the seat: Osiris holds it again
+ * (osiris-seat.test.tsx carries the seat's pins), and her
+ * figure, her animated rendition, her medallion, and her
+ * records stand in the codebase whole — the describes below
+ * keep pinning HER components exactly as they stand, and
+ * her daughter's side, which never changed.
  */
 
 const stageSource = readFileSync(
@@ -190,20 +192,22 @@ describe("Ma'at's medallion — the seat's furniture in her name", () => {
     );
   }
 
-  it("her name plate stands OFF her (owner order 2026-12-09): not in her seat — the stage stands it centered by her bar, transparent, words unchanged", () => {
+  it("her name plate stands OFF her (owner order 2026-12-09): not in her seat — and since the restoration no stage plate stands at all; the §65 dress stands for her daughter's seat", () => {
     const html = renderSeat();
     expect(html).not.toContain("maat-medallion__plate");
     const stageSource = readFileSync(
       path.join(process.cwd(), "src/avatar/AvatarStage.tsx"),
       "utf8",
     );
-    expect(stageSource).toContain("maat-medallion__plate maat-stage-plate");
-    expect(stageSource).toContain("Truth · Balance · Order");
-    const fixSheet = readFileSync(
-      path.join(process.cwd(), "src/avatar/stage-fix-round.css"),
+    // His version's seat carries no plate: the stage mount of
+    // her tenure stands down with her seat.
+    expect(stageSource).not.toContain("maat-stage-plate");
+    const styles = readFileSync(
+      path.join(process.cwd(), "src/styles.css"),
       "utf8",
     );
-    expect(fixSheet).toContain(".avatar-stage .maat-stage-plate");
+    // The shared plate dress stands — Khadija's seat wears it.
+    expect(styles).toContain(".maat-medallion__plate");
   });
 
   it("her bar is hers: the field and the send key name Ma'at", () => {
@@ -263,35 +267,41 @@ describe("Ma'at's medallion — the seat's furniture in her name", () => {
   });
 });
 
-describe("the stage wiring — the swap and Osiris on call", () => {
-  it("Ma'at holds the center seat; Osiris's medallion is not mounted there", () => {
-    expect(stageSource).toContain("<MaatMedallion");
-    expect(stageSource).not.toContain("<OsirisMedallion");
+describe("the stage wiring — the restoration: Osiris seated, no call stands for him", () => {
+  it("Osiris holds the center seat; Ma'at's medallion is not mounted there", () => {
+    expect(stageSource).toContain("<OsirisSeatMedallion");
+    expect(stageSource).not.toContain("<MaatMedallion");
   });
 
-  it("Osiris's on-call pop-up is wired: his call state, presence scale, his own face tap", () => {
-    expect(stageSource).toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
-    expect(stageSource).toContain("osirisCallPop.shown");
-    expect(stageSource).toContain('god="osiris"');
-    expect(stageSource).toContain("raiseOsirisCallRef.current()");
-    expect(stageSource).toContain("endOsirisCallRef.current(false)");
-    expect(stageSource).toContain("endOsirisCallRef.current(true)");
+  it("his on-call machinery stands down whole: no call state, no pop-up, no raise or end", () => {
+    expect(stageSource).not.toContain("usePopUpPresence(osirisCalled || osirisCallBowing)");
+    expect(stageSource).not.toContain("osirisCallPop.shown");
+    expect(stageSource).not.toContain("raiseOsirisCallRef");
+    expect(stageSource).not.toContain("endOsirisCallRef");
+    expect(stageSource).not.toContain("osirisCalledRef");
   });
 
-  it("an explicit address calls him; a call form calls him; his greeting is his recorded one", () => {
-    expect(stageSource).toContain('if (addressedGod === "osiris") raiseOsirisCallRef.current();');
+  it("the seat hides for his own council and helper standings — never twice on stage", () => {
+    expect(stageSource).toContain("!councilOsirisPop.shown");
+    expect(stageSource).toContain('helperGod !== "osiris"');
+  });
+
+  it("a call form naming him turns the conversation to him; his greeting is his recorded one", () => {
     expect(stageSource).toContain("HELPER_GREETINGS.osiris");
+    expect(stageSource).toContain('applyAddressee("osiris")');
   });
 
-  it("her bar's direct line does NOT raise his call — it sets the addressee only", () => {
-    // The medallion's onDirectMessage in the stage turns the
-    // addressee to Osiris (the core answering through her
-    // seat); the raise rides detectAddressee and the call
-    // forms alone, never the bar's own wiring.
-    const seatBlock = stageSource.slice(stageSource.indexOf("<MaatMedallion"));
+  it("his bar's direct line sets the addressee to him — the core answering from its own seat", () => {
+    const seatBlock = stageSource.slice(stageSource.indexOf("<OsirisSeatMedallion"));
     const dm = seatBlock.slice(seatBlock.indexOf("onDirectMessage"));
     expect(dm.slice(0, 200)).toContain('applyAddressee("osiris")');
     expect(dm.slice(0, 200)).not.toContain("raiseOsirisCall");
+  });
+
+  it("his face tapped turns the conversation to him — the seat's own address", () => {
+    const seatBlock = stageSource.slice(stageSource.indexOf("<OsirisSeatMedallion"));
+    const face = seatBlock.slice(seatBlock.indexOf("onSelectFace"));
+    expect(face.slice(0, 400)).toContain('applyAddressee("osiris")');
   });
 });
 

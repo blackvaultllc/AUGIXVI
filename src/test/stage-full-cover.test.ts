@@ -42,10 +42,10 @@ describe("the second eye-check round — stage wiring", () => {
     expect(fixCss).toContain(".avatar-stage .osiris-medallion__face");
   });
 
-  it("the entry greeting is wired — Ma'at opens her own stage, once per session", () => {
-    expect(stageSource).toContain("MAAT_ENTRY_GREETING");
+  it("the entry greeting is wired — Osiris opens his own stage, once per session", () => {
+    expect(stageSource).toContain("OSIRIS_ENTRY_GREETING");
     expect(stageSource).toContain("entryGreetingSpent()");
-    expect(stageSource).toContain("ai.speak(MAAT_ENTRY_GREETING, undefined, { greeting: true })");
-    expect(stageSource).not.toContain("OSIRIS_ENTRY_GREETING");
+    expect(stageSource).toContain("ai.speak(OSIRIS_ENTRY_GREETING, undefined, { greeting: true })");
+    expect(stageSource).not.toContain("MAAT_ENTRY_GREETING");
   });
 });
