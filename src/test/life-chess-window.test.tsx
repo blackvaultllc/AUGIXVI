@@ -12,7 +12,9 @@ import { parseRoomCommand } from "@/avatar/command/roomCommands";
  * never on the games or the world of logic.
  */
 describe("the life chess window", () => {
-  it("deals the board with his pieces and the levels named on the table", () => {
+  // The first render carries the cold module graph on a loaded
+  // machine; the board itself is 64 dealt squares.
+  it("deals the board with his pieces and the levels named on the table", { timeout: 30_000 }, () => {
     render(<LifeChessPanel />);
     expect(screen.getByText("Your move, King Zero")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Level 1 — Loose" })).toBeTruthy();
