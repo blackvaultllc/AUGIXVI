@@ -4341,7 +4341,18 @@
   display: flex;
   align-items: flex-start;
   gap: 0.35rem;
-  max-width: min(15.5rem, 64vw);
+  /* NEVER UNDER THE TOP BAR (owner field report 2026-12-10
+     ~01:52 CST — his screenshot: the cluster's right edge ran
+     under the top-right icon row and its hide key stood on
+     the menu button): the bar is four 2.3rem buttons and
+     three 0.5rem gaps (10.7rem) standing 0.75rem off the
+     right edge; the cluster stands 0.75rem off the left. The
+     cap below reserves the bar's whole measure plus a
+     breathing gap at EVERY width, so the panel sizes to its
+     content and stops clear of the icons — on a 390px phone
+     it gives the panel 186px, on anything wider the standing
+     15.5rem cap governs as before. */
+  max-width: min(15.5rem, calc(100vw - 12.75rem));
   padding: 0.5rem 0.55rem 0.5rem 0.65rem;
   border-radius: 0.5rem;
   border: 1px solid rgb(255 217 77 / 50%);
@@ -4400,8 +4411,25 @@
 }
 /* THE READOUT ROWS (fourth voice pass, 2026-12-09): the
    picked voice's name can be long — it truncates inside the
-   cluster, never stretches it. */
-.avatar-stage .voice-cluster__voicepick .voice-cluster__word,
+   cluster, never stretches it.
+   THE NAME READS IN FULL (owner field report 2026-12-10
+   ~01:52 CST — his screenshot: "Voice pick Say road · ..."
+   with the name cut off at the ellipsis): the voice-pick
+   word no longer truncates — the row wraps and the word
+   takes its own line under the label, at the rows' full
+   width, so the picked voice's name stands readable whole
+   ("Say road · Ryan (neural)") at any panel width. The face
+   row's words are short (SPEAKING, WAITING) and keep the
+   standing truncation. */
+.avatar-stage .voice-cluster__voicepick {
+  flex-wrap: wrap;
+}
+.avatar-stage .voice-cluster__voicepick .voice-cluster__word {
+  flex: 1 1 100%;
+  padding-left: 1rem;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .avatar-stage .voice-cluster__face .voice-cluster__word {
   min-width: 0;
   overflow: hidden;
@@ -4413,10 +4441,19 @@
   gap: 2px;
   height: 0.8rem;
   padding-left: 1rem;
+  width: 100%;
+  box-sizing: border-box;
 }
+/* The segments yield before the panel does: at the narrow
+   widths the top-bar cap now imposes, the twelve segments
+   shrink inside the rows' measure instead of pushing the
+   meter out of the panel; at standing widths they keep
+   their 0.5rem measure (the max-width) and the meter reads
+   exactly as it did. */
 .avatar-stage .voice-cluster__seg {
-  flex: none;
-  width: 0.5rem;
+  flex: 1 1 0;
+  min-width: 3px;
+  max-width: 0.5rem;
   height: 100%;
   border-radius: 1px;
   background: rgb(255 217 77 / 14%);
@@ -4483,7 +4520,15 @@
 }
 @media (max-width: 820px) {
   .avatar-stage .voice-cluster {
-    max-width: 58vw;
+    /* THE TOP-BAR CAP HOLDS AT PHONE WIDTHS TOO (owner field
+       report 2026-12-10 ~01:52 CST): this block's old 58vw cap
+       stood later in the cascade than §64's rule and silently
+       overrode it — 58vw of his 390px phone is 226px, whose
+       right edge ran 31px under the top-right icon row, the
+       exact overlap in his screenshot. The cap is §64's: the
+       bar's whole measure plus the breathing gap, reserved at
+       every width. */
+    max-width: min(15.5rem, calc(100vw - 12.75rem));
     padding: 0.42rem 0.45rem 0.42rem 0.55rem;
   }
   .avatar-stage .voice-cluster__row {
@@ -4492,8 +4537,12 @@
   .avatar-stage .voice-cluster__readout {
     font-size: 0.76rem;
   }
+  /* The segment measure yields with the rest (§64's flex
+     law): the old fixed 0.42rem width here outranked it at
+     phone widths and twelve fixed segments would force the
+     meter wider than the capped panel. */
   .avatar-stage .voice-cluster__seg {
-    width: 0.42rem;
+    max-width: 0.42rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

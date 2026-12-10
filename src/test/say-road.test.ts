@@ -260,6 +260,72 @@ describe("the say road goes first (owner order 2026-12-10)", () => {
     provider.stop();
     await pending.catch(() => undefined);
   });
+
+  it("on the staged road the provider samples the analyser itself — the level the face's mouth reads is the real audio's (owner field report 2026-12-10 ~01:52)", async () => {
+    // THE MOUTH'S SUPPLY LINE: staged through the WebAudio
+    // graph, the line's level lives in the bridge's analyser.
+    // It used to be sampled only by the renderer; a standing-
+    // down renderer starved it and the seat's mouth (which
+    // reads the same level) never moved. The provider now
+    // samples the analyser for the line's own length.
+    stubEngine();
+    vi.stubGlobal("fetch", vi.fn(async () => sayResponseOk()));
+    class MockAudioContext {
+      state = "running";
+      destination = {};
+      resume = vi.fn(async () => undefined);
+      close = vi.fn(async () => undefined);
+      createMediaElementSource = vi.fn(() => ({ connect: vi.fn() }));
+      createGain = vi.fn(() => ({
+        gain: { value: 0 },
+        context: this,
+        connect: vi.fn(),
+      }));
+      createAnalyser = vi.fn(() => ({
+        fftSize: 1024,
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        getFloatTimeDomainData: (arr: Float32Array) => {
+          arr.fill(0.4);
+        },
+      }));
+    }
+    vi.stubGlobal("AudioContext", MockAudioContext);
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const bridge = new AvatarBridge();
+    const sampleSpy = vi.spyOn(bridge, "sampleAudio");
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+    const ended = vi.fn();
+    const pending = provider.speak("A staged line for the face.", ended, "osiris");
+    await flushMicrotasks();
+
+    const element = MockAudio.instances[0];
+    expect(element).toBeDefined();
+    element!.fire("playing");
+    await flushMicrotasks();
+
+    // Pump the frames the provider queued: the analyser is
+    // sampled and the bridge's level stands at the audio's
+    // measured RMS (0.4 in every bin, ×4, clamped to 1).
+    for (let round = 0; round < 3; round++) {
+      const queued = rafQueue.splice(0);
+      for (const cb of queued) cb(0);
+    }
+    expect(sampleSpy).toHaveBeenCalled();
+    expect(bridge.speechLevel).toBeGreaterThan(0);
+
+    element!.ended = true;
+    element!.fire("ended");
+    await pending;
+    expect(ended).toHaveBeenCalledTimes(1);
+    provider.stop();
+  });
 });
 
 /* ------------------------- the say handler ---------------------------- */

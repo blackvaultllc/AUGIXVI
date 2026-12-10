@@ -22,6 +22,18 @@ import type { AvatarState } from "./AvatarBridge";
  * making_something is a full-body conjuring shot. No lip-sync rig is
  * faked; the real talking clip plays while the TTS path is active.
  *
+ * CORRECTION (frame audit 2026-12-10, owner field report ~01:52 CST
+ * — "the mouth doesn't move at all"): the full 182-frame audit found
+ * the 2026-11-22 reading too generous — the clip's mouth is a closed
+ * smile in every frame, and the "open-mouth frame" is one slight
+ * smile-parting near frame 84 that reads as still at face size. The
+ * clip stands and plays for exactly the audio's length (rig-proven),
+ * but its mouth does not move. The moving mouth now stands as a
+ * level-driven layer over the clip's own mouth in AugiePresence —
+ * opened by the bridge's measured speech level, so it moves only
+ * while real sound leaves the device, for exactly the audio's
+ * length. The mapping below is unchanged.
+ *
  * Asset pairings from the owner's brief: idle.mp4 doubles as the
  * connecting face; working.mp4 doubles as the waiting face.
  */

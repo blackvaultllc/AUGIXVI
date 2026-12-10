@@ -71,11 +71,26 @@ export function AugiePresence({
   voiceListening,
   acting,
   captioned = true,
+  speechLevelSource,
 }: {
   ready: boolean;
   avatarState: AvatarState;
   voiceListening: boolean;
   acting: boolean;
+  /**
+   * THE MOUTH'S LEVEL (owner field report 2026-12-10 ~01:52
+   * CST — "the voice is great but the mouth doesn't move at
+   * all"): a reader for the bridge's standing speech level —
+   * the measured level of the line actually sounding (the
+   * analyser's RMS on the staged say road, the element-gated
+   * drive on the direct road). The mouth layer below opens
+   * by this level and nothing else: no level, no motion —
+   * the mouth moves for exactly the audio's length because
+   * the level itself lives and dies with the audio. Mounts
+   * that speak no lines (the login door) pass no source and
+   * his mouth there stays as the clips made it.
+   */
+  speechLevelSource?: (() => number) | undefined;
   /**
    * THE NAME LABEL IS GONE (owner order 2026-11-24 ~10:40 EST —
    * the clean-screen round): "you don't even need to put his name
@@ -163,6 +178,54 @@ export function AugiePresence({
   });
   const asset = PRESENCE_ASSETS[kind];
 
+  // THE MOUTH THAT MOVES (owner field report 2026-12-10
+  // ~01:52 CST, the fifth report on this face — "I like the
+  // voice... the only thing I haven't seen is the mouth
+  // moving... the mouth doesn't move at all"): the frame
+  // audit of speaking.mp4 (2026-12-10, all 182 frames) found
+  // what his eye reported — the clip's mouth is a closed
+  // smile in every frame; its one "opening" (presenceState's
+  // note) is a slight smile-parting near frame 84 that shows
+  // teeth for a few frames and reads as still at face size.
+  // The state path was never the fault (the rig proves the
+  // speaking kind stands and the clip plays for the audio's
+  // full length); the CLIP's mouth does not move. So while
+  // the talking face stands, a mouth layer stands over the
+  // clip's own mouth — seated on it by measurement (the
+  // mouth's centroid across all 182 frames: x 217–228 of
+  // 448, y 436–438 of 768 — it wanders ±1.2% while the head
+  // turns, so the layer stays seated) — and opens by the
+  // bridge's speech level, smoothed (fast attack, soft
+  // release, the shape of speech). The level is the audio's
+  // own: it rises only when sound is actually leaving the
+  // device and falls to zero the moment the line ends, so
+  // the mouth moves for exactly the audio's length and
+  // rests closed — the clip's own smile — in every silence
+  // between words. No level source, no layer's motion.
+  const mouthRef = useRef<HTMLSpanElement | null>(null);
+  const levelSourceRef = useRef(speechLevelSource);
+  levelSourceRef.current = speechLevelSource;
+  const speakingNow = kind === "speaking";
+  useEffect(() => {
+    if (!speakingNow) return;
+    const el = mouthRef.current;
+    if (!el) return;
+    let raf = 0;
+    let openness = 0;
+    const tick = () => {
+      const target = Math.max(
+        0,
+        Math.min(1, levelSourceRef.current?.() ?? 0),
+      );
+      openness += (target - openness) * (target > openness ? 0.5 : 0.25);
+      if (target === 0 && openness < 0.004) openness = 0;
+      el.style.transform = `translate(-50%, -50%) scaleY(${openness.toFixed(3)})`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [speakingNow]);
+
   // MAXIMUM IDLE LIFE (Part I): his gaze travels in every
   // direction on a varied clock, his head tilts on a slower
   // unrelated clock, he breathes, and his aura shimmers —
@@ -200,8 +263,26 @@ export function AugiePresence({
       }
     };
     tryPlay();
+    // THE STANDING CLIP HEALS ITSELF (owner field report
+    // 2026-12-10 ~01:52 CST): a play() issued at the swap can
+    // be interrupted by the incoming clip's own load — the
+    // promise settles, the refusal is swallowed above, and
+    // until now only his next touch retried it, so a clip
+    // could stand frozen at its first frame for a whole
+    // spoken line. The clip now retries itself: when its
+    // data can play, and once more on a short bound if it
+    // still stands paused. A clip already playing shrugs
+    // both off (play() on a playing element is a no-op).
+    el.addEventListener("canplay", tryPlay);
+    const retry = window.setTimeout(() => {
+      if (el.paused) tryPlay();
+    }, 900);
     window.addEventListener("pointerdown", tryPlay);
-    return () => window.removeEventListener("pointerdown", tryPlay);
+    return () => {
+      el.removeEventListener("canplay", tryPlay);
+      window.clearTimeout(retry);
+      window.removeEventListener("pointerdown", tryPlay);
+    };
   }, [asset.video]);
 
   return (
@@ -235,6 +316,9 @@ export function AugiePresence({
           preload="auto"
           aria-hidden="true"
         />
+        {kind === "speaking" && (
+          <span ref={mouthRef} className="augie-presence__mouth" aria-hidden="true" />
+        )}
       </div>
       {captioned && (
         <span className="osiris-presence__caption" aria-hidden="true">

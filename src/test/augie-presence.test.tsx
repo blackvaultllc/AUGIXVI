@@ -248,6 +248,81 @@ describe("AugiePresence component", () => {
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
   });
+
+  it("the mouth layer stands only while he speaks (owner field report 2026-12-10 ~01:52 — the frame audit: the clip's mouth is a closed smile in all 182 frames)", () => {
+    const { container, rerender } = render(
+      <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
+    );
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
+
+    rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
+    expect(container.querySelector(".augie-presence__mouth")).not.toBeNull();
+
+    rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
+  });
+
+  it("the mouth opens by the bridge's level and rests closed in its silences — for exactly the line's length", () => {
+    let level = 0;
+    const source = () => level;
+    const { container, rerender } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        speechLevelSource={source}
+      />,
+    );
+    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
+    expect(mouth).not.toBeNull();
+    const openness = () => {
+      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
+      return match ? Number(match[1]) : Number.NaN;
+    };
+
+    // No sound yet (the line is still on its way): the level
+    // is 0 and the mouth stands closed over the clip's smile.
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    expect(openness()).toBeLessThan(0.05);
+
+    // Sound stands: the level rises and the mouth opens by it.
+    level = 0.9;
+    act(() => {
+      vi.advanceTimersByTime(160);
+    });
+    expect(openness()).toBeGreaterThan(0.6);
+
+    // The line ends — the face leaves speaking and the layer
+    // goes with it; the mouth moved for the line's length only.
+    rerender(
+      <AugiePresence
+        ready
+        avatarState="LISTENING"
+        voiceListening
+        acting={false}
+        speechLevelSource={source}
+      />,
+    );
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
+  });
+
+  it("with no level source the mouth layer stands but never opens — no level, no motion is fabricated", () => {
+    const { container } = render(
+      <AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />,
+    );
+    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
+    expect(mouth).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
+    expect(match).not.toBeNull();
+    expect(Number(match![1])).toBeLessThan(0.05);
+  });
 });
 
 describe("CommandBox — the Captain's own window carries no god", () => {

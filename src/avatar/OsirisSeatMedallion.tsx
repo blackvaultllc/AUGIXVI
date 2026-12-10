@@ -145,6 +145,7 @@ export function OsirisSeatMedallion({
   voiceListening,
   acting,
   speaking,
+  speechLevelSource,
   anchored,
   onToggleAnchor,
   onResetWindow,
@@ -182,6 +183,11 @@ export function OsirisSeatMedallion({
   acting: boolean;
   /** Osiris is the one speaking — the glow rides his face. */
   speaking: boolean;
+  /** The bridge's speech-level reader, for his mouth: the
+   *  level of the line actually sounding, which his face's
+   *  mouth layer opens by (AugiePresence). Absent (a bare
+   *  render), the mouth layer stands still. */
+  speechLevelSource?: () => number;
   /** The chat window's anchor state, for his anchor key. */
   anchored: boolean;
   /** His anchor key: anchor / unanchor the chat window. */
@@ -968,6 +974,7 @@ export function OsirisSeatMedallion({
           voiceListening={voiceListening}
           acting={acting}
           captioned={false}
+          speechLevelSource={speechLevelSource}
         />
       </div>
       {/* NO NAME PLATE STANDS IN HIS SEAT (his version's

@@ -7129,6 +7129,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               avatarState={state}
               voiceListening={voiceListening}
               acting={presenting}
+              speechLevelSource={() => bridgeRef.current.speechLevel}
               speaking={(frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"}
               anchored={chatWindowAnchored}
               onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}

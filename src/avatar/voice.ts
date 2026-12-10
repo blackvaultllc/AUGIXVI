@@ -742,7 +742,30 @@ export function createVoiceProvider(
     // exactly the audio's own length.
     audioProven = true;
     if (!staged) driveLevelFromElement(element, gen);
+    // THE LEVEL MUST REACH THE FACE (owner field report
+    // 2026-12-10 ~01:52 CST — "the mouth doesn't move at
+    // all"): on the staged road the line's level lives in
+    // the bridge's analyser, which the renderer samples per
+    // frame — but a renderer standing down (its scene idle,
+    // its loop throttled) starves the level, and the seat's
+    // mouth reads that same level (AugiePresence's mouth
+    // layer). While a staged line sounds, the provider
+    // samples the analyser itself, so the level the face
+    // reads is the real audio's on every surface, renderer
+    // or no renderer. The loop dies with the line: the end
+    // below stills it, and a superseded line's generation
+    // mismatch stops it at its next frame.
+    let sampling = staged;
+    if (sampling) {
+      const sample = () => {
+        if (!sampling || gen !== generation) return;
+        bridge.sampleAudio();
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    }
     await waitForAudioEnd(element, gen);
+    sampling = false;
     if (gen !== generation) return;
     clearAudio();
     bridge.setSpeechLevel(0);
