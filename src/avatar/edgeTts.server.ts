@@ -34,6 +34,16 @@
  * remaining gods take en-US-ChristopherNeural, the calm
  * American man's voice.
  *
+ * FRAME SHAPES (live lesson, 2026-12-10): the synthesis
+ * stream is healthy from the bundled server — turn.start,
+ * the audio frames, turn.end — but the binary frames arrive
+ * as Blob objects there, not ArrayBuffers as in a plain
+ * Worker, and a naive Uint8Array conversion reads a Blob as
+ * empty: the first live build collected 44 frames and zero
+ * bytes. takeFrame below takes every shape (typed array,
+ * ArrayBuffer, any view, Blob) and drains Blob conversions
+ * before the audio is measured.
+ *
  * THE HANDSHAKE: the endpoint's current protocol (v2) signs
  * the WebSocket upgrade with a Sec-MS-GEC token — a custom
  * digest (a SHA-256 variant plus a CS64 checksum, both
@@ -435,6 +445,42 @@ export async function synthesizeEdgeSpeech(
     buildEdgeSsml(clean, choice);
 
   const chunks: Uint8Array[] = [];
+  // Frame bodies arrive in whatever shape the server's
+  // WebSocket hands them over — ArrayBuffer in the plain
+  // Worker, a Blob in the bundled server runtime (proven live
+  // 2026-12-10: 44 binary frames arrived as Blobs and a naive
+  // Uint8Array conversion read every one as empty). Blob
+  // conversions are collected and drained before the audio
+  // is measured, so a late-finishing frame is never lost.
+  const pendingFrames: Promise<void>[] = [];
+  const takeFrame = (data: unknown): void => {
+    if (data instanceof Uint8Array) {
+      keepFrame(data);
+    } else if (data instanceof ArrayBuffer) {
+      keepFrame(new Uint8Array(data));
+    } else if (ArrayBuffer.isView(data)) {
+      keepFrame(
+        new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+      );
+    } else if (typeof Blob !== "undefined" && data instanceof Blob) {
+      pendingFrames.push(
+        data
+          .arrayBuffer()
+          .then((buffer) => keepFrame(new Uint8Array(buffer)))
+          .catch(() => undefined),
+      );
+    }
+  };
+  const keepFrame = (bytes: Uint8Array): void => {
+    if (bytes.length < 2) return;
+    const headerLength = (bytes[0]! << 8) | bytes[1]!;
+    const header = new TextDecoder().decode(
+      bytes.subarray(2, 2 + headerLength),
+    );
+    if (header.includes("Path:audio")) {
+      chunks.push(bytes.subarray(2 + headerLength));
+    }
+  };
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       try {
@@ -460,18 +506,7 @@ export async function synthesizeEdgeSpeech(
       }
       // Binary frame: a 2-byte big-endian header length, the
       // header lines, then the audio bytes themselves.
-      const bytes =
-        data instanceof Uint8Array
-          ? data
-          : new Uint8Array(data as ArrayBuffer);
-      if (bytes.length < 2) return;
-      const headerLength = (bytes[0]! << 8) | bytes[1]!;
-      const header = new TextDecoder().decode(
-        bytes.subarray(2, 2 + headerLength),
-      );
-      if (header.includes("Path:audio")) {
-        chunks.push(bytes.subarray(2 + headerLength));
-      }
+      takeFrame(data);
     });
     ws.addEventListener("close", () => settle(resolve));
     ws.addEventListener("error", () =>
@@ -487,6 +522,7 @@ export async function synthesizeEdgeSpeech(
   } catch {
     /* the stream is done either way */
   }
+  await Promise.all(pendingFrames);
   const total = chunks.reduce((n, c) => n + c.length, 0);
   if (total === 0) {
     throw new Error("The neural voice endpoint answered with no audio.");
