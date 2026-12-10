@@ -63,9 +63,9 @@ import { Ear, EyeOff } from "lucide-react";
 import type { HearingSnapshot } from "./localEar";
 import { deriveEarMark, levelSegments, LEVEL_SEGMENTS } from "./voiceHearing";
 import {
-  speechVoicePickRecord,
   speechVoiceTierWord,
-  type SpeechVoicePickRecord,
+  voiceRouteRecord,
+  type VoiceRouteRecord,
 } from "./speechVoice";
 import type { EarSource } from "./VoiceIndicator";
 
@@ -144,13 +144,13 @@ export function VoiceStatusCluster({
   // element itself — the medallion's own .augie-presence first
   // (the stage carries other faces), any .augie-presence as
   // the fallback. No face on the page, no row.
-  const [pick, setPick] = useState<SpeechVoicePickRecord | null>(() =>
-    speechVoicePickRecord(),
+  const [route, setRoute] = useState<VoiceRouteRecord | null>(() =>
+    voiceRouteRecord(),
   );
   const [faceKind, setFaceKind] = useState<string | null>(null);
   useEffect(() => {
     const read = () => {
-      setPick(speechVoicePickRecord());
+      setRoute(voiceRouteRecord());
       if (typeof document === "undefined") return;
       const face =
         document.querySelector(".osiris-seat-medallion .augie-presence") ??
@@ -235,10 +235,10 @@ export function VoiceStatusCluster({
             {speaking ? "SPEAKING" : soundWaiting ? "SOUND WAITING" : "QUIET"}
           </span>
         </div>
-        {pick && (
+        {route && (
           <div
             className={`voice-cluster__row voice-cluster__voicepick${
-              pick.name ? " is-live" : " is-off"
+              route.kind === "say" || route.name ? " is-live" : " is-off"
             }`}
           >
             <span className="voice-cluster__dot" aria-hidden="true" />
@@ -246,14 +246,18 @@ export function VoiceStatusCluster({
             <span
               className="voice-cluster__word"
               title={
-                pick.name
-                  ? `Picked from ${pick.offered} voices the engine offered`
-                  : `The engine offered ${pick.offered} voices; the line rode its default`
+                route.kind === "say"
+                  ? `The line was served by /api/say in the neural voice ${route.voice}`
+                  : route.name
+                    ? `Picked from ${route.offered} voices the engine offered`
+                    : `The engine offered ${route.offered} voices; the line rode its default`
               }
             >
-              {pick.name
-                ? `${pick.name} · ${speechVoiceTierWord(pick.tier ?? 1)}`
-                : `engine default · ${pick.offered} offered`}
+              {route.kind === "say"
+                ? `Say road · ${route.label} (neural)`
+                : route.name
+                  ? `Phone engine · ${route.name} · ${speechVoiceTierWord(route.tier ?? 1)}`
+                  : `engine default · ${route.offered} offered`}
             </span>
           </div>
         )}

@@ -351,24 +351,23 @@ describe("the silent acceptance — a line the engine never begins (owner voice 
   });
 });
 
-describe("the unproven engine — the fourth report: no voice at startup (owner voice defect 2026-12-09 ~19:59 CST)", () => {
-  // The defect these pin: he opened the construct on his
-  // phone, she sat there, and NO voice came at all — the
-  // greeting included. His gestures (the gate name, the
-  // sign-in) all land before the voice provider exists, so
-  // the unlock's prime never fires in the provider's life;
-  // the stage fires her greeting on a timer; and every line
-  // still awaited the Piper fetch (a guaranteed 503 on the
-  // online surface) before speak() — an unprimed iOS engine
-  // swallows such lines whole, the one watchdog re-speak
-  // dies the same death outside any gesture, and the timed
-  // road ended the line as if she had spoken. The repairs
-  // pinned here: until an utterance start PROVES the
-  // engine, a line rides the browser road at once in the
-  // caller's own task (no network first); and a line no
-  // attempt could begin on an unproven engine DEFERS to
-  // his next touch — SOUND WAITING lit, waiter unreleased —
-  // instead of ending unheard.
+describe("the neural road order — say first, the engine the fallback (owner order 2026-12-10)", () => {
+  // The history these tests used to pin: the fourth report
+  // (2026-12-09 ~19:59 CST) — he opened the construct on his
+  // phone and NO voice came at all, the greeting included,
+  // because every line awaited the Piper fetch (a guaranteed
+  // 503 on the online surface) before the unprimed iOS engine
+  // was handed the line, and the engine swallowed it whole.
+  // The repair then was engine-first until proven. The
+  // owner's new order supersedes the ORDER, not the laws:
+  // /api/say is a real generated voice online now (the neural
+  // road), so every line takes the say road FIRST and the
+  // engine speaks only when the say road fails the line; a
+  // line counts as spoken only on a verified start (the
+  // audio's 'playing', the utterance's start); and a line no
+  // road could begin DEFERS to his next touch — SOUND
+  // WAITING lit, waiter unreleased — instead of ending
+  // unheard. Those are the laws pinned here now.
   function stubEngine() {
     const speak = vi.fn();
     const cancel = vi.fn();
@@ -404,79 +403,97 @@ describe("the unproven engine — the fourth report: no voice at startup (owner 
     return { speak, cancel, speech };
   }
 
-  it("the first line takes the browser road at once — no network attempt stands before speak()", async () => {
+  it("the first line takes the say road first — the engine is not touched while the say road is tried", async () => {
     const { speak } = stubEngine();
-    // A Piper fetch that never settles: on the old road the
-    // line's speak() waited behind it and landed outside
-    // every gesture; the fetch must not even be attempted
-    // before the engine is proven.
+    // A say fetch that never settles: the line waits on the
+    // generated voice. On the superseded road the engine was
+    // handed the line at once and the network came second;
+    // on the neural order the engine is the fallback only,
+    // and it is not handed a line the say road is carrying.
     const fetchSpy = vi.fn(() => new Promise<Response>(() => undefined));
     vi.stubGlobal("fetch", fetchSpy);
     const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
 
-    const pending = provider.speak("I am Ma'at, and I hold this seat.", vi.fn());
-    // The speak landed synchronously, in the caller's task.
-    expect(speak).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    await pending;
+    const pending = provider.speak("I am here, Zero.", vi.fn());
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/say",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(speak).not.toHaveBeenCalled();
     provider.stop();
+    void pending;
   });
 
-  it("a line no attempt could begin on an unproven engine is deferred to his next touch, not ended unheard", async () => {
+  it("a line no road could begin is deferred to his next touch, not ended unheard", async () => {
     vi.useFakeTimers();
     try {
       const { speak } = stubEngine();
+      // The say road is down: every fetch refuses, so every
+      // line falls to the engine — which never begins them.
+      const fetchSpy = vi.fn(() =>
+        Promise.reject(new Error("no say road here")),
+      );
+      vi.stubGlobal("fetch", fetchSpy);
       const bridge = new AvatarBridge();
       const provider = createVoiceProvider(bridge, { voiceId: "" });
       const ended = vi.fn();
 
-      await provider.speak("I am Ma'at, and I hold this seat.", ended);
+      await provider.speak("I am here, Zero.", ended);
+      // The say road was tried FIRST, the engine behind it.
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
       expect(speak).toHaveBeenCalledTimes(1);
       // First watchdog: the stuck line is re-spoken on the
       // engine's own voice (the standing repair).
       vi.advanceTimersByTime(1200);
       expect(speak).toHaveBeenCalledTimes(2);
-      // The retry never begins either: on an unproven engine
-      // that is the unprimed signature — the line now DEFERS.
-      // The mark stands and the waiter is NOT released: she
-      // has not spoken, and nothing may proceed as if she had.
+      // The retry never begins either: no road could begin
+      // this line — it DEFERS. The mark stands and the waiter
+      // is NOT released: she has not spoken, and nothing may
+      // proceed as if she had.
       vi.advanceTimersByTime(1200);
       expect(bridge.soundWaiting).toBe(true);
       expect(ended).not.toHaveBeenCalled();
 
       // His next touch speaks the held line inside the
-      // gesture (the primer rides the same dispatch; the
-      // held line is the last word the engine is handed).
+      // gesture: the flush re-runs the road order (the say
+      // road refuses again, the engine is handed the line;
+      // the primer rides the same dispatch before it), and
+      // the held line is the last word the engine is handed.
       window.dispatchEvent(new Event("pointerdown"));
+      for (let i = 0; i < 10; i++) await Promise.resolve();
       expect(bridge.soundWaiting).toBe(false);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
       const texts = speak.mock.calls.map(
         (call) => (call[0] as { text: string }).text,
       );
-      expect(texts[texts.length - 1]).toBe("I am Ma'at, and I hold this seat.");
+      expect(texts[texts.length - 1]).toBe("I am here, Zero.");
       provider.stop();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it("once a line has begun, later lines take the network road again", async () => {
+  it("every line takes the say road first — a proven engine does not reorder the roads", async () => {
     const { speak } = stubEngine();
-    const fetchSpy = vi.fn(() => Promise.reject(new Error("no Piper here")));
+    const fetchSpy = vi.fn(() =>
+      Promise.reject(new Error("no say road here")),
+    );
     vi.stubGlobal("fetch", fetchSpy);
     const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
 
     await provider.speak("The first line.", vi.fn());
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     const first = speak.mock.calls[0]?.[0] as {
       listeners: Map<string, (() => void)[]>;
     };
     for (const cb of first.listeners.get("start") ?? []) cb();
 
-    // The engine is proven now: the next line tries Piper
-    // first (the fetch fires) and falls back to the browser
-    // when Piper does not answer — the standing roads.
+    // The engine is proven now — and the next line STILL
+    // takes the say road first (the neural order), falling
+    // back to the engine only when the say road refuses.
     await provider.speak("The second line.", vi.fn());
-    expect(fetchSpy).toHaveBeenCalledWith(
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenLastCalledWith(
       "/api/say",
       expect.objectContaining({ method: "POST" }),
     );

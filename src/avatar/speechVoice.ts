@@ -119,10 +119,76 @@ let lastSpeechVoicePick: SpeechVoicePickRecord | null = null;
 
 export function noteSpeechVoicePick(record: SpeechVoicePickRecord | null): void {
   lastSpeechVoicePick = record;
+  // The route record follows the road actually taken: an
+  // engine pick means the last line rode the phone engine.
+  lastVoiceRoute = record
+    ? {
+        kind: "engine",
+        name: record.name,
+        voiceURI: record.voiceURI,
+        tier: record.tier,
+        offered: record.offered,
+      }
+    : null;
 }
 
 export function speechVoicePickRecord(): SpeechVoicePickRecord | null {
   return lastSpeechVoicePick;
+}
+
+/**
+ * THE SAY ROAD'S PICK (owner order 2026-12-10 — the neural
+ * voice road): when a line rides /api/say's generated audio
+ * instead of the phone engine, the record names THAT road —
+ * the readout must never credit the engine for a line the
+ * neural voice spoke, nor the reverse. The record carries the
+ * endpoint's voice name and its short label ("Ryan").
+ */
+export interface SayRoadPickRecord {
+  voice: string;
+  label: string;
+}
+
+let lastSayRoadPick: SayRoadPickRecord | null = null;
+
+/** "en-GB-RyanNeural" → "Ryan" — the name the readout speaks. */
+export function neuralVoiceLabel(voice: string): string {
+  const tail = voice.split("-").filter(Boolean).pop() ?? voice;
+  return tail.replace(/Neural$/i, "") || voice;
+}
+
+export function noteSayRoadPick(voice: string): void {
+  lastSayRoadPick = { voice, label: neuralVoiceLabel(voice) };
+  lastVoiceRoute = { kind: "say", voice, label: lastSayRoadPick.label };
+}
+
+export function sayRoadPickRecord(): SayRoadPickRecord | null {
+  return lastSayRoadPick;
+}
+
+/**
+ * THE ROAD THE LAST LINE ACTUALLY TOOK: the say road's neural
+ * voice, or the phone engine's pick — whichever spoke most
+ * recently, overwritten by every line on either road (the two
+ * note functions above are the only writers). The voice status
+ * cluster reads this for its Voice pick row, so the row names
+ * the road, not just a voice: "Say road · Ryan (neural)" or
+ * "Phone engine · Daniel · compact".
+ */
+export type VoiceRouteRecord =
+  | { kind: "say"; voice: string; label: string }
+  | {
+      kind: "engine";
+      name: string | null;
+      voiceURI: string | null;
+      tier: SpeechVoiceQuality | null;
+      offered: number;
+    };
+
+let lastVoiceRoute: VoiceRouteRecord | null = null;
+
+export function voiceRouteRecord(): VoiceRouteRecord | null {
+  return lastVoiceRoute;
 }
 
 const TIER_WORDS: Record<SpeechVoiceQuality, string> = {
