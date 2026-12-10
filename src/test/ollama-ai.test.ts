@@ -438,3 +438,108 @@ describe("fallback provider naming + the on-phone leg", () => {
     ai.dispose();
   });
 });
+
+describe("keys first, the home core last (owner field report 2026-12-09 ~20:13 CST)", () => {
+  it("asks the pipe before the direct brain address — the direct fetch never fires when a key answers", async () => {
+    // On augi.space the direct address is a dead door (the page
+    // host's :11434). The old order fetched it first under the 90s
+    // chat budget, so her reply waited on a dead address while the
+    // keys stood ready. Now the pipe answers and the direct fetch
+    // is never made.
+    const fetchMock = vi.fn().mockRejectedValue(new Error("brain unreachable"));
+    vi.stubGlobal("fetch", fetchMock);
+    const voice = { speak: vi.fn(), stop: vi.fn() };
+    const onResponseSource = vi.fn();
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice,
+      onResponseSource,
+      cloudFallback: async () => ({ answer: "key answer", provider: "OpenRouter" }),
+    });
+
+    await expect(ai.handleText("Hello")).resolves.toBe("key answer");
+    expect(onResponseSource).toHaveBeenLastCalledWith("OpenRouter");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(ai.isOffline()).toBe(false);
+    ai.dispose();
+  });
+
+  it("when the whole pipe has nothing, the direct home core answers — Ollama last", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: { content: "home core answer" } }), {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const voice = { speak: vi.fn(), stop: vi.fn() };
+    const onResponseSource = vi.fn();
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice,
+      onResponseSource,
+      cloudFallback: async () => null,
+    });
+
+    await expect(ai.handleText("Hello")).resolves.toBe("home core answer");
+    expect(onResponseSource).toHaveBeenLastCalledWith("live brain");
+    expect(fetchMock).toHaveBeenCalledOnce();
+    ai.dispose();
+  });
+
+  it("a pipe that throws does not swallow the reply — the direct leg still answers", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: { content: "home core answer" } }), {
+        status: 200,
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const voice = { speak: vi.fn(), stop: vi.fn() };
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice,
+      cloudFallback: async () => {
+        throw new Error("pipe unreachable");
+      },
+    });
+
+    await expect(ai.handleText("Hello")).resolves.toBe("home core answer");
+    ai.dispose();
+  });
+
+  it("latched offline, the pipe is re-asked — its answer speaks and lifts the latch (the dead-Parrot case)", async () => {
+    // The Parrot is OFF: the direct address is dead and the pipe
+    // has nothing yet, so the first message latches offline. The
+    // keys then answer — the second message must reach them
+    // through the latch, not sit behind it.
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("brain unreachable")));
+    const voice = { speak: vi.fn(), stop: vi.fn() };
+    const onResponseSource = vi.fn();
+    let pipeAnswer: { answer: string; provider: string } | null = null;
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice,
+      onResponseSource,
+      cloudFallback: async () => pipeAnswer,
+    });
+
+    await ai.handleText("First request");
+    expect(ai.isOffline()).toBe(true);
+
+    pipeAnswer = { answer: "key answer", provider: "Mistral" };
+    await expect(ai.handleText("Second request")).resolves.toBe("key answer");
+    expect(onResponseSource).toHaveBeenLastCalledWith("Mistral");
+    expect(ai.isOffline()).toBe(false);
+    ai.dispose();
+  });
+
+  it("dead pipe and dead direct address together: the offline behavior is unchanged", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("brain unreachable")));
+    const voice = { speak: vi.fn(), stop: vi.fn() };
+    const onSpeak = vi.fn();
+    const ai = attachOllamaAI(new AvatarBridge(), {
+      voice,
+      onSpeak,
+      cloudFallback: async () => null,
+    });
+
+    await expect(ai.handleText("Hello")).resolves.toContain("I am offline.");
+    expect(ai.isOffline()).toBe(true);
+    ai.dispose();
+  });
+});

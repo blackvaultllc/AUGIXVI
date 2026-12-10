@@ -48,12 +48,19 @@ export type OllamaAIOptions = {
     text: string,
   ) => { answer: string; source: "saved memory" | "local knowledge" } | null;
   /**
-   * CLOUD FAILOVER: when the local brain is unreachable, ask the server pipe
-   * (Groq → Gemini → OpenRouter → Mistral → NVIDIA → server-side Ollama → the on-phone brain,
-   * which the pipe's client tries before falling to simulated). Resolves
-   * with the answer + the provider that actually spoke, or null to go
-   * simulated. When a fallback answers, the provider is NAMED through
-   * onResponseSource — never hidden behind a generic label.
+   * THE KEYS-FIRST PIPE (owner order, restated in his field report
+   * 2026-12-09 ~20:13 CST: "Ollama is last, everything else is first —
+   * keys first and then the fallback is the Ollama"). The server pipe
+   * runs the standing brain order (Groq → Gemini → OpenRouter →
+   * Mistral → NVIDIA → server-side Ollama → simulatedAI, with the
+   * pipe's client trying the on-phone brain before simulated), so
+   * when this leg is wired it is asked FIRST, before the direct brain
+   * address below — the direct address is the home core's own door,
+   * and the home core stands last in the order. Resolves with the
+   * answer + the provider that actually spoke, or null when the
+   * whole pipe produced nothing. When a leg answers, the provider is
+   * NAMED through onResponseSource — never hidden behind a generic
+   * label.
    */
   cloudFallback?: (text: string) => Promise<{ answer: string; provider: string } | null>;
   /**
@@ -468,9 +475,29 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
         speak(local.answer, listen);
         return local.answer;
       }
-      // LATCHED OFFLINE: the cloud pipe is not re-asked here, so the
-      // on-phone brain gets its own door — in the emergency state it
-      // may be the only real brain this device has.
+      // LATCHED, BUT THE PIPE GETS ITS TURN (owner field report
+      // 2026-12-09 ~20:13 CST): the latch is earned by the DIRECT
+      // brain address failing — and on a phone that address is dead
+      // by design (it is this device's guess at the home core,
+      // unreachable from the public internet), while the server pipe
+      // may be alive and keyed. A latched stage that never re-asked
+      // the pipe answered a live brain's questions with offline
+      // lines until a retry probe happened to clear the latch. The
+      // pipe is asked here too — above the on-phone leg, where the
+      // standing order puts it — and its answer lifts the latch.
+      if (opts.cloudFallback) {
+        const cloud = await opts.cloudFallback(text).catch(() => null);
+        if (cloud) {
+          lastOfflineReplyText = "";
+          setOffline(false);
+          onResponseSource?.(cloud.provider);
+          speak(cloud.answer, listen);
+          return cloud.answer;
+        }
+      }
+      // The on-phone brain keeps its own door below the pipe — in
+      // the emergency state it may be the only real brain this
+      // device has.
       if (opts.onPhoneFallback) {
         const phone = await opts.onPhoneFallback(text).catch(() => null);
         if (phone) {
@@ -491,6 +518,32 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     clearTimers();
     bridge.setState("THINKING");
     try {
+      // KEYS FIRST (owner field report 2026-12-09 ~20:13 CST — he
+      // talked to Ma'at on augi.space and she never talked back):
+      // the wired pipe is asked BEFORE the direct brain address.
+      // The old order asked the direct address first under the full
+      // 90s chat budget — and on augi.space that address is derived
+      // from the page host (http://augi.space:11434), a dead door on
+      // the public internet: every reply waited on that fetch (up
+      // to the whole 90s when the packets blackholed) before a
+      // single key was tried, a barge-in during the wait aborted
+      // the ask and dropped the reply outright, and the failure
+      // latched the stage offline with the pipe unasked. The pipe
+      // runs the standing order itself — keys first, its own
+      // Ollama leg last — so asking it first loses nothing: on the
+      // core machine its Ollama leg IS the home core answering.
+      if (opts.cloudFallback) {
+        const cloud = await opts.cloudFallback(text).catch(() => null);
+        if (cloud) {
+          onResponseSource?.(cloud.provider);
+          speak(cloud.answer, listen);
+          return cloud.answer;
+        }
+      }
+      // THE HOME CORE, LAST: the direct address is tried only when
+      // the whole pipe produced nothing — its place in the order,
+      // and the one road that still reaches the core from a surface
+      // on its own network when every key is down.
       const reply = await ask(text);
       history.push({ role: "user", content: text }, { role: "assistant", content: reply });
       setOffline(false);
@@ -507,16 +560,6 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
       console.error("Reply generation failed.", error);
       setOffline(true);
       scheduleRetry();
-      // FAILOVER PIPE: cloud brains next (server-side keys; its client
-      // tries the on-phone brain before simulated), then simulated.
-      if (opts.cloudFallback) {
-        const cloud = await opts.cloudFallback(text);
-        if (cloud) {
-          onResponseSource?.(cloud.provider);
-          speak(cloud.answer, listen);
-          return cloud.answer;
-        }
-      }
       return offlineReply();
     } finally {
       if (!offlineCooldownTimer) {

@@ -108,7 +108,12 @@ describe("every provider shape carries the persona — none is spoken to bare", 
     ).toHaveLength(2);
     // The recall is earned before the failover loop, under the
     // operator's verified session — never asserted, never faked.
-    expect(source).toContain("await recallForAsk(data.accessToken, data.message)");
+    // It rides under the dead-bridge cap (owner field report
+    // 2026-12-09 ~20:13 CST): settleWithin bounds the road so a
+    // powered-off home core can never delay the keys.
+    expect(source).toContain("recallForAsk(data.accessToken, data.message)");
+    expect(source).toContain("settleWithin(");
+    expect(source).toContain("RECALL_ROAD_TIMEOUT_MS");
     expect(source).toContain("verifySupabaseOperatorSession");
     expect(source).toContain("readCoreRecords(accessToken)");
     // The guard stands between any provider's answer and the Captain.

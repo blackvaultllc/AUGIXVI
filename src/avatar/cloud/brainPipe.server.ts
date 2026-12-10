@@ -53,6 +53,12 @@ import {
 } from "../coreMemory";
 import { semanticRecallFromRecords } from "../semanticRecall.server";
 import { defenseRecallForAsk } from "../defenseRegister.server";
+import {
+  RECALL_ROAD_TIMEOUT_MS,
+  ollamaProbeTimeoutForUrl,
+  ollamaTimeoutForUrl,
+  settleWithin,
+} from "../brainOrder";
 
 type RequestWithCloudflareEnv = Request & {
   runtime?: { cloudflare?: { env?: Record<string, unknown> } };
@@ -156,10 +162,14 @@ async function probe(
     return { ok: false, detail: `${entry.secret} is not set in the Worker secrets` };
   const controller = new AbortController();
   // Ollama gets a longer probe: a cold 8B model loads in seconds, and a
-  // 6s cap would call a healthy home core dead on first touch.
+  // 6s cap would call a healthy home core dead on first touch. Through
+  // the bridge the probe is capped shorter (the dead-bridge law,
+  // brainOrder.ts): the status lights — and the stage's server probe
+  // that reads them to lift its offline latch — must not wait half a
+  // minute on a home core that is switched off.
   const timer = setTimeout(
     () => controller.abort(),
-    entry.provider === "Ollama" ? 30_000 : 6_000,
+    entry.provider === "Ollama" ? ollamaProbeTimeoutForUrl(ollamaChatUrl(entry)) : 6_000,
   );
   try {
     let url: string;
@@ -344,8 +354,21 @@ export const askCloudBrain = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<BrainAnswer> => {
     // Recalled once, before the failover loop: every provider in
     // the order hears the same memory, and a brain that dies does
-    // not take the recall down with it.
-    const recallBlock = await recallForAsk(data.accessToken, data.message);
+    // not take the recall down with it. THE DEAD-BRIDGE CAP (owner
+    // field report 2026-12-09 ~20:13 CST): the recall road crosses
+    // the bridge home — a 15s relay plus up to 8s of semantic
+    // recall — so with the home PC switched off, an uncapped recall
+    // would tax EVERY ask with that wait before the first key was
+    // tried, and the keys are the brains that must answer first.
+    // Recall is best-effort by its own design (every failure is an
+    // empty block), so it is raced against RECALL_ROAD_TIMEOUT_MS:
+    // a healthy bridge lands its records well inside the cap, and
+    // a dead one costs the ask the cap and nothing more.
+    const recallBlock = await settleWithin(
+      recallForAsk(data.accessToken, data.message),
+      RECALL_ROAD_TIMEOUT_MS,
+      "",
+    );
     const deaths: string[] = [];
     for (const entry of PROVIDER_SECRETS) {
       const key = readEnv(entry.secret);
@@ -354,12 +377,20 @@ export const askCloudBrain = createServerFn({ method: "POST" })
         continue;
       }
       const controller = new AbortController();
-      // Ollama gets the chat budget the local client uses (90s): the home
-      // 8B loads cold in seconds and generates slowly — a 20s cap would
-      // kill nearly every real answer on the bridge (measured, Part 30).
+      // Ollama's budget follows the road it is reached by (the
+      // dead-bridge law, brainOrder.ts): on the core machine itself
+      // (a loopback address) it keeps the full local budget — the
+      // home 8B loads cold in seconds and generates slowly, and a
+      // short cap would kill nearly every real answer there
+      // (measured, Part 30). Through the core bridge — the Worker
+      // surface, any non-loopback address — the cap is short: the
+      // home core is the LAST brain, and with the PC switched off a
+      // dead bridge must never hold the pipe (and with it the
+      // spoken reply) for the full local budget before the offline
+      // notice releases the client to its next leg.
       const timer = setTimeout(
         () => controller.abort(),
-        entry.provider === "Ollama" ? 90_000 : 20_000,
+        entry.provider === "Ollama" ? ollamaTimeoutForUrl(ollamaChatUrl(entry)) : 20_000,
       );
       try {
         let answer: string | null = null;
