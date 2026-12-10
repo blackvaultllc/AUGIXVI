@@ -4,6 +4,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VoiceStatusCluster } from "@/avatar/VoiceStatusCluster";
+import { noteSpeechVoicePick } from "@/avatar/speechVoice";
 import { MaatMedallion } from "@/avatar/MaatMedallion";
 import type { EarSource } from "@/avatar/VoiceIndicator";
 import type { HearingSnapshot } from "@/avatar/localEar";
@@ -281,6 +282,66 @@ describe("the stage mount — top-left, the real feeds", () => {
     );
     expect(html).toContain("Voice indicators — top-left");
     expect(html).toContain("Shown");
+  });
+});
+
+describe("the readout rows — the device facts (fourth voice pass, owner field report 2026-12-09 ~23:08)", () => {
+  it("the voice pick row names the picked voice and its tier", () => {
+    noteSpeechVoicePick({
+      name: "Daniel",
+      voiceURI: "com.apple.voice.enhanced.en-GB.Daniel",
+      tier: 2,
+      offered: 184,
+    });
+    try {
+      const { container } = renderCluster();
+      const row = container.querySelector(".voice-cluster__voicepick");
+      expect(row).not.toBeNull();
+      expect(row?.textContent).toContain("Daniel");
+      expect(row?.textContent).toContain("enhanced");
+      expect(row?.classList.contains("is-live")).toBe(true);
+    } finally {
+      noteSpeechVoicePick(null);
+    }
+  });
+
+  it("the default road reads as the engine default with the offered count", () => {
+    noteSpeechVoicePick({ name: null, voiceURI: null, tier: null, offered: 0 });
+    try {
+      const { container } = renderCluster();
+      const row = container.querySelector(".voice-cluster__voicepick");
+      expect(row).not.toBeNull();
+      expect(row?.textContent).toContain("engine default · 0 offered");
+      expect(row?.classList.contains("is-off")).toBe(true);
+    } finally {
+      noteSpeechVoicePick(null);
+    }
+  });
+
+  it("no pick on the record — no pick row stands", () => {
+    noteSpeechVoicePick(null);
+    const { container } = renderCluster();
+    expect(container.querySelector(".voice-cluster__voicepick")).toBeNull();
+  });
+
+  it("the face row names the seat face's standing kind, read from its own element", () => {
+    const face = document.createElement("div");
+    face.className = "augie-presence";
+    face.setAttribute("data-presence", "milestone");
+    document.body.appendChild(face);
+    try {
+      const { container } = renderCluster();
+      const row = container.querySelector(".voice-cluster__face");
+      expect(row).not.toBeNull();
+      expect(row?.textContent).toContain("MILESTONE");
+    } finally {
+      face.remove();
+    }
+  });
+
+  it("no face on the page — no face row stands", () => {
+    const { container } = renderCluster();
+    expect(container.querySelector(".voice-cluster__face")).toBeNull();
   });
 });
 

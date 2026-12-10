@@ -91,24 +91,50 @@ export function AugiePresence({
   useEffect(() => {
     const was = previousState.current;
     previousState.current = avatarState;
+    if (avatarState === "SPEAKING") {
+      // SPEECH SPENDS THE FLASH (owner field report 2026-12-09
+      // ~23:08 CST — the fourth report: "the voice doesn't
+      // sound good... the lips don't move still. And it kind
+      // of flash loops itself back. It's kind of weird."): the
+      // e4f8761 timer repair made the flash always FALL, but
+      // the flash still stood OVER every spoken line — armed
+      // by the THINKING exit at the very moment speech began,
+      // ranked above the live state, it covered the first
+      // 2600ms of every reply with the mouth-closed completion
+      // face, and a line whose speaking window ran shorter
+      // than the flash (a short line, or a line whose engine
+      // died young) NEVER showed the talking face at all —
+      // then the flash stood on alone after the line ended,
+      // looping its clip, and came back again on the next
+      // reply: the flash loop he saw. The rig's log of three
+      // live cycles (2026-12-09, fourth pass) reads the same
+      // for every reply, short or long: working → speaking
+      // for ~0–180ms (or not at all) → milestone for the full
+      // ~2600ms → waiting. So in THIS seat the law now stands:
+      // a thinking cycle that completes INTO speech is spent
+      // by the speech itself — the talking face is the
+      // completion's successor, no flash is armed over it, and
+      // a flash still standing from a speechless completion
+      // falls the moment he begins to speak. A completion
+      // with NO speech (a muted line, the voice off) still
+      // earns its brief flash, below.
+      setMilestone(false);
+      window.clearTimeout(milestoneTimer.current);
+      return;
+    }
     if (was !== "THINKING" || avatarState === "THINKING") return;
-    // A thinking cycle just completed — flash the milestone face,
-    // then fall back to whatever Augie is doing now.
+    // A thinking cycle just completed without speech — flash
+    // the milestone face, then fall back to whatever Augie is
+    // doing now.
     // THE FLASH MUST ALWAYS END (owner field report 2026-12-09
     // ~22:07 CST — "he doesn't move his lips, and he doesn't
     // have any animations"): the clear timer stands in a REF,
     // not in this effect's cleanup — the same latent pattern
     // the stage pass found and fixed in MaatPresence, standing
     // unfixed here. A state change landing inside the flash
-    // window (THINKING → SPEAKING → LISTENING, the shape of
-    // every short reply) ran the cleanup, cancelled the
-    // pending clear, and left the milestone face standing
-    // INDEFINITELY — and presenceKindFor ranks the milestone
-    // above the live state, so from the first short reply on,
-    // the speaking face (the one clip whose mouth moves)
-    // never rendered again and no state ever changed his
-    // face: one completion face, looping, forever. Now the
-    // flash is armed once and always falls.
+    // window ran the cleanup, cancelled the pending clear,
+    // and left the milestone face standing INDEFINITELY. Now
+    // the flash is armed once and always falls.
     setMilestone(true);
     window.clearTimeout(milestoneTimer.current);
     milestoneTimer.current = window.setTimeout(
@@ -127,7 +153,13 @@ export function AugiePresence({
     avatarState,
     voiceListening,
     acting,
-    milestone,
+    // The seat's own suppression, belt to the effect's braces:
+    // even in the one render before the effect clears a
+    // standing flash, the talking face outranks it while he
+    // speaks. (presenceKindFor itself is shared with
+    // MaatPresence and stands unchanged — the suppression
+    // lives here, in the Osiris seat path only.)
+    milestone: milestone && avatarState !== "SPEAKING",
   });
   const asset = PRESENCE_ASSETS[kind];
 

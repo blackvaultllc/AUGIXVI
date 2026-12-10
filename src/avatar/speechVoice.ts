@@ -92,6 +92,50 @@ export function speechVoiceQuality(voice: VoiceLike): SpeechVoiceQuality {
   return 1;
 }
 
+/**
+ * THE PICK, ON THE RECORD (owner field report 2026-12-09
+ * ~23:08 CST — the voice STILL robotic after the tier
+ * ladder): three passes reasoned about the pick from the
+ * code; none could see the device the line actually spoke
+ * on. So the pick now stands in a small record the voice
+ * status cluster reads back to him: the last line's picked
+ * voice (name + quality tier) and how many voices the
+ * engine offered when it was picked. A null name is the
+ * honest shape of "no pick — the engine's own default
+ * spoke": an empty offered list, or the verified-start
+ * retry in voice.ts, which rides the default by law and
+ * overwrites this record itself. Removal is one step:
+ * delete this record, its note in configureSpeechUtterance
+ * and in voice.ts, and the cluster's readout rows.
+ */
+export interface SpeechVoicePickRecord {
+  name: string | null;
+  voiceURI: string | null;
+  tier: SpeechVoiceQuality | null;
+  offered: number;
+}
+
+let lastSpeechVoicePick: SpeechVoicePickRecord | null = null;
+
+export function noteSpeechVoicePick(record: SpeechVoicePickRecord | null): void {
+  lastSpeechVoicePick = record;
+}
+
+export function speechVoicePickRecord(): SpeechVoicePickRecord | null {
+  return lastSpeechVoicePick;
+}
+
+const TIER_WORDS: Record<SpeechVoiceQuality, string> = {
+  0: "compact",
+  1: "standard",
+  2: "enhanced",
+  3: "premium",
+};
+
+export function speechVoiceTierWord(tier: SpeechVoiceQuality): string {
+  return TIER_WORDS[tier];
+}
+
 const FEMALE_NAME_HINTS = [
   "female",
   "zira",
@@ -284,8 +328,17 @@ export function configureSpeechUtterance(
   // can be picked, never a name remembered from an earlier
   // list — a picked-but-absent voice is itself a road to the
   // robotic fallback (owner field report 2026-12-09 ~22:07).
-  const picked = pickSpeechVoice(currentSpeechVoices(), gender);
+  const voices = currentSpeechVoices();
+  const picked = pickSpeechVoice(voices, gender);
   if (picked) utterance.voice = picked;
+  // The pick goes on the record (see SpeechVoicePickRecord):
+  // the cluster's readout names this exact voice and tier.
+  noteSpeechVoicePick({
+    name: picked?.name ?? null,
+    voiceURI: picked?.voiceURI ?? null,
+    tier: picked ? speechVoiceQuality(picked) : null,
+    offered: voices.length,
+  });
   if (gender === "female") {
     utterance.rate = 0.95;
     utterance.pitch = 1;

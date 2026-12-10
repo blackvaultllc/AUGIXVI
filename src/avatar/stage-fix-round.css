@@ -4398,6 +4398,15 @@
   opacity: 0.62;
   font-weight: 400;
 }
+/* THE READOUT ROWS (fourth voice pass, 2026-12-09): the
+   picked voice's name can be long — it truncates inside the
+   cluster, never stretches it. */
+.avatar-stage .voice-cluster__voicepick .voice-cluster__word,
+.avatar-stage .voice-cluster__face .voice-cluster__word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .avatar-stage .voice-cluster__meter {
   display: flex;
   align-items: flex-end;

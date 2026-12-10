@@ -2,7 +2,9 @@ import type { AvatarBridge } from "./AvatarBridge";
 import { requestElevenLabsAudio } from "./elevenlabs.server";
 import {
   configureSpeechUtterance,
+  currentSpeechVoices,
   loadSpeechVolume,
+  noteSpeechVoicePick,
   speechAudioGain,
   warmSpeechVoices,
   type SpeechGender,
@@ -373,6 +375,15 @@ export function createVoiceProvider(
           } catch {
             /* an engine that refuses the reset keeps the pick */
           }
+          // The record follows the road actually taken: this
+          // line rides the engine's own default voice, and the
+          // cluster's readout says so (fourth pass, 2026-12-09).
+          noteSpeechVoicePick({
+            name: null,
+            voiceURI: null,
+            tier: null,
+            offered: currentSpeechVoices().length,
+          });
         }
         // UNSTICK THE ENGINE AT THE MOMENT OF SPEAKING (owner
         // refinement, 2026-12-08): the engine is resumed in the

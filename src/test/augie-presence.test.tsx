@@ -63,7 +63,7 @@ describe("presence state mapping", () => {
     expect(presenceKindFor({ ...base, voiceListening: true })).toBe("waiting");
   });
 
-  it("milestone outranks the live state while its flash lasts", () => {
+  it("milestone outranks the live state while its flash lasts — in the shared mapping; the Osiris seat suppresses the signal while he speaks (component pins below)", () => {
     expect(presenceKindFor({ ...base, avatarState: "SPEAKING", milestone: true })).toBe(
       "milestone",
     );
@@ -110,7 +110,19 @@ describe("AugiePresence component", () => {
     expect(video.loop).toBe(true);
   });
 
-  it("works while thinking, flashes milestone when the cycle completes, then settles into the talking face", () => {
+  it("works while thinking, then the talking face stands at once when he speaks — no milestone over the line (owner field report 2026-12-09 ~23:08)", () => {
+    // THE FLASH LOOP HE REPORTED — "it kind of flash loops
+    // itself back": the flash used to arm on the THINKING
+    // exit at the very moment speech began and, ranked above
+    // the live state, covered the first 2600ms of every reply
+    // with the mouth-closed completion face — a line whose
+    // speaking window ran shorter than the flash never showed
+    // the talking face at all, and the flash stood on alone
+    // after the line ended, looping, then came back on the
+    // next reply. The rig's log of three live cycles read the
+    // same every time: working → speaking ~0–180ms (or never)
+    // → milestone the full ~2600ms → waiting. The law now: a
+    // cycle that completes INTO speech is spent by the speech.
     const { container, rerender } = render(
       <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
     );
@@ -118,32 +130,39 @@ describe("AugiePresence component", () => {
     expect(face(container).video.getAttribute("src")).toBe("/augie-presence/working.mp4");
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
-    expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/milestone.mp4");
+    expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
+    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
 
+    // The talking face stands for the whole line — well past
+    // the old flash window, no milestone ever stands over it.
     act(() => {
       vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
     });
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+
+    // And when the line ends, no flash pops in after it
+    // either — the cycle was spent by the speech.
+    rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
+    act(() => {
+      vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
+    });
+    expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
   });
 
-  it("a state change inside the flash window never strands the milestone face — the flash always falls (owner field report 2026-12-09 ~22:07)", () => {
-    // THE FREEZE HE REPORTED — "he doesn't move his lips, and
-    // he doesn't have any animations": a short reply runs
-    // THINKING → SPEAKING → LISTENING entirely inside the
-    // flash window. The clear timer used to stand in the
-    // effect's cleanup, so the LISTENING change cancelled it
-    // and the milestone face — which outranks every live
-    // state — stood forever: the speaking face never rendered
-    // again and no state ever moved his face again. The timer
-    // stands in a ref now; the flash falls on time whatever
-    // the states do inside its window.
+  it("a short reply inside the old flash window: talking face during the line, waiting after — the milestone never stands (owner field reports 2026-12-09 ~22:07 and ~23:08)", () => {
+    // The two reported shapes, pinned together: the ~22:07
+    // freeze (a short reply's THINKING → SPEAKING → LISTENING
+    // ran inside the flash window and the milestone face
+    // stranded forever) and the ~23:08 flash loop (the flash
+    // re-arming over every reply). Under the new law the
+    // short line shows the talking face for its whole length
+    // and settles to waiting — no milestone at any point.
     const { container, rerender } = render(
       <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
     );
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
-    expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
+    expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
 
     rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
     act(() => {
@@ -153,6 +172,40 @@ describe("AugiePresence component", () => {
 
     // The next speaking turn reaches the talking face — his
     // lips move again.
+    rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
+    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+  });
+
+  it("a completion with no speech still flashes the milestone — and the flash falls on time", () => {
+    // The flash keeps its honest job: a thinking cycle that
+    // completes WITHOUT speech (a muted line, the voice off)
+    // still earns its brief completion face, and it falls at
+    // MILESTONE_FLASH_MS (the ref-timer law of the ~22:07
+    // repair stands untouched).
+    const { container, rerender } = render(
+      <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
+    );
+    rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
+    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/milestone.mp4");
+
+    act(() => {
+      vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
+    });
+    expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
+  });
+
+  it("a standing flash is spent the moment he begins to speak", () => {
+    // A speechless completion's flash is standing when a
+    // proactive line begins (no thinking cycle between): the
+    // talking face takes the face at once, not after 2600ms.
+    const { container, rerender } = render(
+      <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
+    );
+    rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
+    expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
+
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
     expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");

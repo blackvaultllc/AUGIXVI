@@ -33,6 +33,23 @@
  *    field carries). No standing placeholder: when there is
  *    nothing heard and nothing failed, the line does not
  *    render at all.
+ *  - THE READOUT ROWS (fourth voice pass, owner field report
+ *    2026-12-09 ~23:08 CST — "the voice doesn't sound good.
+ *    It sounds too robotic. And the lips don't move still."):
+ *    after three passes reasoned about his phone from the
+ *    code, two small rows now carry the DEVICE FACTS back to
+ *    him. VOICE PICK — the voice the engine actually offered
+ *    and the pick the last line rode (name + quality tier
+ *    from speechVoice's pick record; "engine default · N
+ *    offered" when the line rode the default, the honest
+ *    shape of an empty list or the verified-start retry).
+ *    FACE — the presence kind the seat's face is standing in
+ *    right now, read from the seat element's own
+ *    data-presence on the same 250ms beat, so a stuck or
+ *    looping face is named in words beside the face itself.
+ *    Both rows render only when their fact exists (no pick
+ *    yet, no face on the page — no row). Removal: delete the
+ *    two rows, the poll below, and speechVoice's pick record.
  *
  * HIDE / SHOW AT HIS WORD: a small key on the cluster hides
  * it; a small ear key stands in the corner to bring it back;
@@ -45,6 +62,11 @@ import { useEffect, useState } from "react";
 import { Ear, EyeOff } from "lucide-react";
 import type { HearingSnapshot } from "./localEar";
 import { deriveEarMark, levelSegments, LEVEL_SEGMENTS } from "./voiceHearing";
+import {
+  speechVoicePickRecord,
+  speechVoiceTierWord,
+  type SpeechVoicePickRecord,
+} from "./speechVoice";
 import type { EarSource } from "./VoiceIndicator";
 
 const IDLE_SNAPSHOT: HearingSnapshot = { state: "idle", supported: true, lastError: null };
@@ -115,6 +137,30 @@ export function VoiceStatusCluster({
     }
     return ear.subscribeLevel((next) => setLevel(next));
   }, [ear]);
+
+  // THE READOUT FACTS (fourth voice pass): the last voice pick
+  // and the seat face's standing kind, read on the same 250ms
+  // beat as the ear mark. The face is read from the seat
+  // element itself — the medallion's own .augie-presence first
+  // (the stage carries other faces), any .augie-presence as
+  // the fallback. No face on the page, no row.
+  const [pick, setPick] = useState<SpeechVoicePickRecord | null>(() =>
+    speechVoicePickRecord(),
+  );
+  const [faceKind, setFaceKind] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => {
+      setPick(speechVoicePickRecord());
+      if (typeof document === "undefined") return;
+      const face =
+        document.querySelector(".osiris-seat-medallion .augie-presence") ??
+        document.querySelector(".augie-presence");
+      setFaceKind(face?.getAttribute("data-presence") ?? null);
+    };
+    read();
+    const timer = window.setInterval(read, 250);
+    return () => window.clearInterval(timer);
+  }, []);
 
   if (!visible) {
     return (
@@ -189,6 +235,35 @@ export function VoiceStatusCluster({
             {speaking ? "SPEAKING" : soundWaiting ? "SOUND WAITING" : "QUIET"}
           </span>
         </div>
+        {pick && (
+          <div
+            className={`voice-cluster__row voice-cluster__voicepick${
+              pick.name ? " is-live" : " is-off"
+            }`}
+          >
+            <span className="voice-cluster__dot" aria-hidden="true" />
+            <span className="voice-cluster__label">Voice pick</span>
+            <span
+              className="voice-cluster__word"
+              title={
+                pick.name
+                  ? `Picked from ${pick.offered} voices the engine offered`
+                  : `The engine offered ${pick.offered} voices; the line rode its default`
+              }
+            >
+              {pick.name
+                ? `${pick.name} · ${speechVoiceTierWord(pick.tier ?? 1)}`
+                : `engine default · ${pick.offered} offered`}
+            </span>
+          </div>
+        )}
+        {faceKind && (
+          <div className="voice-cluster__row voice-cluster__face">
+            <span className="voice-cluster__dot" aria-hidden="true" />
+            <span className="voice-cluster__label">Face</span>
+            <span className="voice-cluster__word">{faceKind.toUpperCase()}</span>
+          </div>
+        )}
         {conversing && (
           <div className="voice-cluster__row voice-cluster__talk is-live">
             <span className="voice-cluster__dot" aria-hidden="true" />

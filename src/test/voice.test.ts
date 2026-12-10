@@ -10,9 +10,11 @@ vi.mock("@/avatar/elevenlabs.server", () => ({ requestElevenLabsAudio }));
 import { createVoiceProvider } from "@/avatar/voice";
 import {
   loadSpeechVolume,
+  noteSpeechVoicePick,
   pickSpeechVoice,
   saveSpeechVolume,
   speechAudioGain,
+  speechVoicePickRecord,
 } from "@/avatar/speechVoice";
 
 afterEach(() => {
@@ -282,6 +284,47 @@ describe("the silent acceptance — a line the engine never begins (owner voice 
       const second = speak.mock.calls[1]?.[0] as { voice: unknown; text: string };
       expect(second.text).toBe("Can you hear me now.");
       expect(second.voice).toBeNull();
+      provider.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the pick goes on the record — the cluster's readout names the voice the line rode (fourth pass, 2026-12-09 ~23:08)", async () => {
+    const { speak } = stubEngine();
+    const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+    noteSpeechVoicePick(null);
+    await provider.speak("A line for the record.", vi.fn());
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speechVoicePickRecord()).toEqual({
+      name: "Google UK English Male",
+      voiceURI: null,
+      tier: 1,
+      offered: 1,
+    });
+    provider.stop();
+  });
+
+  it("the default-voice retry overwrites the record — the readout tells the road actually taken", async () => {
+    vi.useFakeTimers();
+    try {
+      const { speak } = stubEngine();
+      const provider = createVoiceProvider(new AvatarBridge(), { voiceId: "" });
+      noteSpeechVoicePick(null);
+      await provider.speak("Can you hear me now.", vi.fn());
+      expect(speechVoicePickRecord()?.name).toBe("Google UK English Male");
+      // The engine never begins the line: the watchdog speaks
+      // it again on the engine's own voice, and the record
+      // follows — the readout now says the line rode the
+      // default, not the pick it first carried.
+      vi.advanceTimersByTime(1200);
+      expect(speak).toHaveBeenCalledTimes(2);
+      expect(speechVoicePickRecord()).toEqual({
+        name: null,
+        voiceURI: null,
+        tier: null,
+        offered: 1,
+      });
       provider.stop();
     } finally {
       vi.useRealTimers();
