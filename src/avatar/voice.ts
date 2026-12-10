@@ -4,6 +4,7 @@ import {
   configureSpeechUtterance,
   currentSpeechVoices,
   loadSpeechVolume,
+  noteSayRoadPick,
   noteSpeechVoicePick,
   speechAudioGain,
   warmSpeechVoices,
@@ -81,26 +82,23 @@ export function createVoiceProvider(
   // fix lacked. It stands true only when an utterance's start
   // event has actually been heard from the engine in this
   // provider's life — the engine demonstrably began a line.
-  // Until it stands, NO line from this provider waits on a
-  // network attempt before speaking (see dispatchSpeak below),
-  // and a line the engine accepts but never begins is not
-  // merely retried once and dropped — it is DEFERRED to his
-  // next touch (see the deferral in speakWithBrowser), because
-  // on his phone the standing flow defeats every earlier cure:
-  // his gestures (the gate name, the sign-in taps) all land
-  // BEFORE this provider exists, so the unlock's prime — the
-  // only in-gesture utterance — never fires in the provider's
-  // life before the greeting; the stage, seeing hasBeenActive,
-  // fires her greeting on a 600ms timer; and that speak, called
-  // from a timer after an awaited 503 fetch, is the unprimed
-  // engine's first-ever utterance, which iOS Safari swallows
-  // in silence. The 1200ms watchdog's one re-speak dies the
-  // same death — it too lands outside any gesture, on an
-  // engine still unprimed — and the timed road then ended the
-  // line as if she had spoken. Prime, resume, cancel-discipline
-  // and the verified start each treated one symptom; the
-  // engine was simply never once spoken to inside a gesture.
+  // It once ordered the roads (no network attempt before the
+  // engine was proven); the neural say road superseded that
+  // ordering (owner order 2026-12-10 — see dispatchSpeak), and
+  // the flag now only records the engine's proof: the unlock
+  // listener stands down once it stands. The DEFERRAL below
+  // no longer asks either flag: a line no road could begin —
+  // the say road's audio never played AND the engine accepted
+  // the line and never began it — is deferred to his next
+  // touch, proven or not, because a line that never started
+  // was never spoken and the speaking mark tells the truth.
   let enginePrimed = false;
+  // THE SAY ROAD'S PROVEN START (owner order 2026-12-10): the
+  // audio element's 'playing' event has actually been heard —
+  // the generated voice demonstrably began a line. Kept beside
+  // enginePrimed as the record of which roads have ever made
+  // a sound in this provider's life.
+  let audioProven = false;
   // The deferred line's failsafe (see the deferral below):
   // a line waiting for his touch is released by the touch or
   // by this bound, never held past it, so no state machine
@@ -223,7 +221,10 @@ export function createVoiceProvider(
       // utterance start proves the engine, then removes
       // itself: the gesture that finally primes her also
       // flushes the deferred greeting (flushHeld above), so
-      // the first thing the proven engine says is her line.
+      // her held line is the first thing the roads are handed
+      // once a touch lands — on the neural order (2026-12-10)
+      // the say road carries it first, the primed engine
+      // stands behind it as the fallback.
       if (enginePrimed) {
         try {
           globalThis.removeEventListener?.("pointerdown", unlock);
@@ -295,13 +296,14 @@ export function createVoiceProvider(
     };
 
     // THE DEFERRAL (owner voice defect, 2026-12-09, fourth
-    // report): a line that BOTH attempts failed to begin on
-    // an engine that has never once been proven is not ended
-    // as if spoken — it is handed to the gate's hold, the
-    // SOUND WAITING mark stands on the bridge where he can
-    // see it, and his next touch speaks the line inside that
-    // gesture (the unlock's flush rides dispatchSpeak, whose
-    // unproven-engine road is this very function, called in
+    // report; the composed law, owner order 2026-12-10): a
+    // line that BOTH attempts failed to begin — on the say
+    // road's fallback, so the generated audio never played
+    // either — is not ended as if spoken. It is handed to
+    // the gate's hold, the SOUND WAITING mark stands on the
+    // bridge where he can see it, and his next touch speaks
+    // the line inside that gesture (the unlock's flush rides
+    // dispatchSpeak, whose first road is the say road, in
     // the gesture's own task). The failsafe bound releases
     // the waiter if no touch ever comes, so nothing hangs.
     const defer = () => {
@@ -464,23 +466,25 @@ export function createVoiceProvider(
         }, SPEECH_START_WATCHDOG_MS);
       } else {
         // THE RETRY'S OWN WATCHDOG (owner voice defect,
-        // 2026-12-09, fourth report): the first watchdog's
-        // re-speak was the end of the road — if it too never
-        // began, the timed animation simply played out and
-        // the line ended unheard, indistinguishable from
-        // speech. On an engine that has never been proven,
-        // that second silent acceptance is exactly the
-        // unprimed-engine signature, and the cure is not a
-        // third blind attempt in another timer task: the
-        // line DEFERS to his next touch (see defer above),
-        // which speaks it inside a gesture — the one road
-        // an unprimed engine cannot refuse. On a proven
-        // engine the retry's failure is a different fault
-        // and the timed road ends the line as before.
+        // 2026-12-09, fourth report; the gate widened, owner
+        // order 2026-12-10): the first watchdog's re-speak was
+        // the end of the road — if it too never began, the
+        // timed animation simply played out and the line
+        // ended unheard, indistinguishable from speech. That
+        // second silent acceptance is exactly the unprimed-
+        // engine signature, and the cure is not a third blind
+        // attempt in another timer task: the line DEFERS to
+        // his next touch (see defer above), which speaks it
+        // inside a gesture — the one road an unprimed engine
+        // cannot refuse. The deferral once asked whether the
+        // engine had ever been proven; on the neural road's
+        // order a line this function carries has ALREADY
+        // failed the say road too, so no road began it, and
+        // a line no road began defers, proven or not — the
+        // speaking mark tells the truth.
         speechWatchdog = window.setTimeout(() => {
           speechWatchdog = 0;
           if (settled || started || engineFailed) return;
-          if (enginePrimed) return;
           defer();
         }, SPEECH_START_WATCHDOG_MS);
       }
@@ -544,43 +548,205 @@ export function createVoiceProvider(
     return true;
   };
 
+  // THE SAY ROAD'S BOUNDS: the fetch gets a quarter of a
+  // minute at the outside (the neural synthesis answers in a
+  // few seconds when it answers at all), and the element gets
+  // three seconds to prove it began — a healthy element fires
+  // 'playing' in well under one. A line whose audio has not
+  // begun inside the bound never started, and the road has
+  // failed it, whatever play() promised.
+  const SAY_FETCH_TIMEOUT_MS = 15_000;
+  const SAY_START_WATCHDOG_MS = 3_000;
+
   /**
-   * Piper (owner item 2026-11-21): Augie's LOCAL voice, generated by
-   * Piper on this machine via /api/say — no cloud, works grid-down.
-   * Throws when Piper isn't installed/answering so the caller falls
-   * back to the browser voice; the fallback is honest (the Logs/Test
-   * Area can check /api/say directly).
+   * Wait for the element's VERIFIED START: its 'playing'
+   * event, the one proof sound is actually leaving the device
+   * (owner order 2026-12-10). Resolves on that event; rejects
+   * when the element errors, when play() itself is refused, or
+   * when the bound passes with no start — the caller then
+   * falls back to the engine, and the line is not counted as
+   * spoken. A superseded line (stop() bumped the generation)
+   * resolves quietly instead: it simply never speaks.
    */
-  const speakWithPiper = async (
+  const waitForAudioStart = (
+    element: HTMLAudioElement,
+    gen: number,
+  ): Promise<void> =>
+    new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        window.clearTimeout(timer);
+        element.removeEventListener("playing", onPlaying);
+        element.removeEventListener("error", onError);
+      };
+      const succeed = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve();
+      };
+      const fail = (error: Error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (gen !== generation) resolve();
+        else reject(error);
+      };
+      const onPlaying = () => succeed();
+      const onError = () =>
+        fail(new Error("The say road's audio would not play."));
+      const timer = window.setTimeout(
+        () =>
+          fail(new Error("The say road's audio never began playing.")),
+        SAY_START_WATCHDOG_MS,
+      );
+      element.addEventListener("playing", onPlaying);
+      element.addEventListener("error", onError);
+      element.play().then(
+        () => undefined,
+        (error: unknown) =>
+          fail(
+            error instanceof Error
+              ? error
+              : new Error("The say road's audio was refused."),
+          ),
+      );
+    });
+
+  /**
+   * Wait for the element's real end: its 'ended' event (an
+   * 'error' after the start ends the line too — it began, and
+   * re-speaking a half-heard line would double it). The poll
+   * is only a guard: a superseded line releases at once, and a
+   * stalled element is bounded by its own duration plus a
+   * grace, never by an estimate of the text.
+   */
+  const waitForAudioEnd = (
+    element: HTMLAudioElement,
+    gen: number,
+  ): Promise<void> =>
+    new Promise((resolve) => {
+      let settled = false;
+      const startedAt = Date.now();
+      const finishWait = () => {
+        if (settled) return;
+        settled = true;
+        window.clearInterval(poll);
+        element.removeEventListener("ended", finishWait);
+        element.removeEventListener("error", finishWait);
+        resolve();
+      };
+      element.addEventListener("ended", finishWait);
+      element.addEventListener("error", finishWait);
+      const poll = window.setInterval(() => {
+        if (gen !== generation || element.ended) {
+          finishWait();
+          return;
+        }
+        const limit =
+          Number.isFinite(element.duration) && element.duration > 0
+            ? element.duration * 1000 + 15_000
+            : 120_000;
+        if (Date.now() - startedAt > limit) finishWait();
+      }, 250);
+      if (element.ended) finishWait();
+    });
+
+  /**
+   * The level for an element playing DIRECT (not staged
+   * through the analyser graph, which carries the level
+   * itself): the mouth moves while the element is actually
+   * playing — read off the element's own state every frame —
+   * and rests the moment it pauses or ends. The line's length
+   * is the audio's, never a clock's guess at the text.
+   */
+  const driveLevelFromElement = (element: HTMLAudioElement, gen: number) => {
+    const tick = () => {
+      if (gen !== generation || audio !== element) return;
+      if (element.ended) {
+        bridge.setSpeechLevel(0);
+        return;
+      }
+      if (!element.paused) {
+        const t = element.currentTime * 1000;
+        const syllable =
+          Math.abs(Math.sin(t / 95)) * (0.5 + 0.5 * Math.sin(t / 410));
+        bridge.setSpeechLevel(0.25 + syllable * 0.75);
+      } else {
+        bridge.setSpeechLevel(0);
+      }
+      animationFrame = requestAnimationFrame(tick);
+    };
+    tick();
+  };
+
+  /**
+   * The SAY road (owner item 2026-11-21 as Piper; owner order
+   * 2026-12-10 as the FIRST road): /api/say generates the
+   * line's audio on the server — Piper's Voice Lab WAV on the
+   * Parrot, the neural MP3 where no Piper stands (the online
+   * surface) — a real voice, smoother by construction than the
+   * phone's engine. The speaking state follows the audio
+   * element itself: the line counts as spoken only when its
+   * 'playing' event fires, and it ends on its 'ended' event,
+   * for exactly the length of the real audio. Throws when the
+   * road cannot speak — route down, fetch refused, audio that
+   * never begins — so the caller falls back to the browser
+   * voice; the fallback is honest (the Logs/Test Area can
+   * check /api/say directly).
+   */
+  const speakWithSay = async (
     text: string,
     onEnded: () => void,
     gen: number,
     godId?: string,
   ) => {
-    const response = await fetch("/api/say", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, ...(godId ? { godId } : {}) }),
-    });
-    if (!response.ok) throw new Error(`Piper route answered ${response.status}`);
+    const controller = new AbortController();
+    const fetchTimer = window.setTimeout(
+      () => controller.abort(),
+      SAY_FETCH_TIMEOUT_MS,
+    );
+    let response: Response;
+    try {
+      response = await fetch("/api/say", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, ...(godId ? { godId } : {}) }),
+        signal: controller.signal,
+      });
+    } finally {
+      window.clearTimeout(fetchTimer);
+    }
+    if (!response.ok) throw new Error(`Say route answered ${response.status}`);
+    // THE ROAD GOES ON THE RECORD before a sound is made: a
+    // line the neural road carries is credited to it in the
+    // readout ("Say road · Ryan (neural)"), never to the
+    // engine it replaced. The Piper road keeps the lab's own
+    // records and notes nothing here.
+    if (response.headers.get("X-Augie-Voice-Road") === "edge") {
+      const roadVoice = response.headers.get("X-Augie-Voice");
+      const voiceName = roadVoice?.split("/").pop();
+      if (voiceName) noteSayRoadPick(voiceName);
+    }
     const blob = await response.blob();
     if (gen !== generation) return;
     objectUrl = URL.createObjectURL(blob);
     audio = new Audio(objectUrl);
-    await stageAudio(audio);
-    audio.onended = () => {
-      if (gen !== generation) return;
-      clearAudio();
-      bridge.setSpeechLevel(0);
-      onEnded();
-    };
-    audio.onerror = () => {
-      if (gen !== generation) return;
-      clearAudio();
-      bridge.setSpeechLevel(0);
-      speakWithBrowser(text, onEnded);
-    };
-    await audio.play();
+    const staged = await stageAudio(audio);
+    if (gen !== generation) return;
+    const element = audio;
+    await waitForAudioStart(element, gen);
+    if (gen !== generation) return;
+    // THE START IS PROVEN: sound is leaving the device in the
+    // generated voice. From here the line is speaking for
+    // exactly the audio's own length.
+    audioProven = true;
+    if (!staged) driveLevelFromElement(element, gen);
+    await waitForAudioEnd(element, gen);
+    if (gen !== generation) return;
+    clearAudio();
+    bridge.setSpeechLevel(0);
+    onEnded();
   };
 
   const speakNow = async (
@@ -590,10 +756,12 @@ export function createVoiceProvider(
   ): Promise<void> => {
       const currentGeneration = ++generation;
       if (!voiceId) {
-        // No cloud voice configured: Piper (local) first, browser as
-        // the honest fallback when Piper isn't on this host.
+        // No cloud voice configured: the say road first (the
+        // generated voice — Piper on this machine, the neural
+        // voice online), the browser engine as the honest
+        // fallback when the say road cannot speak the line.
         try {
-          await speakWithPiper(text, onEnded, currentGeneration, godId);
+          await speakWithSay(text, onEnded, currentGeneration, godId);
         } catch {
           if (currentGeneration !== generation) return;
           clearAudio();
@@ -633,31 +801,30 @@ export function createVoiceProvider(
       }
   };
 
-  // THE FIRST LINE RIDES THE ENGINE DIRECTLY (owner voice
-  // defect, 2026-12-09, fourth report): until an utterance
-  // start has PROVEN the engine (enginePrimed above), a line
-  // takes the browser road at once, in the caller's own task
-  // — no awaited network attempt (the Piper fetch that 503s
-  // on the online surface, the cloud voice fetch) stands
-  // between the call and speak(). That ordering is the whole
-  // repair for the startup greeting: when the stage's first
-  // interaction fires her line, speak() lands inside the
-  // gesture itself; when the line fires from the stage's
-  // timer (his sign-in already spent the session's gestures
-  // before this provider existed), it at least lands at once,
-  // and if the unproven engine swallows it anyway, the
-  // verified-start watchdogs defer it to his next touch
-  // instead of ending it unheard. Once a line has begun, the
-  // configured roads carry later lines as they always have.
+  // THE SAY ROAD GOES FIRST (owner order 2026-12-10 — "The
+  // voice sounds super robotic. I need you to fix it to sound
+  // way more smoother than it does."): four passes tuned the
+  // phone's speech engine and it stayed robotic, because that
+  // engine's voices are the ceiling. The road order is now
+  // the reverse of the fourth pass's: EVERY line takes the
+  // say road first — the generated voice (Piper's lab on the
+  // Parrot, the neural voice online) — and the phone engine
+  // speaks only when the say road fails the line. The fourth
+  // pass's law is not repealed but carried into the new road:
+  // a line counts as spoken only when sound actually starts
+  // (the audio element's 'playing' event on this road, the
+  // utterance's start event on the engine's), and a line no
+  // road could begin defers with SOUND WAITING lit to his
+  // next touch (the deferral in speakWithBrowser) instead of
+  // ending unheard. The gesture gate above still holds a
+  // page-initiated line until his first touch — the say road
+  // is tried inside that touch's flush, like every road
+  // before it.
   const dispatchSpeak = (
     text: string,
     onEnded: () => void,
     godId?: string,
   ): Promise<void> => {
-    if (!enginePrimed) {
-      speakWithBrowser(text, onEnded);
-      return Promise.resolve();
-    }
     return speakNow(text, onEnded, godId);
   };
 

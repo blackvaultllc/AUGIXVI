@@ -4,7 +4,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VoiceStatusCluster } from "@/avatar/VoiceStatusCluster";
-import { noteSpeechVoicePick } from "@/avatar/speechVoice";
+import { noteSayRoadPick, noteSpeechVoicePick } from "@/avatar/speechVoice";
 import { MaatMedallion } from "@/avatar/MaatMedallion";
 import type { EarSource } from "@/avatar/VoiceIndicator";
 import type { HearingSnapshot } from "@/avatar/localEar";
@@ -300,6 +300,37 @@ describe("the readout rows — the device facts (fourth voice pass, owner field 
       expect(row?.textContent).toContain("Daniel");
       expect(row?.textContent).toContain("enhanced");
       expect(row?.classList.contains("is-live")).toBe(true);
+    } finally {
+      noteSpeechVoicePick(null);
+    }
+  });
+
+  it("the voice pick row names the SAY road when the neural voice carried the line (owner order 2026-12-10)", () => {
+    // The row names the road actually taken: a line served by
+    // /api/say's neural voice reads as the say road and its
+    // voice — never as an engine pick — and an engine pick
+    // afterward takes the row back, because the record follows
+    // the last line's road, whichever spoke.
+    noteSayRoadPick("en-GB-RyanNeural");
+    try {
+      const { container } = renderCluster();
+      const row = container.querySelector(".voice-cluster__voicepick");
+      expect(row).not.toBeNull();
+      expect(row?.textContent).toContain("Say road · Ryan (neural)");
+      expect(row?.classList.contains("is-live")).toBe(true);
+    } finally {
+      noteSpeechVoicePick(null);
+    }
+    noteSpeechVoicePick({
+      name: "Daniel",
+      voiceURI: "com.apple.voice.compact.en-GB.Daniel",
+      tier: 0,
+      offered: 184,
+    });
+    try {
+      const { container } = renderCluster();
+      const row = container.querySelector(".voice-cluster__voicepick");
+      expect(row?.textContent).toContain("Phone engine · Daniel · compact");
     } finally {
       noteSpeechVoicePick(null);
     }

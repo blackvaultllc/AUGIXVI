@@ -8,6 +8,12 @@
  * app falls back to the browser voice — it never pretends to be
  * Piper when it isn't.
  *
+ * THE NEURAL ROAD (owner order 2026-12-10): where no Piper binary
+ * stands on the host at all — the online surface — handleSayRequest
+ * now tries the neural voice (edgeTts.server.ts) before answering
+ * 503, and serves its MP3 under X-Augie-Voice-Road: edge. A Piper
+ * host never takes that road; see synthesizeNeuralSpeech below.
+ *
  * THE VOICE LAB BREAK, AND ITS REPAIR (owner order 2026-11-26):
  * a Voice Lab was promised to the Captain and he never heard a
  * different voice from it. Proven from this code as it stood: there
@@ -33,6 +39,11 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import {
+  edgeVoiceForGod,
+  synthesizeEdgeSpeech,
+  type EdgeVoiceChoice,
+} from "./edgeTts.server";
 import { shiftWavPitch } from "./wavPitch";
 import {
   constructVoiceById,
@@ -261,6 +272,50 @@ export async function synthesizeConstructSpeech(
     : result;
 }
 
+/**
+ * THE NEURAL ROAD (owner order 2026-12-10 — the robotic voice
+ * replaced): where NO Piper binary stands on this host at all,
+ * the Piper failure is not the end of the road — the line is
+ * synthesized by the neural voice (edgeTts.server.ts) and
+ * served as MP3. This is the online surface's road: augi.space
+ * has no Piper, answered 503 by design, and every line rode
+ * the phone's speech engine. The gate is the binary's
+ * existence, precisely: on any host where Piper stands — the
+ * Parrot above all — this function never fires and the Voice
+ * Lab road rules exactly as before, its 503s (a missing model,
+ * an unknown god) standing untouched. A lab Preview (an
+ * explicit voiceId) names a Piper voice; the neural road
+ * cannot speak in it and never pretends to — previews keep
+ * the honest 503.
+ */
+async function synthesizeNeuralSpeech(
+  text: string,
+  godId: string | undefined,
+): Promise<
+  | { ok: true; mp3: Uint8Array; choice: EdgeVoiceChoice }
+  | { ok: false; reason: string }
+  | null
+> {
+  const { bin } = piperPaths();
+  if (existsSync(bin)) return null;
+  const choice = edgeVoiceForGod(godId ?? "anubis");
+  if (!choice) {
+    return {
+      ok: false,
+      reason: `Unknown god "${godId}" — no voice stands for that name.`,
+    };
+  }
+  try {
+    const mp3 = await synthesizeEdgeSpeech(text, choice);
+    return { ok: true, mp3, choice };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : "unknown error",
+    };
+  }
+}
+
 export async function handleSayRequest(request: Request): Promise<Response> {
   let text = "";
   let voiceId: string | undefined;
@@ -280,6 +335,32 @@ export async function handleSayRequest(request: Request): Promise<Response> {
     godId,
   );
   if (!result.ok) {
+    // The Piper road could not speak. On a host with no Piper
+    // at all, the neural road takes the line before it is
+    // allowed to fail (see synthesizeNeuralSpeech above).
+    if (voiceId === undefined) {
+      const neural = await synthesizeNeuralSpeech(text, godId);
+      if (neural?.ok) {
+        return new Response(new Uint8Array(neural.mp3), {
+          status: 200,
+          headers: {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "no-store",
+            "X-Augie-Voice": `${godId ?? "anubis"}/${neural.choice.voice}`,
+            "X-Augie-Voice-Fact": neural.choice.factLine,
+            "X-Augie-Voice-Road": "edge",
+          },
+        });
+      }
+      if (neural && !neural.ok) {
+        return Response.json(
+          {
+            error: `${result.reason} The neural voice road also failed: ${neural.reason}`,
+          },
+          { status: 503 },
+        );
+      }
+    }
     return Response.json({ error: result.reason }, { status: 503 });
   }
   return new Response(new Uint8Array(result.wav), {
@@ -292,6 +373,7 @@ export async function handleSayRequest(request: Request): Promise<Response> {
           ? `${godId}/${result.voice.id}`
           : (result.voice?.id ?? "env"),
       "X-Augie-Voice-Fact": result.factLine,
+      "X-Augie-Voice-Road": "piper",
     },
   });
 }
