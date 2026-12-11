@@ -7,6 +7,7 @@ import {
   presenceKindFor,
 } from "./presenceState";
 import { envelopeLevelAt, planSpeechSync } from "./speechSync";
+import { holdRainPriority } from "./rainPriority";
 
 /**
  * THE SEAT STANDS STILL (owner order 2026-12-10 ~22:26 CST —
@@ -253,7 +254,32 @@ export function AugiePresence({
     let raf = 0;
     let last = performance.now();
     let phase: number | null = null;
-    let holding = false;
+    // THE DRIVE, TUNED FOR THE PHONE (owner field report
+    // 2026-12-11 ~09:00 CST — "he's acting a little
+    // glitchy"): the first drive wrote to the element every
+    // frame — a fresh playbackRate on every tick, a seek and
+    // a pause the instant a gap opened, a play the instant it
+    // closed — and the media pipeline paid for every write:
+    // the rig measured speaking at ~46fps with the sync live
+    // against a clean 60 with the clip free-running. The plan
+    // is unchanged (speechSync.ts decides, as before); what
+    // changed is how its orders reach the element:
+    //  - the rate is written only when it has genuinely moved
+    //    (a 0.15 step) and never faster than a 0.15 slew per
+    //    write, so the pipeline re-times in a few calm steps
+    //    instead of sixty anxious ones a second;
+    //  - a gap parks in two stages: the pause lands on the
+    //    second silent frame (a breath shorter than that
+    //    never touches the element at all), and the seek to
+    //    the closed frame lands once, on the fifth, while the
+    //    element already stands paused — a paused seek shows
+    //    one frame; a playing seek flushes the decoder. A
+    //    real gap still ends parked on the closed mouth for
+    //    its whole length; the mouth still never moves while
+    //    no sound leaves the device.
+    let appliedRate = 1;
+    let silentFrames = 0;
+    let parked = false;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const now = performance.now();
@@ -262,7 +288,8 @@ export function AugiePresence({
       const sync = bridge.getSpeechSync();
       if (!sync) {
         phase = null;
-        holding = false;
+        silentFrames = 0;
+        parked = false;
         return;
       }
       const t = sync.clock();
@@ -276,18 +303,22 @@ export function AugiePresence({
       });
       phase = plan.phase;
       if (plan.holdAt !== null) {
-        if (!holding || Math.abs(el.currentTime - plan.holdAt) > 0.05) {
-          try {
-            el.currentTime = plan.holdAt;
-          } catch {
-            /* a seek the surface refuses leaves the frame standing */
+        silentFrames++;
+        if (silentFrames >= 2 && !el.paused) el.pause();
+        if (silentFrames >= 5 && !parked) {
+          parked = true;
+          if (Math.abs(el.currentTime - plan.holdAt) > 0.05) {
+            try {
+              el.currentTime = plan.holdAt;
+            } catch {
+              /* a seek the surface refuses leaves the frame standing */
+            }
           }
         }
-        if (!el.paused) el.pause();
-        holding = true;
         return;
       }
-      holding = false;
+      silentFrames = 0;
+      parked = false;
       if (plan.seekTo !== null) {
         try {
           el.currentTime = plan.seekTo;
@@ -295,10 +326,17 @@ export function AugiePresence({
           /* the rate steering below still closes the drift */
         }
       }
-      try {
-        el.playbackRate = plan.rate;
-      } catch {
-        /* an element that refuses a rate keeps its own pace */
+      if (Math.abs(plan.rate - appliedRate) >= 0.15) {
+        const stepped = Math.max(
+          appliedRate - 0.15,
+          Math.min(appliedRate + 0.15, plan.rate),
+        );
+        try {
+          el.playbackRate = stepped;
+          appliedRate = stepped;
+        } catch {
+          /* an element that refuses a rate keeps its own pace */
+        }
       }
       if (el.paused) {
         try {
@@ -319,6 +357,24 @@ export function AugiePresence({
       }
     };
   }, [kind, bridge, asset.video]);
+
+  // HIS PRIORITY OVER THE RAIN (the standing law of
+  // rainPriority.ts, carried to the seat that now stands:
+  // while the figure is in real motion the rain yields, so
+  // the frame's budget is his first). Ma'at's face has held
+  // this hold for her own motion since 2026-12-09; Osiris's
+  // seat never took it, so while he spoke the phone rain
+  // kept its full cadence and spent against his mouth. The
+  // stage seat — the render that carries the bridge — now
+  // holds it for exactly his speaking span; the panel and
+  // gate faces (no bridge) never hold it. On the phone the
+  // yield is the cadence step the standing law already
+  // names (the trim's ~33ms to the ladder's 50ms); the
+  // rain's design is never touched.
+  useEffect(() => {
+    if (kind !== "speaking" || !bridge) return;
+    return holdRainPriority();
+  }, [kind, bridge]);
 
   return (
     <div className="osiris-presence">

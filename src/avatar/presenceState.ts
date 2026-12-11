@@ -136,6 +136,26 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * be tracked with confidence keep their original lenses rather
  * than risk a wrong paint. The seat itself never moves (still-
  * seat law untouched): all life is inside the eyes.
+ *
+ * REVERSAL — REGULAR EYES AT REST (owner's word, 2026-12-11
+ * ~09:00 CST, on checking the live build: "His idle light up
+ * eyes — take it away, it looks horrible. Just leave his
+ * regular eyes. But when he talks leave how that goes, because
+ * I like how his eyes look."): the eye-lock treatment above is
+ * REVERSED for every standing state. still.webp and the idle /
+ * working / milestone / making clips stand restored to their
+ * pre-a6fc834 originals — the regular dark lenses he started
+ * with. The living bright-blue eyes now live ONLY in
+ * speaking.mp4, which stays byte-untouched and approved as it
+ * stands: regular eyes at rest, living eyes only in speech.
+ * Of the idle-life work, the two blinks SURVIVE on the restored
+ * originals — the crossfade is built purely from the original
+ * frames (his own genuine f103 closure laid over the open eye;
+ * no painted iris anywhere in it; the 106 non-blink frames are
+ * pixel-identical to the original idle). The gaze path and
+ * working's look-up stretch do NOT survive: they were offsets
+ * of the painted iris anchor, and with the paint gone there is
+ * nothing honest to move — dropped, not rebuilt.
  */
 export const PRESENCE_ASSETS: Record<AugiePresenceKind, { video: string; label: string }> = {
   connecting: { video: "/augie-presence/idle.mp4", label: "connecting" },

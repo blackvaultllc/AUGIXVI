@@ -59,9 +59,26 @@ export const SPEECH_ENVELOPE_BUCKET_SECONDS = 0.02;
  */
 export const SPEECH_SYNC_SILENCE_FLOOR = 0.06;
 
-/** The clip's pace at rest-energy and at full energy. */
+/**
+ * The clip's pace at rest-energy and at full energy.
+ *
+ * THE PACE CEILING CAME DOWN (owner field report 2026-12-11
+ * ~09:00 CST — "he's acting a little glitchy... whatever it
+ * takes so it can work properly"): the first tuning chased
+ * emphasis up to 1.9, steered to 2.2 — at those rates the
+ * phone's media pipeline re-times every frame, the decoder
+ * falls behind the chase, the drift outgrows its bound, and
+ * the re-seat fires into the backlog: a churn loop the eye
+ * reads as glitch (rig, 390x844 at 4x CPU: speaking fell to
+ * ~46fps with the sync live, a clean 60 with it off). The
+ * ceiling is 1.5 now, steered to at most 1.6: the pace still
+ * rides the energy — calm unhurried, emphatic faster — and
+ * the phase is still bounded by the same re-seat, so the
+ * mouth stays on the line; it simply stops asking the
+ * decoder for speed it cannot smoothly give.
+ */
 export const SPEECH_SYNC_MIN_RATE = 0.65;
-export const SPEECH_SYNC_MAX_RATE = 1.9;
+export const SPEECH_SYNC_MAX_RATE = 1.5;
 
 /** Drift past this (seconds of clip time) earns a hard re-seat. */
 export const SPEECH_SYNC_RESEAT_DRIFT = 0.3;
@@ -170,6 +187,6 @@ export function planSpeechSync(input: {
   if (Math.abs(drift) > SPEECH_SYNC_RESEAT_DRIFT) {
     return { holdAt: null, rate: pace, seekTo: phase, phase };
   }
-  const steered = Math.max(0.5, Math.min(2.2, pace * (1 + drift * 1.5)));
+  const steered = Math.max(0.5, Math.min(1.6, pace * (1 + drift * 1.5)));
   return { holdAt: null, rate: steered, seekTo: null, phase };
 }
