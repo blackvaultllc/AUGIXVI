@@ -26,7 +26,7 @@ import type { OsirisStance } from "./osirisPartner";
  * screen.
  */
 
-const STANCE_NAMES: Record<OsirisStance, string> = {
+export const STANCE_NAMES: Record<OsirisStance, string> = {
   seat: "AT HIS SEAT",
   watch: "WATCH",
   counsel: "COUNSEL",

@@ -166,6 +166,8 @@ import {
   DEFAULT_ADDRESSEE,
   SEAT_SPEAKER_NAME,
   detectAddressee,
+  kingZeroCallAnswer,
+  kingZeroCallTarget,
   seatSpeakerDirective,
   speakerDirective,
   type Addressee,
@@ -503,6 +505,8 @@ import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
 import "./cybernetic-polish.css";
 import "./command-deck-stage.css";
+import { OfficeCommandDeck } from "./OfficeCommandDeck";
+import "./office-command-deck.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
 import { PersonalVaultWindow } from "./PersonalVaultWindow";
@@ -764,6 +768,19 @@ export function AvatarStage({
   // key beside her bar; off by default, closed by his tap.
   const stageCamRef = useRef<StageCameraSession | null>(null);
   const [stageCamOn, setStageCamOn] = useState(false);
+  // DEVICE PERMISSIONS, READ PLAINLY (owner order 2026-12-11
+  // ~10:36 CST): the deck's eyes/ears readouts stand on these
+  // — the browser's own permission states for his camera and
+  // mic, watched live. "unknown" where the Permissions API
+  // cannot answer for a name (older engines): the readouts
+  // then stand on what the stage itself holds, never a guess.
+  const [camPerm, setCamPerm] = useState<"granted" | "denied" | "prompt" | "unknown">("unknown");
+  const [micPerm, setMicPerm] = useState<"granted" | "denied" | "prompt" | "unknown">("unknown");
+  // HIS OWN HAND ON THE EYES: the deck's eyes readout reads
+  // OFF only when HE closed them (the bar's Eyes key or the
+  // sensors' stand-down) — never merely because a login
+  // default has not landed yet; that state reads WAITING.
+  const [eyesClosedByOwner, setEyesClosedByOwner] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   // VOICE CALIBRATION: while ON, the ear checks every spoken phrase
   // against the operator's voiceprint before it may run (localEar
@@ -2160,15 +2177,30 @@ export function AvatarStage({
    * the voice provider's gesture gate (a line before his first
    * touch is held and released, SOUND WAITING, never dropped).
    * The mode never starts on its own.
+   *
+   * SUPERSEDED IN PART (owner order 2026-12-11 ~10:36 CST,
+   * the command-deck landing): "His ears should be
+   * operational unless the device hasn't given permission
+   * yet of course. Everything should be on. No matter what."
+   * The mode now STANDS UP ON ITS OWN at the operator's
+   * login — quietly, under the login-defaults effect below,
+   * through the `quiet` door here, so no second spoken line
+   * rides over his greeting. It still persists nothing: no
+   * stored preference raises it; his standing default does,
+   * each login, and his own word stands it down at any time.
+   * The collision is named here plainly, by his instruction:
+   * the 2026-12-09 never-starts-on-its-own law gives way to
+   * his 2026-12-11 word, and the ear's only remaining gate
+   * is the device's mic permission, as he ordered.
    */
   const setConversationMode = useCallback(
-    (on: boolean) => {
+    (on: boolean, opts?: { quiet?: boolean }) => {
       if (on === conversationOnRef.current) return;
       conversationOnRef.current = on;
       setConversationOn(on);
       if (on) {
         getConversation().turnOn();
-        say("Talk with me — I'm listening.");
+        if (!opts?.quiet) say("Talk with me — I'm listening.");
       } else {
         conversationRef.current?.turnOff();
         say("Conversation closed.");
@@ -2259,6 +2291,7 @@ export function AvatarStage({
     if (session.on) {
       session.stop();
       setStageCamOn(false);
+      setEyesClosedByOwner(true);
       say("My eyes are closed.");
       return;
     }
@@ -2270,6 +2303,7 @@ export function AvatarStage({
       return;
     }
     setStageCamOn(true);
+    setEyesClosedByOwner(false);
     say("My eyes are open — I can see you. Ask me what I see.");
   }, [say]);
 
@@ -4236,6 +4270,18 @@ export function AvatarStage({
         say(HELPER_GREETINGS.osiris);
         return;
       }
+      // KING ZERO CALLED BY NAME (owner ruling 2026-12-11
+      // ~10:42 CST): the King in the system is the owner
+      // himself standing in it — a whole-line call form naming
+      // him ("King Zero", "call King Zero", "King Zero,
+      // report") brings his presence forward, and he answers
+      // as himself under his own binding (addressee.ts): never
+      // as Osiris, never as Ma'at, and he names the owner
+      // Triple Zero, as the owner ordered.
+      if (kingZeroCallTarget(avatarRequest)) {
+        say(kingZeroCallAnswer());
+        return;
+      }
       // CALL A BEAST OF ORDER BY NAME (owner order 2026-12-09):
       // the beasts seated in the Hall are called the way the
       // gods are called — whole-line call forms only (beasts.ts).
@@ -5739,6 +5785,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
 
   /** The full unit: camera, mic, and hands (the manual path). */
   async function enableSensors() {
+    setEyesClosedByOwner(false);
     if (sensRef.current) {
       // The unit stands (perhaps eyes only, from login): the
       // manual enable completes it with the mic.
@@ -5750,6 +5797,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
 
   /** Eyes only: camera + hands, no mic (the login path). */
   async function enableEyes() {
+    setEyesClosedByOwner(false);
     const s = sensRef.current ?? createSensorUnit();
     setSensor({ ...(await s.startCameraOnly()) });
   }
@@ -5759,6 +5807,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     sensRef.current?.stop();
     sensRef.current = null;
     setSensor(null);
+    setEyesClosedByOwner(true);
   }
 
   // OSIRIS'S EYES AT LOGIN (owner order 2026-12-06 ~18:41 CST):
@@ -5787,6 +5836,84 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       }
     })();
     // enableEyes is the stage's own stable helper family.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [operatorName]);
+
+  // EVERYTHING ON AT LOGIN (owner order 2026-12-11 ~10:36
+  // CST, the command-deck landing): "By default his eyes
+  // should be already operational unless the device hasn't
+  // given permission to it yet. His ears should be
+  // operational unless the device hasn't given permission
+  // yet of course. Everything should be on. No matter what."
+  // The deck's posture, carried by the stage itself:
+  //  - the browser's camera/mic permission states are read
+  //    and watched live (the deck's readouts stand on them);
+  //  - camera already granted: his STAGE CAMERA opens too —
+  //    quietly, no spoken line over his greeting (the sensor
+  //    eyes above already open the same way, by his
+  //    2026-12-06 order);
+  //  - mic already granted and the sensor unit standing:
+  //    the unit completes itself with the mic, quietly;
+  //  - the conversation ear stands up on its own, quietly
+  //    (setConversationMode's note names the collision with
+  //    the 2026-12-09 never-starts-on-its-own law — his
+  //    word here governs);
+  //  - permission NOT granted: nothing here asks and
+  //    nothing is silently off — the controls stand ready
+  //    in the bar, the deck's readouts say WAITING ON
+  //    PERMISSION, and his own tap on Eyes or the mic asks
+  //    at that point, exactly as he ordered.
+  const deckDefaultsRef = useRef(false);
+  useEffect(() => {
+    if (!operatorName || deckDefaultsRef.current) return;
+    deckDefaultsRef.current = true;
+    let cancelled = false;
+    const watched: PermissionStatus[] = [];
+    void (async () => {
+      try {
+        const perms = navigator.permissions;
+        if (!perms) return;
+        const cam = await perms
+          .query({ name: "camera" as PermissionName })
+          .catch(() => null);
+        const mic = await perms
+          .query({ name: "microphone" as PermissionName })
+          .catch(() => null);
+        if (cancelled) return;
+        const track = (
+          status: PermissionStatus | null,
+          set: (s: "granted" | "denied" | "prompt") => void,
+        ) => {
+          if (!status) return;
+          set(status.state);
+          status.onchange = () => set(status.state);
+          watched.push(status);
+        };
+        track(cam, setCamPerm);
+        track(mic, setMicPerm);
+        if (cam?.state === "granted" && !stageCamRef.current?.on) {
+          const session =
+            stageCamRef.current ?? (stageCamRef.current = new StageCameraSession());
+          const opened = await session.start();
+          if (opened && !cancelled) {
+            setStageCamOn(true);
+            setEyesClosedByOwner(false);
+          }
+        }
+        if (mic?.state === "granted" && sensRef.current) {
+          await enableSensors();
+        }
+        if (!cancelled) setConversationMode(true, { quiet: true });
+      } catch {
+        /* no Permissions API here — the manual paths stand,
+           and the deck's readouts say so plainly */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      for (const status of watched) status.onchange = null;
+    };
+    // The stage's own stable helper family, as above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [operatorName]);
 
@@ -6854,7 +6981,53 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       ? "light"
       : "dark";
 
-  return (
+  // THE OFFICE COMMAND DECK — HIS LANDING (owner order,
+  // voice call 2026-12-11 ~10:35 CST): the deck he approved
+  // in the sandbox becomes what the signed-in operator sees
+  // first — his whole command deck, the main interface at
+  // login (the standing DCM correction: the command deck IS
+  // the interface, not a separate window). The stage root
+  // below is the deck's center, whole and untouched — the
+  // living seat, his bar, the rain — and the deck stands
+  // around it. The standing StageDeckFrame chrome stands
+  // down while the deck stands: the deck carries its tiles,
+  // meters, chart, and warnings now (the frame component and
+  // its tests stand as they are). His office and his clean
+  // screen keep the bare stage, as before.
+  const deckLanding = worldScreen === "live" && !captainsOfficeOpen && !clearScreen;
+  const deckWarnings = [
+    ...(aiOffline ? ["BRAIN OFFLINE — the retry stands on this stage."] : []),
+    ...(coreStatus === "not-configured"
+      ? ["CORE: NOT CONFIGURED — the home core is not linked from this copy."]
+      : []),
+    ...(sensor?.error ? [sensor.error] : []),
+    ...(memoryError ? [`KNOWLEDGE: ${memoryError}`] : []),
+  ];
+  // THE EYES AND EARS, READ PLAINLY (owner order 2026-12-11
+  // ~10:36 CST): live when a road stands, OFF only by his
+  // own hand, WAITING ON PERMISSION everywhere between —
+  // never silently off.
+  const deckEyesState: "live" | "waiting" | "off" =
+    stageCamOn || sensor?.camera ? "live" : eyesClosedByOwner ? "off" : "waiting";
+  const deckEarsState: "live" | "waiting" | "off" = !conversationOn
+    ? "off"
+    : conversationPhase === "off" || earState === "error"
+      ? "waiting"
+      : "live";
+  // DIRECTING FROM A GOD'S VIEW rides the bar's own road:
+  // the call line is delivered as his, and the funnel above
+  // answers it exactly as it answers his typed calls —
+  // Osiris's call, the beasts', the summons. The deck
+  // invents no road of its own.
+  const directGodFromDeck = useCallback(
+    (id: string, callName: string) => {
+      if (id === "king-zero") return;
+      deliverSuggestion(`call ${callName}`);
+    },
+    [deliverSuggestion],
+  );
+
+  const stageRoot = (
     <div
       ref={stageRootRef}
       className={`avatar-stage${clearScreen ? " avatar-stage--clear-screen" : ""}${worldScreen !== "live" ? " avatar-stage--space" : ""}${osirisDragging ? " avatar-stage--dragging-osiris" : ""}${captainDriving ? " avatar-stage--captain-driving" : ""}${!constructAnchored ? " avatar-stage--construct-held" : ""}${framesArmed ? " avatar-stage--moving-frames" : ""}${captainsOfficeOpen && officeGuest ? " avatar-stage--office-guest" : ""}${panelPresenting ? " avatar-stage--presenting" : ""}`}
@@ -7250,7 +7423,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           it behind him (his clips are matted now). Every value
           is the stage's own standing fact; the frame is chrome
           and hides with the chrome on his clean screen. */}
-      {worldScreen === "live" && !captainsOfficeOpen && !clearScreen && (
+      {worldScreen === "live" && !captainsOfficeOpen && !clearScreen && !deckLanding && (
         <StageDeckFrame
           status={`${stageStatusLabel(state, earState)}${aiOffline ? " · OFFLINE" : silent ? " · SILENT" : ""}`}
           intensity={intensityLabel(level)}
@@ -8250,6 +8423,48 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         />
       )}
     </div>
+  );
+
+  if (!deckLanding) return stageRoot;
+  return (
+    <OfficeCommandDeck
+      status={`${stageStatusLabel(state, earState)}${aiOffline ? " · OFFLINE" : silent ? " · SILENT" : ""}`}
+      coreLabel={coreStatusLabel(coreStatus)}
+      coreStatus={coreStatus}
+      phoneBrainLabel={phoneBrainState ? phoneBrainStatusLabel(phoneBrainState) : "CHECKING…"}
+      phoneBrainLive={phoneBrainState != null}
+      intensity={intensityLabel(level)}
+      stance={osirisStance}
+      fps={perf.fps}
+      particles={perf.particles}
+      level={level}
+      sensors={
+        sensor ? { camera: !!sensor.camera, mic: !!sensor.mic, hands: !!sensor.hands } : null
+      }
+      warnings={deckWarnings}
+      aiOffline={aiOffline}
+      brainAddress={brainDraft}
+      eyesState={deckEyesState}
+      earsState={deckEarsState}
+      camPerm={camPerm}
+      micPerm={micPerm}
+      conversationOn={conversationOn}
+      onOpenDevice={() => setDevicesOpen(true)}
+      onOpenAgamoss={() => setAgamossMapOpen(true)}
+      onOpenRoster={() => setDeitiesOpen(true)}
+      onOpenSentinel={() => setSignalMapOpen(true)}
+      onOpenEventLog={() => setGateLogOpen(true)}
+      onOpenSettings={() => {
+        setQuickMenuOpen(true);
+        setQuickMenuGroup("Settings");
+      }}
+      onTalkOnly={enterTalkOnly}
+      onToggleConversation={() => setConversationMode(!conversationOn)}
+      onOpenHistory={() => setHistoryOpen(true)}
+      onDirectGod={directGodFromDeck}
+    >
+      {stageRoot}
+    </OfficeCommandDeck>
   );
 }
 
