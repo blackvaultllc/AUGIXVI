@@ -1,68 +1,88 @@
 import { useEffect, useRef, useState } from "react";
-import type { AvatarState } from "./AvatarBridge";
+import type { AvatarBridge, AvatarState } from "./AvatarBridge";
+import { kingPresenceKind, type KingPresenceMode } from "./kingZeroPresence";
 import {
-  KING_ZERO_STATE_CLIPS,
-  KING_ZERO_STILL,
-  kingClipFor,
-  kingPresenceKind,
-  type KingPresenceMode,
-} from "./kingZeroPresence";
+  K30_CYBER_ASSETS,
+  K30_SPEAKING_SHEET_URLS,
+} from "./k30CyberPresence";
+import {
+  SPEAKING_CLIP_DURATION,
+  SPEAKING_CLIP_FPS,
+  SPEAKING_CLIP_OPENNESS,
+} from "./speakingClipProfile";
+import {
+  SPEAKING_FRAME_HEIGHT,
+  SPEAKING_FRAME_WIDTH,
+  speakingFrameSource,
+} from "./mattedSpeaking";
+import { envelopeLevelAt, planSpeechSync } from "./speechSync";
+import { holdRainPriority } from "./rainPriority";
 
 /**
- * THE KING ZERO PRESENCE — HIS LIVING FIGURE IN THE CIRCLE
- * (owner rulings, voice call 2026-12-11 ~10:48–11:12 CST;
- * built under his ENGAGE COMMAND, ~11:13 CST).
+ * K30 IN THE BOX — THE CYBERNETIC BUILD (owner correction,
+ * voice call 2026-12-11 ~11:54 CST).
  *
- * He stands in a circle — the same circular circumference
- * as Osiris's seat — framed by the gold-and-red ring (the
- * deck's CSS carries it: a hairline of gold, the thinned
- * line he ordered ~11:06 CST, with the red standing
- * outside it). No box, no rectangular frame: the circle
- * stands in the open Matrix field of the deck's center.
+ * The figure in the deck's center box is K30, and this
+ * build is him: Osiris's animation road — the seat's own
+ * machinery, which the owner rules flawless — carrying a
+ * RE-COLORIZED copy of the seat's matted assets
+ * (k30CyberPresence.ts). The generated clips that stood
+ * here first glitched badly on his phone; nothing of them
+ * renders in the box anymore. He stands in the same
+ * circle (the deck's CSS carries it: the thinned gold
+ * hairline, the red standing outside it), over the deck's
+ * rain — the matted figure's alpha lets the rain fall
+ * behind and around him exactly as it does at the seat.
  *
- * His motion is the seat's pattern carried to his own
- * figure (kingZeroPresence.ts holds the law): the still
- * beneath, one clip standing per state, transitions as
- * visibility flips — idle in its three variations (the
- * mode face while battle or conversation stands),
- * listening while the ear is open, working while the house
- * thinks, the talking clip standing exactly while HIS
- * voice sounds on the say road, and the milestone nod on a
- * completed cycle. The milestone flash is derived the
- * seat's way: a thinking cycle ending into rest.
+ * THE DRIVE IS THE SEAT'S, PART FOR PART: the standing
+ * states ride the matted animated WebPs; the speaking face
+ * rides the sprite sheets on a canvas, steered by the
+ * speech sync — the envelope at the audio element's own
+ * clock, silence parking the phase on a closed-mouth
+ * frame, speech advancing it at the energy's pace — and
+ * while he speaks the figure holds priority over the rain.
+ * The one thing that is NOT the seat's is the person: the
+ * kind law is K30's (kingZeroPresence.ts) — his speaking
+ * face answers HIS lines only — his labels read K30, and
+ * his voice and speaker directive are his own, wired in
+ * the stage. He never names himself Osiris.
+ *
+ * THE MILESTONE FLASH is derived the way it was for his
+ * figure from the start: a thinking cycle ending into
+ * rest (not into speech — speech takes the face) raises
+ * the nod for a breath, the timer standing in a ref so a
+ * state change inside the window can never strand it.
  */
 export function KingZeroPresence({
   avatarState,
   voiceListening,
   kingSpeaking,
   mode,
+  bridge,
 }: {
   avatarState: AvatarState;
   voiceListening: boolean;
   /** His own line is sounding on the say road right now. */
   kingSpeaking: boolean;
   mode: KingPresenceMode;
+  /**
+   * The stage's bridge, handed down so the speaking face
+   * can read HIS line's published sync (the envelope and
+   * the audio element's clock) and ride it — the seat's
+   * road in, exactly. Absent, the speaking face free-runs
+   * at the clip's own pace, as the seat's does.
+   */
+  bridge?: AvatarBridge | undefined;
 }) {
-  // The idle variation on stand: cycles every 12 seconds
-  // at rest, so his rest is never one frozen loop.
-  const [idleIndex, setIdleIndex] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setIdleIndex((i) => i + 1), 12000);
-    return () => clearInterval(id);
-  }, []);
-
   // The milestone flash: a thinking cycle that ends into
-  // rest (not into speech — speech takes the face) raises
-  // the nod for a breath, the seat's own derivation.
+  // rest raises the nod for a breath.
   const prevStateRef = useRef(avatarState);
   const [milestoneUntil, setMilestoneUntil] = useState(0);
-  const [milestoneRun, setMilestoneRun] = useState(0);
   useEffect(() => {
     const prev = prevStateRef.current;
     prevStateRef.current = avatarState;
     if (prev === "THINKING" && avatarState === "IDLE") {
       setMilestoneUntil(Date.now() + 1600);
-      setMilestoneRun((n) => n + 1);
     }
   }, [avatarState]);
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -74,39 +94,138 @@ export function KingZeroPresence({
   const milestone = milestoneUntil > nowTick && !kingSpeaking;
 
   const kind = kingPresenceKind({ avatarState, voiceListening, kingSpeaking, milestone });
-  const idleSrc = kingClipFor("idle", mode, idleIndex);
+  const asset = K30_CYBER_ASSETS[kind];
 
-  const layer = (
-    name: string,
-    src: string,
-    standing: boolean,
-    opts?: { loop?: boolean; runKey?: number },
-  ) => (
-    <video
-      key={opts?.runKey !== undefined ? `${name}-${opts.runKey}` : name}
-      className="king-zero-presence__layer"
-      src={src}
-      muted
-      loop={opts?.loop ?? true}
-      playsInline
-      autoPlay
-      preload={standing ? "auto" : "metadata"}
-      aria-hidden={!standing}
-      style={{ opacity: standing ? 1 : 0 }}
-    />
-  );
+  // THE SPEECH SYNC — THE MATTED FRAMES RIDE HIS LINE:
+  // the seat's canvas drive, carried whole. speechSync.ts
+  // decides — the envelope at the audio element's own
+  // clock, silence parking the phase on the nearest
+  // closed-mouth frame, speech advancing the phase at the
+  // energy's pace — and the canvas draws the frame the
+  // plan's phase names, one drawImage when the frame index
+  // changes. No sync published (the engine road) — the
+  // phase free-runs at the clip's own pace. Until the first
+  // sheet frame draws, the free-running matted image
+  // stands under the canvas; the moment a frame lands, it
+  // steps aside.
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [sheetLive, setSheetLive] = useState(false);
+
+  useEffect(() => {
+    if (kind !== "speaking" || !bridge) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const sheets = loadK30SpeakingSheets();
+    let raf = 0;
+    let last = performance.now();
+    let phase: number | null = null;
+    let drawnFrame = -1;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+      last = now;
+      const sync = bridge.getSpeechSync();
+      if (sync) {
+        const t = sync.clock();
+        if (t < 0) return;
+        if (phase === null) phase = 0;
+        const plan = planSpeechSync({
+          level: envelopeLevelAt(sync.envelope, t),
+          clipTime: phase,
+          dt,
+          phase,
+        });
+        phase = plan.phase;
+      } else {
+        if (phase === null) phase = 0;
+        phase = (phase + dt) % SPEAKING_CLIP_DURATION;
+      }
+      const frame =
+        Math.floor(phase * SPEAKING_CLIP_FPS) % SPEAKING_CLIP_OPENNESS.length;
+      if (frame === drawnFrame) return;
+      drawnFrame = frame;
+      canvas.dataset["clipFrame"] = String(frame);
+      let ctx: CanvasRenderingContext2D | null = null;
+      try {
+        ctx = canvas.getContext("2d");
+      } catch {
+        /* a surface with no 2d road keeps the standing image */
+      }
+      if (!ctx) return;
+      const { sheet, sx, sy } = speakingFrameSource(frame);
+      const img = sheets[sheet];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      ctx.clearRect(0, 0, SPEAKING_FRAME_WIDTH, SPEAKING_FRAME_HEIGHT);
+      ctx.drawImage(
+        img,
+        sx,
+        sy,
+        SPEAKING_FRAME_WIDTH,
+        SPEAKING_FRAME_HEIGHT,
+        0,
+        0,
+        SPEAKING_FRAME_WIDTH,
+        SPEAKING_FRAME_HEIGHT,
+      );
+      setSheetLive(true);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [kind, bridge]);
+
+  // HIS PRIORITY OVER THE RAIN (the standing law of
+  // rainPriority.ts): while the King speaks, the rain
+  // yields — the counting hold stands alongside the seat's
+  // own, and falls when the last holder releases.
+  useEffect(() => {
+    if (kind !== "speaking" || !bridge) return;
+    return holdRainPriority();
+  }, [kind, bridge]);
+
+  const boxSpeaking = kind === "speaking" && !!bridge;
 
   return (
-    <div className="king-zero-presence" data-kind={kind} aria-label="King Zero — the King in the system, standing in his circle">
-      <img className="king-zero-presence__layer" src={KING_ZERO_STILL} alt="" draggable={false} />
-      {layer("idle", idleSrc, kind === "idle")}
-      {layer("listening", KING_ZERO_STATE_CLIPS.listening, kind === "listening")}
-      {layer("working", KING_ZERO_STATE_CLIPS.working, kind === "working")}
-      {layer("speaking", KING_ZERO_STATE_CLIPS.speaking, kind === "speaking")}
-      {layer("milestone", KING_ZERO_STATE_CLIPS.milestone, kind === "milestone", {
-        loop: false,
-        runKey: milestoneRun,
-      })}
+    <div
+      className="king-zero-presence"
+      data-kind={kind}
+      data-mode={mode}
+      role="img"
+      aria-label={`K30 — King Zero, the King in the system, ${asset.label}`}
+    >
+      {(!boxSpeaking || !sheetLive) && (
+        <img
+          className="king-zero-presence__layer"
+          src={asset.image}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+        />
+      )}
+      {boxSpeaking && (
+        <canvas
+          ref={canvasRef}
+          className="king-zero-presence__layer"
+          width={SPEAKING_FRAME_WIDTH}
+          height={SPEAKING_FRAME_HEIGHT}
+          data-clip-frame="0"
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
+}
+
+/** The variant's speaking sheets, loaded once and kept —
+ *  five images for the figure's whole life on the page. */
+const k30SheetCache: HTMLImageElement[] = [];
+function loadK30SpeakingSheets(): HTMLImageElement[] {
+  if (k30SheetCache.length === 0 && typeof Image !== "undefined") {
+    for (const url of K30_SPEAKING_SHEET_URLS) {
+      const img = new Image();
+      img.src = url;
+      k30SheetCache.push(img);
+    }
+  }
+  return k30SheetCache;
 }

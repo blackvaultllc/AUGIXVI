@@ -1,58 +1,65 @@
 /**
  * THE KING ZERO PRESENCE — THE ASSET RECORD AND THE KIND
  * LAW (owner rulings, voice call 2026-12-11 ~10:48–11:12
- * CST).
+ * CST; the figure corrected ~11:54 CST).
  *
  * The King in the system stands on the deck as a live
  * living avatar — unboxed, in the middle of the gold-and-
- * red ring, one Matrix field behind him. His figure is in
- * the CIRCULAR format, the same circular circumference as
- * Osiris's seat, and his animation works the same WAY
- * Osiris's works (the sharpening, ~10:59 CST): the same
- * presence-state pattern — idle, listening, working,
- * speaking, milestone — the speaking face standing exactly
- * while his own voice sounds, driven by the same say road.
- * Same way, never the same identity: his clips are his
- * own, generated from his own portrait on the sandbox road
- * and carried into the construct by his ENGAGE COMMAND
- * (2026-12-11 ~11:13 CST), his hieroglyphic encryptions
- * standing on his body in every frame — a clip that lost
- * them would be rejected by his ruling, and none did.
+ * red ring, one Matrix field behind him, in the CIRCULAR
+ * format, the same circular circumference as Osiris's
+ * seat.
  *
- * THE STATE SET (his order ~11:05 CST): three idle
- * variations, listening, working, milestone, and the
- * talking clip. THE MODE SETS (standing program, ~11:11
- * CST): battle and converse clips stand as his idle face
- * while those modes stand. The set grows under the
- * standing animation program; this record is where new
- * clips are named as they land.
+ * THE FIGURE — THE CYBERNETIC BUILD (owner correction
+ * 2026-12-11 ~11:54 CST): the generated portrait and clips
+ * that first stood in the box GLITCHED BADLY on his phone.
+ * They are out of the box. The figure that stands there
+ * now is the CYBERNETIC BUILD — Osiris's seat asset set
+ * RE-COLORIZED (k30CyberPresence.ts holds the record of
+ * the grade), running Osiris's animation road whole: the
+ * same presence-state pattern, the same matted treatment,
+ * the same speech-sync machinery — because the owner rules
+ * Osiris's animations flawless. And the build IS K30: it
+ * is named and labeled K30 everywhere the box figure is
+ * named — a different version, not Osiris himself. Osiris
+ * proper stays on the front and at the gate, byte-
+ * unchanged. K30's speech and identity stay K30's own —
+ * his speaker directive, his own voice; he never names
+ * himself Osiris. The animation road is Osiris's; the
+ * person in the box is K30.
+ *
+ * THE MODE FACES RETIRED WITH THE GENERATED SET: the
+ * battle and converse clips were part of the generated
+ * set and leave the box with it. The seat's road carries
+ * one idle face; the mode stands where it always also
+ * stood — on the deck's MODE pill and in the ring. The
+ * mode is still handed to the presence (KingPresenceMode)
+ * and recorded on the figure, so the standing animation
+ * program's mode sets have their named place to land when
+ * they are built on the proven road.
+ *
+ * LIP SYNC stands where the seat's stands: the speaking
+ * face rides the say road's published envelope and clock
+ * (speechSync.ts) — openness tracks the audio, closed in
+ * the silences, no loose loop.
  */
 import type { AvatarState } from "./AvatarBridge";
+import { K30_CYBER_ASSETS, K30_CYBER_STILL } from "./k30CyberPresence";
 
-export const KING_ZERO_STILL = "/king-zero-presence/still.webp";
+export const KING_ZERO_STILL = K30_CYBER_STILL;
 
-/** His idle variations — the deck cycles them at rest. */
-export const KING_ZERO_IDLE_CLIPS: readonly string[] = [
-  "/king-zero-presence/idle.mp4",
-  "/king-zero-presence/idle-b.mp4",
-  "/king-zero-presence/idle-c.mp4",
-];
-
-/** The mode faces: while a mode stands, its clip is his
- *  resting face (the standing program's first mode sets). */
-export const KING_ZERO_MODE_CLIPS = {
-  battle: "/king-zero-presence/battle.mp4",
-  converse: "/king-zero-presence/converse.mp4",
-} as const;
+/** His idle face — the cybernetic build's one standing
+ *  face, on the seat's road. */
+export const KING_ZERO_IDLE_CLIPS: readonly string[] = [K30_CYBER_ASSETS.idle.image];
 
 export type KingPresenceMode = "normal" | "battle" | "converse";
 
-/** The state clips: one face per presence state. */
+/** The state faces: one per presence state, every one of
+ *  them the recolorized seat asset (k30CyberPresence.ts). */
 export const KING_ZERO_STATE_CLIPS = {
-  speaking: "/king-zero-presence/talk.mp4",
-  working: "/king-zero-presence/working.mp4",
-  listening: "/king-zero-presence/listening.mp4",
-  milestone: "/king-zero-presence/milestone.mp4",
+  speaking: K30_CYBER_ASSETS.speaking.image,
+  working: K30_CYBER_ASSETS.working.image,
+  listening: K30_CYBER_ASSETS.listening.image,
+  milestone: K30_CYBER_ASSETS.milestone.image,
 } as const;
 
 export type KingPresenceKind = "idle" | "listening" | "working" | "speaking" | "milestone";
@@ -93,8 +100,9 @@ export function kingPresenceKind(signals: KingPresenceSignals): KingPresenceKind
   }
 }
 
-/** The clip standing for a kind: the mode face at rest,
- *  the state clip at work. */
+/** The face standing for a kind. The mode faces retired
+ *  with the generated set (the header holds the ruling):
+ *  at rest the one idle face stands in every mode. */
 export function kingClipFor(kind: KingPresenceKind, mode: KingPresenceMode, idleIndex: number): string {
   switch (kind) {
     case "speaking":
@@ -106,8 +114,7 @@ export function kingClipFor(kind: KingPresenceKind, mode: KingPresenceMode, idle
     case "milestone":
       return KING_ZERO_STATE_CLIPS.milestone;
     default:
-      if (mode === "battle") return KING_ZERO_MODE_CLIPS.battle;
-      if (mode === "converse") return KING_ZERO_MODE_CLIPS.converse;
+      void mode;
       return KING_ZERO_IDLE_CLIPS[idleIndex % KING_ZERO_IDLE_CLIPS.length]!;
   }
 }

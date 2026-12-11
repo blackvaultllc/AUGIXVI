@@ -334,6 +334,7 @@ import { LibraryWindow } from "./LibraryWindow";
 import { DnaDossierWindow } from "./DnaDossierWindow";
 import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
 import { LifeChessWindow } from "./LifeChessWindow";
+import { BodyRepairLibraryWindow } from "./BodyRepairLibraryWindow";
 import { EgyptianCalendarWindow } from "./EgyptianCalendarWindow";
 import { EgyptianTimeReadout } from "./EgyptianTimeReadout";
 import { DevicesWindow } from "./DevicesWindow";
@@ -508,6 +509,10 @@ import "./command-deck-stage.css";
 import { OfficeCommandDeck } from "./OfficeCommandDeck";
 import { attemptDeckUnlock } from "./deckUnlock.server";
 import { getCleanerIntel, type CleanerIntelState } from "./cleanerIntel.server";
+import {
+  getBodyRepairLibrary,
+  type BodyRepairLibraryState,
+} from "./bodyRepairLibrary.server";
 import "./office-command-deck.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
@@ -1597,6 +1602,7 @@ export function AvatarStage({
   // Owner-only, beside the dossier and the Reflection: opens
   // from Records & safety and from "life chess" / "play chess".
   const [lifeChessOpen, setLifeChessOpen] = useState(false);
+  const [bodyRepairOpen, setBodyRepairOpen] = useState(false);
   // THE EGYPTIAN CALENDAR WINDOW: the old reckoning — the civil
   // date in its seasons and the seasonal hours, computed in
   // egyptianCalendar.ts (owner order 2026-12-08). Opens from
@@ -4031,6 +4037,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "body-repair-library") {
+        setBodyRepairOpen(true);
+        say(
+          "The Body Repair Library is open — your study of the body as a whole: cell regeneration, nanomedicine, DNA reconstruction and rejuvenation. What stands at proof stands on the shelves with its source named; what has not reached proof stands below in the science lab, labeled theory — never as fact.",
+        );
+        return;
+      }
       if (room === "egyptian-calendar") {
         setEgyptianOpen(true);
         say(
@@ -6163,6 +6176,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     dossierOpen ||
     reflectionOpen ||
     lifeChessOpen ||
+    bodyRepairOpen ||
     egyptianOpen ||
     deitiesOpen ||
     lawOpen ||
@@ -6273,6 +6287,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
         { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
         { icon: Crown, label: "Life Chess", open: () => setLifeChessOpen(true) },
+        { icon: Activity, label: "Body Repair Library", open: () => setBodyRepairOpen(true) },
         { icon: Hourglass, label: "Egyptian Calendar", open: () => setEgyptianOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
@@ -6700,6 +6715,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     onClick={() => setLifeChessOpen(true)}
                   />
                   <CommandAction
+                    icon={Activity}
+                    label="Body Repair Library"
+                    onClick={() => setBodyRepairOpen(true)}
+                  />
+                  <CommandAction
                     icon={Hourglass}
                     label="Egyptian Calendar"
                     onClick={() => setEgyptianOpen(true)}
@@ -7092,6 +7112,24 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setCleanerIntel(await getCleanerIntel());
       } catch {
         setCleanerIntel({ read: false, findings: [], linkUrl: null });
+      }
+    })();
+  }, [deckLanding]);
+  // THE BODY REPAIR LIBRARY (owner addition 2026-12-11
+  // ~11:57 CST): read once when the deck stands, the same
+  // road as the cleaner store. The read itself keeps the
+  // proven shelves and the THEORY lab apart; a failed read
+  // stands as read: false and the surfaces say so.
+  const [bodyRepair, setBodyRepair] = useState<BodyRepairLibraryState | null>(null);
+  const bodyRepairAskedRef = useRef(false);
+  useEffect(() => {
+    if (!deckLanding || bodyRepairAskedRef.current) return;
+    bodyRepairAskedRef.current = true;
+    void (async () => {
+      try {
+        setBodyRepair(await getBodyRepairLibrary());
+      } catch {
+        setBodyRepair({ read: false, proven: [], theory: [] });
       }
     })();
   }, [deckLanding]);
@@ -8021,6 +8059,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
       {reflectionOpen && <OwnerReflectionWindow onClose={() => setReflectionOpen(false)} />}
       {lifeChessOpen && <LifeChessWindow onClose={() => setLifeChessOpen(false)} />}
+      {bodyRepairOpen && (
+        <BodyRepairLibraryWindow state={bodyRepair} onClose={() => setBodyRepairOpen(false)} />
+      )}
       {egyptianOpen && <EgyptianCalendarWindow onClose={() => setEgyptianOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
@@ -8566,6 +8607,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       kingAvatarState={state}
       kingVoiceListening={voiceListening}
       kingSpeaking={lastSpeakerGodId === "king-zero" && state === "SPEAKING"}
+      kingBridge={bridgeRef.current}
       kingMode={
         frontGod === "montu" ? "battle" : conversationOn ? "converse" : "normal"
       }
@@ -8577,6 +8619,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       cleanerFindings={cleanerIntel?.findings ?? []}
       cleanerIntelRead={cleanerIntel?.read ?? false}
       cleanerLinkUrl={cleanerIntel?.linkUrl ?? null}
+      onOpenBodyRepair={() => setBodyRepairOpen(true)}
+      bodyRepairRead={bodyRepair?.read ?? false}
+      bodyRepairProven={bodyRepair?.proven.length ?? 0}
+      bodyRepairTheory={bodyRepair?.theory.length ?? 0}
     >
       {stageRoot}
     </OfficeCommandDeck>

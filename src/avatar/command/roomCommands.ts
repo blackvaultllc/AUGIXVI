@@ -41,6 +41,7 @@ export type RoomTarget =
   | "dna-dossier"
   | "owner-reflection"
   | "life-chess"
+  | "body-repair-library"
   | "egyptian-calendar"
   | "listening"
   | "devices"
@@ -177,6 +178,16 @@ const LIFE_CHESS_PATTERNS: readonly RegExp[] = [
   /^(?:open|show|play)\s+(?:me\s+)?(?:the\s+)?(?:life\s+chess|chess|chess\s+table)$/,
 ];
 
+/** His body repair study library (addition 2026-12-11):
+ *  matched whole-phrase like every other room, and checked
+ *  BEFORE the plain library patterns so "body repair
+ *  library" lands on its own shelves, never the shelves'
+ *  room. */
+const BODY_REPAIR_PATTERNS: readonly RegExp[] = [
+  /^(?:body\s+repair|body\s+repair\s+library|the\s+body\s+repair\s+library)$/,
+  /^(?:open|show|pull\s+up)\s+(?:me\s+)?(?:the\s+)?body\s+repair(?:\s+library)?$/,
+];
+
 // The Egyptian Calendar & Time (owner order 2026-12-08): "egyptian
 // calendar", "egyptian time" — the old reckoning, his to follow.
 const EGYPTIAN_CALENDAR_PATTERNS: readonly RegExp[] = [
@@ -243,6 +254,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (DEPARTMENTS_PATTERNS.some((p) => p.test(phrase))) return "departments";
   if (CAPTAINS_LOG_PATTERNS.some((p) => p.test(phrase))) return "captains-log";
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
+  if (BODY_REPAIR_PATTERNS.some((p) => p.test(phrase))) return "body-repair-library";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
   if (OWNER_REFLECTION_PATTERNS.some((p) => p.test(phrase))) return "owner-reflection";

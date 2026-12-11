@@ -20,7 +20,7 @@ import { KingZeroPresence } from "./KingZeroPresence";
 import { KingRain } from "./KingRain";
 import type { CleanerFinding } from "./cleanerIntel.server";
 import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
-import type { AvatarState } from "./AvatarBridge";
+import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 
 /** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
  *  the pill names the mode the deck stands in, and changes
@@ -89,6 +89,21 @@ const DECK_GOD_ANIMS: Record<string, string> = {
  * at his place among the gods (judge, keeper of the record,
  * gate key, overseer), while the deck names the CENTER for
  * the king whose deck it is. Both stand; neither is stripped.
+ *
+ * THE FIGURE IN THE BOX — THE CYBERNETIC BUILD (owner
+ * correction 2026-12-11 ~11:54 CST): the generated portrait
+ * and clips that first stood as the King's figure GLITCHED
+ * BADLY on his phone and are out of the box. The figure now
+ * is the cybernetic build — Osiris's seat asset set
+ * RE-COLORIZED (k30CyberPresence.ts), running the seat's
+ * animation road whole — and it IS K30: named and labeled
+ * K30 everywhere the box figure is named, his own speaker
+ * directive and his own voice, never Osiris's identity.
+ * Osiris proper stands at his seat below and at the gate,
+ * byte-unchanged. The default center is K30 in his circle;
+ * the way back from any god's view is his own seat — the
+ * K30 mini at the view's left, labeled "Return to the
+ * King · K30" — and his row in the roster lands there too.
  * The roster beside the center is the FULL roster from the
  * construct's records — every god and the Beasts of Order,
  * each with their job — Agamoss the serpent, head of
@@ -355,12 +370,17 @@ export function OfficeCommandDeck({
   kingVoiceListening,
   kingSpeaking,
   kingMode,
+  kingBridge,
   locked,
   onLockDeck,
   onOpenNotifications,
   cleanerFindings,
   cleanerIntelRead,
   cleanerLinkUrl,
+  onOpenBodyRepair,
+  bodyRepairRead,
+  bodyRepairProven,
+  bodyRepairTheory,
 }: {
   /** The live stage root — the real seat, embedded whole. */
   children: ReactNode;
@@ -401,6 +421,10 @@ export function OfficeCommandDeck({
   kingVoiceListening: boolean;
   kingSpeaking: boolean;
   kingMode: KingPresenceMode;
+  /** The stage's bridge, handed down so K30's speaking
+   *  face rides his own line's published sync — the
+   *  seat's speech-sync road, on his own voice. */
+  kingBridge?: AvatarBridge | undefined;
   /** THE PHONE LOCK (his ruling 2026-12-11 ~11:07 CST):
    *  on the phone form, locked = the presence and the seat
    *  stand, and every option stays hidden until his word. */
@@ -414,6 +438,15 @@ export function OfficeCommandDeck({
   cleanerFindings?: CleanerFinding[];
   cleanerIntelRead?: boolean;
   cleanerLinkUrl?: string | null;
+  /** THE BODY REPAIR LIBRARY (owner addition 2026-12-11
+   *  ~11:57 CST): his study library stands with his office
+   *  surfaces — the panel carries the read's counts, the
+   *  window itself opens on the stage beside the Dossier
+   *  and the Reflection. */
+  onOpenBodyRepair?: () => void;
+  bodyRepairRead?: boolean;
+  bodyRepairProven?: number;
+  bodyRepairTheory?: number;
 }) {
   const moment = useEgyptianMoment();
   const stagePanelRef = useRef<HTMLElement | null>(null);
@@ -745,6 +778,7 @@ export function OfficeCommandDeck({
                   voiceListening={kingVoiceListening}
                   kingSpeaking={kingSpeaking}
                   mode={kingMode}
+                  bridge={kingBridge}
                 />
                 <div className="office-deck__plate">
                   <span className="office-deck__plate-name">K30</span>
@@ -964,6 +998,45 @@ export function OfficeCommandDeck({
                 itself: it copies it for him to send.
               </p>
             )}
+          </section>
+          )}
+          {!locked && (
+          <section className="office-deck__panel" aria-label="Body Repair Library — his study library of the body">
+            <h2 className="office-deck__heading">
+              Body Repair Library{" "}
+              <span className="office-deck__heading-right">HIS STUDY LIBRARY · SOURCES NAMED</span>
+            </h2>
+            {!bodyRepairRead ? (
+              <p className="office-deck__note">
+                The library store did not answer from this copy — nothing is shown here
+                rather than a guess.
+              </p>
+            ) : (
+              <p className="office-deck__note">
+                {(bodyRepairProven ?? 0) === 0
+                  ? "No proven entries stand yet — the library is being built. "
+                  : `${bodyRepairProven} proven ${bodyRepairProven === 1 ? "entry stands" : "entries stand"} on the shelves. `}
+                {(bodyRepairTheory ?? 0) > 0
+                  ? `${bodyRepairTheory} in the science lab, labeled THEORY — not proven, never presented as fact.`
+                  : "Nothing stands in the science lab under THEORY."}{" "}
+                Cell regeneration, nanomedicine, DNA reconstruction and rejuvenation — what
+                stands at proof-of-concept stands on the shelves with its source named;
+                the rest stands separated, in theory.
+              </p>
+            )}
+            <button
+              type="button"
+              className="office-deck__opt office-deck__opt--inline"
+              onClick={onOpenBodyRepair}
+            >
+              <span className="office-deck__sigil">BR</span>
+              <span>
+                Open the Library
+                <span className="office-deck__opt-sub">
+                  The shelves and the science lab, in their places
+                </span>
+              </span>
+            </button>
           </section>
           )}
         </div>

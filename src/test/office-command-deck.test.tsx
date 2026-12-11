@@ -14,12 +14,21 @@ import {
 import {
   KING_ZERO_IDLE_CLIPS,
   KING_ZERO_STATE_CLIPS,
+  KING_ZERO_STILL,
   kingClipFor,
   kingPresenceKind,
 } from "@/avatar/kingZeroPresence";
+import {
+  K30_CYBER_ASSETS,
+  K30_CYBER_STILL,
+  K30_SPEAKING_SHEET_URLS,
+} from "@/avatar/k30CyberPresence";
+import { PRESENCE_ASSETS } from "@/avatar/presenceState";
 import { edgeVoiceForGod } from "@/avatar/edgeTts.server";
 import { deckUnlockWordMatches, normalizeDeckWord } from "@/avatar/deckUnlock.server";
 import { cleanerLinkFromEnv, sanitizeFindings } from "@/avatar/cleanerIntel.server";
+import { sanitizeLibrary } from "@/avatar/bodyRepairLibrary.server";
+import { parseRoomCommand } from "@/avatar/command/roomCommands";
 
 /**
  * THE OFFICE COMMAND DECK LANDING (owner order 2026-12-11
@@ -285,12 +294,42 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(kingPresenceKind({ ...base, milestone: true })).toBe("milestone");
   });
 
-  it("the clip record carries the full state set and the mode faces", () => {
-    expect(KING_ZERO_IDLE_CLIPS.length).toBe(3);
-    expect(kingClipFor("speaking", "normal", 0)).toBe(KING_ZERO_STATE_CLIPS.speaking);
-    expect(kingClipFor("idle", "battle", 0)).toContain("battle");
-    expect(kingClipFor("idle", "converse", 0)).toContain("converse");
-    expect(kingClipFor("idle", "normal", 1)).toBe(KING_ZERO_IDLE_CLIPS[1]);
+  it("THE CYBERNETIC BUILD (correction 2026-12-11 ~11:54 CST): the box figure is K30 on Osiris's road, recolorized — the generated set is out", () => {
+    // Every face the box can stand is the variant's own
+    // copy under /augie-presence/cyber/ — never the retired
+    // generated set, and never the seat's own files (the
+    // variant is a copy; the front/gate Osiris stands on
+    // his, untouched).
+    const faces = [
+      KING_ZERO_STILL,
+      ...KING_ZERO_IDLE_CLIPS,
+      ...Object.values(KING_ZERO_STATE_CLIPS),
+      ...Object.values(K30_CYBER_ASSETS).map((asset) => asset.image),
+      ...K30_SPEAKING_SHEET_URLS,
+    ];
+    for (const face of faces) {
+      expect(face.startsWith("/augie-presence/cyber/")).toBe(true);
+      expect(face).not.toContain("king-zero-presence");
+      expect(face.startsWith("/augie-presence/matted/")).toBe(false);
+    }
+    expect(KING_ZERO_STILL).toBe(K30_CYBER_STILL);
+    // The seat's own record stands exactly as it was —
+    // Osiris's assets are his, on his paths.
+    for (const asset of Object.values(PRESENCE_ASSETS)) {
+      expect(asset.image.startsWith("/augie-presence/matted/")).toBe(true);
+    }
+    // The mode faces retired with the generated set: at
+    // rest, one idle face stands in every mode.
+    expect(kingClipFor("idle", "battle", 0)).toBe(K30_CYBER_ASSETS.idle.image);
+    expect(kingClipFor("idle", "converse", 0)).toBe(K30_CYBER_ASSETS.idle.image);
+    expect(kingClipFor("idle", "normal", 0)).toBe(K30_CYBER_ASSETS.idle.image);
+    // The rendered figure names K30 — never Osiris.
+    const { container } = renderDeck();
+    const figure = container.querySelector(".king-zero-presence");
+    expect(figure?.getAttribute("aria-label")).toContain("K30");
+    expect(figure?.getAttribute("aria-label")).not.toContain("Osiris");
+    const img = figure?.querySelector("img");
+    expect(img?.getAttribute("src")).toBe(K30_CYBER_ASSETS.idle.image);
   });
 
   it("his voice is his own — a neural voice no other god holds", () => {
@@ -341,7 +380,7 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
 
   it("an unread store says so — never a guessed empty", () => {
     renderDeck({ cleanerIntelRead: false });
-    expect(screen.getByText(/did not answer/)).toBeTruthy();
+    expect(screen.getByText(/findings store did not answer/)).toBeTruthy();
   });
 
   it("consented findings stand with the file's name and how the threat got in", () => {
@@ -386,6 +425,46 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(phoneBlock).toContain("overflow: hidden");
     expect(phoneBlock).toContain(".office-deck__brand");
     expect(phoneBlock).toContain("display: none");
+  });
+
+  it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {
+    const { proven, theory } = sanitizeLibrary([
+      { area: "Cell Regeneration", title: "A", summary: "s", source: "Journal One", status: "proven" },
+      { area: "Nanomedicine", title: "B", summary: "s", source: "Journal Two", status: "theory" },
+      // No status — dropped whole, never guessed into proven.
+      { area: "DNA", title: "C", summary: "s", source: "Journal Three" },
+      // A status that is neither — dropped.
+      { area: "DNA", title: "D", summary: "s", source: "Journal Four", status: "published" },
+      // No named source — dropped: sources stand on every entry.
+      { area: "DNA", title: "E", summary: "s", status: "proven" },
+      "not a record",
+      null,
+    ]);
+    expect(proven.map((e) => e.title)).toEqual(["A"]);
+    expect(theory.map((e) => e.title)).toEqual(["B"]);
+    expect(sanitizeLibrary("nope")).toEqual({ proven: [], theory: [] });
+  });
+
+  it("his word opens the body repair library — and the plain library keeps its own room", () => {
+    expect(parseRoomCommand("open the body repair library")).toBe("body-repair-library");
+    expect(parseRoomCommand("body repair")).toBe("body-repair-library");
+    expect(parseRoomCommand("open body repair")).toBe("body-repair-library");
+    expect(parseRoomCommand("library")).toBe("library");
+    expect(parseRoomCommand("open the library")).toBe("library");
+  });
+
+  it("the deck panel stands with the read's counts — theory named as theory, never as fact", () => {
+    renderDeck({ bodyRepairRead: true, bodyRepairProven: 2, bodyRepairTheory: 1 });
+    expect(screen.getByText("Body Repair Library")).toBeTruthy();
+    expect(screen.getByText(/2 proven entries stand/)).toBeTruthy();
+    expect(screen.getByText(/labeled THEORY/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Open the Library/ })).toBeTruthy();
+  });
+
+  it("an unread library store says so on the deck panel — never a guessed empty", () => {
+    renderDeck({ bodyRepairRead: false });
+    expect(screen.getByText("Body Repair Library")).toBeTruthy();
+    expect(screen.getByText(/library store did not answer/)).toBeTruthy();
   });
 
   it("the cleaner link comes from the server store only — http(s) or nothing", () => {

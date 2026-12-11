@@ -1020,7 +1020,12 @@ button.office-deck__god--center.office-deck__god--button {
     0 0 0 5px rgba(212, 175, 55, 0.45),
     0 0 48px rgba(245, 214, 123, 0.32),
     inset 0 0 60px rgba(0, 0, 0, 0.55);
-  background: #020409;
+  /* THE MATTED FIGURE (correction 2026-12-11 ~11:54 CST):
+     the cybernetic build's assets are cut out of their
+     ground, like the seat's — the circle carries no ground
+     of its own, so the deck's one rain falls behind and
+     around him inside the circle, as it does at the seat. */
+  background: transparent;
   flex: none;
 }
 .king-zero-presence__layer {
