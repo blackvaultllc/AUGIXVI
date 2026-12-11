@@ -19,6 +19,7 @@ import {
 } from "@/avatar/kingZeroPresence";
 import { edgeVoiceForGod } from "@/avatar/edgeTts.server";
 import { deckUnlockWordMatches, normalizeDeckWord } from "@/avatar/deckUnlock.server";
+import { cleanerLinkFromEnv, sanitizeFindings } from "@/avatar/cleanerIntel.server";
 
 /**
  * THE OFFICE COMMAND DECK LANDING (owner order 2026-12-11
@@ -323,5 +324,57 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(deckUnlockWordMatches("a test word standing in", "a test word standing in")).toBe(true);
     expect(deckUnlockWordMatches("anything at all", undefined)).toBe(false);
     expect(deckUnlockWordMatches("anything at all", "")).toBe(false);
+  });
+});
+
+describe("cleaner intelligence — the deck side of the road (addition 2026-12-11 ~11:43 CST)", () => {
+  it("the surface stands in K30's area — honest empty, doors closed, until findings and the link stand", () => {
+    renderDeck({ cleanerIntelRead: true, cleanerFindings: [], cleanerLinkUrl: null });
+    expect(screen.getByText("Cleaner Intelligence")).toBeTruthy();
+    expect(screen.getByText(/No findings stand yet/)).toBeTruthy();
+    expect(screen.getByText(/The cleaner link is not set yet/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Copy the Cleaner Link/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /Open the Cleaner/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("an unread store says so — never a guessed empty", () => {
+    renderDeck({ cleanerIntelRead: false });
+    expect(screen.getByText(/did not answer/)).toBeTruthy();
+  });
+
+  it("consented findings stand with the file's name and how the threat got in", () => {
+    renderDeck({
+      cleanerIntelRead: true,
+      cleanerFindings: [
+        { at: "2026-12-11T10:00:00Z", fileName: "invoice.pdf.exe", vector: "Email attachment", consent: true },
+      ],
+      cleanerLinkUrl: "https://example.invalid/cleaner",
+    });
+    expect(screen.getByText("invoice.pdf.exe")).toBeTruthy();
+    expect(screen.getByText("Email attachment")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Copy the Cleaner Link/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("the sanitizer drops anything without research consent — and anything malformed", () => {
+    const kept = sanitizeFindings([
+      { at: "t", fileName: "a.exe", vector: "USB drop", consent: true },
+      { at: "t", fileName: "b.exe", vector: "Email", consent: false },
+      { at: "t", fileName: "c.exe", vector: "Web" },
+      { fileName: "", vector: "Web", consent: true },
+      "not a record",
+      null,
+    ]);
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.fileName).toBe("a.exe");
+    expect(sanitizeFindings("nope")).toEqual([]);
+  });
+
+  it("the cleaner link comes from the server store only — http(s) or nothing", () => {
+    expect(cleanerLinkFromEnv({})).toBeNull();
+    expect(cleanerLinkFromEnv({ CLEANER_LINK_URL: "not a url" })).toBeNull();
+    expect(cleanerLinkFromEnv({ CLEANER_LINK_URL: "ftp://x.invalid/c" })).toBeNull();
+    expect(cleanerLinkFromEnv({ CLEANER_LINK_URL: "https://example.invalid/cleaner" })).toBe(
+      "https://example.invalid/cleaner",
+    );
   });
 });

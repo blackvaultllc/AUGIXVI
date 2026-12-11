@@ -507,6 +507,7 @@ import "./cybernetic-polish.css";
 import "./command-deck-stage.css";
 import { OfficeCommandDeck } from "./OfficeCommandDeck";
 import { attemptDeckUnlock } from "./deckUnlock.server";
+import { getCleanerIntel, type CleanerIntelState } from "./cleanerIntel.server";
 import "./office-command-deck.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
@@ -7076,6 +7077,24 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // screen keep the bare stage, as before.
   const deckLanding = worldScreen === "live" && !captainsOfficeOpen && !clearScreen;
   deckLandingRef.current = deckLanding;
+  // CLEANER INTELLIGENCE (owner addition 2026-12-11 ~11:43
+  // CST): the deck's surface reads the core's consented-
+  // findings store once when the deck stands. A failed
+  // read stands as read: false — the panel says the store
+  // did not answer rather than showing a guessed empty.
+  const [cleanerIntel, setCleanerIntel] = useState<CleanerIntelState | null>(null);
+  const cleanerIntelAskedRef = useRef(false);
+  useEffect(() => {
+    if (!deckLanding || cleanerIntelAskedRef.current) return;
+    cleanerIntelAskedRef.current = true;
+    void (async () => {
+      try {
+        setCleanerIntel(await getCleanerIntel());
+      } catch {
+        setCleanerIntel({ read: false, findings: [], linkUrl: null });
+      }
+    })();
+  }, [deckLanding]);
   const deckWarnings = [
     ...(aiOffline ? ["BRAIN OFFLINE — the retry stands on this stage."] : []),
     ...(coreStatus === "not-configured"
@@ -8555,6 +8574,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         deckUnlockedRef.current = false;
         setDeckUnlocked(false);
       }}
+      cleanerFindings={cleanerIntel?.findings ?? []}
+      cleanerIntelRead={cleanerIntel?.read ?? false}
+      cleanerLinkUrl={cleanerIntel?.linkUrl ?? null}
     >
       {stageRoot}
     </OfficeCommandDeck>

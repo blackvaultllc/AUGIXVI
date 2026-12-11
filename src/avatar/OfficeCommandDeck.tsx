@@ -18,6 +18,7 @@ import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
 import { KingZeroPresence } from "./KingZeroPresence";
 import { KingRain } from "./KingRain";
+import type { CleanerFinding } from "./cleanerIntel.server";
 import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
 import type { AvatarState } from "./AvatarBridge";
 
@@ -357,6 +358,9 @@ export function OfficeCommandDeck({
   locked,
   onLockDeck,
   onOpenNotifications,
+  cleanerFindings,
+  cleanerIntelRead,
+  cleanerLinkUrl,
 }: {
   /** The live stage root — the real seat, embedded whole. */
   children: ReactNode;
@@ -403,6 +407,13 @@ export function OfficeCommandDeck({
   locked: boolean;
   onLockDeck?: () => void;
   onOpenNotifications: () => void;
+  /** CLEANER INTELLIGENCE (owner addition 2026-12-11
+   *  ~11:43 CST): the consented findings read from the
+   *  core store, whether the store answered at all, and
+   *  the cleaner link when it stands in the server store. */
+  cleanerFindings?: CleanerFinding[];
+  cleanerIntelRead?: boolean;
+  cleanerLinkUrl?: string | null;
 }) {
   const moment = useEgyptianMoment();
   const stagePanelRef = useRef<HTMLElement | null>(null);
@@ -887,6 +898,66 @@ export function OfficeCommandDeck({
               THE DECK IS LOCKED — the King stands, and the talk bar stands. His word, typed in
               the talk area, opens every option.
             </p>
+          )}
+          {!locked && (
+          <section className="office-deck__panel" aria-label="Cleaner intelligence — the findings the cleaner feeds to K30">
+            <h2 className="office-deck__heading">
+              Cleaner Intelligence{" "}
+              <span className="office-deck__heading-right">K30&rsquo;S DESK · CONSENTED FINDINGS ONLY</span>
+            </h2>
+            {!cleanerIntelRead ? (
+              <p className="office-deck__note">
+                The findings store did not answer from this copy — nothing is shown here
+                rather than a guess.
+              </p>
+            ) : cleanerFindings && cleanerFindings.length > 0 ? (
+              <div className="office-deck__rows">
+                {cleanerFindings.map((finding, i) => (
+                  <div key={`${finding.at}-${i}`} className="office-deck__row">
+                    <span className="office-deck__row-label">{finding.at || "UNDATED"}</span>
+                    <span className="office-deck__row-value">{finding.fileName}</span>
+                    <span className="office-deck__row-note">{finding.vector}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="office-deck__note">
+                No findings stand yet. The cleaner is being proven in its own room. When it
+                works a system with the client&rsquo;s research consent, its verified findings
+                land here — the harmful file&rsquo;s name, and how the threat got in — and the
+                construct learns from them.
+              </p>
+            )}
+            <div className="office-deck__cmdbar" role="group" aria-label="Cleaner link doors">
+              <button
+                type="button"
+                className="office-deck__cmd"
+                disabled={!cleanerLinkUrl}
+                onClick={() => {
+                  if (cleanerLinkUrl) void navigator.clipboard?.writeText(cleanerLinkUrl);
+                }}
+              >
+                Copy the Cleaner Link
+              </button>
+              <button
+                type="button"
+                className="office-deck__cmd"
+                disabled={!cleanerLinkUrl}
+                onClick={() => {
+                  if (cleanerLinkUrl) window.open(cleanerLinkUrl, "_blank", "noopener");
+                }}
+              >
+                Open the Cleaner
+              </button>
+            </div>
+            {!cleanerLinkUrl && (
+              <p className="office-deck__note">
+                The cleaner link is not set yet — it stands in the server store when the
+                cleaner is proven, and these doors open. The deck never sends the link
+                itself: it copies it for him to send.
+              </p>
+            )}
+          </section>
           )}
         </div>
 
