@@ -593,6 +593,13 @@ export function OfficeCommandDeck({
   return (
     <div className="office-deck-page">
       <header className="office-deck__topbar">
+        {/* THE PHONE NAME (owner correction 2026-12-11
+            ~11:46 CST): on the phone form the top-center
+            name reads K30 — this element stands only there;
+            the desktop topbar keeps its brand block. */}
+        <div className="office-deck__phone-name" aria-hidden="true">
+          K30
+        </div>
         <div className="office-deck__brand">
           <div className="office-deck__brand-mark" aria-hidden="true">
             Z

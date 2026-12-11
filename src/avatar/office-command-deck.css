@@ -1094,3 +1094,93 @@ button.office-deck__god--center.office-deck__god--button {
     width: min(80%, 340px);
   }
 }
+
+/* ============================================================
+   THE PHONE FORM (owner corrections 2026-12-11 ~11:46 CST,
+   on his phone): the phone view does NOT scroll — the
+   whole deck fits ONE screen: the figure, the talk bar,
+   everything visible at once, no dragging to reach the
+   bar. The blue OFFICE COMMAND header box is REMOVED on
+   the phone; the top-center name reads K30. The desktop
+   form is untouched — every rule below stands inside the
+   phone measure only.
+   ============================================================ */
+.office-deck__phone-name {
+  display: none;
+}
+@media (max-width: 860px) {
+  .office-deck-page {
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .office-deck__topbar {
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 10px;
+    padding: 6px 10px;
+  }
+  /* The header box is gone on the phone — brand block and
+     clockbox both (the time stands on his plate, below
+     his circle, as he ruled). */
+  .office-deck__brand,
+  .office-deck__clockbox {
+    display: none;
+  }
+  .office-deck__phone-name {
+    display: block;
+    width: 100%;
+    text-align: center;
+    color: var(--gold-hot, #f5d67b);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.42em;
+    text-indent: 0.42em;
+  }
+  .office-deck__mode {
+    margin: 0 auto;
+  }
+  .office-deck__grid {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .office-deck__col--center {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .office-deck__presence-zone {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 8px;
+  }
+  .office-deck__presence-head {
+    display: none;
+  }
+  .office-deck__zone {
+    flex: 1;
+    /* The King never crushes below a standing size; the
+       seat panel takes what the screen leaves it. */
+    min-height: 34dvh;
+    height: auto;
+  }
+  .king-zero-presence {
+    width: min(66%, 300px, 36dvh);
+  }
+  .office-deck__ring {
+    width: min(80%, 340px, 44dvh);
+  }
+  .office-deck__stage-panel {
+    flex: none;
+  }
+  .office-deck__dock {
+    flex: none;
+  }
+}

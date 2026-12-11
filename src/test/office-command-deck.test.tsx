@@ -108,7 +108,9 @@ describe("the deck — his landing", () => {
     // THE PLATE (his ruling 2026-12-11 ~11:09 CST): K30
     // and the time — no "THE KING · CENTER CORE" line, no
     // outline box around it.
-    expect(screen.getByText("K30")).toBeTruthy();
+    // K30 stands twice on the deck: the plate under his
+    // circle, and the phone form's top-center name.
+    expect(screen.getAllByText("K30").length).toBe(2);
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
     expect(screen.getByText("Osiris · The Speaking Seat")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
@@ -367,6 +369,23 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(kept).toHaveLength(1);
     expect(kept[0]?.fileName).toBe("a.exe");
     expect(sanitizeFindings("nope")).toEqual([]);
+  });
+
+  it("THE PHONE FORM (corrections 2026-12-11 ~11:46 CST): one screen, no header box, K30 at the top", () => {
+    const { container } = renderDeck();
+    // The phone name element stands in the topbar, reading
+    // K30 — CSS shows it only on the phone measure.
+    expect(container.querySelector(".office-deck__phone-name")?.textContent?.trim()).toBe("K30");
+    // The phone rules stand in the stylesheet: the page is
+    // one screen (100dvh, no scroll), the brand header box
+    // is removed, and the desktop form is untouched (the
+    // rules live inside the phone media query only).
+    expect(deckCss).toContain(".office-deck__phone-name");
+    const phoneBlock = deckCss.slice(deckCss.lastIndexOf("@media (max-width: 860px)"));
+    expect(phoneBlock).toContain("height: 100dvh");
+    expect(phoneBlock).toContain("overflow: hidden");
+    expect(phoneBlock).toContain(".office-deck__brand");
+    expect(phoneBlock).toContain("display: none");
   });
 
   it("the cleaner link comes from the server store only — http(s) or nothing", () => {

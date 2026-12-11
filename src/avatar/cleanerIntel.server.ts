@@ -60,10 +60,10 @@ export function sanitizeFindings(raw: unknown): CleanerFinding[] {
   for (const entry of raw) {
     if (typeof entry !== "object" || entry === null) continue;
     const record = entry as Record<string, unknown>;
-    if (record.consent !== true) continue;
-    const fileName = cleanText(record.fileName, 300);
-    const vector = cleanText(record.vector, 1000);
-    const at = cleanText(record.at, 64);
+    if (record["consent"] !== true) continue;
+    const fileName = cleanText(record["fileName"], 300);
+    const vector = cleanText(record["vector"], 1000);
+    const at = cleanText(record["at"], 64);
     if (!fileName || !vector) continue;
     out.push({ at, fileName, vector, consent: true });
     if (out.length >= 200) break;
