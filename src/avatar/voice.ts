@@ -249,7 +249,14 @@ export function createVoiceProvider(
   // provider-scope so stop() can stand it down with the line.
   let speechWatchdog = 0;
 
+  // The staged road's own sampler (see startStagedSampling
+  // below): provider-scope so clearAudio — every line end,
+  // every stop() — stills it with the line it served.
+  let stopSampling: (() => void) | null = null;
+
   const clearAudio = () => {
+    stopSampling?.();
+    stopSampling = null;
     bridge.disconnectAudioSource();
     if (audio) {
       audio.pause();
@@ -264,6 +271,124 @@ export function createVoiceProvider(
     if (audioContext) {
       void audioContext.close();
       audioContext = null;
+    }
+  };
+
+  /**
+   * THE PROVIDER SAMPLES THE ANALYSER ITSELF (owner field
+   * report 2026-12-10 ~01:52 CST — "the mouth doesn't move
+   * at all"): on the staged road the line's level lives in
+   * the bridge's analyser, which the renderer samples per
+   * frame — but a renderer standing down (its scene idle,
+   * its loop throttled) starves the level, and the seat's
+   * mouth reads that same level (AugiePresence's mouth
+   * layer). While a staged line sounds, the provider samples
+   * the analyser itself at frame rate, so the level the face
+   * reads is the real audio's on every surface, renderer or
+   * no renderer, for exactly the line's length: the loop
+   * dies at the line's end (clearAudio stills it) and a
+   * superseded line's generation mismatch stops it at its
+   * next frame.
+   */
+  const startStagedSampling = (gen: number) => {
+    let sampling = true;
+    const sample = () => {
+      if (!sampling || gen !== generation) return;
+      bridge.sampleAudio();
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+    stopSampling = () => {
+      sampling = false;
+    };
+  };
+
+  /**
+   * THE DIRECT ROAD'S OWN ENVELOPE (owner field report
+   * 2026-12-10 ~22:24 CST — "He moved it just a little bit
+   * and it wasn't on cue."): an element playing DIRECT (the
+   * staging graph refused — its context would not run) has
+   * no analyser to sample, and the drive it used to get was
+   * a synthetic syllable sine — a fixed 95ms/410ms rhythm
+   * that flapped the mouth on its own clock, in the line's
+   * silences as readily as on its words: motion, never on
+   * cue. The line's audio is already in hand as a blob
+   * before it plays, so the road now DECODES it and reads
+   * its real envelope: RMS per 20ms bucket, in the bridge's
+   * own units (RMS × 4, the staged road's law), which the
+   * element drive reads at the element's own currentTime —
+   * the mouth opens on the word being heard and rests in
+   * the gaps between words, for exactly the audio's length.
+   * Any failure — no decoder on the surface, an undecodable
+   * blob — answers null and the drive falls back to the
+   * element's plain state (a steady mid level while it
+   * plays, rest when it pauses): motion without an invented
+   * rhythm. The decode starts the moment the blob lands and
+   * runs beside the staging and the start wait, so it costs
+   * the line no time.
+   */
+  const ENVELOPE_BUCKET_SECONDS = 0.02;
+  const computeSpeechEnvelope = async (
+    blob: Blob,
+  ): Promise<Float32Array | null> => {
+    try {
+      const raw = await blob.arrayBuffer();
+      if (raw.byteLength === 0) return null;
+      type DecodeContext = {
+        decodeAudioData: (data: ArrayBuffer) => Promise<AudioBuffer>;
+        close?: () => Promise<void>;
+      };
+      let context: DecodeContext | null = null;
+      const globalScope = globalThis as unknown as {
+        OfflineAudioContext?: new (
+          channels: number,
+          length: number,
+          sampleRate: number,
+        ) => DecodeContext;
+        AudioContext?: new () => DecodeContext;
+      };
+      if (globalScope.OfflineAudioContext) {
+        context = new globalScope.OfflineAudioContext(1, 1, 44_100);
+      } else if (globalScope.AudioContext) {
+        context = new globalScope.AudioContext();
+      }
+      if (!context) return null;
+      try {
+        const buffer = await context.decodeAudioData(raw);
+        const bucketSamples = Math.max(
+          1,
+          Math.floor(buffer.sampleRate * ENVELOPE_BUCKET_SECONDS),
+        );
+        const buckets = Math.max(
+          1,
+          Math.ceil(buffer.length / bucketSamples),
+        );
+        const envelope = new Float32Array(buckets);
+        const channels: Float32Array[] = [];
+        for (let c = 0; c < buffer.numberOfChannels; c++) {
+          channels.push(buffer.getChannelData(c));
+        }
+        for (let b = 0; b < buckets; b++) {
+          const start = b * bucketSamples;
+          const end = Math.min(buffer.length, start + bucketSamples);
+          let sum = 0;
+          let count = 0;
+          for (const channel of channels) {
+            for (let i = start; i < end; i++) {
+              const value = channel[i]!;
+              sum += value * value;
+              count++;
+            }
+          }
+          const rms = count > 0 ? Math.sqrt(sum / count) : 0;
+          envelope[b] = Math.max(0, Math.min(1, rms * 4));
+        }
+        return envelope;
+      } finally {
+        void context.close?.().catch(() => undefined);
+      }
+    } catch {
+      return null;
     }
   };
 
@@ -655,12 +780,28 @@ export function createVoiceProvider(
   /**
    * The level for an element playing DIRECT (not staged
    * through the analyser graph, which carries the level
-   * itself): the mouth moves while the element is actually
-   * playing — read off the element's own state every frame —
-   * and rests the moment it pauses or ends. The line's length
-   * is the audio's, never a clock's guess at the text.
+   * itself): the audio's OWN decoded envelope, read at the
+   * element's own currentTime every frame (see
+   * computeSpeechEnvelope) — the mouth opens on the word
+   * being heard and rests in the gaps, for exactly the
+   * audio's length. Until the envelope lands (it decodes
+   * beside the line's start), and forever if the surface
+   * cannot decode at all, the drive reads the element's
+   * plain state: a steady mid level while it plays, rest
+   * the moment it pauses or ends. The synthetic syllable
+   * sine this road used to drive by is GONE (owner field
+   * report 2026-12-10 ~22:24 CST): an invented rhythm is
+   * never on cue.
    */
-  const driveLevelFromElement = (element: HTMLAudioElement, gen: number) => {
+  const driveLevelFromElement = (
+    element: HTMLAudioElement,
+    gen: number,
+    envelope: Promise<Float32Array | null>,
+  ) => {
+    let buckets: Float32Array | null = null;
+    void envelope.then((ready) => {
+      buckets = ready;
+    });
     const tick = () => {
       if (gen !== generation || audio !== element) return;
       if (element.ended) {
@@ -668,10 +809,14 @@ export function createVoiceProvider(
         return;
       }
       if (!element.paused) {
-        const t = element.currentTime * 1000;
-        const syllable =
-          Math.abs(Math.sin(t / 95)) * (0.5 + 0.5 * Math.sin(t / 410));
-        bridge.setSpeechLevel(0.25 + syllable * 0.75);
+        if (buckets) {
+          const at = Math.floor(
+            element.currentTime / ENVELOPE_BUCKET_SECONDS,
+          );
+          bridge.setSpeechLevel(buckets[at] ?? 0);
+        } else {
+          bridge.setSpeechLevel(0.5);
+        }
       } else {
         bridge.setSpeechLevel(0);
       }
@@ -730,6 +875,12 @@ export function createVoiceProvider(
     }
     const blob = await response.blob();
     if (gen !== generation) return;
+    // The direct road's envelope starts decoding NOW, beside
+    // the staging and the start wait (see
+    // computeSpeechEnvelope): if the graph carries the line
+    // it is never read; if the element plays direct, it is
+    // the mouth's cue sheet, already warm.
+    const envelope = computeSpeechEnvelope(blob);
     objectUrl = URL.createObjectURL(blob);
     audio = new Audio(objectUrl);
     const staged = await stageAudio(audio);
@@ -741,31 +892,9 @@ export function createVoiceProvider(
     // generated voice. From here the line is speaking for
     // exactly the audio's own length.
     audioProven = true;
-    if (!staged) driveLevelFromElement(element, gen);
-    // THE LEVEL MUST REACH THE FACE (owner field report
-    // 2026-12-10 ~01:52 CST — "the mouth doesn't move at
-    // all"): on the staged road the line's level lives in
-    // the bridge's analyser, which the renderer samples per
-    // frame — but a renderer standing down (its scene idle,
-    // its loop throttled) starves the level, and the seat's
-    // mouth reads that same level (AugiePresence's mouth
-    // layer). While a staged line sounds, the provider
-    // samples the analyser itself, so the level the face
-    // reads is the real audio's on every surface, renderer
-    // or no renderer. The loop dies with the line: the end
-    // below stills it, and a superseded line's generation
-    // mismatch stops it at its next frame.
-    let sampling = staged;
-    if (sampling) {
-      const sample = () => {
-        if (!sampling || gen !== generation) return;
-        bridge.sampleAudio();
-        requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    }
+    if (staged) startStagedSampling(gen);
+    else driveLevelFromElement(element, gen, envelope);
     await waitForAudioEnd(element, gen);
-    sampling = false;
     if (gen !== generation) return;
     clearAudio();
     bridge.setSpeechLevel(0);
@@ -800,9 +929,20 @@ export function createVoiceProvider(
         if (currentGeneration !== generation) return;
         const binary = atob(audioBase64);
         const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-        objectUrl = URL.createObjectURL(new Blob([bytes], { type: contentType }));
+        const audioBlob = new Blob([bytes], { type: contentType });
+        objectUrl = URL.createObjectURL(audioBlob);
         audio = new Audio(objectUrl);
-        await stageAudio(audio);
+        // The mouth's supply on this road too (the say road's
+        // law, 2026-12-10): staged, the provider samples the
+        // analyser for the line's length; direct, the audio's
+        // own decoded envelope drives the level. Before this
+        // pass this road fed the face nothing at all.
+        const envelope = computeSpeechEnvelope(audioBlob);
+        const staged = await stageAudio(audio);
+        if (currentGeneration !== generation) return;
+        const element = audio;
+        if (staged) startStagedSampling(currentGeneration);
+        else driveLevelFromElement(element, currentGeneration, envelope);
         audio.onended = () => {
           if (currentGeneration !== generation) return;
           clearAudio();

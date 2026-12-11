@@ -1,4 +1,20 @@
 /**
+ * STOOD DOWN (owner order 2026-12-10 ~22:26 CST — "The
+ * Matrix is supposed to be inside of him... the Matrix
+ * that's going down is supposed to be going down inside his
+ * box too, to make him feel like he's in the Matrix."): this
+ * component is NO LONGER RENDERED anywhere. Its separate
+ * inside rain — its own binary at 14px cells on an opaque
+ * ground, the whole canvas dimmed to 0.55 — read lighter
+ * and other than the stage's one rain outside the box, the
+ * matrix-match fault in a second coat. The seat's box now
+ * carries no canvas and no ground of its own: the stage's
+ * ONE rain falls behind the seat and shows through the box
+ * around him, identical inside and out, continuous across
+ * the edge. The component stands in the codebase unrendered,
+ * like every superseded layer before it; the record of what
+ * it was stands below.
+ *
  * THE MATRIX LINING INSIDE OSIRIS'S CONTAINER (owner order
  * 2026-12-07 06:12 CST): Matrix code lining stands behind
  * Osiris INSIDE his container box — black, gold, and red,

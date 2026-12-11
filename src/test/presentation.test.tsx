@@ -111,15 +111,16 @@ describe("the §53 dress moves every deity and raises the panel", () => {
     expect(stageSource).toContain('panelPresenting ? " avatar-stage--presenting" : ""');
   });
 
-  it("the center figure steps aside on the computer and up on the phone", () => {
-    const desktop = ruleBody(section53, ".avatar-stage--presenting .stage-osiris-center");
-    expect(desktop).toContain("translate(calc(-50% - 16vw), -50%) scale(0.84)");
-    const phoneAt = section53.indexOf(
-      ".avatar-stage--presenting .stage-osiris-center",
-      section53.indexOf("@media (max-width: 700px)"),
-    );
-    expect(phoneAt).toBeGreaterThan(-1);
-    expect(section53.slice(phoneAt, phoneAt + 220)).toContain("scale(0.66)");
+  it("the center figure NO LONGER steps aside — his seat stands still while a panel stands (owner order 2026-12-10 ~22:26 — 'He needs to stay still')", () => {
+    // The §53 step-aside (desktop: aside and smaller; phone:
+    // up and smaller) is REPEALED: no rule in §53 moves the
+    // seat's container, and the container carries no
+    // transform transition to glide on. The presenting
+    // class still stands on the stage — the panels and the
+    // called gods' own easings below still read it — but
+    // his seat does not move for it, on any screen.
+    expect(section53).not.toContain(".avatar-stage--presenting .stage-osiris-center");
+    expect(section53).not.toContain(".avatar-stage .stage-osiris-center {");
   });
 
   it("a called god — any god — eases back at its own edge while a panel stands", () => {

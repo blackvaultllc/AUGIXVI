@@ -6,47 +6,28 @@ import {
   PRESENCE_POSTER,
   presenceKindFor,
 } from "./presenceState";
-import { useOsirisLook } from "./useOsirisLook";
-import { osirisBreathCycleMs } from "./osirisLook";
 
 /**
- * THE IDLE LIFE'S BREATH AND AURA (Part I, owner order
- * 2026-12-07): a breath — the figure's scale rising and
- * falling by a breath's measure (1 → 1.012, never more) —
- * and the aura's shimmer behind him, each on its own
- * re-drawn cycle so no loop repeats for the eye to learn.
- * Amplitudes are a pharaoh's: dignified, barely-there.
- * Reduced motion stands both down. The clip's own life
- * (his blinking, his turns inside the frame) is untouched —
- * this layer rides the disc, never the picture in it, so
- * his form, proportions, and look do not change.
+ * THE SEAT STANDS STILL (owner order 2026-12-10 ~22:26 CST —
+ * "Why does the circle keep moving around? Stop moving the
+ * circle everywhere on the screen. He needs to stay still."):
+ * the disc's own transform is GONE. What rode it — the look
+ * clock's gaze travel and head tilt (useOsirisLook /
+ * osirisLook, Part I 2026-12-01/07), the reply gestures on
+ * the same transform, the breath scale (1 → 1.012) and the
+ * aura's shimmer (useIdleLife, Part I) — every one of them
+ * moved or re-lit the CIRCLE, and his eye read the sum as
+ * the seat wandering the screen. The container now carries
+ * no transform, no transition, no animation, ever: the
+ * figure stands in one place. His CLIPS keep their own life
+ * — the blinking, the turns, the breath inside the frames
+ * the clips were made with — untouched, exactly as he
+ * ordered: it was the container's movement that died, never
+ * the picture's. The aura stands at a fixed light behind
+ * him (the shimmer's mean), a glow at rest. The look and
+ * breath modules stand in the codebase unrendered from this
+ * face, like every superseded layer before them.
  */
-function useIdleLife(): { breath: number; aura: number } {
-  const [phase, setPhase] = useState({ breath: 1, aura: 0.14 });
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    let cycleStart = performance.now();
-    let cycleMs = osirisBreathCycleMs();
-    const tick = (now: number) => {
-      const t = (now - cycleStart) / cycleMs;
-      if (t >= 1) {
-        cycleStart = now;
-        cycleMs = osirisBreathCycleMs();
-      }
-      const wave = Math.sin(Math.min(t, 1) * Math.PI * 2);
-      setPhase({
-        breath: 1 + 0.012 * (0.5 + 0.5 * wave),
-        aura: 0.14 + 0.07 * (0.5 + 0.5 * Math.sin(Math.min(t, 1) * Math.PI * 2 + 1.3)),
-      });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return phase;
-}
 
 /**
  * OSIRIS IN THE PANEL (owner orders 2026-11-22): the chat panel's
@@ -82,8 +63,8 @@ export function AugiePresence({
    * CST — "the voice is great but the mouth doesn't move at
    * all"): a reader for the bridge's standing speech level —
    * the measured level of the line actually sounding (the
-   * analyser's RMS on the staged say road, the element-gated
-   * drive on the direct road). The mouth layer below opens
+   * analyser's RMS on the staged say road, the audio's own
+   * decoded envelope on the direct road). The mouth layer below opens
    * by this level and nothing else: no level, no motion —
    * the mouth moves for exactly the audio's length because
    * the level itself lives and dies with the audio. Mounts
@@ -202,6 +183,34 @@ export function AugiePresence({
   // the mouth moves for exactly the audio's length and
   // rests closed — the clip's own smile — in every silence
   // between words. No level source, no layer's motion.
+  //
+  // LET HIM OPEN HIS MOUTH (owner field report 2026-12-10
+  // ~22:24 CST — "You almost got the mouth right but it's
+  // not really moving. He moved it just a little bit and it
+  // wasn't on cue." — "His mouth hardly open — let him be
+  // able to open his mouth."): two faults, both measured.
+  // (1) THE DRIVE SAT AT THE FLOOR: the raw bridge level of
+  // a real line — the neural Ryan greeting decoded window
+  // by window (RMS × 4, the bridge's own law) — medians
+  // 0.038 and reaches only p90 0.61; fed 1:1 into scaleY,
+  // ordinary speech held the mouth at a few percent open.
+  // The tick now SHAPES the level before it opens: a floor
+  // (0.03 — the line's silences and the analyser's dust
+  // read as closed), a ceiling (0.58 — the level an
+  // emphasized syllable actually reaches, so peaks stand
+  // FULLY open, the layer's whole 13% jaw), and a 0.75
+  // gamma between them, which seats ordinary voiced speech
+  // (0.13–0.21) mid-range (0.28–0.43) the way a speaking
+  // mouth rides. (2) THE LAG: the attack coefficient rises
+  // 0.5 → 0.85 a frame — the opening reaches its mark in
+  // ~1–2 frames (~20ms), on the syllable's own onset, not
+  // after it — while the release stays soft (0.18), the
+  // jaw settling shut between phrases instead of snapping.
+  // The layer's geometry grew with it (styles.css: 13%
+  // tall, its dark core carried to 62%). On the direct
+  // element road the level itself is now the audio's own
+  // decoded envelope (voice.ts), so the cue it lands on is
+  // the word being heard, on every road.
   const mouthRef = useRef<HTMLSpanElement | null>(null);
   const levelSourceRef = useRef(speechLevelSource);
   levelSourceRef.current = speechLevelSource;
@@ -213,27 +222,22 @@ export function AugiePresence({
     let raf = 0;
     let openness = 0;
     const tick = () => {
-      const target = Math.max(
+      const level = Math.max(
         0,
         Math.min(1, levelSourceRef.current?.() ?? 0),
       );
-      openness += (target - openness) * (target > openness ? 0.5 : 0.25);
-      if (target === 0 && openness < 0.004) openness = 0;
+      const shaped = Math.pow(
+        Math.max(0, Math.min(1, (level - 0.03) / (0.58 - 0.03))),
+        0.75,
+      );
+      openness += (shaped - openness) * (shaped > openness ? 0.85 : 0.18);
+      if (shaped === 0 && openness < 0.004) openness = 0;
       el.style.transform = `translate(-50%, -50%) scaleY(${openness.toFixed(3)})`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [speakingNow]);
-
-  // MAXIMUM IDLE LIFE (Part I): his gaze travels in every
-  // direction on a varied clock, his head tilts on a slower
-  // unrelated clock, he breathes, and his aura shimmers —
-  // all randomized, none of it a loop. While he speaks he
-  // holds center, as ever. The motion rides the disc's
-  // transform; his picture, form, and anchor never change.
-  const look = useOsirisLook(true, avatarState === "SPEAKING");
-  const idle = useIdleLife();
 
   // THE CLIP MUST ACTUALLY PLAY (owner field report 2026-12-09
   // ~22:07 CST — "he doesn't have any animations"): the clips
@@ -290,7 +294,7 @@ export function AugiePresence({
       <div
         className="augie-presence__aura"
         aria-hidden="true"
-        style={{ opacity: idle.aura }}
+        style={{ opacity: 0.17 }}
       />
       <div
         className="augie-presence"
@@ -298,10 +302,6 @@ export function AugiePresence({
         role="img"
         aria-label={`Osiris — the construct, ${asset.label}`}
         title={`Osiris — the construct, ${asset.label}`}
-        style={{
-          transform: `${look.transform} scale(${idle.breath.toFixed(4)})`,
-          transition: `transform ${look.transitionMs}ms cubic-bezier(0.22, 0.8, 0.3, 1)`,
-        }}
       >
         <video
           key={asset.video}

@@ -326,6 +326,105 @@ describe("the say road goes first (owner order 2026-12-10)", () => {
     expect(ended).toHaveBeenCalledTimes(1);
     provider.stop();
   });
+
+  it("on the direct road the level is the audio's OWN decoded envelope — on cue with the sound, resting in its gaps (owner field report 2026-12-10 ~22:24)", async () => {
+    // No AudioContext stands on this surface, so the staging
+    // graph refuses and the element plays DIRECT. Its drive
+    // used to be a synthetic syllable sine — a fixed rhythm
+    // that flapped the mouth in the line's silences as
+    // readily as on its words: motion, never on cue. The
+    // road now decodes the blob it already holds and drives
+    // the level from the audio's real envelope (RMS per
+    // 20ms bucket, the bridge's ×4 law), read at the
+    // element's own currentTime.
+    stubEngine();
+    // This test's response carries a blob with a working
+    // arrayBuffer (the shared fixture's jsdom Blob has none,
+    // and the envelope decode reads the blob's bytes).
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          ({
+            ok: true,
+            status: 200,
+            headers: new Headers({
+              "Content-Type": "audio/mpeg",
+              "X-Augie-Voice": "osiris/en-GB-RyanNeural",
+              "X-Augie-Voice-Road": "edge",
+            }),
+            blob: async () =>
+              ({
+                arrayBuffer: async () => new ArrayBuffer(8),
+              }) as unknown as Blob,
+          }) as unknown as Response,
+      ),
+    );
+    // A two-second decoded line: a loud first second
+    // (constant 0.4 → RMS 0.4 → level 1, clamped), then a
+    // silent second (level 0 — the gap between phrases).
+    class MockOfflineAudioContext {
+      async decodeAudioData() {
+        const data = new Float32Array(2000);
+        data.fill(0.4, 0, 1000);
+        return {
+          sampleRate: 1000,
+          length: 2000,
+          numberOfChannels: 1,
+          duration: 2,
+          getChannelData: () => data,
+        };
+      }
+      async close() {}
+    }
+    vi.stubGlobal("OfflineAudioContext", MockOfflineAudioContext);
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+    const ended = vi.fn();
+    const pending = provider.speak("A direct line for the face.", ended, "osiris");
+    await flushMicrotasks();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushMicrotasks();
+
+    const element = MockAudio.instances[0];
+    expect(element).toBeDefined();
+    element!.fire("playing");
+    await flushMicrotasks();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushMicrotasks();
+
+    const pump = () => {
+      const queued = rafQueue.splice(0);
+      for (const cb of queued) cb(0);
+    };
+
+    // Mid-word in the loud second: the level stands at the
+    // envelope's own mark — full, where the sound is full.
+    element!.currentTime = 0.5;
+    pump();
+    expect(bridge.speechLevel).toBe(1);
+
+    // In the silent second the level RESTS at zero — the
+    // old sine drive would still be flapping here on its
+    // own clock. The mouth closes between phrases because
+    // the audio does.
+    element!.currentTime = 1.5;
+    pump();
+    expect(bridge.speechLevel).toBe(0);
+
+    element!.ended = true;
+    element!.fire("ended");
+    await pending;
+    expect(ended).toHaveBeenCalledTimes(1);
+    provider.stop();
+  });
 });
 
 /* ------------------------- the say handler ---------------------------- */

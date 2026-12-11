@@ -29,9 +29,15 @@
  * works (his working clip — the listening/typing states),
  * makes, speaks, and flashes the milestone on a completed
  * thinking cycle, exactly as his version carried them. He
- * stands in the stage's one Matrix rain with the lining
- * behind him (OsirisMatrixLining, in the stage wrapper) —
- * no ring, no gold box, nothing around him.
+ * stands in the stage's one Matrix rain — since 2026-12-10
+ * ~22:26 CST with NO lining canvas of his own: the one rain
+ * falls through his box around him, identical inside and
+ * out, so he stands IN the Matrix (the lining's separate,
+ * dimmer inside rain stood down by that order) — no ring,
+ * no gold box, nothing around him. And the seat itself
+ * stands STILL (the same order): no transform ever moves
+ * this medallion or his disc (AugiePresence carries the
+ * stillness); only his clips move.
  *
  * THE SEAT'S FURNITURE STANDS WHOLE: this medallion is the
  * standing seat furniture — the bar (Message Osiris), the

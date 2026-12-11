@@ -553,7 +553,7 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     expect(abilitiesRule).not.toContain("position: absolute");
   });
 
-  it("the tools seat is the top cluster's now, the gold lining is gone, and the Matrix lining stands in his container (owner order 2026-12-07 06:12 CST)", () => {
+  it("the tools seat is the top cluster's now, the gold lining is gone, and the ONE rain falls inside his container — no lining canvas stands (owner orders 2026-12-07 06:12 CST and 2026-12-10 ~22:26 CST)", () => {
     // The LAST stack rule in the sheet is the standing seat:
     // under the top cluster at the stage's top-right.
     const stackRules = ruleBodies(fixCss, ".osiris-medallion__menu-stack {");
@@ -572,9 +572,21 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     const lastFace = faceRules[faceRules.length - 1] ?? "";
     expect(lastFace).toContain("border: none");
     expect(lastFace).not.toContain("212 175 55");
-    // The Matrix lining stands inside his container, behind him.
-    expect(stageSource).toContain("<OsirisMatrixLining />");
-    expect(fixCss).toContain(".stage-osiris-center .osiris-matrix-lining");
+    // THE MATRIX FALLS INSIDE HIM TOO (owner order
+    // 2026-12-10 ~22:26 CST — "the Matrix that's going down
+    // is supposed to be going down inside his box too, to
+    // make him feel like he's in the Matrix"): the separate
+    // lining canvas is GONE from the stage and from the
+    // sheet — it painted its own binary at 14px on an
+    // opaque ground under a 0.55 dimmer, lighter and other
+    // than the rain outside. His box carries no ground and
+    // no canvas now: the stage's one SandboxRain stands
+    // behind the seat and shows through the box around him,
+    // identical inside and out.
+    expect(stageSource).not.toContain("<OsirisMatrixLining");
+    expect(stageSource).not.toContain('from "./OsirisMatrixLining"');
+    expect(fixCss).not.toContain(".osiris-matrix-lining");
+    expect(stageSource).toContain('<SandboxRain surface="inside" variant="stage" />');
   });
 });
 

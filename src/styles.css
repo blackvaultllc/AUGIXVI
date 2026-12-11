@@ -1775,19 +1775,38 @@
    y 160–608), wandering ±1.2% as the head turns — inside this
    layer's width. Collapsed (scaleY 0) it is nothing and the
    clip's own closed smile stands; open, its soft dark ellipse
-   is the mouth's interior, the gold of the mask its lips. */
+   is the mouth's interior, the gold of the mask its lips.
+   A REAL OPEN MOUTH (owner field report 2026-12-10 ~22:24
+   CST — "You almost got the mouth right but it's not really
+   moving. He moved it just a little bit and it wasn't on
+   cue." — and in the same breath: "His mouth hardly open —
+   let him be able to open his mouth."): the first geometry
+   was a slit — 6.5% tall with its dark core feathered away
+   by 55%, an ~11px parting on his phone, and the measured
+   level of a real line (the neural Ryan greeting, decoded:
+   median bridge level 0.038, p90 0.61) held it near shut.
+   The layer now stands 13% tall — a genuine jaw opening at
+   full scale, ~36 frame-px of dark at the peak against the
+   ~100 frame-px from mouth to chin — a touch narrower than
+   the smile it covers (an open mouth narrows), seated a
+   breath lower so the opening hangs below the lip line the
+   way a dropped jaw does, its core carried to 62% before
+   the feather so the dark reads as a mouth's interior, not
+   a shadow. The drive that opens it — floor, ceiling, and
+   the fast attack — lives in AugiePresence.tsx, measured
+   off the same line. */
 .augie-presence__mouth {
   position: absolute;
   left: 49.8%;
-  top: 61.8%;
-  width: 19%;
-  height: 6.5%;
+  top: 62.6%;
+  width: 16.5%;
+  height: 13%;
   border-radius: 50%;
   background: radial-gradient(
     ellipse at center,
-    rgb(24 14 6 / 96%) 0%,
-    rgb(24 14 6 / 88%) 55%,
-    rgb(24 14 6 / 0%) 80%
+    rgb(24 14 6 / 97%) 0%,
+    rgb(24 14 6 / 92%) 62%,
+    rgb(24 14 6 / 0%) 88%
   );
   transform: translate(-50%, -50%) scaleY(0);
   pointer-events: none;

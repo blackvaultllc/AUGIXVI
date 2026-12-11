@@ -484,7 +484,6 @@ import { getInboxState, getNotifications } from "./notifications.server";
 import { isSeriousSystemEntry, seriousSpeechLine } from "./seriousSpeech";
 import { NotificationsWindow } from "./NotificationsWindow";
 import { SandboxRain } from "./SandboxRain";
-import { OsirisMatrixLining } from "./OsirisMatrixLining";
 import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
 import { ExchangeWindow } from "./ExchangeWindow";
@@ -7117,13 +7116,27 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         !councilOsirisPop.shown &&
         helperGod !== "osiris" && (
           <div className="stage-osiris-center">
-            {/* THE MATRIX LINING (owner order 2026-12-07
-                06:12 CST): his binary lines the inside of
-                Osiris's container, behind him — and the gold
-                lining that ringed the container is GONE
-                (§55): Osiris, the Matrix lining behind him,
-                nothing else around him. */}
-            <OsirisMatrixLining />
+            {/* THE MATRIX FALLS INSIDE HIM TOO (owner order
+                2026-12-10 ~22:26 CST — "The Matrix is supposed
+                to be inside of him... the Matrix that's going
+                down is supposed to be going down inside his
+                box too, to make him feel like he's in the
+                Matrix. We talked about that."): there is NO
+                lining canvas in his box anymore. The separate
+                inside rain (OsirisMatrixLining, owner order
+                2026-12-07) painted its own binary at 14px on
+                an opaque ground under a 0.55 dimmer — inside
+                his box the rain read LIGHTER and OTHER than
+                the rain outside it, the matrix-match fault in
+                a second coat. His box now carries no ground
+                and no canvas of its own: the stage's ONE rain
+                (SandboxRain, z-index 1, the whole stage) falls
+                behind the seat and shows through the box
+                around him — the same canvas, the same
+                streams, the same gold and red at the same
+                alpha and density, continuous across the box's
+                edge, so he stands IN the Matrix. The lining
+                component stands in the codebase unrendered. */}
             <OsirisSeatMedallion
               ready={ready}
               avatarState={state}

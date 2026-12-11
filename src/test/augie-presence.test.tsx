@@ -323,6 +323,97 @@ describe("AugiePresence component", () => {
     expect(match).not.toBeNull();
     expect(Number(match![1])).toBeLessThan(0.05);
   });
+
+  it("the mouth FULLY opens at speech peaks and rides mid-range on ordinary speech (owner field report 2026-12-10 ~22:24 — 'His mouth hardly open — let him be able to open his mouth')", () => {
+    // The measured law behind the shaping: a real neural
+    // line's bridge level (RMS × 4) medians 0.038 and peaks
+    // near 0.6 — fed 1:1 it held the mouth at a slit. The
+    // shaped drive seats an ordinary voiced level (0.2)
+    // mid-range and a peak (0.9) at the layer's whole jaw.
+    let level = 0;
+    const source = () => level;
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        speechLevelSource={source}
+      />,
+    );
+    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
+    const openness = () => {
+      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
+      return match ? Number(match[1]) : Number.NaN;
+    };
+
+    level = 0.2;
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(openness()).toBeGreaterThan(0.3);
+    expect(openness()).toBeLessThan(0.55);
+
+    level = 0.9;
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(openness()).toBeGreaterThan(0.95);
+  });
+
+  it("the opening lands ON CUE — the fast attack reaches the mark within two frames of the onset (owner field report 2026-12-10 ~22:24 — 'it wasn't on cue')", () => {
+    let level = 0;
+    const source = () => level;
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        speechLevelSource={source}
+      />,
+    );
+    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
+    const openness = () => {
+      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
+      return match ? Number(match[1]) : Number.NaN;
+    };
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    expect(openness()).toBeLessThan(0.05);
+
+    // The syllable's onset: the level stands at a peak, and
+    // within ~two frames the mouth is at it — the old 0.5
+    // attack would still be at 0.75 and climbing.
+    level = 0.9;
+    act(() => {
+      vi.advanceTimersByTime(34);
+    });
+    expect(openness()).toBeGreaterThan(0.9);
+  });
+
+  it("the seat stands STILL — the disc carries no transform, no transition, in any state, over time (owner order 2026-12-10 ~22:26 — 'He needs to stay still')", () => {
+    const { container, rerender } = render(
+      <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
+    );
+    const root = face(container).root as HTMLElement;
+    expect(root.style.transform).toBe("");
+    expect(root.style.transition).toBe("");
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(root.style.transform).toBe("");
+    rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect((face(container).root as HTMLElement).style.transform).toBe("");
+    // The aura's light stands at rest too — one fixed
+    // opacity, no shimmer clock.
+    const aura = container.querySelector(".augie-presence__aura") as HTMLElement;
+    expect(aura.style.opacity).toBe("0.17");
+  });
 });
 
 describe("CommandBox — the Captain's own window carries no god", () => {
