@@ -1,0 +1,187 @@
+/* ================================================================
+   THE CYBERNETIC EGYPTIAN POLISH (owner order 2026-12-11
+   ~09:54 CST, as he begins daily use of the construct):
+   "the menus looked at some of the stuff it looks okay but...
+   it's not balanced, it's hard to see; the windows are very
+   dark and transparent — they need to stick out more, more
+   cybernetic. We are Egyptian but we want more cybernetic
+   Egyptian. The things that don't have any elements in it,
+   just information, need to look better."
+
+   This layer stands LAST among the stage's sheets (imported
+   in AvatarStage.tsx after phone-fix-pass.css) and changes
+   DRESS ONLY — no geometry, no placement, no data: every
+   surface it touches keeps the box the fit law measured
+   (fbc7955: document scrollWidth = 390 at phone width, the
+   icon row clear of the voice cluster). What it does:
+
+   §CP1  THE GROUND LAW — a menu, panel, or window that
+         carries words stands on a near-solid warm black
+         (96–98%), framed in defined gold. The rain is the
+         stage's ground, never a surface's: text no longer
+         fights glyphs bleeding through it.
+   §CP2  CIRCUITRY — the cybernetic half of the finish: a
+         gold trace line along header edges, a fine double
+         frame (outer glow, inner hairline) on the standing
+         surfaces, gold that reads as circuitry on black
+         board, in the standing black/gold/red law.
+   §CP3  BALANCE — even padding, full-width rows inside
+         their panels, group heads ruled like section
+         plates: aligned grids, no lopsided stacks.
+   §CP4  INFORMATION PANES — the plain panes (records,
+         logs, dossiers: elements-less information) get a
+         readable base measure and ink inside the windows
+         that carry them.
+
+   The seat figure, the voice roads, and the rain's design
+   values are NOT in this file and are never touched by it.
+   ================================================================ */
+
+/* ---- §CP1+§CP2 — THE VOICE CLUSTER: 88% → 95%, its frame
+   defined, a circuit hairline inside the gold border. ---- */
+.avatar-stage .voice-cluster {
+  background: rgb(0 0 0 / 95%);
+  border-color: rgb(255 217 77 / 78%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 65%),
+    inset 0 0 0 2px rgb(212 175 55 / 22%),
+    0 12px 30px rgb(0 0 0 / 55%);
+}
+
+/* ---- §CP1+§CP3 — THE STATUS PANEL: the panel itself never
+   carried a ground — its words floated on the rain with a
+   text shadow. It stands as one framed board now, and its
+   clusters stand full-width inside it on the panel's own
+   ground (their private 88% grounds and hairline frames
+   retire inside it — one ground, one frame, balanced). ---- */
+.avatar-stage .avatar-status-panel {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgb(255 217 77 / 60%);
+  border-radius: 0.7rem;
+  background: rgb(5 6 4 / 96%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 65%),
+    inset 0 0 0 2px rgb(212 175 55 / 18%),
+    0 16px 40px rgb(0 0 0 / 55%);
+}
+.avatar-stage .avatar-status-panel div.avatar-hud {
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* ---- §CP1+§CP2 — FLOATING WINDOWS: the information
+   carriers. 92% blue-black + blur becomes 97% warm black
+   under a defined gold frame with a circuit trace along
+   the header's lower edge; the header stands as a plate. -- */
+.avatar-stage .floating-window {
+  background: rgb(7 6 3 / 97%);
+  border-color: rgb(212 175 55 / 62%);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 70%),
+    0 0 22px rgb(212 175 55 / 13%),
+    0 18px 48px rgb(0 0 0 / 65%);
+  backdrop-filter: blur(6px);
+}
+.avatar-stage .floating-window__bar {
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0%,
+        rgb(255 217 77 / 40%) 14%,
+        transparent 30%,
+        transparent 70%,
+        rgb(255 217 77 / 40%) 86%,
+        transparent 100%
+      )
+      bottom / 100% 2px no-repeat,
+    linear-gradient(180deg, rgb(212 175 55 / 17%), rgb(212 175 55 / 5%)),
+    #0a0906;
+  border-bottom-color: rgb(212 175 55 / 65%);
+}
+.avatar-stage .floating-window__title {
+  color: #ffd94d;
+}
+.avatar-stage .floating-window__button {
+  border-color: rgb(212 175 55 / 45%);
+}
+/* §CP4 — the plain information inside: a readable measure
+   and ink for panes that are only words. Window-specific
+   colors keep their own say (their rules outrank this
+   base); this is the floor, not the ceiling. */
+.avatar-stage .floating-window__body {
+  line-height: 1.55;
+}
+.avatar-stage .window-hint {
+  color: rgb(245 231 189 / 82%);
+}
+
+/* ---- §CP1+§CP3 — THE QUICK MENU: its panel was already
+   near-solid; its frame sharpens and its group heads stand
+   as ruled section plates, evenly spaced. ---- */
+.avatar-stage .stage-quick-menu__panel {
+  border-color: rgb(255 217 77 / 62%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 60%),
+    inset 0 0 0 2px rgb(212 175 55 / 16%),
+    0 18px 44px rgb(0 0 0 / 60%);
+}
+.avatar-stage .stage-quick-menu__group {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+}
+.avatar-stage .stage-quick-menu__group-head {
+  border-bottom: 1px solid rgb(255 217 77 / 28%);
+  border-radius: 0.55rem 0.55rem 0 0;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+
+/* ---- §CP1+§CP3 — OSIRIS'S OWN MENU (the key row and the
+   abilities panel): warm black at 97%, frames defined,
+   the ability rows lifted off their 60% bleed so their
+   labels and states read at a glance. ---- */
+.avatar-stage .osiris-medallion__menu {
+  background: rgb(6 6 4 / 97%);
+  border-color: rgb(212 175 55 / 72%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 60%),
+    0 16px 40px rgb(0 0 0 / 55%);
+}
+.avatar-stage .osiris-medallion__abilities {
+  background: rgb(4 4 3 / 97%);
+  border-color: rgb(255 217 77 / 70%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 60%),
+    inset 0 0 0 2px rgb(212 175 55 / 14%),
+    0 14px 34px rgb(0 0 0 / 62%);
+}
+.avatar-stage .osiris-medallion__ability {
+  background: rgb(14 12 5 / 92%);
+  border-color: rgb(255 217 77 / 42%);
+}
+
+/* ---- §CP1 — THE MEDALLION'S BOX MENU (the called gods'
+   panels ride the same dress). ---- */
+.avatar-stage .medallion-menu__panel {
+  background: rgb(5 6 4 / 97%);
+  border-color: rgb(212 175 55 / 72%);
+}
+
+/* ---- §CP1 — THE COMMAND BOX'S MENU (the slash ledger):
+   96% blue-black becomes 98% warm black, gold frame. ---- */
+.avatar-stage .avatar-command-box__menu {
+  background: rgb(7 6 3 / 98%);
+  border-color: rgb(212 175 55 / 58%);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 60%);
+}
+
+/* ---- §CP2 — HIS BAR: the typing line's frame defined to
+   match the standing surfaces (96%/65% → 97%/80%). ---- */
+.avatar-stage .osiris-medallion__bar {
+  background: rgb(0 0 0 / 97%);
+  border-color: rgb(255 217 77 / 80%);
+}

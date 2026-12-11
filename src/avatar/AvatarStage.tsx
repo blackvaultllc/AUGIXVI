@@ -493,6 +493,7 @@ import { NotificationsWindow } from "./NotificationsWindow";
 import { SandboxRain } from "./SandboxRain";
 import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
+import "./cybernetic-polish.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
 import { PersonalVaultWindow } from "./PersonalVaultWindow";
