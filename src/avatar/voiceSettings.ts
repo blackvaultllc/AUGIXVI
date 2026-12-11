@@ -267,6 +267,7 @@ export interface GodVoiceSpec {
 }
 
 export const GOD_VOICES: readonly GodVoiceSpec[] = [
+  { godId: "king-zero", name: "King Zero", gender: "male", voiceId: "anubis-deep", pitchFactor: 1, note: "The King in the system — the owner himself standing in it (owner ruling 2026-12-11). The Ryan model at its natural pitch: near Anubis's depth, a different seat — his own voice, no other god's." },
   { godId: "anubis", name: "Anubis", gender: "male", voiceId: "anubis-deep", pitchFactor: 0.88, note: "The deep, dark, disciplined voice — his standing assignment is the Voice Lab choice itself." },
   { godId: "osiris", name: "Osiris", gender: "male", voiceId: "danny-low", pitchFactor: 0.95, note: "Low and even — the still voice of the core." },
   { godId: "montu", name: "Montu", gender: "male", voiceId: "alan-low", pitchFactor: 0.92, note: "British and clipped — the war god on watch." },

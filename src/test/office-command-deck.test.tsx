@@ -11,6 +11,14 @@ import {
   kingZeroCallTarget,
   kingZeroSpeakerDirective,
 } from "@/avatar/addressee";
+import {
+  KING_ZERO_IDLE_CLIPS,
+  KING_ZERO_STATE_CLIPS,
+  kingClipFor,
+  kingPresenceKind,
+} from "@/avatar/kingZeroPresence";
+import { edgeVoiceForGod } from "@/avatar/edgeTts.server";
+import { deckUnlockWordMatches, normalizeDeckWord } from "@/avatar/deckUnlock.server";
 
 /**
  * THE OFFICE COMMAND DECK LANDING (owner order 2026-12-11
@@ -61,6 +69,12 @@ function renderDeck(overrides: Partial<DeckProps> = {}) {
     onTalkOnly: () => {},
     onToggleConversation: () => {},
     onOpenHistory: () => {},
+    onOpenNotifications: () => {},
+    kingAvatarState: "IDLE",
+    kingVoiceListening: false,
+    kingSpeaking: false,
+    kingMode: "normal",
+    locked: false,
     children: <div data-testid="the-seat">THE LIVING SEAT</div>,
     ...overrides,
   };
@@ -87,14 +101,24 @@ describe("the deck — his landing", () => {
   });
 
   it("seats the living stage at the center, named for the King — never for Osiris", () => {
-    renderDeck();
+    const { container } = renderDeck();
     expect(screen.getByTestId("the-seat")).toBeTruthy();
     expect(screen.getByText("King Zero · The Center")).toBeTruthy();
-    expect(screen.getByText("KING ZERO")).toBeTruthy();
+    // THE PLATE (his ruling 2026-12-11 ~11:09 CST): K30
+    // and the time — no "THE KING · CENTER CORE" line, no
+    // outline box around it.
+    expect(screen.getByText("K30")).toBeTruthy();
+    expect(screen.queryByText(/CENTER CORE/)).toBeNull();
+    expect(screen.getByText("Osiris · The Speaking Seat")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
-    expect(
-      screen.getByText(/Osiris holds the speaking seat at his post in the center/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Osiris holds the speaking seat at his post/)).toBeTruthy();
+    // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
+    // pill names the current mode from the stance.
+    expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
+    // THE KING'S FIGURE STANDS IN HIS CIRCLE — his still
+    // beneath his clips, the presence component mounted.
+    expect(container.querySelector(".king-zero-presence")).toBeTruthy();
+    expect(container.querySelector(".king-rain")).toBeTruthy();
   });
 
   it("stands the FULL roster — every god with a job, Agamoss among them, and the beasts", () => {
@@ -159,17 +183,21 @@ describe("the deck — his landing", () => {
 describe("god switching — the King's center, visited", () => {
   it("defaults to the King: no god view stands until a god is called", () => {
     renderDeck();
-    expect(screen.queryByText("Return to the King")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Return to the King/ })).toBeNull();
   });
 
   it("clicking a god opens their view — the King smaller at its left — and Return lands on the King", () => {
     renderDeck();
     fireEvent.click(screen.getByRole("button", { name: /Judge of the dead/ }));
-    expect(screen.getByText("Return to the King")).toBeTruthy();
+    // THE WAY BACK (ruling 2026-12-11 ~11:27 CST): his own
+    // seat is the return control — one button, labeled
+    // with his seat name K30.
+    const wayBack = screen.getByRole("button", { name: /Return to the King — his seat, K30/ });
+    expect(wayBack).toBeTruthy();
     expect(screen.getByText("The King stands with you")).toBeTruthy();
     expect(screen.getByText("NOTHING ON RECORD")).toBeTruthy();
-    fireEvent.click(screen.getByText("Return to the King"));
-    expect(screen.queryByText("Return to the King")).toBeNull();
+    fireEvent.click(wayBack);
+    expect(screen.queryByRole("button", { name: /Return to the King/ })).toBeNull();
   });
 
   it("Agamoss's view carries his form as the King ruled it", () => {
@@ -238,5 +266,62 @@ describe("the King Zero speaker binding", () => {
     expect(kingZeroCallTarget("King Zero, report")).toBe(true);
     expect(kingZeroCallTarget("I was talking about King Zero earlier")).toBe(false);
     expect(kingZeroCallTarget("Osiris")).toBe(false);
+  });
+});
+
+describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–11:19 CST)", () => {
+  it("the kind law follows the seat's pattern — his speaking face answers HIS lines only", () => {
+    const base = { avatarState: "IDLE" as const, voiceListening: false, kingSpeaking: false, milestone: false };
+    expect(kingPresenceKind(base)).toBe("idle");
+    expect(kingPresenceKind({ ...base, voiceListening: true })).toBe("listening");
+    expect(kingPresenceKind({ ...base, avatarState: "THINKING" })).toBe("working");
+    expect(kingPresenceKind({ ...base, kingSpeaking: true, avatarState: "SPEAKING" })).toBe("speaking");
+    // Osiris speaking at his seat is NOT the King speaking:
+    // kingSpeaking stands false for another god's line.
+    expect(kingPresenceKind({ ...base, avatarState: "SPEAKING" })).toBe("idle");
+    expect(kingPresenceKind({ ...base, milestone: true })).toBe("milestone");
+  });
+
+  it("the clip record carries the full state set and the mode faces", () => {
+    expect(KING_ZERO_IDLE_CLIPS.length).toBe(3);
+    expect(kingClipFor("speaking", "normal", 0)).toBe(KING_ZERO_STATE_CLIPS.speaking);
+    expect(kingClipFor("idle", "battle", 0)).toContain("battle");
+    expect(kingClipFor("idle", "converse", 0)).toContain("converse");
+    expect(kingClipFor("idle", "normal", 1)).toBe(KING_ZERO_IDLE_CLIPS[1]);
+  });
+
+  it("his voice is his own — a neural voice no other god holds", () => {
+    expect(edgeVoiceForGod("king-zero")?.voice).toBe("en-US-RogerNeural");
+    expect(edgeVoiceForGod("king-zero")?.voice).not.toBe(edgeVoiceForGod("osiris")?.voice);
+    expect(edgeVoiceForGod("king-zero")?.voice).not.toBe(edgeVoiceForGod("maat")?.voice);
+  });
+
+  it("every god on the roster carries their PICTURE — and a Notifications door stands", () => {
+    const { container } = renderDeck();
+    const imgs = container.querySelectorAll(".office-deck__god-img");
+    // King Zero, Amun-Ra, Ma'at, Osiris, Anubis, Montu,
+    // Agamoss, Ptah, Hathor, Heka — ten pictures; God's
+    // row carries none (no portrait of Him stands in any
+    // record), and the beasts carry their record portraits.
+    expect(imgs.length).toBeGreaterThanOrEqual(10);
+    expect(screen.getAllByRole("button", { name: /Notifications/ }).length).toBeGreaterThan(0);
+  });
+
+  it("LOCKED (the phone form): the presence and the seat stand — the options do not", () => {
+    renderDeck({ locked: true });
+    expect(screen.getByText("King Zero · The Center")).toBeTruthy();
+    expect(screen.getByTestId("the-seat")).toBeTruthy();
+    expect(screen.getByText(/THE DECK IS LOCKED/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /This Device/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Construct Roster/ })).toBeNull();
+    expect(screen.queryByText("The System")).toBeNull();
+  });
+
+  it("the deck word compares server-side — normalized, and closed with no word standing", () => {
+    expect(normalizeDeckWord("  Some   TEST  Phrase ")).toBe("some test phrase");
+    expect(deckUnlockWordMatches("some other phrase entirely", "a test word standing in")).toBe(false);
+    expect(deckUnlockWordMatches("a test word standing in", "a test word standing in")).toBe(true);
+    expect(deckUnlockWordMatches("anything at all", undefined)).toBe(false);
+    expect(deckUnlockWordMatches("anything at all", "")).toBe(false);
   });
 });

@@ -772,6 +772,15 @@ button.office-deck__god--center.office-deck__god--button {
   align-items: center;
   gap: 6px;
   text-align: center;
+  /* The seat is a button now (the way back, ruling
+     2026-12-11 ~11:27 CST) — it keeps the column's plain
+     face: no button chrome of its own. */
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
 }
 .office-deck__godview-king img {
   width: 120px;
@@ -895,5 +904,193 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck__dock img {
     width: 36px;
     height: 36px;
+  }
+}
+
+/* ============================================================
+   PASS 2 — THE KING'S GROUND (owner rulings 2026-12-11
+   ~10:48–11:12 CST, under his ENGAGE COMMAND).
+   NO BOX WITHIN A BOX: the presence zone carries no border
+   and no panel ground — the King stands free in the open,
+   one Matrix field behind him (its edges fade, a field and
+   not a frame), the gold-and-red ring around his circle.
+   The gold line on the circle is THIN — one hairline of
+   gold (his word ~11:06 CST) — the red standing outside it.
+   His plate is transparent: K30 and the time, the field
+   showing through, no outline box (his word ~11:09 CST).
+   ============================================================ */
+.office-deck__presence-zone {
+  position: relative;
+  margin-bottom: 16px;
+}
+.office-deck__presence-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 2px 8px;
+  color: var(--gold-hot, #f5d67b);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.office-deck__zone {
+  position: relative;
+  height: clamp(440px, 64vh, 640px);
+  overflow: hidden;
+  background: #020409;
+}
+.office-deck__zone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(140, 200, 255, 0.028) 0 1px,
+    transparent 1px 3px
+  );
+}
+.king-rain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 46%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 90% at 50% 46%, #000 60%, transparent 100%);
+}
+.office-deck__actor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s ease;
+}
+.office-deck__actor--shifted {
+  transform: translateX(-25%) scale(0.6);
+}
+.office-deck__ring {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: min(72%, 420px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(212, 175, 55, 0.85) 0deg 26deg,
+    rgba(255, 45, 45, 0.55) 26deg 40deg,
+    transparent 40deg 78deg,
+    rgba(212, 175, 55, 0.7) 78deg 118deg,
+    rgba(255, 45, 45, 0.5) 118deg 132deg,
+    transparent 132deg 190deg,
+    rgba(212, 175, 55, 0.85) 190deg 224deg,
+    transparent 224deg 268deg,
+    rgba(255, 45, 45, 0.55) 268deg 284deg,
+    rgba(212, 175, 55, 0.7) 284deg 330deg,
+    transparent 330deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  opacity: 0.75;
+  animation: office-deck-ring-spin 30s linear infinite;
+  pointer-events: none;
+}
+@keyframes office-deck-ring-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+.king-zero-presence {
+  position: relative;
+  width: min(58.5%, 349px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.9);
+  box-shadow:
+    0 0 0 3px rgba(255, 77, 77, 0.28),
+    0 0 0 5px rgba(212, 175, 55, 0.45),
+    0 0 48px rgba(245, 214, 123, 0.32),
+    inset 0 0 60px rgba(0, 0, 0, 0.55);
+  background: #020409;
+  flex: none;
+}
+.king-zero-presence__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: opacity 0.45s ease;
+}
+.office-deck__plate {
+  margin-top: 16px;
+  text-align: center;
+  background: transparent;
+}
+.office-deck__plate-name {
+  display: block;
+  color: var(--gold-hot, #f5d67b);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+  text-shadow: 0 0 18px rgba(245, 214, 123, 0.45);
+}
+.office-deck__plate-time {
+  display: block;
+  margin-top: 3px;
+  color: #9fb7c9;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+}
+.office-deck__god-img {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 22%;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+}
+.office-deck__grid--locked {
+  grid-template-columns: minmax(0, 1fr);
+}
+.office-deck__lock-note {
+  margin: 0;
+  padding: 12px 10px;
+  text-align: center;
+  color: var(--gold-hot, #f5d67b);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  line-height: 1.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-deck__ring {
+    animation: none;
+  }
+  .office-deck__actor {
+    transition: none;
+  }
+}
+@media (max-width: 860px) {
+  .office-deck__zone {
+    height: min(60vh, 500px);
+  }
+  .king-zero-presence {
+    width: min(66%, 300px);
+  }
+  .office-deck__ring {
+    width: min(80%, 340px);
   }
 }

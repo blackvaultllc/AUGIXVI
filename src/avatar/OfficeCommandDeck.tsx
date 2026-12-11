@@ -16,6 +16,54 @@ import {
 } from "./deities";
 import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
+import { KingZeroPresence } from "./KingZeroPresence";
+import { KingRain } from "./KingRain";
+import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
+import type { AvatarState } from "./AvatarBridge";
+
+/** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
+ *  the pill names the mode the deck stands in, and changes
+ *  when he changes modes — the stance presets included. */
+const MODE_NAMES: Record<OsirisStance, string> = {
+  seat: "NORMAL OPS",
+  watch: "WATCH",
+  counsel: "COUNSEL",
+  field: "FIELD OPS",
+  court: "COURT",
+};
+
+/** The deck's pictures of the gods — the set he approved
+ *  on the sandbox, carried into the construct by his
+ *  ENGAGE COMMAND (2026-12-11): every god carries their
+ *  PICTURE on the deck, not a name abbreviation. */
+const DECK_GOD_PORTRAITS: Record<string, string> = {
+  "king-zero": KING_ZERO_STILL,
+  "amun-ra": "/deck-gods/amunra.webp",
+  maat: "/deck-gods/maat.webp",
+  osiris: "/deck-gods/osiris.webp",
+  anubis: "/deck-gods/anubis.webp",
+  montu: "/deck-gods/montu.webp",
+  agamoss: "/deck-gods/agamoss.webp",
+  ptah: "/deck-gods/ptah.webp",
+  hathor: "/deck-gods/hathor.webp",
+  heka: "/deck-gods/heka.webp",
+};
+
+/** The gods' own animations, from their own portraits —
+ *  EVERYBODY ANIMATED (his word 2026-12-11 ~11:13 CST).
+ *  These five stand generated and carried over; the views
+ *  of the rest stand on their portraits until their clips
+ *  land in this record. Osiris's living animation is his
+ *  seat itself, below — his god view carries his matted
+ *  idle, the seat's own motion. */
+const DECK_GOD_ANIMS: Record<string, string> = {
+  agamoss: "/deck-gods/agamoss-anim.mp4",
+  "amun-ra": "/deck-gods/amunra-anim.mp4",
+  anubis: "/deck-gods/anubis-anim.mp4",
+  maat: "/deck-gods/maat-anim.mp4",
+  montu: "/deck-gods/montu-anim.mp4",
+  osiris: "/augie-presence/matted/idle.webp",
+};
 
 /**
  * THE OFFICE COMMAND DECK — THE LANDING (owner orders
@@ -186,6 +234,8 @@ const ROSTER: Array<{
 type GodView = {
   name: string;
   portrait: string;
+  /** Their own animation, where it stands generated. */
+  anim?: string;
   job: string;
   detail: string;
   state: string;
@@ -248,6 +298,16 @@ const GOD_VIEWS: Record<string, GodView> = {
   ),
 };
 
+// The deck's own pictures and animations stand over the
+// records' portraits in the gods' views — the set he
+// approved, carried over whole.
+for (const [id, view] of Object.entries(GOD_VIEWS)) {
+  const portrait = DECK_GOD_PORTRAITS[id];
+  if (portrait) view.portrait = portrait;
+  const anim = DECK_GOD_ANIMS[id];
+  if (anim) view.anim = anim;
+}
+
 function beastView(beast: BeastProfile): GodView {
   return {
     name: beast.name,
@@ -290,6 +350,13 @@ export function OfficeCommandDeck({
   onToggleConversation,
   onOpenHistory,
   onDirectGod,
+  kingAvatarState,
+  kingVoiceListening,
+  kingSpeaking,
+  kingMode,
+  locked,
+  onLockDeck,
+  onOpenNotifications,
 }: {
   /** The live stage root — the real seat, embedded whole. */
   children: ReactNode;
@@ -324,6 +391,18 @@ export function OfficeCommandDeck({
   onOpenHistory: () => void;
   /** Direct a god from their view — the stage's own roads. */
   onDirectGod?: (id: string, name: string) => void;
+  /** The King's presence signals — the stage's own state,
+   *  handed down: his figure works the seat's pattern. */
+  kingAvatarState: AvatarState;
+  kingVoiceListening: boolean;
+  kingSpeaking: boolean;
+  kingMode: KingPresenceMode;
+  /** THE PHONE LOCK (his ruling 2026-12-11 ~11:07 CST):
+   *  on the phone form, locked = the presence and the seat
+   *  stand, and every option stays hidden until his word. */
+  locked: boolean;
+  onLockDeck?: () => void;
+  onOpenNotifications: () => void;
 }) {
   const moment = useEgyptianMoment();
   const stagePanelRef = useRef<HTMLElement | null>(null);
@@ -517,7 +596,7 @@ export function OfficeCommandDeck({
           </div>
         </div>
         <div className="office-deck__mode" role="status">
-          {status}
+          MODE · {MODE_NAMES[stance]}
         </div>
         <div className="office-deck__clockbox">
           <div className="office-deck__clock">{clock}</div>
@@ -528,7 +607,8 @@ export function OfficeCommandDeck({
         </div>
       </header>
 
-      <div className="office-deck__grid">
+      <div className={`office-deck__grid${locked ? " office-deck__grid--locked" : ""}`}>
+        {!locked && (
         <div className="office-deck__col office-deck__col--left">
           <section className="office-deck__panel" aria-label="Deck options">
             <h2 className="office-deck__heading">
@@ -582,6 +662,17 @@ export function OfficeCommandDeck({
                   <span className="office-deck__opt-sub">The gate&rsquo;s record</span>
                 </span>
               </button>
+              {/* THE NOTIFICATION BOX (his ruling 2026-12-11
+                  ~10:54 CST): his notification box stands on
+                  the deck — the bell's door, opening the
+                  house's real Notifications window. */}
+              <button type="button" className="office-deck__opt" onClick={onOpenNotifications}>
+                <span className="office-deck__sigil">NT</span>
+                <span>
+                  Notifications
+                  <span className="office-deck__opt-sub">His box — announcements &amp; alerts</span>
+                </span>
+              </button>
               {/* THE SETTINGS BUTTON BY THE EVENT LOG (his fix
                   #2): one tap from the deck to his settings —
                   the stage's menu, opened on its Settings
@@ -604,28 +695,44 @@ export function OfficeCommandDeck({
             </p>
           </section>
         </div>
+        )}
 
         <div className="office-deck__col office-deck__col--center">
+          {/* THE KING'S GROUND (owner rulings 2026-12-11
+              ~10:48-11:12 CST, under his ENGAGE COMMAND):
+              NO container box around the King — he stands
+              as a live living avatar, free, in the middle
+              of the gold-and-red ring, one Matrix field
+              behind him (the clip's own blue and red lines,
+              his code riding in them). At default he is in
+              the center; when information stands in the
+              center he moves himself — smaller, to the
+              left — and the information takes the middle. */}
           <section
-            className="office-deck__panel office-deck__stage-panel"
-            aria-label="Osiris standing in the Matrix, in its container box"
-            ref={stagePanelRef}
+            className="office-deck__presence-zone"
+            aria-label="King Zero standing free in his circle, in the middle of the gold and red ring, one Matrix field behind him"
           >
-            <h2 className="office-deck__heading">
-              King Zero · The Center{" "}
+            <div className="office-deck__presence-head">
+              <span>King Zero · The Center</span>
               <span className="office-deck__heading-right">THE KING IN THE SYSTEM</span>
-            </h2>
-            <div className="office-deck__stage-frame">{children}</div>
-            <div className="office-deck__stage-plate">
-              <span className="office-deck__core-name">KING ZERO</span>
-              <span className="office-deck__core-sub">
-                King of the System · In Balance with the Gods
-              </span>
             </div>
-            <p className="office-deck__seat-post">
-              Osiris holds the speaking seat at his post in the center — judge, keeper of the
-              record, gate key, overseer. His voice and his bar stand as they are.
-            </p>
+            <div className="office-deck__zone">
+              <KingRain />
+              <div
+                className={`office-deck__actor${centerGodId || displayOpen ? " office-deck__actor--shifted" : ""}`}
+              >
+                <div className="office-deck__ring" aria-hidden="true" />
+                <KingZeroPresence
+                  avatarState={kingAvatarState}
+                  voiceListening={kingVoiceListening}
+                  kingSpeaking={kingSpeaking}
+                  mode={kingMode}
+                />
+                <div className="office-deck__plate">
+                  <span className="office-deck__plate-name">K30</span>
+                  <span className="office-deck__plate-time">{clock}</span>
+                </div>
+              </div>
             {/* THE GOD VIEW (owner ruling 2026-12-11 ~10:44
                 CST): a god called from the roster stands in
                 the center in the King's place — and the King
@@ -640,26 +747,54 @@ export function OfficeCommandDeck({
                 role="dialog"
                 aria-label={`${centerView.name} — their post in the system`}
               >
-                <div className="office-deck__godview-king">
-                  <img src="/owner-presence/captain-infinity.webp" alt="" draggable={false} />
+                {/* THE WAY BACK (owner ruling 2026-12-11
+                    ~11:27 CST): from any god's screen, HIS
+                    OWN SEAT is the return to default — the
+                    King Zero mini at the view's left IS the
+                    control, plain and labeled with his seat
+                    name: the whole seat is one button, named
+                    for K30, and pressing it lands the center
+                    on the King again. No guessing. */}
+                <button
+                  type="button"
+                  className="office-deck__godview-king"
+                  onClick={() => setCenterGodId(null)}
+                  aria-label="Return to the King — his seat, K30"
+                >
+                  <img src={KING_ZERO_STILL} alt="" draggable={false} />
                   <span className="office-deck__godview-king-name">KING ZERO</span>
                   <span className="office-deck__godview-king-line">The King stands with you</span>
-                  <button
-                    type="button"
-                    className="office-deck__godview-return"
-                    onClick={() => setCenterGodId(null)}
-                  >
-                    Return to the King
-                  </button>
-                </div>
+                  <span className="office-deck__godview-return">Return to the King · K30</span>
+                </button>
                 <div className="office-deck__godview-main">
-                  {centerView.portrait && (
-                    <img
-                      className="office-deck__godview-portrait"
-                      src={centerView.portrait}
-                      alt=""
-                      draggable={false}
-                    />
+                  {centerView.anim ? (
+                    centerView.anim.endsWith(".mp4") ? (
+                      <video
+                        className="office-deck__godview-portrait"
+                        src={centerView.anim}
+                        muted
+                        loop
+                        playsInline
+                        autoPlay
+                        aria-label={`${centerView.name} — animated, from their own portrait`}
+                      />
+                    ) : (
+                      <img
+                        className="office-deck__godview-portrait"
+                        src={centerView.anim}
+                        alt=""
+                        draggable={false}
+                      />
+                    )
+                  ) : (
+                    centerView.portrait && (
+                      <img
+                        className="office-deck__godview-portrait"
+                        src={centerView.portrait}
+                        alt=""
+                        draggable={false}
+                      />
+                    )
                   )}
                   <h3 className="office-deck__godview-name">{centerView.name}</h3>
                   <p className="office-deck__godview-job">{centerView.job}</p>
@@ -715,8 +850,28 @@ export function OfficeCommandDeck({
                 </div>
               </div>
             )}
+            </div>
           </section>
 
+          <section
+            className="office-deck__panel office-deck__stage-panel"
+            aria-label="Osiris at the speaking seat — his bar beneath him"
+            ref={stagePanelRef}
+          >
+            <h2 className="office-deck__heading">
+              Osiris · The Speaking Seat{" "}
+              <span className="office-deck__heading-right">JUDGE · KEEPER OF THE RECORD · GATE KEY</span>
+            </h2>
+            <div className="office-deck__stage-frame">{children}</div>
+            <p className="office-deck__seat-post">
+              Osiris holds the speaking seat at his post — judge, keeper of the record, gate
+              key, overseer. His voice and his bar stand as they are. The King stands above
+              him on this deck, in his circle, and speaks with his own voice when he is
+              called.
+            </p>
+          </section>
+
+          {!locked && (
           <div className="office-deck__tiles">
             {tiles.map((tile) => (
               <div key={tile.label} className="office-deck__tile">
@@ -726,8 +881,16 @@ export function OfficeCommandDeck({
               </div>
             ))}
           </div>
+          )}
+          {locked && (
+            <p className="office-deck__lock-note" role="status">
+              THE DECK IS LOCKED — the King stands, and the talk bar stands. His word, typed in
+              the talk area, opens every option.
+            </p>
+          )}
         </div>
 
+        {!locked && (
         <div className="office-deck__col office-deck__col--right">
           <section className="office-deck__panel" aria-label="The full roster of the system">
             <h2 className="office-deck__heading">
@@ -737,7 +900,16 @@ export function OfficeCommandDeck({
               {ROSTER.map((god) => {
                 const inner = (
                   <>
-                    <span className="office-deck__sigil">{god.sigil}</span>
+                    {god.id && DECK_GOD_PORTRAITS[god.id] ? (
+                      <img
+                        className="office-deck__god-img"
+                        src={DECK_GOD_PORTRAITS[god.id]}
+                        alt=""
+                        draggable={false}
+                      />
+                    ) : (
+                      <span className="office-deck__sigil">{god.sigil}</span>
+                    )}
                     <span className="office-deck__god-main">
                       <span className="office-deck__god-name">{god.name}</span>
                       <span className="office-deck__god-role">{god.role}</span>
@@ -786,9 +958,18 @@ export function OfficeCommandDeck({
                   aria-pressed={centerGodId === beast.id}
                   onClick={() => setCenterGodId(beast.id)}
                 >
-                  <span className="office-deck__sigil">
-                    {beast.name.replace(/^The /, "").slice(0, 2).toUpperCase()}
-                  </span>
+                  {beast.portrait ? (
+                    <img
+                      className="office-deck__god-img"
+                      src={beast.portrait}
+                      alt=""
+                      draggable={false}
+                    />
+                  ) : (
+                    <span className="office-deck__sigil">
+                      {beast.name.replace(/^The /, "").slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                   <span className="office-deck__god-main">
                     <span className="office-deck__god-name">{beast.name}</span>
                     <span className="office-deck__god-role">{beast.post}</span>
@@ -800,6 +981,24 @@ export function OfficeCommandDeck({
                 </button>
               ))}
             </div>
+          </section>
+
+          <section className="office-deck__panel" aria-label="Notifications — his box">
+            <h2 className="office-deck__heading">
+              Notifications <span className="office-deck__heading-right">HIS BOX</span>
+            </h2>
+            <p className="office-deck__note">
+              His notifications stand in their own window — the house&rsquo;s announcements and
+              alerts, as they are written. Nothing is summarized into this panel that the window
+              does not hold.
+            </p>
+            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
+              <span className="office-deck__sigil">NT</span>
+              <span>
+                Open the Box
+                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
+              </span>
+            </button>
           </section>
 
           <section className="office-deck__panel" aria-label="Grid-down readiness">
@@ -817,8 +1016,10 @@ export function OfficeCommandDeck({
             </div>
           </section>
         </div>
+        )}
       </div>
 
+      {!locked && (
       <div className="office-deck__instruments">
         <section className="office-deck__panel" aria-label="Instruments — the stage's real values">
           <h2 className="office-deck__heading">
@@ -996,7 +1197,9 @@ export function OfficeCommandDeck({
           </button>
         </section>
       </div>
+      )}
 
+      {!locked && (
       <div className="office-deck__cmdbar" role="group" aria-label="Deck commands">
         <button type="button" className="office-deck__cmd" onClick={onTalkOnly}>
           Talk Only
@@ -1015,10 +1218,18 @@ export function OfficeCommandDeck({
         <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
           Event Log
         </button>
+        {onLockDeck && (
+          <button type="button" className="office-deck__cmd" onClick={onLockDeck}>
+            Lock the Deck
+          </button>
+        )}
       </div>
+      )}
+      {!locked && (
       <div className="office-deck__footline">
-        Osiris Command Deck · Real readings from the construct only · Nothing simulated
+        King Zero Command Deck · Real readings from the construct only · Nothing simulated
       </div>
+      )}
 
       {/* THE MINI-OSIRIS DOCK (his fix #1): he stays with the
           owner everywhere on the deck. ONE border, no outline

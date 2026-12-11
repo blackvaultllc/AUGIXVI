@@ -506,6 +506,7 @@ import "./phone-fix-pass.css";
 import "./cybernetic-polish.css";
 import "./command-deck-stage.css";
 import { OfficeCommandDeck } from "./OfficeCommandDeck";
+import { attemptDeckUnlock } from "./deckUnlock.server";
 import "./office-command-deck.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
@@ -1659,6 +1660,37 @@ export function AvatarStage({
   // carries the real unread count from the core store, read
   // on the poll below; the window is NotificationsWindow.
   const [inboxOpen, setInboxOpen] = useState(false);
+  // WHO SPOKE LAST (pass 2, 2026-12-11): the speaker god id
+  // of the line now sounding, from the bridge's onSpeak —
+  // the King Zero presence on the deck reads it to stand
+  // his speaking face for his lines only.
+  const [lastSpeakerGodId, setLastSpeakerGodId] = useState<string | null>(null);
+  // THE PHONE DECK LOCK (owner rulings 2026-12-11 ~11:07–
+  // 11:08 CST): on the phone form the deck stands locked —
+  // the King and the seat stand, every option hidden —
+  // until his word, typed in the talk area, opens it. The
+  // word itself lives server-side only (deckUnlock.server);
+  // this state holds nothing but whether the door stands
+  // open. The PC form never locks. The lock gates the
+  // deck's panels ONLY — never his sign-in, never the
+  // gate, never the seat, never speech: he is never locked
+  // out of his own construct (the balance on the lock,
+  // ~11:19 CST).
+  const [phoneForm, setPhoneForm] = useState(false);
+  const phoneFormRef = useRef(false);
+  const [deckUnlocked, setDeckUnlocked] = useState(false);
+  const deckUnlockedRef = useRef(false);
+  const deckLandingRef = useRef(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 860px)");
+    const apply = () => {
+      phoneFormRef.current = query.matches;
+      setPhoneForm(query.matches);
+    };
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
   // ASSET TRACERS (phone fix pass 2026-11-27, item 13): the
   // tracker tags on the truck, the vest, and the gear.
   const [assetTracersOpen, setAssetTracersOpen] = useState(false);
@@ -2079,6 +2111,20 @@ export function AvatarStage({
   const say = useCallback((text: string) => {
     setResponseSource("local command");
     aiRef.current?.speak(text);
+  }, []);
+
+  /**
+   * THE KING SPEAKS (owner sharpening 2026-12-11 ~10:59
+   * CST): a line spoken AS King Zero rides the same say
+   * road as the seat's — the same bridge, the same audio
+   * law — under his own god id, so the voice that answers
+   * is HIS (voiceSettings.ts: the King Zero spec; the
+   * neural road: en-US-RogerNeural) and his figure's
+   * speaking face stands exactly while it sounds.
+   */
+  const sayAsKing = useCallback((text: string) => {
+    setResponseSource("local command");
+    aiRef.current?.speak(text, "king-zero");
   }, []);
 
   /**
@@ -3472,6 +3518,35 @@ export function AvatarStage({
   );
   const sendCommand = useCallback(
     async (text: string, source: "typed" | "voice" = "typed") => {
+      // THE DECK WORD (owner rulings 2026-12-11 ~11:07–
+      // 11:08 CST): while the phone deck stands locked, a
+      // typed line is first asked of the door — server-side,
+      // where the word lives (deckUnlock.server). If it is
+      // his word, the deck opens and the line goes NO
+      // further: it never pops, never enters the record,
+      // never reaches the brain. Any other line was still
+      // logged at the door as a probe — the standing watch
+      // holds it — and flows on as ordinary talk: the King
+      // and the seat answer him even at the locked deck.
+      if (
+        source === "typed" &&
+        deckLandingRef.current &&
+        phoneFormRef.current &&
+        !deckUnlockedRef.current
+      ) {
+        try {
+          const door = await attemptDeckUnlock({ data: { word: text } });
+          if (door.opened) {
+            deckUnlockedRef.current = true;
+            setDeckUnlocked(true);
+            return;
+          }
+        } catch {
+          // The door could not be asked (no core reachable):
+          // the line flows on as talk — he is never locked
+          // out of the construct for a dead road.
+        }
+      }
       // HIS LINE POPS, THEN CLEARS (owner order, voice call
       // 2026-12-09 ~13:05 CST — the voice-first law): the one
       // text the stage shows is his own just-sent line — it
@@ -4279,7 +4354,7 @@ export function AvatarStage({
       // as Osiris, never as Ma'at, and he names the owner
       // Triple Zero, as the owner ordered.
       if (kingZeroCallTarget(avatarRequest)) {
-        say(kingZeroCallAnswer());
+        sayAsKing(kingZeroCallAnswer());
         return;
       }
       // CALL A BEAST OF ORDER BY NAME (owner order 2026-12-09):
@@ -5042,7 +5117,12 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // question now being asked (empty when nothing bore on it).
       getCoreRecall: () => coreRecallRef.current || null,
       onSpeak: (text, speakerGodId) => {
-        void speakerGodId;
+        // WHO IS SOUNDING (pass 2, 2026-12-11): the deck's
+        // King Zero presence raises its speaking face for
+        // HIS lines only — the speaker id is kept, not
+        // voided, so his figure and Osiris's seat each
+        // answer their own voice.
+        setLastSpeakerGodId(typeof speakerGodId === "string" ? speakerGodId : null);
         setLastWords(text);
         recordReply(text);
         // THE VOICE-FIRST LAW (owner order, voice call
@@ -6995,6 +7075,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // its tests stand as they are). His office and his clean
   // screen keep the bare stage, as before.
   const deckLanding = worldScreen === "live" && !captainsOfficeOpen && !clearScreen;
+  deckLandingRef.current = deckLanding;
   const deckWarnings = [
     ...(aiOffline ? ["BRAIN OFFLINE — the retry stands on this stage."] : []),
     ...(coreStatus === "not-configured"
@@ -8462,6 +8543,18 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       onToggleConversation={() => setConversationMode(!conversationOn)}
       onOpenHistory={() => setHistoryOpen(true)}
       onDirectGod={directGodFromDeck}
+      onOpenNotifications={() => setInboxOpen(true)}
+      kingAvatarState={state}
+      kingVoiceListening={voiceListening}
+      kingSpeaking={lastSpeakerGodId === "king-zero" && state === "SPEAKING"}
+      kingMode={
+        frontGod === "montu" ? "battle" : conversationOn ? "converse" : "normal"
+      }
+      locked={phoneForm && !deckUnlocked}
+      onLockDeck={() => {
+        deckUnlockedRef.current = false;
+        setDeckUnlocked(false);
+      }}
     >
       {stageRoot}
     </OfficeCommandDeck>

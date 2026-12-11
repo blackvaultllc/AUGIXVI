@@ -82,6 +82,11 @@ const EDGE_VOICE_BY_GOD: Readonly<Record<string, string>> = {
   // The seat voice: deep, calm, British — the smoothest low
   // register on the endpoint's list.
   osiris: "en-GB-RyanNeural",
+  // The King in the system (owner ruling 2026-12-11): the
+  // owner himself standing in it — a deep American man's
+  // voice, his own, no other seat's: not Osiris's Ryan, not
+  // Anubis's Christopher, not Montu's Thomas.
+  "king-zero": "en-US-RogerNeural",
   // Her own voice when she is addressed: a natural woman.
   maat: "en-US-AriaNeural",
   // The construct's own god: deep and calm, the American man.

@@ -176,7 +176,12 @@ function entry(partial: Partial<AnubisNotification>): AnubisNotification {
 describe("the roster of god voices", () => {
   it("covers the whole house: his five gods, the eight, and Amun-Ra", () => {
     const ids = GOD_VOICES.map((g) => g.godId);
+    // The King stands in the house with his own voice
+    // (owner rulings 2026-12-11 ~10:59–11:11 CST: his
+    // presence speaks with its OWN voice, the same way
+    // Osiris's seat speaks) — the roster carries him first.
     expect(ids).toEqual([
+      "king-zero",
       "anubis", "osiris", "montu", "horus", "horusec",
       "nu", "heh", "kek", "amun", "amun-ra",
       "naunet", "hauhet", "kauket", "amunet",
@@ -304,7 +309,8 @@ describe("the speech path speaks for each god", () => {
       store: makeStore(),
       isModelInstalled: () => true,
     });
-    expect(view.gods).toHaveLength(14);
+    // 14 gods of the house + the King himself (2026-12-11).
+    expect(view.gods).toHaveLength(15);
     const naunet = view.gods.find((g) => g.godId === "naunet");
     expect(naunet?.factLine).toContain("en_US-kathleen-low");
     expect(naunet?.source).toBe("standing");
