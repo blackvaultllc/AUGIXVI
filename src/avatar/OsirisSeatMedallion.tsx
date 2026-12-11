@@ -148,10 +148,10 @@ export type OsirisSeatMenuControls = {
 export function OsirisSeatMedallion({
   ready,
   avatarState,
+  chromeHidden = false,
   voiceListening,
   acting,
   speaking,
-  speechLevelSource,
   anchored,
   onToggleAnchor,
   onResetWindow,
@@ -185,15 +185,18 @@ export function OsirisSeatMedallion({
   /** His living face's signals — the same the panel face read. */
   ready: boolean;
   avatarState: AvatarState;
+  /**
+   * TALK ONLY (owner order 2026-12-11 ~02:48 CST): the clean
+   * screen stands — the seat renders its FACE ALONE: no bar,
+   * no menu, no window furniture. He stands in the one rain
+   * and the talk runs by voice. The face, its states, and its
+   * tap stand exactly as they are.
+   */
+  chromeHidden?: boolean;
   voiceListening: boolean;
   acting: boolean;
   /** Osiris is the one speaking — the glow rides his face. */
   speaking: boolean;
-  /** The bridge's speech-level reader, for his mouth: the
-   *  level of the line actually sounding, which his face's
-   *  mouth layer opens by (AugiePresence). Absent (a bare
-   *  render), the mouth layer stands still. */
-  speechLevelSource?: () => number;
   /** The chat window's anchor state, for his anchor key. */
   anchored: boolean;
   /** His anchor key: anchor / unanchor the chat window. */
@@ -961,7 +964,7 @@ export function OsirisSeatMedallion({
 
   return (
     <div
-      className={`osiris-medallion osiris-seat-medallion${speaking ? " osiris-medallion--speaking" : ""}`}
+      className={`osiris-medallion osiris-seat-medallion${speaking ? " osiris-medallion--speaking" : ""}${chromeHidden ? " osiris-medallion--bare" : ""}`}
       ref={rootRef}
     >
       <div
@@ -984,7 +987,6 @@ export function OsirisSeatMedallion({
           voiceListening={voiceListening}
           acting={acting}
           captioned={false}
-          speechLevelSource={speechLevelSource}
         />
       </div>
       {/* NO NAME PLATE STANDS IN HIS SEAT (his version's
@@ -1013,8 +1015,8 @@ export function OsirisSeatMedallion({
           open state down. Nothing on him, beside him, or
           below him. The panel itself still renders here,
           portaled into the stage root in clear space. */}
-      {menuOpen && (barHost ? createPortal(menuStack, barHost) : menuStack)}
-      {!barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
+      {!chromeHidden && menuOpen && (barHost ? createPortal(menuStack, barHost) : menuStack)}
+      {!chromeHidden && !barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
     </div>
   );
 }

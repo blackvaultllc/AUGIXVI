@@ -70,6 +70,8 @@ import {
   Terminal,
   TreePine,
   Undo2,
+  Volume2,
+  VolumeX,
   Waves,
   type LucideIcon,
 } from "lucide-react";
@@ -418,7 +420,12 @@ import {
   loadInitiativeMuted,
   saveInitiativeMuted,
 } from "./initiativeGate";
-import { ConversationController, matchConversationCommand } from "./conversationMode";
+import {
+  ConversationController,
+  matchConversationCommand,
+  matchConversationSleepCommand,
+  type ConversationPhase,
+} from "./conversationMode";
 import { createVoiceProvider, type VoiceProvider } from "./voice";
 import { StageCameraSession } from "./stageCamera";
 import { describeStageFrame } from "./stageVision.server";
@@ -735,6 +742,11 @@ export function AvatarStage({
   // "talk with me".
   const [conversationOn, setConversationOn] = useState(false);
   const conversationOnRef = useRef(false);
+  // The conversation's phase, mirrored from the controller —
+  // the stage reads SLEEPING from it (the resting face, and
+  // the funnel's discard law) and nothing else.
+  const [conversationPhase, setConversationPhase] = useState<ConversationPhase>("off");
+  const conversationSleeping = conversationPhase === "sleeping";
   const conversationRef = useRef<ConversationController | null>(null);
   const backchannelVoiceRef = useRef<VoiceProvider | null>(null);
   // HER EYES (owner order 2026-12-08): his stage camera — the
@@ -2112,6 +2124,14 @@ export function AvatarStage({
         });
         void backchannelVoiceRef.current.speak(line, () => undefined);
       },
+      onPhase: (phase) => {
+        // The stage mirrors the phase for one purpose: the
+        // SLEEPING face (owner order 2026-12-11 ~02:49 CST) —
+        // while he sleeps the seat reads rest, not listening,
+        // on the figure itself, the only readout the clean
+        // screen carries.
+        setConversationPhase(phase);
+      },
     });
     return conversationRef.current;
   }, []);
@@ -2141,6 +2161,52 @@ export function AvatarStage({
     },
     [getConversation, say],
   );
+
+  /**
+   * TALK ONLY — THE CLEAN SCREEN (owner order 2026-12-11
+   * ~02:48 CST): "I want to be able to hide everything on the
+   * screen and just talk to him directly with no keyboard or
+   * nothing." One tap on the stage's hide key (icon row,
+   * beside the music key) hides EVERY control — message bar,
+   * icon row, data panel, menus — leaving only Osiris
+   * standing in the one rain, full screen, and raises the
+   * conversation so the talk runs voice-only through the
+   * standing conversation roads. One plain tap anywhere
+   * restores every control exactly as it was, including the
+   * conversation state he had before. The seat, the voice,
+   * and the rain do not change — presentation only. The
+   * standing clear-screen state carries the hide (its CSS
+   * and gates stand as they are); the seat itself now stands
+   * under it (chromeHidden hands the medallion its bare
+   * face), which the old clear screen never asked of it.
+   */
+  const talkOnlyPriorConversationRef = useRef<boolean | null>(null);
+  const enterTalkOnly = useCallback(() => {
+    setQuickMenuOpen(false);
+    setOsirisToolsOpen(false);
+    setInboxOpen(false);
+    setStatusOpen(false);
+    talkOnlyPriorConversationRef.current = conversationOnRef.current;
+    setClearScreen(true);
+    saveClearScreenPreference(true);
+    if (!conversationOnRef.current) setConversationMode(true);
+  }, [setConversationMode]);
+  const exitTalkOnly = useCallback(() => {
+    setClearScreen(false);
+    saveClearScreenPreference(false);
+    if (talkOnlyPriorConversationRef.current === false && conversationOnRef.current) {
+      setConversationMode(false);
+    }
+    talkOnlyPriorConversationRef.current = null;
+  }, [setConversationMode]);
+  /** One plain tap on the stage while talk-only stands (or
+   *  while the conversation sleeps) is his way back. */
+  const handleStageTap = useCallback(() => {
+    if (talkOnlyPriorConversationRef.current !== null && clearScreenRef.current) {
+      exitTalkOnly();
+    }
+    if (getConversation().isSleeping) getConversation().wake();
+  }, [exitTalkOnly, getConversation]);
 
   /** Her bar's record key under the mode: its tap is his one
    *  plain way out — the conversation stands down. Outside the
@@ -3395,6 +3461,22 @@ export function AvatarStage({
       // answered: the turn is hers until her answer settles,
       // and the ear reopens only then (conversationMode.ts
       // keeps that law).
+      // SPOKEN SLEEP (owner order 2026-12-11 ~02:49 CST):
+      // while the conversation sleeps, EVERY line the wake
+      // watch hears is read here first — "wake up" wakes, an
+      // "end conversation" stands the mode down, and every
+      // other word is DISCARDED: never routed, never noted as
+      // his turn, never recorded. He is not being heard; only
+      // the wake word can reach her.
+      if (conversationOnRef.current && getConversation().isSleeping) {
+        if (matchConversationSleepCommand(text) === "wake") {
+          getConversation().wake();
+          say("I'm listening.");
+        } else if (matchConversationCommand(text) === "off") {
+          setConversationMode(false);
+        }
+        return;
+      }
       const conversationIntent = matchConversationCommand(text);
       if (conversationIntent === "on") {
         if (conversationOnRef.current) {
@@ -3418,6 +3500,14 @@ export function AvatarStage({
             ? "Conversation is on — talk with me, and the ear reopens on its own after I answer. \"/converse off\" ends it."
             : "Conversation is off. \"/converse on\" — or say \"talk with me\" — starts it.",
         );
+        return;
+      }
+      // "stop listening" — the spoken sleep door, read on the
+      // same whole-line law before the line can be taken as a
+      // turn of his.
+      if (conversationOnRef.current && matchConversationSleepCommand(text) === "sleep") {
+        getConversation().sleep();
+        say("Resting. Say wake up — or tap — when you want me.");
         return;
       }
       if (conversationOnRef.current) getConversation().noteHisLine();
@@ -6731,6 +6821,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       data-stage-look={stageLook}
       data-conversation-view={conversationView}
       style={stageStyle}
+      onClick={handleStageTap}
       onDragOver={(event) => {
         if (builderOpen && event.dataTransfer.types.includes("augi-builder-base")) {
           event.preventDefault();
@@ -7110,8 +7201,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           answer (the voice-first law, 2026-12-09: no bubble
           carries it; the record in History holds it under
           the speaker's name). */}
-      {!clearScreen &&
-        worldScreen === "live" &&
+      {worldScreen === "live" &&
         !captainsOfficeOpen &&
         !councilOsirisPop.shown &&
         helperGod !== "osiris" && (
@@ -7140,9 +7230,9 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             <OsirisSeatMedallion
               ready={ready}
               avatarState={state}
-              voiceListening={voiceListening}
+              chromeHidden={clearScreen}
+              voiceListening={voiceListening && !conversationSleeping}
               acting={presenting}
-              speechLevelSource={() => bridgeRef.current.speechLevel}
               speaking={(frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"}
               anchored={chatWindowAnchored}
               onToggleAnchor={() => chatWindowControlsRef.current?.toggleAnchored()}
@@ -7690,7 +7780,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           Osiris's medallion docking under it at the top-left —
           stands down with the rail: that corner is clear stage
           now, and his dock spot itself is untouched. */}
-      {quickMenuOpen && (
+      {!clearScreen && quickMenuOpen && (
         <button
           type="button"
           className="stage-quick-menu__scrim"
@@ -7699,6 +7789,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           onClick={() => setQuickMenuOpen(false)}
         />
       )}
+      {!clearScreen && (
       <div className="stage-top-bar">
         {/* OSIRIS'S TOOLS CIRCLE (owner order 2026-12-07
             06:12 CST): the three-lines button left Osiris
@@ -7748,6 +7839,45 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           title="Status — core, phone brain, voice, sensors, activity, hearing"
         >
           <Activity aria-hidden="true" size={16} />
+        </button>
+        {/* THE MUSIC KEY (owner order 2026-12-11 ~02:46 CST):
+            "There's no button to control the music to turn it
+            off or mute." The focus loop's switch stood only in
+            the seat's three-lines menu where he could not find
+            it — the control of record now stands HERE in the
+            icon row: one tap toggles the music, and its face
+            reads at a glance (speaker sounding = on, speaker
+            crossed = off). The music still never starts
+            itself; the key only answers his tap. The menu
+            switch stands as it was. */}
+        <button
+          type="button"
+          className={`stage-top-bar__button stage-top-bar__music${focusSoundOn ? " is-on" : ""}`}
+          aria-pressed={focusSoundOn}
+          aria-label={focusSoundOn ? "Music — on. Tap to turn the music off" : "Music — off. Tap to turn the music on"}
+          title={focusSoundOn ? "Music on — tap to mute" : "Music off — tap to play"}
+          onClick={toggleFocusSound}
+        >
+          {focusSoundOn ? (
+            <Volume2 aria-hidden="true" size={16} />
+          ) : (
+            <VolumeX aria-hidden="true" size={16} />
+          )}
+        </button>
+        {/* THE HIDE KEY — TALK ONLY (owner order 2026-12-11
+            ~02:48 CST): one tap hides every control on the
+            stage and leaves Osiris standing alone in the rain
+            (see enterTalkOnly). It stands beside the music key
+            where he can find it BEFORE hiding; while hidden,
+            one plain tap anywhere brings everything back. */}
+        <button
+          type="button"
+          className="stage-top-bar__button stage-top-bar__hide"
+          aria-label="Hide everything — talk only, no keyboard"
+          title="Talk only — hide everything"
+          onClick={enterTalkOnly}
+        >
+          <Expand aria-hidden="true" size={16} />
         </button>
         <div className="stage-quick-menu">
           <button
@@ -7861,6 +7991,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           )}
         </div>
       </div>
+      )}
       {inboxOpen && <NotificationsWindow onClose={() => setInboxOpen(false)} />}
       {exchangeOpen && <ExchangeWindow onClose={() => setExchangeOpen(false)} />}
       {deitiesOpen && <DeitiesWindow onClose={() => setDeitiesOpen(false)} />}

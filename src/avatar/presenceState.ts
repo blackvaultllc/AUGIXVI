@@ -14,25 +14,31 @@ import type { AvatarState } from "./AvatarBridge";
  * presenting), so the face only ever shows what Augie is doing.
  *
  * SPEAKING (owner's explicit rule): while Augie speaks, the face is
- * the clip whose mouth actually moves. Verified by frame inspection
- * (2026-11-22): of all the avatar's clips, only the in-call face
- * (speaking.mp4, copied byte-for-byte from the call-dark variant)
- * opens its mouth — an open-mouth frame sits mid-clip among the
- * smiles — while idle/working/milestone keep the mouth closed and
- * making_something is a full-body conjuring shot. No lip-sync rig is
- * faked; the real talking clip plays while the TTS path is active.
+ * the clip whose mouth actually moves — speaking.mp4, a real talking
+ * clip generated from his own canonical still (see the correction
+ * below for its frame audit), while idle/working/milestone keep the
+ * mouth closed and making_something is a full-body conjuring shot.
+ * No lip-sync rig is faked and no mouth is drawn over the picture;
+ * the real talking clip plays while the TTS path is active.
  *
  * CORRECTION (frame audit 2026-12-10, owner field report ~01:52 CST
  * — "the mouth doesn't move at all"): the full 182-frame audit found
- * the 2026-11-22 reading too generous — the clip's mouth is a closed
+ * the 2026-11-22 reading too generous — that clip's mouth is a closed
  * smile in every frame, and the "open-mouth frame" is one slight
- * smile-parting near frame 84 that reads as still at face size. The
- * clip stands and plays for exactly the audio's length (rig-proven),
- * but its mouth does not move. The moving mouth now stands as a
- * level-driven layer over the clip's own mouth in AugiePresence —
- * opened by the bridge's measured speech level, so it moves only
- * while real sound leaves the device, for exactly the audio's
- * length. The mapping below is unchanged.
+ * smile-parting near frame 84 that reads as still at face size.
+ *
+ * THE OVERLAY ROAD IS CLOSED (owner field report 2026-12-11 ~02:40
+ * CST): a level-driven mouth layer was built over that clip
+ * (2026-12-10) and the owner rejected it outright on sight — "it's
+ * not on the avatar and it's really big and scary. It doesn't match
+ * the mouth on the avatar at all." The layer is removed whole, and
+ * speaking.mp4 itself was regenerated from his canonical still by
+ * the image-to-video road: a real talking clip whose own mouth opens
+ * and closes in varied, uneven rhythm (frame audit 2026-12-11:
+ * parted 1s, closed through a blink 3s, open 5s, closed 7s; the same
+ * face and dress throughout, first and last frames in the same
+ * resting pose). The mapping below is unchanged — the speaking kind
+ * still stands exactly while the line sounds.
  *
  * Asset pairings from the owner's brief: idle.mp4 doubles as the
  * connecting face; working.mp4 doubles as the waiting face.

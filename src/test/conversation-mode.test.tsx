@@ -6,10 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   ConversationController,
   matchConversationCommand,
+  matchConversationSleepCommand,
   BACKCHANNEL_LINES,
   QUIET_REOPEN_DELAY_MS,
   REPLY_CAP_MS,
-  REPLY_GRACE_MS,
 } from "@/avatar/conversationMode";
 import {
   LocalEar,
@@ -154,12 +154,10 @@ function makeController() {
     setIntervalFn: clock.setIntervalFn,
     clearIntervalFn: clock.clearIntervalFn,
   });
-  /** Raise the mode and settle her opening line: the ear opens. */
+  /** Raise the mode: the ear opens at once (the immediate-ear
+   *  law, 2026-12-11), and the ear reports it is listening. */
   const openMode = () => {
     controller.turnOn();
-    controller.noteBridgeState("SPEAKING");
-    controller.noteBridgeState("LISTENING");
-    clock.advance(250);
     controller.noteEarState("listening");
   };
   return {
@@ -226,27 +224,27 @@ describe("the conversation command — no call button, the house's command law",
 /* ------------------------------------------------------------------ */
 
 describe("the conversation cycle", () => {
-  it("opens the ear once her opening line settles — and not before", () => {
-    const { controller, clock, calls } = makeController();
+  it("opens the ear IMMEDIATELY when the mode raises — no warm-up, no second tap (owner order 2026-12-11)", () => {
+    const { controller, calls } = makeController();
     controller.turnOn();
-    expect(controller.currentPhase).toBe("opening");
-    clock.advance(1000);
-    expect(calls.open).toBe(0);
-    controller.noteBridgeState("SPEAKING");
-    controller.noteBridgeState("LISTENING");
-    clock.advance(250);
-    expect(calls.open).toBe(1);
+    // In the same act: the phase is open and the ear was opened —
+    // no clock advanced, no line settled, nothing waited on.
     expect(controller.currentPhase).toBe("open");
+    expect(calls.open).toBe(1);
   });
 
-  it("a silent opening settles on the grace, never earlier", () => {
-    const { controller, clock, calls } = makeController();
-    controller.turnOn();
-    clock.advance(REPLY_GRACE_MS - 250);
-    expect(calls.open).toBe(0);
-    clock.advance(250);
-    expect(calls.open).toBe(1);
-    expect(controller.currentPhase).toBe("open");
+  it("her own voice is never his turn — words and levels heard while she speaks are discarded", () => {
+    const { controller, clock, calls, openMode, feedLevel } = makeController();
+    openMode();
+    controller.noteBridgeState("SPEAKING"); // her opening line, riding beside the open ear
+    controller.noteHeardWords("talk with me i am listening");
+    feedLevel(0.9);
+    clock.advance(5000);
+    expect(calls.stop).toBe(0); // her words never endpoint into a line of his
+    expect(controller.currentPhase).toBe("open"); // and never stood as his turn
+    controller.noteBridgeState("LISTENING");
+    controller.noteHeardWords("what is the weather"); // his real words still land
+    expect(controller.currentPhase).toBe("his-turn");
   });
 
   it("his line drops the open ear, and the ear reopens only after her answer settles", () => {
@@ -324,7 +322,7 @@ describe("the conversation cycle", () => {
     controller.turnOff();
     expect(controller.currentPhase).toBe("off");
     controller.turnOn();
-    expect(controller.currentPhase).toBe("opening");
+    expect(controller.currentPhase).toBe("open");
   });
 
   it("standing down drops the ear, stops every clock, and the controller is inert while off", () => {
@@ -780,5 +778,76 @@ describe("the stage wiring — the mode's doors and its cycle hooks", () => {
   it("the mode is never persisted on — no storage key raises it", () => {
     expect(stageSource).not.toContain("localStorage.setItem(\"augi.conversation");
     expect(stageSource).not.toContain("augi.conversation-mode");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Spoken sleep and wake (owner order 2026-12-11 ~02:49 CST).         */
+/* ------------------------------------------------------------------ */
+
+describe("spoken sleep and wake — the same whole-line door law", () => {
+  it("reads the sleep and wake doors, whole-line only", () => {
+    expect(matchConversationSleepCommand("stop listening")).toBe("sleep");
+    expect(matchConversationSleepCommand("Stop listening.")).toBe("sleep");
+    expect(matchConversationSleepCommand("go to sleep")).toBe("sleep");
+    expect(matchConversationSleepCommand("wake up")).toBe("wake");
+    expect(matchConversationSleepCommand("Wake up!")).toBe("wake");
+    expect(matchConversationSleepCommand("please stop listening to me now")).toBeNull();
+    expect(matchConversationSleepCommand("don't stop listening")).toBeNull();
+    expect(matchConversationSleepCommand("wake up the kids")).toBeNull();
+    expect(matchConversationSleepCommand("")).toBeNull();
+  });
+
+  it("sleep closes the ear to turns: no line is noted, no backchannel sounds, her initiative is silent", () => {
+    const { controller, clock, calls, openMode, feedLevel } = makeController();
+    openMode();
+    controller.sleep();
+    expect(controller.currentPhase).toBe("sleeping");
+    expect(controller.isSleeping).toBe(true);
+    expect(calls.drop).toBe(1); // the open ear was dropped
+    controller.noteHisLine(); // the funnel discards before this in the stage; the controller also refuses
+    expect(controller.currentPhase).toBe("sleeping");
+    controller.notePriorityLine();
+    expect(controller.currentPhase).toBe("sleeping");
+    feedLevel(0.6);
+    clock.advance(30_000);
+    expect(calls.acks).toEqual([]);
+    expect(controller.currentPhase).toBe("sleeping");
+  });
+
+  it("the wake watch stands: a quiet ear ending while sleeping reopens the ear, still sleeping", () => {
+    const { controller, clock, calls, openMode } = makeController();
+    openMode();
+    controller.sleep();
+    controller.noteEarState("idle"); // the dropped ear reports idle
+    clock.advance(QUIET_REOPEN_DELAY_MS);
+    expect(calls.open).toBe(2); // reopened — for the wake word only
+    expect(controller.currentPhase).toBe("sleeping");
+  });
+
+  it("wake reopens the ear and the turns resume", () => {
+    const { controller, clock, calls, openMode } = makeController();
+    openMode();
+    controller.sleep();
+    controller.noteEarState("idle");
+    clock.advance(QUIET_REOPEN_DELAY_MS);
+    controller.wake();
+    expect(controller.currentPhase).toBe("open");
+    expect(controller.isSleeping).toBe(false);
+    expect(calls.open).toBe(3); // wake opened the ear again
+    controller.noteHisLine();
+    expect(controller.currentPhase).toBe("awaiting-reply");
+  });
+
+  it("the stage funnel carries the law: sleep read before the turn, wake and off read while sleeping, the rest discarded", () => {
+    const stageSource = readFileSync(
+      path.join(process.cwd(), "src/avatar/AvatarStage.tsx"),
+      "utf8",
+    );
+    expect(stageSource).toContain("matchConversationSleepCommand(text) === \"sleep\"");
+    expect(stageSource).toContain("getConversation().isSleeping");
+    expect(stageSource).toContain("matchConversationSleepCommand(text) === \"wake\"");
+    expect(stageSource).toContain("getConversation().sleep()");
+    expect(stageSource).toContain("getConversation().wake()");
   });
 });

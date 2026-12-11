@@ -249,7 +249,7 @@ describe("AugiePresence component", () => {
     expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
   });
 
-  it("the mouth layer stands only while he speaks (owner field report 2026-12-10 ~01:52 — the frame audit: the clip's mouth is a closed smile in all 182 frames)", () => {
+  it("NO mouth layer stands in any state — the speaking face is the real talking clip alone (owner field report 2026-12-11 ~02:40 — the overlay rejected outright: 'it's not on the avatar and it's really big and scary')", () => {
     const { container, rerender } = render(
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
     );
@@ -257,140 +257,18 @@ describe("AugiePresence component", () => {
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(container.querySelector(".augie-presence__mouth")).not.toBeNull();
+    // The speaking face is the clip itself — the regenerated
+    // talking clip whose own mouth moves — and nothing is
+    // drawn or laid over it.
+    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
 
     rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
     expect(container.querySelector(".augie-presence__mouth")).toBeNull();
-  });
-
-  it("the mouth opens by the bridge's level and rests closed in its silences — for exactly the line's length", () => {
-    let level = 0;
-    const source = () => level;
-    const { container, rerender } = render(
-      <AugiePresence
-        ready
-        avatarState="SPEAKING"
-        voiceListening={false}
-        acting={false}
-        speechLevelSource={source}
-      />,
-    );
-    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
-    expect(mouth).not.toBeNull();
-    const openness = () => {
-      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
-      return match ? Number(match[1]) : Number.NaN;
-    };
-
-    // No sound yet (the line is still on its way): the level
-    // is 0 and the mouth stands closed over the clip's smile.
-    act(() => {
-      vi.advanceTimersByTime(120);
-    });
-    expect(openness()).toBeLessThan(0.05);
-
-    // Sound stands: the level rises and the mouth opens by it.
-    level = 0.9;
-    act(() => {
-      vi.advanceTimersByTime(160);
-    });
-    expect(openness()).toBeGreaterThan(0.6);
-
-    // The line ends — the face leaves speaking and the layer
-    // goes with it; the mouth moved for the line's length only.
-    rerender(
-      <AugiePresence
-        ready
-        avatarState="LISTENING"
-        voiceListening
-        acting={false}
-        speechLevelSource={source}
-      />,
-    );
-    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
-  });
-
-  it("with no level source the mouth layer stands but never opens — no level, no motion is fabricated", () => {
-    const { container } = render(
-      <AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />,
-    );
-    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
-    expect(mouth).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
-    expect(match).not.toBeNull();
-    expect(Number(match![1])).toBeLessThan(0.05);
-  });
-
-  it("the mouth FULLY opens at speech peaks and rides mid-range on ordinary speech (owner field report 2026-12-10 ~22:24 — 'His mouth hardly open — let him be able to open his mouth')", () => {
-    // The measured law behind the shaping: a real neural
-    // line's bridge level (RMS × 4) medians 0.038 and peaks
-    // near 0.6 — fed 1:1 it held the mouth at a slit. The
-    // shaped drive seats an ordinary voiced level (0.2)
-    // mid-range and a peak (0.9) at the layer's whole jaw.
-    let level = 0;
-    const source = () => level;
-    const { container } = render(
-      <AugiePresence
-        ready
-        avatarState="SPEAKING"
-        voiceListening={false}
-        acting={false}
-        speechLevelSource={source}
-      />,
-    );
-    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
-    const openness = () => {
-      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
-      return match ? Number(match[1]) : Number.NaN;
-    };
-
-    level = 0.2;
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(openness()).toBeGreaterThan(0.3);
-    expect(openness()).toBeLessThan(0.55);
-
-    level = 0.9;
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(openness()).toBeGreaterThan(0.95);
-  });
-
-  it("the opening lands ON CUE — the fast attack reaches the mark within two frames of the onset (owner field report 2026-12-10 ~22:24 — 'it wasn't on cue')", () => {
-    let level = 0;
-    const source = () => level;
-    const { container } = render(
-      <AugiePresence
-        ready
-        avatarState="SPEAKING"
-        voiceListening={false}
-        acting={false}
-        speechLevelSource={source}
-      />,
-    );
-    const mouth = container.querySelector(".augie-presence__mouth") as HTMLElement;
-    const openness = () => {
-      const match = /scaleY\(([\d.]+)\)/.exec(mouth.style.transform);
-      return match ? Number(match[1]) : Number.NaN;
-    };
-    act(() => {
-      vi.advanceTimersByTime(120);
-    });
-    expect(openness()).toBeLessThan(0.05);
-
-    // The syllable's onset: the level stands at a peak, and
-    // within ~two frames the mouth is at it — the old 0.5
-    // attack would still be at 0.75 and climbing.
-    level = 0.9;
-    act(() => {
-      vi.advanceTimersByTime(34);
-    });
-    expect(openness()).toBeGreaterThan(0.9);
   });
 
   it("the seat stands STILL — the disc carries no transform, no transition, in any state, over time (owner order 2026-12-10 ~22:26 — 'He needs to stay still')", () => {

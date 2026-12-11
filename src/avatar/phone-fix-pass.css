@@ -884,6 +884,36 @@
   align-items: flex-start;
   gap: 0.5rem;
 }
+/* FIT PASS (owner field reports 2026-12-11 ~02:46 CST — the
+   music key and the talk-only hide key joined this row, and
+   "make the stuff fit properly"): the row now carries SIX
+   2.3rem keys — 16.3rem in one line. At phone widths that
+   line's left edge (117px on a 390px screen, measured) ran
+   81px UNDER the voice cluster's right edge (198px) — the
+   same overlap class as the data-panel fault, and inside
+   vertically scrolling panels any content wider than its box
+   pans the whole surface sideways as he scrolls. The phone
+   law: the row WRAPS to two right-aligned rows of three —
+   a deliberate 3-over-3 grid of round keys — whose widest
+   row (7.9rem) is narrower than the four-key row the voice
+   cluster's standing cap already reserves (10.7rem), so the
+   cluster and the keys clear each other at every phone
+   width with room to spare. The status panel steps down
+   below the taller row so its head never slides under the
+   keys either. Measured before/after at 390px with the
+   overflow-audit rig (proof-rig): bar 260.8px wide at
+   left 117.2 → wrapped, left ≥ 210; cluster right edge 198
+   stands clear. */
+@media (max-width: 700px) {
+  .avatar-stage .stage-top-bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 10.5rem;
+  }
+  .avatar-stage .avatar-status-panel {
+    top: 6.5rem;
+  }
+}
 .avatar-stage .stage-top-bar__button {
   position: relative;
   display: grid;

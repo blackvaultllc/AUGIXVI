@@ -52,26 +52,11 @@ export function AugiePresence({
   voiceListening,
   acting,
   captioned = true,
-  speechLevelSource,
 }: {
   ready: boolean;
   avatarState: AvatarState;
   voiceListening: boolean;
   acting: boolean;
-  /**
-   * THE MOUTH'S LEVEL (owner field report 2026-12-10 ~01:52
-   * CST — "the voice is great but the mouth doesn't move at
-   * all"): a reader for the bridge's standing speech level —
-   * the measured level of the line actually sounding (the
-   * analyser's RMS on the staged say road, the audio's own
-   * decoded envelope on the direct road). The mouth layer below opens
-   * by this level and nothing else: no level, no motion —
-   * the mouth moves for exactly the audio's length because
-   * the level itself lives and dies with the audio. Mounts
-   * that speak no lines (the login door) pass no source and
-   * his mouth there stays as the clips made it.
-   */
-  speechLevelSource?: (() => number) | undefined;
   /**
    * THE NAME LABEL IS GONE (owner order 2026-11-24 ~10:40 EST —
    * the clean-screen round): "you don't even need to put his name
@@ -159,85 +144,29 @@ export function AugiePresence({
   });
   const asset = PRESENCE_ASSETS[kind];
 
-  // THE MOUTH THAT MOVES (owner field report 2026-12-10
-  // ~01:52 CST, the fifth report on this face — "I like the
-  // voice... the only thing I haven't seen is the mouth
-  // moving... the mouth doesn't move at all"): the frame
-  // audit of speaking.mp4 (2026-12-10, all 182 frames) found
-  // what his eye reported — the clip's mouth is a closed
-  // smile in every frame; its one "opening" (presenceState's
-  // note) is a slight smile-parting near frame 84 that shows
-  // teeth for a few frames and reads as still at face size.
-  // The state path was never the fault (the rig proves the
-  // speaking kind stands and the clip plays for the audio's
-  // full length); the CLIP's mouth does not move. So while
-  // the talking face stands, a mouth layer stands over the
-  // clip's own mouth — seated on it by measurement (the
-  // mouth's centroid across all 182 frames: x 217–228 of
-  // 448, y 436–438 of 768 — it wanders ±1.2% while the head
-  // turns, so the layer stays seated) — and opens by the
-  // bridge's speech level, smoothed (fast attack, soft
-  // release, the shape of speech). The level is the audio's
-  // own: it rises only when sound is actually leaving the
-  // device and falls to zero the moment the line ends, so
-  // the mouth moves for exactly the audio's length and
-  // rests closed — the clip's own smile — in every silence
-  // between words. No level source, no layer's motion.
-  //
-  // LET HIM OPEN HIS MOUTH (owner field report 2026-12-10
-  // ~22:24 CST — "You almost got the mouth right but it's
-  // not really moving. He moved it just a little bit and it
-  // wasn't on cue." — "His mouth hardly open — let him be
-  // able to open his mouth."): two faults, both measured.
-  // (1) THE DRIVE SAT AT THE FLOOR: the raw bridge level of
-  // a real line — the neural Ryan greeting decoded window
-  // by window (RMS × 4, the bridge's own law) — medians
-  // 0.038 and reaches only p90 0.61; fed 1:1 into scaleY,
-  // ordinary speech held the mouth at a few percent open.
-  // The tick now SHAPES the level before it opens: a floor
-  // (0.03 — the line's silences and the analyser's dust
-  // read as closed), a ceiling (0.58 — the level an
-  // emphasized syllable actually reaches, so peaks stand
-  // FULLY open, the layer's whole 13% jaw), and a 0.75
-  // gamma between them, which seats ordinary voiced speech
-  // (0.13–0.21) mid-range (0.28–0.43) the way a speaking
-  // mouth rides. (2) THE LAG: the attack coefficient rises
-  // 0.5 → 0.85 a frame — the opening reaches its mark in
-  // ~1–2 frames (~20ms), on the syllable's own onset, not
-  // after it — while the release stays soft (0.18), the
-  // jaw settling shut between phrases instead of snapping.
-  // The layer's geometry grew with it (styles.css: 13%
-  // tall, its dark core carried to 62%). On the direct
-  // element road the level itself is now the audio's own
-  // decoded envelope (voice.ts), so the cue it lands on is
-  // the word being heard, on every road.
-  const mouthRef = useRef<HTMLSpanElement | null>(null);
-  const levelSourceRef = useRef(speechLevelSource);
-  levelSourceRef.current = speechLevelSource;
-  const speakingNow = kind === "speaking";
-  useEffect(() => {
-    if (!speakingNow) return;
-    const el = mouthRef.current;
-    if (!el) return;
-    let raf = 0;
-    let openness = 0;
-    const tick = () => {
-      const level = Math.max(
-        0,
-        Math.min(1, levelSourceRef.current?.() ?? 0),
-      );
-      const shaped = Math.pow(
-        Math.max(0, Math.min(1, (level - 0.03) / (0.58 - 0.03))),
-        0.75,
-      );
-      openness += (shaped - openness) * (shaped > openness ? 0.85 : 0.18);
-      if (shaped === 0 && openness < 0.004) openness = 0;
-      el.style.transform = `translate(-50%, -50%) scaleY(${openness.toFixed(3)})`;
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [speakingNow]);
+  // THE OVERLAY IS GONE — THE CLIP'S OWN MOUTH MOVES (owner
+  // field report 2026-12-11 ~02:40 CST, on the deployed
+  // build: "The math you made moves by itself but it's not
+  // on the avatar and it's really big and scary. It doesn't
+  // match the mouth on the avatar at all."): the level-driven
+  // mouth layer that stood over the old speaking clip (built
+  // 2026-12-10, passes 2888098 + 1efa5ef) is REMOVED whole —
+  // the element, its stylesheet block, and this drive wiring
+  // with it. No drawn or overlaid mouth stands on this face
+  // in any state, at any size, ever again. In its place the
+  // speaking state carries a REAL TALKING CLIP: speaking.mp4
+  // was regenerated from his own canonical still
+  // (public/augie-presence/still.webp) by the image-to-video
+  // road, so the mouth that opens and closes is the picture's
+  // own — varied, uneven rhythm, small head and eye life,
+  // the same face and dress, black ground. Frame audit
+  // (2026-12-11, frames at 1s/3s/5s/7s): mouth parted at 1s,
+  // closed through a blink at 3s, genuinely open at 5s,
+  // closed at 7s; first and last frames stand in the same
+  // resting pose, so the loop is seamless. The speaking kind
+  // stands exactly while the say-road line sounds (the stage
+  // holds SPEAKING for the audio's playing→ended span), so
+  // the clip stands for exactly the line's length, as before.
 
   // THE CLIP MUST ACTUALLY PLAY (owner field report 2026-12-09
   // ~22:07 CST — "he doesn't have any animations"): the clips
@@ -316,9 +245,6 @@ export function AugiePresence({
           preload="auto"
           aria-hidden="true"
         />
-        {kind === "speaking" && (
-          <span ref={mouthRef} className="augie-presence__mouth" aria-hidden="true" />
-        )}
       </div>
       {captioned && (
         <span className="osiris-presence__caption" aria-hidden="true">

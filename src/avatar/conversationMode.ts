@@ -105,6 +105,12 @@ export type ConversationPhase =
   | "awaiting-reply"
   /** She is speaking — an answer, or a priority line that ducked the ear. */
   | "her-line"
+  /**
+   * He said "stop listening": the conversation ear is closed
+   * to turns — no line is taken, answered, or recorded — and
+   * only the wake watch stands (see sleep() below).
+   */
+  | "sleeping"
   /** The ear failed; the mode stands on, parked, until he acts. */
   | "blocked";
 
@@ -189,6 +195,31 @@ export function matchConversationCommand(raw: string): ConversationCommand {
   return null;
 }
 
+export type ConversationSleepCommand = "sleep" | "wake" | null;
+
+/**
+ * SPOKEN SLEEP AND WAKE (owner order 2026-12-11 ~02:49 CST),
+ * on the same whole-line door law as the conversation command
+ * above — a sentence that merely contains these words is a
+ * line for her, never a switch. "stop listening" (and its
+ * closest kin) puts the standing conversation to sleep;
+ * "wake up" is the one line the sleeping watch lets through.
+ */
+export function matchConversationSleepCommand(raw: string): ConversationSleepCommand {
+  const text = raw
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[.!?]+$/, "");
+  if (/^(stop listening|stop listening to me|go to sleep|sleep now|sleep)$/.test(text)) {
+    return "sleep";
+  }
+  if (/^(wake up|wake|awaken|wake up osiris|osiris wake up)$/.test(text)) {
+    return "wake";
+  }
+  return null;
+}
+
 export interface ConversationDeps {
   /** Open the stage's ear (its start()). */
   openEar: () => void;
@@ -258,14 +289,30 @@ export class ConversationController {
     );
   }
 
-  /** Raise the mode. Her opening line settles, then the ear opens. */
+  /**
+   * Raise the mode — THE EAR OPENS IMMEDIATELY (owner order
+   * 2026-12-11 ~02:49 CST — LIVE AUDIO = LISTENING NOW: "when
+   * the owner turns live audio on, the ear opens IMMEDIATELY —
+   * he is being heard from that moment, no second tap, no
+   * warm-up state"). The old road waited out her opening
+   * line's settle (the "opening" phase, up to the reply grace
+   * for a silent cycle) before the ear first opened; that
+   * warm-up is abolished. The ear opens in the same act that
+   * raises the mode, and her opening line speaks alongside —
+   * her own voice is never mistaken for his (the guards in
+   * noteHeardWords / noteLevel: while the bridge stands
+   * THINKING or SPEAKING, heard words and levels are hers,
+   * never his turn). The only silence in the mode is the one
+   * he chooses: the mode's own off, or sleep (below).
+   */
   turnOn(): void {
     if (this.phase !== "off") return;
     this.cancelQuietReopen();
     this.resetTurn();
-    this.beginHerCycle("opening", false);
     this.subscribeLevels();
     this.startTicking();
+    this.setPhase("open");
+    this.deps.openEar();
   }
 
   /** Stand the mode down: the ear closes, every clock stops. */
@@ -279,6 +326,37 @@ export class ConversationController {
     if (this.earOpen()) this.deps.dropEar();
   }
 
+  get isSleeping(): boolean {
+    return this.phase === "sleeping";
+  }
+
+  /**
+   * SPOKEN SLEEP (owner order 2026-12-11 ~02:49 CST): his
+   * whole line "stop listening" closes the conversation ear —
+   * she waits, hearing no turns: no line is taken, answered,
+   * or recorded (the stage's funnel discards every line while
+   * this phase stands, and her initiative does not speak).
+   * One watch only remains: the ear is kept reopened by the
+   * quiet-reopen road so a whole-line "wake up" can reach
+   * her — every other word the watch hears is discarded by
+   * the funnel, never delivered. A tap also wakes (the stage
+   * calls wake()).
+   */
+  sleep(): void {
+    if (this.phase === "off" || this.phase === "sleeping") return;
+    this.cancelQuietReopen();
+    this.resetTurn();
+    this.setPhase("sleeping");
+    if (this.earOpen()) this.deps.dropEar();
+  }
+
+  /** Wake from spoken sleep: the ear opens, the turns resume. */
+  wake(): void {
+    if (this.phase !== "sleeping") return;
+    this.cancelQuietReopen();
+    this.settleToOpen();
+  }
+
   /**
    * A line of his was sent (any road into sendCommand: his
    * voice's transcript, his typed line, a forwarded line). The
@@ -286,7 +364,7 @@ export class ConversationController {
    * drops, and the ear stays down until her answer settles.
    */
   noteHisLine(): void {
-    if (this.phase === "off") return;
+    if (this.phase === "off" || this.phase === "sleeping") return;
     this.cancelQuietReopen();
     this.resetTurn();
     this.beginHerCycle("awaiting-reply", false);
@@ -299,7 +377,7 @@ export class ConversationController {
    * take), she speaks, and the settle reopens the ear.
    */
   notePriorityLine(): void {
-    if (this.phase === "off") return;
+    if (this.phase === "off" || this.phase === "sleeping") return;
     this.cancelQuietReopen();
     this.resetTurn();
     this.beginHerCycle("her-line", true);
@@ -336,12 +414,19 @@ export class ConversationController {
       }
       return;
     }
-    if (next === "idle" && was !== "idle" && (this.phase === "open" || this.phase === "his-turn")) {
+    if (
+      next === "idle" &&
+      was !== "idle" &&
+      (this.phase === "open" || this.phase === "his-turn" || this.phase === "sleeping")
+    ) {
       // The ear closed with no line delivered and no error —
       // its engine ended on its own (or was dropped by a road
       // that means to reopen). Give a delivered line its breath
       // to land (it reports a moment after the close), then
       // reopen quietly: the conversation is still standing.
+      // While SLEEPING this same road is the wake watch: the
+      // ear reopens so "wake up" can reach her, and the funnel
+      // discards everything else it hears.
       this.scheduleQuietReopen();
     }
   }
@@ -349,7 +434,7 @@ export class ConversationController {
   /** The ear closed quietly with nothing heard (onNoSpeech). */
   noteQuietClose(): void {
     if (this.phase === "off") return;
-    if (this.phase === "open" || this.phase === "his-turn") {
+    if (this.phase === "open" || this.phase === "his-turn" || this.phase === "sleeping") {
       this.scheduleQuietReopen();
     }
   }
@@ -363,6 +448,17 @@ export class ConversationController {
   /** His words as the device ear hears them (its onHeard). */
   noteHeardWords(text: string): void {
     if (this.phase === "off") return;
+    // HER OWN VOICE IS NEVER HIS TURN (the immediate-ear law,
+    // 2026-12-11): with the ear open from the moment the mode
+    // raises, her opening line — and any line of hers — can
+    // reach the microphone while the bridge stands THINKING
+    // or SPEAKING. Words heard in that span are discarded,
+    // never counted as his activity, never endpointed into a
+    // line of his.
+    if (this.bridgeState === "SPEAKING" || this.bridgeState === "THINKING") {
+      this.lastHeardText = "";
+      return;
+    }
     const clean = text.trim();
     if (clean === this.lastHeardText) return;
     this.lastHeardText = clean;
@@ -374,6 +470,8 @@ export class ConversationController {
   /** One measured level from the ear's own feed (its subscribeLevel). */
   noteLevel(level: number): void {
     if (this.phase === "off") return;
+    // Her own voice's level is not his activity (see noteHeardWords).
+    if (this.bridgeState === "SPEAKING" || this.bridgeState === "THINKING") return;
     if (level >= SPEECH_RMS) this.noteActivity();
   }
 
@@ -414,7 +512,7 @@ export class ConversationController {
       this.deps.setTimeoutFn ?? ((cb: () => void, ms: number) => setTimeout(cb, ms));
     this.quietReopenTimer = setTimeoutFn(() => {
       this.quietReopenTimer = null;
-      if (this.phase !== "open" && this.phase !== "his-turn") return;
+      if (this.phase !== "open" && this.phase !== "his-turn" && this.phase !== "sleeping") return;
       if (this.earState !== "idle") return;
       this.resetTurn();
       this.deps.openEar();
@@ -449,7 +547,7 @@ export class ConversationController {
   }
 
   private tick(): void {
-    if (this.phase === "off" || this.phase === "blocked") return;
+    if (this.phase === "off" || this.phase === "blocked" || this.phase === "sleeping") return;
     const now = this.nowFn();
 
     // HER LINE SETTLES → THE EAR REOPENS. The bridge resting
