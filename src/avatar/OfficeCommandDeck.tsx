@@ -750,18 +750,23 @@ export function OfficeCommandDeck({
 
         <div className="office-deck__col office-deck__col--center">
           {/* THE KING'S GROUND (owner rulings 2026-12-11
-              ~10:48-11:12 CST, under his ENGAGE COMMAND):
-              NO container box around the King — he stands
-              as a live living avatar, free, in the middle
-              of the gold-and-red ring, one Matrix field
-              behind him (the clip's own blue and red lines,
-              his code riding in them). At default he is in
-              the center; when information stands in the
-              center he moves himself — smaller, to the
-              left — and the information takes the middle. */}
+              ~10:48-11:12 CST, under his ENGAGE COMMAND;
+              final fixes ~13:19 CST on the approved sandbox
+              look): NO container box around the King — he
+              stands as a live living avatar, free, in his
+              circle with NO ring and NO gold outline around
+              it (the gold circle came off entirely by his
+              word), one Matrix field behind him AND falling
+              through the darkness inside him — the circle
+              carries no ground of its own, so he stands
+              merged with the rain, not on a black disc. At
+              default he is in the center; when information
+              stands in the center he moves himself —
+              smaller, to the left — and the information
+              takes the middle. */}
           <section
             className="office-deck__presence-zone"
-            aria-label="King Zero standing free in his circle, in the middle of the gold and red ring, one Matrix field behind him"
+            aria-label="King Zero standing free in his circle, no ring around it, one Matrix field behind him and falling through him"
           >
             <div className="office-deck__presence-head">
               <span>King Zero · The Center</span>
@@ -772,7 +777,6 @@ export function OfficeCommandDeck({
               <div
                 className={`office-deck__actor${centerGodId || displayOpen ? " office-deck__actor--shifted" : ""}`}
               >
-                <div className="office-deck__ring" aria-hidden="true" />
                 <KingZeroPresence
                   avatarState={kingAvatarState}
                   voiceListening={kingVoiceListening}

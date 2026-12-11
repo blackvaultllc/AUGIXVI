@@ -913,11 +913,20 @@ button.office-deck__god--center.office-deck__god--button {
    NO BOX WITHIN A BOX: the presence zone carries no border
    and no panel ground — the King stands free in the open,
    one Matrix field behind him (its edges fade, a field and
-   not a frame), the gold-and-red ring around his circle.
-   The gold line on the circle is THIN — one hairline of
-   gold (his word ~11:06 CST) — the red standing outside it.
-   His plate is transparent: K30 and the time, the field
-   showing through, no outline box (his word ~11:09 CST).
+   not a frame). His plate is transparent: K30 and the
+   time, the field showing through, no outline box (his
+   word ~11:09 CST).
+   FINAL FIXES (his word ~13:19 CST, on the approved
+   sandbox look, under ENGAGE COMMAND): THE GOLD CIRCLE IS
+   OFF — the spinning gold-and-red ring that stood around
+   his circle is removed entirely, and the gold outline on
+   the circle itself (the hairline border and the ring
+   shadows) is gone with it: no ring, no outline, nothing
+   circling him. AND THE DARKNESS IS TRANSPARENT: the
+   inset shadow that painted darkness inside the circle is
+   removed, so the deck's one rain falls through the
+   darkness inside him — he stands merged with the rain,
+   not on a black disc.
    ============================================================ */
 .office-deck__presence-zone {
   position: relative;
@@ -975,56 +984,23 @@ button.office-deck__god--center.office-deck__god--button {
 .office-deck__actor--shifted {
   transform: translateX(-25%) scale(0.6);
 }
-.office-deck__ring {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: min(72%, 420px);
-  aspect-ratio: 1 / 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(212, 175, 55, 0.85) 0deg 26deg,
-    rgba(255, 45, 45, 0.55) 26deg 40deg,
-    transparent 40deg 78deg,
-    rgba(212, 175, 55, 0.7) 78deg 118deg,
-    rgba(255, 45, 45, 0.5) 118deg 132deg,
-    transparent 132deg 190deg,
-    rgba(212, 175, 55, 0.85) 190deg 224deg,
-    transparent 224deg 268deg,
-    rgba(255, 45, 45, 0.55) 268deg 284deg,
-    rgba(212, 175, 55, 0.7) 284deg 330deg,
-    transparent 330deg 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-  opacity: 0.75;
-  animation: office-deck-ring-spin 30s linear infinite;
-  pointer-events: none;
-}
-@keyframes office-deck-ring-spin {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
 .king-zero-presence {
   position: relative;
   width: min(58.5%, 349px);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.9);
-  box-shadow:
-    0 0 0 3px rgba(255, 77, 77, 0.28),
-    0 0 0 5px rgba(212, 175, 55, 0.45),
-    0 0 48px rgba(245, 214, 123, 0.32),
-    inset 0 0 60px rgba(0, 0, 0, 0.55);
-  /* THE MATTED FIGURE (correction 2026-12-11 ~11:54 CST):
+  /* NO RING, NO OUTLINE, NO PAINTED DARKNESS (his word
+     ~13:19 CST): the gold hairline border, the ring
+     shadows, the gold glow, and the inset shadow that
+     darkened the circle's inside are ALL removed. What
+     remains is only the circle clip itself.
+     THE MATTED FIGURE (correction 2026-12-11 ~11:54 CST):
      the cybernetic build's assets are cut out of their
      ground, like the seat's — the circle carries no ground
-     of its own, so the deck's one rain falls behind and
-     around him inside the circle, as it does at the seat. */
+     of its own, so the deck's one rain falls behind him,
+     around him, and through the darkness inside him, as
+     it does at the seat. */
   background: transparent;
   flex: none;
 }
@@ -1081,9 +1057,6 @@ button.office-deck__god--center.office-deck__god--button {
   line-height: 1.7;
 }
 @media (prefers-reduced-motion: reduce) {
-  .office-deck__ring {
-    animation: none;
-  }
   .office-deck__actor {
     transition: none;
   }
@@ -1094,9 +1067,6 @@ button.office-deck__god--center.office-deck__god--button {
   }
   .king-zero-presence {
     width: min(66%, 300px);
-  }
-  .office-deck__ring {
-    width: min(80%, 340px);
   }
 }
 
@@ -1178,9 +1148,6 @@ button.office-deck__god--center.office-deck__god--button {
   }
   .king-zero-presence {
     width: min(66%, 300px, 36dvh);
-  }
-  .office-deck__ring {
-    width: min(80%, 340px, 44dvh);
   }
   .office-deck__stage-panel {
     flex: none;

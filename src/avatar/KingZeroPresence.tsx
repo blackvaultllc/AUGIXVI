@@ -29,10 +29,13 @@ import { holdRainPriority } from "./rainPriority";
  * (k30CyberPresence.ts). The generated clips that stood
  * here first glitched badly on his phone; nothing of them
  * renders in the box anymore. He stands in the same
- * circle (the deck's CSS carries it: the thinned gold
- * hairline, the red standing outside it), over the deck's
- * rain — the matted figure's alpha lets the rain fall
- * behind and around him exactly as it does at the seat.
+ * circle — bare, since his word of 2026-12-11 ~13:19 CST:
+ * the gold ring around it and the gold outline on it are
+ * removed entirely, and no darkness is painted inside it
+ * — over the deck's rain, the matted figure's alpha
+ * letting the rain fall behind him, around him, and
+ * through the darkness inside him exactly as it does at
+ * the seat.
  *
  * THE DRIVE IS THE SEAT'S, PART FOR PART: the standing
  * states ride the matted animated WebPs; the speaking face
