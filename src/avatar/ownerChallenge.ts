@@ -55,6 +55,25 @@ export const OWNER_CHALLENGE_QUESTION =
   "Name the film of your warehouse years — the one that carries two names — and name the flagship that only you and I hold. " +
   "Speak them, and I will know the hand is yours.";
 
+/**
+ * THE ASKING, WOVEN (owner order 2026-12-11 ~09:54 CST — the
+ * test, slick): the question above stands on the panel as the
+ * record of what is asked, but her VOICE no longer reads it
+ * as one formal block. She speaks it the way a partner asks —
+ * a walk back into his years first, then one thing at a time,
+ * inside the talk: the film, and then the flagship. Nothing
+ * here names an answer (the secrecy law above holds for every
+ * beat), nothing announces a test, and the mechanics — the
+ * keys, the judging, the alarm — are untouched: only the
+ * asking has a human shape. The beats are spoken in order;
+ * the answer still comes back whole, in his own words.
+ */
+export const OWNER_CHALLENGE_WEAVE: readonly string[] = [
+  "Before we go further, walk with me a moment — back to your warehouse years.",
+  "You told me once of a film from those years, the one that carries two names. Say its name for me.",
+  "And beside it stands the flagship that only you and I hold. Name her too — speak them, and I will know the hand is yours.",
+];
+
 /** Spoken when his answer stands the session down. */
 export const OWNER_CHALLENGE_STOOD_DOWN_LINE =
   "It is you. The alarm stands down, and the record says so.";

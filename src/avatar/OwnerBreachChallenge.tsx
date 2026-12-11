@@ -21,6 +21,7 @@ import {
   OWNER_CHALLENGE_ALARM_LINE,
   OWNER_CHALLENGE_STILL_FLAGGED_LINE,
   OWNER_CHALLENGE_STOOD_DOWN_LINE,
+  OWNER_CHALLENGE_WEAVE,
 } from "./ownerChallenge";
 import { configureSpeechUtterance, warmSpeechVoices } from "./speechVoice";
 
@@ -62,10 +63,16 @@ export function OwnerBreachChallenge({
   const [stoodDown, setStoodDown] = useState(false);
   const spokenForRef = useRef<string | null>(null);
 
+  // THE ASKING, WOVEN (owner order 2026-12-11 ~09:54 CST):
+  // her voice speaks the weave — a walk back into his years,
+  // then one thing at a time — while the panel keeps the
+  // canonical question as the record of what is asked. The
+  // `question` prop still stands on the panel verbatim; only
+  // the spoken shape changed. The mechanics are untouched.
   const speakChallenge = useCallback(() => {
     if (resurfaced) speakMaat(OWNER_CHALLENGE_ALARM_LINE);
-    speakMaat(question);
-  }, [question, resurfaced]);
+    for (const beat of OWNER_CHALLENGE_WEAVE) speakMaat(beat);
+  }, [resurfaced]);
 
   // Her voice opens the challenge. A browser that has not yet
   // heard his touch may hold the line — the "Hear her question"

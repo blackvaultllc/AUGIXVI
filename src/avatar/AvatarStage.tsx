@@ -426,6 +426,13 @@ import {
   matchConversationSleepCommand,
   type ConversationPhase,
 } from "./conversationMode";
+import {
+  applyOsirisPartnerCommand,
+  getOsirisStance,
+  matchOsirisPartnerCommand,
+  osirisSeatVoiceGodId,
+  type OsirisStance,
+} from "./osirisPartner";
 import { createVoiceProvider, type VoiceProvider } from "./voice";
 import { StageCameraSession } from "./stageCamera";
 import { describeStageFrame } from "./stageVision.server";
@@ -1614,6 +1621,11 @@ export function AvatarStage({
   // dark. GOING DARK is his standing privacy mode, wired to
   // this camera in the command chain below.
   const [osirisCameraOpen, setOsirisCameraOpen] = useState(false);
+  // THE PARTNER'S STANCE (osirisPartner.ts) — a render mirror
+  // of the module's standing stance, so the deck frame's tiles
+  // can carry it; the module state is the brain's copy, read
+  // fresh per line by the seat directive.
+  const [osirisStance, setOsirisStance] = useState<OsirisStance>("seat");
   const [osirisCameraMode, setOsirisCameraMode] = useState<CameraMode>("asleep");
   const osirisCameraModeRef = useRef(osirisCameraMode);
   osirisCameraModeRef.current = osirisCameraMode;
@@ -3503,6 +3515,22 @@ export function AvatarStage({
         );
         return;
       }
+      // THE PARTNER'S CALLS (owner order 2026-12-11 ~09:54
+      // CST): a stance named whole-line — "watch", "counsel",
+      // "field", "court", "back to your seat" — or a voice
+      // called by name ("speak as Horus", "your own voice")
+      // turns Osiris's register or his reading voice, and the
+      // change is spoken back to him named plainly
+      // (osirisPartner.ts keeps the law). Read on the same
+      // whole-line road as the conversation commands, before
+      // routing: a question that merely contains the word
+      // never triggers it.
+      const partnerCommand = matchOsirisPartnerCommand(text);
+      if (partnerCommand) {
+        say(applyOsirisPartnerCommand(partnerCommand));
+        setOsirisStance(getOsirisStance());
+        return;
+      }
       // "stop listening" — the spoken sleep door, read on the
       // same whole-line law before the line can be taken as a
       // turn of his.
@@ -4940,8 +4968,18 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       // addressed god rides his own id exactly as before
       // (Anubis addressed rides "anubis" and is dropped
       // downstream, as his lines have always stood).
+      // THE SEAT'S VOICE, WITH THE PARTNER'S FLEXIBILITY
+      // (owner order 2026-12-11 ~09:54 CST): the routing
+      // resolution above stands verbatim; when the SEAT is
+      // the speaker, osirisSeatVoiceGodId lets an owner-called
+      // voice (his call, or a stance that carries one) read
+      // the line — the fallback god reaches only the voice
+      // road (ollamaAI.ts), never the reply's attribution, so
+      // the words and the name stay Osiris's, named openly.
       getSpeakerGod: () =>
-        addresseeExplicitRef.current ? addresseeRef.current : "osiris",
+        osirisSeatVoiceGodId(
+          addresseeExplicitRef.current ? addresseeRef.current : "osiris",
+        ),
       // The capability brief (owner defect 2026-11-23): what Augie
       // can actually access and do, read fresh per message beside
       // the directive — a "can you access the camera / the dog?"

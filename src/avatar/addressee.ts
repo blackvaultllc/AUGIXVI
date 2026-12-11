@@ -50,6 +50,7 @@ import {
   GOD_PERSONALITIES,
   REFERRAL_LINE,
 } from "./godPresence";
+import { osirisPartnerDirective } from "./osirisPartner";
 
 /** Who the Captain is talking to. Anubis and Montu are stage gods;
  *  Osiris is the core — an addressee, never a stage station. */
@@ -305,6 +306,7 @@ export function seatSpeakerDirective(): string {
     `("Anubis is the face in command above me — the Captain seated us so."). ` +
     `Never recite the structure as a correction of how he addressed you. ` +
     `${approvalChainLineFor("osiris")} ` +
+    `${osirisPartnerDirective()} ` +
     `He is the one you are speaking TO: address him directly — Zero, Sir, Domenick — ` +
     `never in the third person as if he were absent, and never as Captain (owner order 2026-12-09). ` +
     `Banned, always: "I am Ma'at"; "I'm not Osiris, I'm Anubis"; "I am Anubis"; ` +
