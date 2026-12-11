@@ -187,7 +187,8 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
   const onSpeak = opts.onSpeak;
   const onOfflineChange = opts.onOfflineChange;
   const onResponseSource = opts.onResponseSource;
-  const voice = opts.voice ?? createVoiceProvider(bridge);
+  const voice =
+    opts.voice ?? createVoiceProvider(bridge, { drivesSeatState: true });
   // One Egyptian gate for this voice's whole conversation:
   // the state it keeps (never twice in a row, quiet stretches
   // between) only means anything held across lines.
@@ -213,6 +214,15 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
     timers = [];
   };
 
+  // A line handed to the voice and not yet ended. The
+  // bridge's SPEAKING state no longer proves this on its own
+  // — the provider raises it only at the proven start (see
+  // the note in speak below) — so the barge-in gate further
+  // down reads this flag for the hand-over truth: a line in
+  // flight is interrupted by his voice whether its sound has
+  // begun yet or not.
+  let lineInFlight = false;
+
   const speak = (
     text: string,
     then: () => void,
@@ -221,6 +231,7 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
   ) => {
     if (disposed) return;
     voice.stop();
+    lineInFlight = false;
     // THE OCCASIONAL EGYPTIAN (owner order 2026-11-29, as
     // corrected): the gate dresses the line HERE, at the one
     // point every spoken line passes, so the voice and the
@@ -236,12 +247,29 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
       bridge.setState("LISTENING");
       return;
     }
-    bridge.setState("SPEAKING");
+    // THE SPEAKING MARK IS THE PROVIDER'S TO RAISE, AT THE
+    // PROVEN START (owner field report 2026-12-11 ~06:55 CST
+    // — "when I start him up it says he's speaking and I see
+    // him talking but until I click the screen I don't hear
+    // nothing"): this function used to set SPEAKING here, at
+    // the hand-over, before the provider knew whether the
+    // line could begin — so a line held at the gesture gate
+    // (the startup greeting above all) ran the talking face
+    // in complete silence until his first tap released it.
+    // The seat's provider (created with drivesSeatState in
+    // attachOllamaAI below) now raises SPEAKING itself at the
+    // moment sound verifiably begins — the say element's
+    // 'playing', the engine utterance's start — and `then`
+    // (listen) stands it down at the line's end, as it always
+    // has. A held or deferred line raises nothing; the
+    // SOUND WAITING mark on the bridge tells that truth
+    // instead.
     // The god argument rides only when a god OTHER than Anubis is
     // speaking — Anubis is the say path's own default, and the
     // two-argument call shape the house has always used stands
     // untouched for his lines.
     const god = godId ?? opts.getSpeakerGod?.() ?? undefined;
+    lineInFlight = true;
     if (god && god !== "anubis") void voice.speak(dressed, then, god);
     else void voice.speak(dressed, then);
   };
@@ -333,6 +361,10 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
   };
 
   const listen = () => {
+    // Every line's `then` is this function (the house's one
+    // ending), so the in-flight flag clears here — the line
+    // has ended, by whichever road carried it.
+    lineInFlight = false;
     if (!disposed) bridge.setState("LISTENING");
   };
 
@@ -453,6 +485,7 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
   /** Stop speaking immediately — used by "be quiet"-style commands and dispose. */
   const shutUp = () => {
     clearTimers();
+    lineInFlight = false;
     requestController?.abort();
     requestController = null;
     voice.stop();
@@ -579,7 +612,17 @@ export function attachOllamaAI(bridge: AvatarBridge, opts: OllamaAIOptions = {})
       );
     }),
     bridge.onUserSpeechStart(() => {
-      if (bridge.state !== "SPEAKING" && bridge.state !== "THINKING" && bridge.state !== "GLITCH") {
+      // The gate reads the hand-over truth as well as the
+      // state: a line in flight (lineInFlight) is interrupted
+      // even in the window before its proven start raises
+      // SPEAKING — the fetch is still interruptible, and his
+      // voice still wins it.
+      if (
+        !lineInFlight &&
+        bridge.state !== "SPEAKING" &&
+        bridge.state !== "THINKING" &&
+        bridge.state !== "GLITCH"
+      ) {
         return;
       }
       clearTimers();

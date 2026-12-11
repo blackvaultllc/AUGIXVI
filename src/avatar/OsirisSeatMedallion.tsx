@@ -107,7 +107,7 @@ import { AugiePresence } from "./AugiePresence";
 import type { EarState } from "./localEar";
 import { registerPanel } from "./presentation";
 import { CommandsDocument } from "./CommandBox";
-import type { AvatarState } from "./AvatarBridge";
+import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import {
   filterSlashCommands,
   isSlashMenuActive,
@@ -181,10 +181,18 @@ export function OsirisSeatMedallion({
   cameraOn = false,
   onToggleCamera,
   cameraVideoRef,
+  bridge,
 }: {
   /** His living face's signals — the same the panel face read. */
   ready: boolean;
   avatarState: AvatarState;
+  /**
+   * The stage's bridge, handed down so his face can read the
+   * speech sync the voice provider publishes (owner verdict
+   * 2026-12-11 ~06:59 CST — the talking clip rides the line).
+   * Absent on a bare render: the clip free-runs.
+   */
+  bridge?: AvatarBridge;
   /**
    * TALK ONLY (owner order 2026-12-11 ~02:48 CST): the clean
    * screen stands — the seat renders its FACE ALONE: no bar,
@@ -987,6 +995,7 @@ export function OsirisSeatMedallion({
           voiceListening={voiceListening}
           acting={acting}
           captioned={false}
+          bridge={bridge}
         />
       </div>
       {/* NO NAME PLATE STANDS IN HIS SEAT (his version's

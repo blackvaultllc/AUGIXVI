@@ -106,6 +106,36 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * approved as it stands and was NOT modified. Closed-eye frames
  * (blinks, downcast lids) keep their gold lids — there is no lens
  * to carry there.
+ *
+ * TEMPORAL LOCK (owner's field report, 2026-12-11 ~06:55 CST —
+ * "his eyes look great, they are kind of a little glitching a
+ * little bit when he's idled"): the first treatment painted each
+ * frame's iris from that frame's own lens detection, so detector
+ * noise became visible swimming — and it painted a bright slit
+ * into a genuine partial blink. The clips were rebuilt from
+ * their pre-treatment originals: ONE canonical iris texture
+ * (the approved look's own palette) painted with identical
+ * geometry in every frame, its anchor riding the lens's
+ * SMOOTHED trajectory (median + gaussian over the detected
+ * centroids) and clipped by each frame's own lens mask, so the
+ * treatment adds no motion of its own — measured added
+ * high-frequency motion vs the original lens path: 0.04–0.06px
+ * mean (the first pass: 0.27–0.40px, spikes to 9px). Frames
+ * whose lens stands closed are left untouched; the gold lid
+ * stands. Zero pixels changed outside the eye boxes, re-verified
+ * on the rebuilt frames.
+ *
+ * IDLE LIFE (same report — the at-rest figure must read alive,
+ * not stare): idle.mp4 gained two full blinks (crossfaded to
+ * the figure's OWN genuine closed eye from its f103 closure —
+ * his own gold, his own lash line, no drawn lid) and a slow
+ * gaze path inside the lens (look right, return; look left,
+ * return; zero at the loop seam). working.mp4 — the "at his
+ * laptop" face — keeps its genuine blinks and gained a slow
+ * look-up gaze stretch; frames where its almond outline cannot
+ * be tracked with confidence keep their original lenses rather
+ * than risk a wrong paint. The seat itself never moves (still-
+ * seat law untouched): all life is inside the eyes.
  */
 export const PRESENCE_ASSETS: Record<AugiePresenceKind, { video: string; label: string }> = {
   connecting: { video: "/augie-presence/idle.mp4", label: "connecting" },

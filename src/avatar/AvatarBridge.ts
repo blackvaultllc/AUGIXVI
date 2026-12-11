@@ -45,6 +45,39 @@ export class AvatarBridge {
     return () => this.soundWaitingCbs.delete(cb);
   }
 
+  /**
+   * THE SPEECH SYNC (owner verdict 2026-12-11 ~06:59 CST —
+   * the talking face "opens great, just needs to sync more
+   * when he is talking"): while a say-road line sounds, the
+   * voice provider publishes the line's own decoded envelope
+   * (computeSpeechEnvelope in voice.ts — RMS per 20ms bucket,
+   * the bridge's ×4 units) and a clock that reads the audio
+   * element's own currentTime. The seat's speaking clip reads
+   * the sync here and paces its baked mouth motion by it —
+   * holding a closed-mouth frame through the line's silent
+   * gaps, quickening with the speech's energy, never drifting
+   * off the element's clock. The sync is owned by the line
+   * that published it: clearSpeechSync clears only the
+   * caller's own envelope, so a second provider's line (the
+   * conversation listener's soft acknowledgments) can never
+   * tear down the seat line's sync from under it.
+   */
+  private speechSync: {
+    envelope: Float32Array;
+    clock: () => number;
+  } | null = null;
+  setSpeechSync(envelope: Float32Array, clock: () => number) {
+    this.speechSync = { envelope, clock };
+  }
+  clearSpeechSync(envelope?: Float32Array) {
+    if (!envelope || this.speechSync?.envelope === envelope) {
+      this.speechSync = null;
+    }
+  }
+  getSpeechSync(): { envelope: Float32Array; clock: () => number } | null {
+    return this.speechSync;
+  }
+
   setState(s: AvatarState) {
     if (s === this.state) return;
     this.state = s;

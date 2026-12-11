@@ -684,3 +684,149 @@ describe("the gods' voice — British, male, loud (owner order 2026-11-22)", () 
     localStorage.removeItem("augi.avatar.speech-volume.v1");
   });
 });
+
+describe("the speaking mark tells the truth — it rises at the proven start, never at the hand-over (owner field report 2026-12-11 ~06:55 CST)", () => {
+  // His report: "when I start him up it says he's speaking
+  // and I see him talking but until I click the screen I
+  // don't hear nothing." The mark used to rise the moment a
+  // line was HANDED to the voice — so a line held at the
+  // gesture gate, or accepted by an engine that never began
+  // it, played the talking face in silence. The seat's
+  // provider now raises SPEAKING itself, at the proven
+  // start only. These pins ride the engine road (the say
+  // fetch is unstubbed here and refuses, as it does on any
+  // surface without the route).
+  function stubEngineWithEvents() {
+    const speak = vi.fn();
+    const speech = {
+      speak,
+      cancel: vi.fn(),
+      resume: vi.fn(),
+      getVoices: vi.fn(() => []),
+      speaking: false,
+      pending: false,
+    };
+    class MockUtterance {
+      rate = 1;
+      pitch = 1;
+      volume = 1;
+      voice: unknown = null;
+      listeners = new Map<string, (() => void)[]>();
+      constructor(readonly text: string) {}
+      addEventListener(type: string, cb: () => void) {
+        const list = this.listeners.get(type) ?? [];
+        list.push(cb);
+        this.listeners.set(type, list);
+      }
+      fireStart() {
+        for (const cb of this.listeners.get("start") ?? []) cb();
+      }
+    }
+    vi.stubGlobal("speechSynthesis", speech);
+    vi.stubGlobal("SpeechSynthesisUtterance", MockUtterance);
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn(() => 1),
+    );
+    return { speak, MockUtterance };
+  }
+
+  it("the seat's provider: no mark at the hand-over — the mark rises when the engine verifiably begins", async () => {
+    const { speak } = stubEngineWithEvents();
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, {
+      voiceId: "",
+      drivesSeatState: true,
+    });
+
+    await provider.speak("Ankh, udja, seneb, Zero.", vi.fn(), "osiris");
+    // The line was handed over and accepted — and has NOT
+    // begun. The face must not be talking yet.
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(bridge.state).not.toBe("SPEAKING");
+
+    const utterance = speak.mock.calls[0]?.[0] as { fireStart: () => void };
+    utterance.fireStart();
+    expect(bridge.state).toBe("SPEAKING");
+    provider.stop();
+    // The stop stands the mark down with the line.
+    expect(bridge.state).toBe("LISTENING");
+  });
+
+  it("a provider that does not drive the seat never raises the mark", async () => {
+    const { speak } = stubEngineWithEvents();
+    const bridge = new AvatarBridge();
+    const provider = createVoiceProvider(bridge, { voiceId: "" });
+
+    await provider.speak("A soft acknowledgment.", vi.fn());
+    const utterance = speak.mock.calls[0]?.[0] as { fireStart: () => void };
+    utterance.fireStart();
+    expect(bridge.state).not.toBe("SPEAKING");
+    provider.stop();
+  });
+
+  it("a line held at the gesture gate raises nothing — the mark waits for the touch and the proven start", async () => {
+    const { speak } = stubEngineWithEvents();
+    Object.defineProperty(window.navigator, "userActivation", {
+      value: { hasBeenActive: false },
+      configurable: true,
+    });
+    try {
+      const bridge = new AvatarBridge();
+      const provider = createVoiceProvider(bridge, {
+        voiceId: "",
+        drivesSeatState: true,
+      });
+
+      await provider.speak("The startup greeting.", vi.fn(), "osiris");
+      // Held, not dropped — and NOT marked as speaking.
+      expect(speak).not.toHaveBeenCalled();
+      expect(bridge.soundWaiting).toBe(true);
+      expect(bridge.state).not.toBe("SPEAKING");
+
+      window.dispatchEvent(new Event("pointerdown"));
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(bridge.soundWaiting).toBe(false);
+      expect(speak).toHaveBeenCalled();
+      // Released by the touch, but the mark still waits for
+      // the sound itself to begin.
+      expect(bridge.state).not.toBe("SPEAKING");
+      const utterance = speak.mock.calls
+        .map((call) => call[0] as { text: string; fireStart: () => void })
+        .find((u) => u.text === "The startup greeting.");
+      utterance!.fireStart();
+      expect(bridge.state).toBe("SPEAKING");
+      provider.stop();
+    } finally {
+      Object.defineProperty(window.navigator, "userActivation", {
+        value: undefined,
+        configurable: true,
+      });
+    }
+  });
+
+  it("a line no road begins defers — and the mark never rose for it", async () => {
+    vi.useFakeTimers();
+    try {
+      const { speak } = stubEngineWithEvents();
+      const bridge = new AvatarBridge();
+      const provider = createVoiceProvider(bridge, {
+        voiceId: "",
+        drivesSeatState: true,
+      });
+
+      await provider.speak("A line the engine swallows.", vi.fn(), "osiris");
+      expect(speak).toHaveBeenCalledTimes(1);
+      // Both watchdogs pass with no start ever fired: the
+      // line defers to his next touch, SOUND WAITING lit —
+      // and at no point did the face claim he was speaking.
+      await vi.advanceTimersByTimeAsync(1200);
+      await vi.advanceTimersByTimeAsync(1200);
+      expect(bridge.soundWaiting).toBe(true);
+      expect(bridge.state).not.toBe("SPEAKING");
+      provider.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -12,6 +12,14 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+// THE SAY ROAD'S PRIMER STANDS FROM THE FIRST SCREEN
+// (owner field report 2026-12-11 ~06:55 CST): importing the
+// module registers its first-touch primer for the whole
+// document, so the landing gate's taps — and the sign-in's
+// after them — prime the say road's exact element and
+// context long before the stage exists. The stage's first
+// line is then heard without a tap of its own.
+import "../avatar/sayRoadAudio";
 
 function NotFoundComponent() {
   return (

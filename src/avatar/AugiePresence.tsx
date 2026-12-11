@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import type { AvatarState } from "./AvatarBridge";
+import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import {
   MILESTONE_FLASH_MS,
   PRESENCE_ASSETS,
   PRESENCE_POSTER,
   presenceKindFor,
 } from "./presenceState";
+import { envelopeLevelAt, planSpeechSync } from "./speechSync";
 
 /**
  * THE SEAT STANDS STILL (owner order 2026-12-10 ~22:26 CST —
@@ -52,11 +53,21 @@ export function AugiePresence({
   voiceListening,
   acting,
   captioned = true,
+  bridge,
 }: {
   ready: boolean;
   avatarState: AvatarState;
   voiceListening: boolean;
   acting: boolean;
+  /**
+   * THE SPEECH SYNC'S ROAD IN (owner verdict 2026-12-11
+   * ~06:59 CST): the stage hands its bridge down so the
+   * speaking clip can read the line's published sync (the
+   * envelope and the audio element's clock) and ride it.
+   * Absent — the panel face, the gate face — the clip
+   * free-runs exactly as it always has.
+   */
+  bridge?: AvatarBridge | undefined;
   /**
    * THE NAME LABEL IS GONE (owner order 2026-11-24 ~10:40 EST —
    * the clean-screen round): "you don't even need to put his name
@@ -217,6 +228,97 @@ export function AugiePresence({
       window.removeEventListener("pointerdown", tryPlay);
     };
   }, [asset.video]);
+
+  // THE SPEECH SYNC — THE CLIP RIDES THE LINE (owner verdict
+  // 2026-12-11 ~06:59 CST — "mouth is getting there, it opens
+  // great, just needs to sync more when he is talking"): while
+  // the speaking face stands AND the bridge carries a sync
+  // (the say road published the line's envelope and its
+  // element's clock at the proven start), this loop steers
+  // the clip by the plan speechSync.ts decides, every frame:
+  // through the line's silent gaps the clip parks, paused, on
+  // a closed-mouth frame of its own measured profile; while
+  // speech sounds it plays at the envelope energy's pace, its
+  // phase integrated from the audio element's own clock so
+  // it never drifts ahead of or behind the words. No sync
+  // (the engine road publishes none) — the clip free-runs as
+  // it always has. The standing clip effect above may wake a
+  // parked clip for a frame (its tap retry); this loop, which
+  // runs every frame, parks it again within the frame — the
+  // sync is the authority while it stands.
+  useEffect(() => {
+    if (kind !== "speaking" || !bridge) return;
+    const el = videoRef.current;
+    if (!el) return;
+    let raf = 0;
+    let last = performance.now();
+    let phase: number | null = null;
+    let holding = false;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+      last = now;
+      const sync = bridge.getSpeechSync();
+      if (!sync) {
+        phase = null;
+        holding = false;
+        return;
+      }
+      const t = sync.clock();
+      if (t < 0) return;
+      if (phase === null) phase = el.currentTime;
+      const plan = planSpeechSync({
+        level: envelopeLevelAt(sync.envelope, t),
+        clipTime: el.currentTime,
+        dt,
+        phase,
+      });
+      phase = plan.phase;
+      if (plan.holdAt !== null) {
+        if (!holding || Math.abs(el.currentTime - plan.holdAt) > 0.05) {
+          try {
+            el.currentTime = plan.holdAt;
+          } catch {
+            /* a seek the surface refuses leaves the frame standing */
+          }
+        }
+        if (!el.paused) el.pause();
+        holding = true;
+        return;
+      }
+      holding = false;
+      if (plan.seekTo !== null) {
+        try {
+          el.currentTime = plan.seekTo;
+        } catch {
+          /* the rate steering below still closes the drift */
+        }
+      }
+      try {
+        el.playbackRate = plan.rate;
+      } catch {
+        /* an element that refuses a rate keeps its own pace */
+      }
+      if (el.paused) {
+        try {
+          const attempt = el.play();
+          if (attempt) attempt.catch(() => undefined);
+        } catch {
+          /* a refused wake leaves the poster; the next frame retries */
+        }
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      try {
+        el.playbackRate = 1;
+      } catch {
+        /* nothing to restore on a surface that refused the rate */
+      }
+    };
+  }, [kind, bridge, asset.video]);
 
   return (
     <div className="osiris-presence">

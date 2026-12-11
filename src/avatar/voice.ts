@@ -1,6 +1,12 @@
 import type { AvatarBridge } from "./AvatarBridge";
 import { requestElevenLabsAudio } from "./elevenlabs.server";
 import {
+  blessedSayRoadElement,
+  primeSayRoadAudio,
+  sayRoadContext,
+  setSayRoadElementBusy,
+} from "./sayRoadAudio";
+import {
   configureSpeechUtterance,
   currentSpeechVoices,
   loadSpeechVolume,
@@ -39,6 +45,20 @@ type VoiceOptions = {
    * reply volume (conversationMode.ts).
    */
   volumeScale?: number;
+  /**
+   * THE SEAT'S OWN PROVIDER DRIVES THE SPEAKING MARK
+   * (owner field report 2026-12-11 ~06:55 CST): the seat's
+   * provider — and only it — raises the bridge's SPEAKING
+   * state, and only at a line's PROVEN start (the say
+   * element's 'playing', the engine utterance's start), never
+   * when the line is merely handed over. A line held at the
+   * gesture gate or deferred to his next touch raises
+   * nothing: the face no longer talks in silence while he
+   * waits to click. A second provider on the same bridge
+   * (the conversation listener's soft acknowledgments) leaves
+   * this unset and never touches the mark.
+   */
+  drivesSeatState?: boolean;
 };
 
 export function createVoiceProvider(
@@ -48,6 +68,19 @@ export function createVoiceProvider(
   const voiceId = options.voiceId ?? import.meta.env["VITE_ELEVENLABS_VOICE_ID"];
   const speakerGender = options.speakerGender ?? "male";
   const volumeScale = Math.min(1, Math.max(0, options.volumeScale ?? 1));
+  const drivesSeatState = options.drivesSeatState ?? false;
+  // The proven start, marked on the bridge by the seat's own
+  // provider only (see VoiceOptions.drivesSeatState): every
+  // road calls this at the exact moment sound verifiably
+  // begins, and no road calls it before.
+  const noteProvenStart = () => {
+    if (!drivesSeatState) return;
+    try {
+      bridge.setState("SPEAKING");
+    } catch {
+      /* the mark must never cost the line */
+    }
+  };
   // Engines publish their voice lists late; warm the cache now so
   // the first spoken line already carries the gods' voice.
   warmSpeechVoices();
@@ -157,6 +190,15 @@ export function createVoiceProvider(
   // the prime are unaffected (a volume-0 utterance says nothing).
   try {
     const unlock = () => {
+      // THE SAY ROAD'S OWN PRIME rides every gesture too
+      // (owner field report 2026-12-11 ~06:55 CST): the
+      // module primer (sayRoadAudio.ts) stands from the
+      // landing gate, but the gesture that reaches THIS
+      // provider primes the road's exact element and context
+      // again in the same task — the flush below hands the
+      // held line to the say road inside this gesture, and
+      // the road it meets is already blessed by it.
+      primeSayRoadAudio();
       try {
         const warm = new AudioContext();
         void warm
@@ -242,6 +284,38 @@ export function createVoiceProvider(
   let audio: HTMLAudioElement | null = null;
   let audioContext: AudioContext | null = null;
   let objectUrl: string | null = null;
+  // THE SHARED STAGE'S PER-LINE WIRING (sayRoadAudio.ts): a
+  // media-element source may be created only once per element
+  // per context, so sources are cached by element; the gain
+  // is per line and is disconnected with it. The shared
+  // context itself is NEVER closed by a line — it belongs to
+  // the document, primed at his first touch and reused by
+  // every line after.
+  const elementSources = new WeakMap<
+    HTMLAudioElement,
+    MediaElementAudioSourceNode
+  >();
+  let lineGain: GainNode | null = null;
+  // The envelope this provider currently holds on the bridge
+  // as the speech sync (Fix: the talking clip's drive) — its
+  // identity is the clear key, so this provider only ever
+  // tears down its own sync.
+  let publishedSync: Float32Array | null = null;
+  const publishSpeechSync = (
+    envelope: Promise<Float32Array | null>,
+    element: HTMLAudioElement,
+    gen: number,
+  ) => {
+    void envelope.then((env) => {
+      if (!env || gen !== generation) return;
+      publishedSync = env;
+      try {
+        bridge.setSpeechSync(env, () => element.currentTime);
+      } catch {
+        /* the sync must never cost the line */
+      }
+    });
+  };
   let utterance: SpeechSynthesisUtterance | null = null;
   let animationFrame = 0;
   let generation = 0;
@@ -258,20 +332,39 @@ export function createVoiceProvider(
     stopSampling?.();
     stopSampling = null;
     bridge.disconnectAudioSource();
+    if (publishedSync) {
+      try {
+        bridge.clearSpeechSync(publishedSync);
+      } catch {
+        /* the teardown must never cost the next line */
+      }
+      publishedSync = null;
+    }
+    if (lineGain) {
+      try {
+        lineGain.disconnect();
+      } catch {
+        /* a gain that cannot disconnect is simply left silent */
+      }
+      lineGain = null;
+    }
     if (audio) {
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
       audio = null;
     }
+    setSayRoadElementBusy(false);
     if (objectUrl) {
       URL.revokeObjectURL(objectUrl);
       objectUrl = null;
     }
-    if (audioContext) {
-      void audioContext.close();
-      audioContext = null;
-    }
+    // The shared context is NOT closed: it is the document's
+    // one say-road stage (sayRoadAudio.ts), primed at his
+    // first touch; closing it would un-prime the road for the
+    // next line — the very defect this pass repairs. The
+    // reference is simply dropped.
+    audioContext = null;
   };
 
   /**
@@ -527,6 +620,15 @@ export function createVoiceProvider(
         finish();
         return;
       }
+      // An engine that offers no events at all keeps the
+      // timed road (the standing doctrine below) — and the
+      // timed road's start is the only proof such an engine
+      // can give, so the seat's mark rises with it. An engine
+      // WITH events proves itself on the start event alone;
+      // nothing is marked here for it.
+      if (utterance && typeof utterance.addEventListener !== "function") {
+        noteProvenStart();
+      }
 
       try {
         utterance.addEventListener?.("start", () => {
@@ -536,6 +638,10 @@ export function createVoiceProvider(
           // roads may carry later lines, and no line ever
           // needs the deferral again.
           enginePrimed = true;
+          // The seat's SPEAKING mark rises HERE — at the
+          // proven start, not at the hand-over (owner field
+          // report 2026-12-11 ~06:55 CST).
+          noteProvenStart();
         });
         utterance.addEventListener?.("error", () => {
           engineFailed = true;
@@ -626,7 +732,7 @@ export function createVoiceProvider(
    * than the raw file on phone speakers.
    *
    * SUSPENDED-CONTEXT GUARD (owner defect 2026-11-22): before the
-   * operator's first interaction the browser holds every new
+   * operator's first interaction the browser holds every
    * AudioContext "suspended", and resume() can stay pending forever
    * without a gesture. The old code awaited resume() with no bound —
    * a line spoken before any click could hang the whole speak()
@@ -634,9 +740,12 @@ export function createVoiceProvider(
    * into a suspended graph it outputs silence even while "playing".
    * So: try to resume with a short bound; only wire the element
    * into the graph when the context is actually running. When it
-   * isn't, close the context untouched and return false — the
-   * caller plays the element directly, at full volume, through its
-   * own output. Returns true when the staged graph carries it.
+   * isn't, return false — the caller plays the element directly,
+   * at full volume, through its own output. Returns true when the
+   * staged graph carries it. (The context is now the shared
+   * say-road stage — sayRoadAudio.ts — resumed inside his first
+   * touch anywhere, so the guard is the rare road, not the
+   * standing one; the shared context is never closed here.)
    */
   const stageAudio = async (element: HTMLAudioElement): Promise<boolean> => {
     // The provider's scale rides the gain when the graph
@@ -644,10 +753,18 @@ export function createVoiceProvider(
     // playing directly carries it on its own volume instead —
     // one application per road, never two.
     element.volume = 1;
-    let context: AudioContext;
-    try {
-      context = new AudioContext();
-    } catch {
+    // THE STAGE IS THE SHARED ONE (owner field report
+    // 2026-12-11 ~06:55 CST): the context is the document's
+    // own say-road context (sayRoadAudio.ts), resumed inside
+    // his first touch anywhere — the gate taps included — so
+    // by the time a line stages, the graph stands RUNNING
+    // instead of being born suspended per line and racing its
+    // own resume. The suspended guard below stands for the
+    // surfaces where no touch has landed yet: the element
+    // then plays direct, and the context is left untouched
+    // for the primer to wake — never closed, never replaced.
+    const context = sayRoadContext();
+    if (!context) {
       element.volume = volumeScale;
       return false;
     }
@@ -660,16 +777,30 @@ export function createVoiceProvider(
       /* a rejected resume lands in the state check below */
     }
     if (context.state !== "running") {
-      void context.close().catch(() => undefined);
       element.volume = volumeScale;
       return false;
     }
     audioContext = context;
-    const source = context.createMediaElementSource(element);
+    let source = elementSources.get(element);
+    if (!source) {
+      try {
+        source = context.createMediaElementSource(element);
+      } catch {
+        element.volume = volumeScale;
+        return false;
+      }
+      elementSources.set(element, source);
+    }
+    try {
+      source.disconnect();
+    } catch {
+      /* a source that cannot disconnect keeps only its old gain, silent */
+    }
     const gain = context.createGain();
     gain.gain.value = speechAudioGain() * volumeScale;
     source.connect(gain);
     bridge.connectAudioSource(gain);
+    lineGain = gain;
     return true;
   };
 
@@ -882,7 +1013,24 @@ export function createVoiceProvider(
     // the mouth's cue sheet, already warm.
     const envelope = computeSpeechEnvelope(blob);
     objectUrl = URL.createObjectURL(blob);
-    audio = new Audio(objectUrl);
+    // THE LINE RIDES THE SHARED ELEMENT (owner field report
+    // 2026-12-11 ~06:55 CST): the element his first touch
+    // blessed — at the gate, at the sign-in, anywhere — is
+    // the element the line sounds through, so a line the page
+    // initiates is heard without a fresh tap on the stage.
+    // A surface with no shared element (no Audio on it) keeps
+    // the per-line element it always had. The prime's mute
+    // never survives into a line: the element is unmuted and
+    // marked busy, so a mid-line tap's prime leaves it alone.
+    const shared = blessedSayRoadElement();
+    if (shared) {
+      setSayRoadElementBusy(true);
+      shared.muted = false;
+      shared.src = objectUrl;
+      audio = shared;
+    } else {
+      audio = new Audio(objectUrl);
+    }
     const staged = await stageAudio(audio);
     if (gen !== generation) return;
     const element = audio;
@@ -892,6 +1040,13 @@ export function createVoiceProvider(
     // generated voice. From here the line is speaking for
     // exactly the audio's own length.
     audioProven = true;
+    // The seat's SPEAKING mark rises at this proven start —
+    // and the line's envelope goes on the bridge as the
+    // speech sync, so the talking clip rides THIS line's own
+    // envelope on THIS element's clock (owner verdict
+    // 2026-12-11 ~06:59 CST).
+    noteProvenStart();
+    publishSpeechSync(envelope, element, gen);
     if (staged) startStagedSampling(gen);
     else driveLevelFromElement(element, gen, envelope);
     await waitForAudioEnd(element, gen);
@@ -931,7 +1086,18 @@ export function createVoiceProvider(
         const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
         const audioBlob = new Blob([bytes], { type: contentType });
         objectUrl = URL.createObjectURL(audioBlob);
-        audio = new Audio(objectUrl);
+        // The shared blessed element carries this road too
+        // (see speakWithSay): one element, primed at his
+        // first touch anywhere, for every generated line.
+        const sharedEl = blessedSayRoadElement();
+        if (sharedEl) {
+          setSayRoadElementBusy(true);
+          sharedEl.muted = false;
+          sharedEl.src = objectUrl;
+          audio = sharedEl;
+        } else {
+          audio = new Audio(objectUrl);
+        }
         // The mouth's supply on this road too (the say road's
         // law, 2026-12-10): staged, the provider samples the
         // analyser for the line's length; direct, the audio's
@@ -956,6 +1122,12 @@ export function createVoiceProvider(
           speakWithBrowser(text, onEnded);
         };
         await audio.play();
+        if (currentGeneration !== generation) return;
+        // play() resolving is this road's proven start: the
+        // seat's mark rises, and the line's envelope goes on
+        // the bridge as the speech sync, as on the say road.
+        noteProvenStart();
+        publishSpeechSync(envelope, element, currentGeneration);
       } catch (error) {
         if (currentGeneration !== generation) return;
         clearAudio();
@@ -1022,6 +1194,17 @@ export function createVoiceProvider(
     },
     stop() {
       generation += 1;
+      // The seat's mark stands down with the line (the
+      // driving provider only, see noteProvenStart): a stop
+      // that lands mid-line never leaves SPEAKING standing
+      // over silence.
+      if (drivesSeatState) {
+        try {
+          if (bridge.state === "SPEAKING") bridge.setState("LISTENING");
+        } catch {
+          /* the stand-down must never cost the stop */
+        }
+      }
       if (deferTimer) {
         window.clearTimeout(deferTimer);
         deferTimer = 0;

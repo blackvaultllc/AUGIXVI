@@ -7230,6 +7230,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             <OsirisSeatMedallion
               ready={ready}
               avatarState={state}
+              bridge={bridgeRef.current}
               chromeHidden={clearScreen}
               voiceListening={voiceListening && !conversationSleeping}
               acting={presenting}

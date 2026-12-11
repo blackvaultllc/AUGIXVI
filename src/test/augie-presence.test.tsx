@@ -4,7 +4,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Eye } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AugiePresence } from "@/avatar/AugiePresence";
+import { AvatarBridge } from "@/avatar/AvatarBridge";
 import { CommandBox } from "@/avatar/CommandBox";
+import {
+  SPEAKING_CLIP_FPS,
+  SPEAKING_CLIP_OPENNESS,
+} from "@/avatar/speakingClipProfile";
+import { nearestClosedClipTime } from "@/avatar/speechSync";
 import {
   MILESTONE_FLASH_MS,
   PRESENCE_ASSETS,
@@ -339,5 +345,83 @@ describe("CommandBox — the Captain's own window carries no god", () => {
     expect(source).not.toContain("presence?:");
     expect(source).not.toContain("avatar-command-box__console");
     expect(source).not.toContain("__console");
+  });
+});
+
+describe("the speech sync — the talking clip rides the line, not its own loop (owner verdict 2026-12-11 ~06:59 CST)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a silent gap in the line parks the clip, paused, on a closed-mouth frame of its own profile", () => {
+    const bridge = new AvatarBridge();
+    // Ten seconds of measured silence on the line's envelope.
+    bridge.setSpeechSync(new Float32Array(500), () => 1.0);
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        bridge={bridge}
+      />,
+    );
+    const video = container.querySelector("video")!;
+    // The clip stands mid-loop when the gap arrives.
+    video.currentTime = 5.0;
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    // It has been parked on the nearest closed frame to where
+    // it stood — the mouth shut for the gap's whole length.
+    const parked = nearestClosedClipTime(5.0);
+    expect(video.currentTime).toBeCloseTo(parked, 2);
+    const frame = Math.round(parked * SPEAKING_CLIP_FPS);
+    expect(SPEAKING_CLIP_OPENNESS[frame]).toBeLessThanOrEqual(0.08);
+    expect(video.paused).toBe(true);
+  });
+
+  it("while speech sounds, the clip plays at the envelope energy's pace — faster than its free run", () => {
+    const bridge = new AvatarBridge();
+    const envelope = new Float32Array(500).fill(0.5); // emphatic speech
+    bridge.setSpeechSync(envelope, () => 1.0);
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        bridge={bridge}
+      />,
+    );
+    const video = container.querySelector("video")!;
+    video.currentTime = 5.0;
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(video.playbackRate).toBeGreaterThan(1.2);
+  });
+
+  it("with no sync published (the engine road), the clip free-runs untouched", () => {
+    const bridge = new AvatarBridge();
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        bridge={bridge}
+      />,
+    );
+    const video = container.querySelector("video")!;
+    video.currentTime = 5.0;
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    expect(video.playbackRate).toBe(1);
+    expect(video.currentTime).toBe(5.0);
   });
 });
