@@ -92,6 +92,21 @@ export function presenceKindFor(signals: PresenceSignals): AugiePresenceKind {
 
 export const PRESENCE_POSTER = "/augie-presence/still.webp";
 
+/**
+ * EYE LOCK (owner's ruling, 2026-12-11): the talking face's eyes —
+ * bright blue, alive — are the seat's one eye look. His field report
+ * caught the eyes changing at the speech transition (the standing
+ * figure carried dark navy mechanical lenses; the speaking clip
+ * carries living blue irises). The still and the idle / working /
+ * milestone / making clips were re-treated frame by frame so every
+ * state carries the same bright living eyes: a round iris disc
+ * cropped by the lids, painted only inside the lens — face,
+ * headdress, sun disk and ankh untouched, verified by a per-frame
+ * diff (zero change outside the eye boxes). speaking.mp4 itself is
+ * approved as it stands and was NOT modified. Closed-eye frames
+ * (blinks, downcast lids) keep their gold lids — there is no lens
+ * to carry there.
+ */
 export const PRESENCE_ASSETS: Record<AugiePresenceKind, { video: string; label: string }> = {
   connecting: { video: "/augie-presence/idle.mp4", label: "connecting" },
   idle: { video: "/augie-presence/idle.mp4", label: "idle" },
