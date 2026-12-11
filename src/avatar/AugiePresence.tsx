@@ -3,9 +3,19 @@ import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import {
   MILESTONE_FLASH_MS,
   PRESENCE_ASSETS,
-  PRESENCE_POSTER,
   presenceKindFor,
 } from "./presenceState";
+import {
+  SPEAKING_CLIP_DURATION,
+  SPEAKING_CLIP_FPS,
+  SPEAKING_CLIP_OPENNESS,
+} from "./speakingClipProfile";
+import {
+  SPEAKING_FRAME_HEIGHT,
+  SPEAKING_FRAME_WIDTH,
+  SPEAKING_SHEET_URLS,
+  speakingFrameSource,
+} from "./mattedSpeaking";
 import { envelopeLevelAt, planSpeechSync } from "./speechSync";
 import { holdRainPriority } from "./rainPriority";
 
@@ -156,225 +166,125 @@ export function AugiePresence({
   });
   const asset = PRESENCE_ASSETS[kind];
 
-  // THE OVERLAY IS GONE — THE CLIP'S OWN MOUTH MOVES (owner
-  // field report 2026-12-11 ~02:40 CST, on the deployed
-  // build: "The math you made moves by itself but it's not
-  // on the avatar and it's really big and scary. It doesn't
-  // match the mouth on the avatar at all."): the level-driven
-  // mouth layer that stood over the old speaking clip (built
-  // 2026-12-10, passes 2888098 + 1efa5ef) is REMOVED whole —
-  // the element, its stylesheet block, and this drive wiring
-  // with it. No drawn or overlaid mouth stands on this face
-  // in any state, at any size, ever again. In its place the
-  // speaking state carries a REAL TALKING CLIP: speaking.mp4
-  // was regenerated from his own canonical still
-  // (public/augie-presence/still.webp) by the image-to-video
-  // road, so the mouth that opens and closes is the picture's
-  // own — varied, uneven rhythm, small head and eye life,
-  // the same face and dress, black ground. Frame audit
-  // (2026-12-11, frames at 1s/3s/5s/7s): mouth parted at 1s,
-  // closed through a blink at 3s, genuinely open at 5s,
-  // closed at 7s; first and last frames stand in the same
-  // resting pose, so the loop is seamless. The speaking kind
-  // stands exactly while the say-road line sounds (the stage
-  // holds SPEAKING for the audio's playing→ended span), so
-  // the clip stands for exactly the line's length, as before.
+  // THE MATTED FIGURE (owner order 2026-12-11 ~10:00 CST —
+  // the command deck format: "the Matrix inside Osiris's own
+  // container box"): his clips stood on baked black, so his
+  // box read black though it carries no ground of its own.
+  // The clips are now CUT OUT of the black — the matting road
+  // proven on Ma'at's milestone clip: every frame's ground
+  // became alpha, the figure's own pixels untouched (his
+  // face, his mouth, his eyes exactly as the clips carried
+  // them — the speaking clip's motion is the same motion,
+  // only its ground changed). The standing states ride
+  // animated WebP (matted/, presenceState.ts's image road);
+  // the seat's speaking face rides the sprite sheets
+  // (mattedSpeaking.ts) on a canvas, so the speech sync below
+  // steers the matted frames with the same plan that steered
+  // the video. Over the transparency, the stage's ONE rain
+  // falls inside his box behind and around him — the same
+  // canvas, the same streams, continuous across the box's
+  // edge (the standing one-rain law of the seat).
+  //
+  // THE OVERLAY IS STILL GONE (owner field report 2026-12-11
+  // ~02:40 CST — the drawn mouth layer was rejected outright):
+  // no drawn or overlaid mouth stands on this face in any
+  // state, at any size, ever. The mouth that moves is the
+  // picture's own, in the matted frames as in the clip.
 
-  // THE CLIP MUST ACTUALLY PLAY (owner field report 2026-12-09
-  // ~22:07 CST — "he doesn't have any animations"): the clips
-  // themselves are sound (H.264, 24fps, 120 frames — probed),
-  // and the element carries autoPlay/muted/playsInline, but
-  // the JSX muted prop sets the ATTRIBUTE while iOS Safari
-  // judges autoplay by the muted PROPERTY, which can stand
-  // false under it — a refused autoplay leaves the poster (a
-  // still) standing where the animation should be. So every
-  // clip change sets the property directly and calls play()
-  // on the element itself; a refusal is swallowed here (the
-  // poster stands, nothing breaks) and his first touch on the
-  // page retries the standing clip, the one road a refused
-  // autoplay cannot refuse.
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    el.muted = true;
-    el.defaultMuted = true;
-    const tryPlay = () => {
-      try {
-        const attempt = el.play();
-        if (attempt) attempt.catch(() => undefined);
-      } catch {
-        /* an engine that refuses outright keeps the poster */
-      }
-    };
-    tryPlay();
-    // THE STANDING CLIP HEALS ITSELF (owner field report
-    // 2026-12-10 ~01:52 CST): a play() issued at the swap can
-    // be interrupted by the incoming clip's own load — the
-    // promise settles, the refusal is swallowed above, and
-    // until now only his next touch retried it, so a clip
-    // could stand frozen at its first frame for a whole
-    // spoken line. The clip now retries itself: when its
-    // data can play, and once more on a short bound if it
-    // still stands paused. A clip already playing shrugs
-    // both off (play() on a playing element is a no-op).
-    el.addEventListener("canplay", tryPlay);
-    const retry = window.setTimeout(() => {
-      if (el.paused) tryPlay();
-    }, 900);
-    window.addEventListener("pointerdown", tryPlay);
-    return () => {
-      el.removeEventListener("canplay", tryPlay);
-      window.clearTimeout(retry);
-      window.removeEventListener("pointerdown", tryPlay);
-    };
-  }, [asset.video]);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [sheetLive, setSheetLive] = useState(false);
 
-  // THE SPEECH SYNC — THE CLIP RIDES THE LINE (owner verdict
-  // 2026-12-11 ~06:59 CST — "mouth is getting there, it opens
-  // great, just needs to sync more when he is talking"): while
-  // the speaking face stands AND the bridge carries a sync
-  // (the say road published the line's envelope and its
-  // element's clock at the proven start), this loop steers
-  // the clip by the plan speechSync.ts decides, every frame:
-  // through the line's silent gaps the clip parks, paused, on
-  // a closed-mouth frame of its own measured profile; while
-  // speech sounds it plays at the envelope energy's pace, its
-  // phase integrated from the audio element's own clock so
-  // it never drifts ahead of or behind the words. No sync
-  // (the engine road publishes none) — the clip free-runs as
-  // it always has. The standing clip effect above may wake a
-  // parked clip for a frame (its tap retry); this loop, which
-  // runs every frame, parks it again within the frame — the
-  // sync is the authority while it stands.
+  // THE SPEECH SYNC — THE MATTED FRAMES RIDE THE LINE (owner
+  // verdict 2026-12-11 ~06:59 CST — "it opens great, just
+  // needs to sync more when he is talking"): the drive the
+  // video element rode, carried to the canvas. speechSync.ts
+  // still decides — the envelope at the audio element's own
+  // clock, silence parking the phase on the nearest
+  // closed-mouth frame, speech advancing the phase at the
+  // energy's pace — and the canvas draws the frame the plan's
+  // phase names. Drawing is the cheap road the phone asked
+  // for (the fbc7955 smoothness pass): one drawImage when the
+  // frame index changes, nothing written to any media
+  // pipeline, no decoder in the loop. No sync published (the
+  // engine road) — the phase free-runs at the clip's own
+  // pace, as it always has. Until the first sheet frame
+  // draws, the free-running matted image stands under the
+  // canvas; the moment a sheet frame lands, it steps aside.
   useEffect(() => {
     if (kind !== "speaking" || !bridge) return;
-    const el = videoRef.current;
-    if (!el) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const sheets = loadSpeakingSheets();
     let raf = 0;
     let last = performance.now();
     let phase: number | null = null;
-    // THE DRIVE, TUNED FOR THE PHONE (owner field report
-    // 2026-12-11 ~09:00 CST — "he's acting a little
-    // glitchy"): the first drive wrote to the element every
-    // frame — a fresh playbackRate on every tick, a seek and
-    // a pause the instant a gap opened, a play the instant it
-    // closed — and the media pipeline paid for every write:
-    // the rig measured speaking at ~46fps with the sync live
-    // against a clean 60 with the clip free-running. The plan
-    // is unchanged (speechSync.ts decides, as before); what
-    // changed is how its orders reach the element:
-    //  - the rate is written only when it has genuinely moved
-    //    (a 0.15 step) and never faster than a 0.15 slew per
-    //    write, so the pipeline re-times in a few calm steps
-    //    instead of sixty anxious ones a second;
-    //  - a gap parks in two stages: the pause lands on the
-    //    second silent frame (a breath shorter than that
-    //    never touches the element at all), and the seek to
-    //    the closed frame lands once, on the fifth, while the
-    //    element already stands paused — a paused seek shows
-    //    one frame; a playing seek flushes the decoder. A
-    //    real gap still ends parked on the closed mouth for
-    //    its whole length; the mouth still never moves while
-    //    no sound leaves the device.
-    let appliedRate = 1;
-    let silentFrames = 0;
-    let parked = false;
+    let drawnFrame = -1;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const now = performance.now();
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
       const sync = bridge.getSpeechSync();
-      if (!sync) {
-        phase = null;
-        silentFrames = 0;
-        parked = false;
-        return;
+      if (sync) {
+        const t = sync.clock();
+        if (t < 0) return;
+        if (phase === null) phase = 0;
+        const plan = planSpeechSync({
+          level: envelopeLevelAt(sync.envelope, t),
+          clipTime: phase,
+          dt,
+          phase,
+        });
+        phase = plan.phase;
+      } else {
+        if (phase === null) phase = 0;
+        phase = (phase + dt) % SPEAKING_CLIP_DURATION;
       }
-      const t = sync.clock();
-      if (t < 0) return;
-      if (phase === null) phase = el.currentTime;
-      const plan = planSpeechSync({
-        level: envelopeLevelAt(sync.envelope, t),
-        clipTime: el.currentTime,
-        dt,
-        phase,
-      });
-      phase = plan.phase;
-      if (plan.holdAt !== null) {
-        silentFrames++;
-        if (silentFrames >= 2 && !el.paused) el.pause();
-        if (silentFrames >= 5 && !parked) {
-          parked = true;
-          if (Math.abs(el.currentTime - plan.holdAt) > 0.05) {
-            try {
-              el.currentTime = plan.holdAt;
-            } catch {
-              /* a seek the surface refuses leaves the frame standing */
-            }
-          }
-        }
-        return;
+      const frame =
+        Math.floor(phase * SPEAKING_CLIP_FPS) % SPEAKING_CLIP_OPENNESS.length;
+      if (frame === drawnFrame) return;
+      drawnFrame = frame;
+      canvas.dataset.clipFrame = String(frame);
+      let ctx: CanvasRenderingContext2D | null = null;
+      try {
+        ctx = canvas.getContext("2d");
+      } catch {
+        /* a surface with no 2d road keeps the standing image */
       }
-      silentFrames = 0;
-      parked = false;
-      if (plan.seekTo !== null) {
-        try {
-          el.currentTime = plan.seekTo;
-        } catch {
-          /* the rate steering below still closes the drift */
-        }
-      }
-      if (Math.abs(plan.rate - appliedRate) >= 0.15) {
-        const stepped = Math.max(
-          appliedRate - 0.15,
-          Math.min(appliedRate + 0.15, plan.rate),
-        );
-        try {
-          el.playbackRate = stepped;
-          appliedRate = stepped;
-        } catch {
-          /* an element that refuses a rate keeps its own pace */
-        }
-      }
-      if (el.paused) {
-        try {
-          const attempt = el.play();
-          if (attempt) attempt.catch(() => undefined);
-        } catch {
-          /* a refused wake leaves the poster; the next frame retries */
-        }
-      }
+      if (!ctx) return;
+      const { sheet, sx, sy } = speakingFrameSource(frame);
+      const img = sheets[sheet];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      ctx.clearRect(0, 0, SPEAKING_FRAME_WIDTH, SPEAKING_FRAME_HEIGHT);
+      ctx.drawImage(
+        img,
+        sx,
+        sy,
+        SPEAKING_FRAME_WIDTH,
+        SPEAKING_FRAME_HEIGHT,
+        0,
+        0,
+        SPEAKING_FRAME_WIDTH,
+        SPEAKING_FRAME_HEIGHT,
+      );
+      setSheetLive(true);
     };
     raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      try {
-        el.playbackRate = 1;
-      } catch {
-        /* nothing to restore on a surface that refused the rate */
-      }
-    };
-  }, [kind, bridge, asset.video]);
+    return () => cancelAnimationFrame(raf);
+  }, [kind, bridge]);
 
   // HIS PRIORITY OVER THE RAIN (the standing law of
-  // rainPriority.ts, carried to the seat that now stands:
-  // while the figure is in real motion the rain yields, so
-  // the frame's budget is his first). Ma'at's face has held
-  // this hold for her own motion since 2026-12-09; Osiris's
-  // seat never took it, so while he spoke the phone rain
-  // kept its full cadence and spent against his mouth. The
-  // stage seat — the render that carries the bridge — now
-  // holds it for exactly his speaking span; the panel and
-  // gate faces (no bridge) never hold it. On the phone the
-  // yield is the cadence step the standing law already
-  // names (the trim's ~33ms to the ladder's 50ms); the
-  // rain's design is never touched.
+  // rainPriority.ts): while the figure is in real motion the
+  // rain yields, so the frame's budget is his first. The
+  // stage seat — the render that carries the bridge — holds
+  // it for exactly his speaking span; the panel and gate
+  // faces (no bridge) never hold it.
   useEffect(() => {
     if (kind !== "speaking" || !bridge) return;
     return holdRainPriority();
   }, [kind, bridge]);
+
+  const seatSpeaking = kind === "speaking" && !!bridge;
 
   return (
     <div className="osiris-presence">
@@ -390,19 +300,25 @@ export function AugiePresence({
         aria-label={`Osiris — the construct, ${asset.label}`}
         title={`Osiris — the construct, ${asset.label}`}
       >
-        <video
-          key={asset.video}
-          ref={videoRef}
-          className="augie-presence__video"
-          src={asset.video}
-          poster={PRESENCE_POSTER}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-        />
+        {(!seatSpeaking || !sheetLive) && (
+          <img
+            className="augie-presence__image"
+            src={asset.image}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+          />
+        )}
+        {seatSpeaking && (
+          <canvas
+            ref={canvasRef}
+            className="augie-presence__canvas"
+            width={SPEAKING_FRAME_WIDTH}
+            height={SPEAKING_FRAME_HEIGHT}
+            data-clip-frame="0"
+            aria-hidden="true"
+          />
+        )}
       </div>
       {captioned && (
         <span className="osiris-presence__caption" aria-hidden="true">
@@ -411,4 +327,18 @@ export function AugiePresence({
       )}
     </div>
   );
+}
+
+/** The speaking sheets, loaded once and kept — five images
+ *  for the seat's whole life on the page. */
+const speakingSheetCache: HTMLImageElement[] = [];
+function loadSpeakingSheets(): HTMLImageElement[] {
+  if (speakingSheetCache.length === 0 && typeof Image !== "undefined") {
+    for (const url of SPEAKING_SHEET_URLS) {
+      const img = new Image();
+      img.src = url;
+      speakingSheetCache.push(img);
+    }
+  }
+  return speakingSheetCache;
 }

@@ -68,7 +68,12 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
 
   it("his figure is AugiePresence — his own clips and still, caption suppressed", () => {
     const html = renderSeat();
-    expect(html).toContain("/augie-presence/still.webp");
+    // THE MATTED FIGURE (owner order 2026-12-11 ~10:00 CST):
+    // his face in the seat is his own matted image now — the
+    // still-poster form this pin used to read died with the
+    // video element; the law it guards (his figure, his
+    // assets, never Ma'at's) stands unchanged.
+    expect(html).toContain("/augie-presence/matted/idle.webp");
     expect(html).not.toContain("/maat-presence");
     expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("Truth, Balance, Order");

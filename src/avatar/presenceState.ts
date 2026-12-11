@@ -157,14 +157,17 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * of the painted iris anchor, and with the paint gone there is
  * nothing honest to move — dropped, not rebuilt.
  */
-export const PRESENCE_ASSETS: Record<AugiePresenceKind, { video: string; label: string }> = {
-  connecting: { video: "/augie-presence/idle.mp4", label: "connecting" },
-  idle: { video: "/augie-presence/idle.mp4", label: "idle" },
-  working: { video: "/augie-presence/working.mp4", label: "working" },
-  speaking: { video: "/augie-presence/speaking.mp4", label: "speaking" },
-  making: { video: "/augie-presence/making.mp4", label: "making something" },
-  waiting: { video: "/augie-presence/working.mp4", label: "waiting" },
-  milestone: { video: "/augie-presence/milestone.mp4", label: "done" },
+export const PRESENCE_ASSETS: Record<
+  AugiePresenceKind,
+  { video: string; image: string; label: string }
+> = {
+  connecting: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "connecting" },
+  idle: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "idle" },
+  working: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "working" },
+  speaking: { video: "/augie-presence/speaking.mp4", image: "/augie-presence/matted/speaking.webp", label: "speaking" },
+  making: { video: "/augie-presence/making.mp4", image: "/augie-presence/matted/making.webp", label: "making something" },
+  waiting: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "waiting" },
+  milestone: { video: "/augie-presence/milestone.mp4", image: "/augie-presence/matted/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

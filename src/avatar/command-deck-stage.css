@@ -1,0 +1,321 @@
+/* ================================================================
+   THE COMMAND DECK STAGE (owner order 2026-12-11 ~10:00 CST):
+   the stage takes the format of his dashboard pictures — the
+   Office Command Deck's format stood around the living seat:
+   status tiles across the top, system meters left, warnings
+   right, and the large central core display whose container
+   is Osiris's own box. One format, two sizes (PC and phone).
+   The dress follows the cybernetic polish law: near-solid
+   warm black, defined gold frames, plate heads.
+
+   THE MATTED FIGURE: the presence media rules at the foot —
+   his clips are cut out of their black now (AugiePresence),
+   so the image and the canvas fill his face's box the way
+   the video did, and the stage's one rain falls inside the
+   box behind him.
+
+   The frame is chrome: pointer-events none throughout, and
+   AvatarStage renders it only while the chrome stands (the
+   clean screen hides it with everything else). No rule here
+   moves a measured box of the standing stage — the frame
+   occupies the stage's open ground around the seat.
+   ================================================================ */
+
+.avatar-stage .stage-deck {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 290px 1fr 290px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "tiles tiles tiles"
+    "meters core warnings";
+  padding: 4.6rem 1rem 7.5rem;
+  gap: 0.8rem;
+  pointer-events: none;
+}
+
+.avatar-stage .stage-deck__tiles {
+  grid-area: tiles;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.avatar-stage .stage-deck__tile {
+  min-width: 8.2rem;
+  padding: 0.45rem 0.8rem 0.4rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 0.55rem;
+  background: rgb(5 6 4 / 94%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 60%),
+    inset 0 0 0 2px rgb(212 175 55 / 15%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+.avatar-stage .stage-deck__tile-value {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f5e7bd;
+  white-space: nowrap;
+}
+.avatar-stage .stage-deck__tile-label {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  color: rgb(255 217 77 / 85%);
+}
+
+.avatar-stage .stage-deck__panel {
+  align-self: center;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 0.7rem;
+  background: rgb(5 6 4 / 95%);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 60%),
+    inset 0 0 0 2px rgb(212 175 55 / 14%),
+    0 16px 40px rgb(0 0 0 / 50%);
+}
+.avatar-stage .stage-deck__meters {
+  grid-area: meters;
+}
+.avatar-stage .stage-deck__warnings {
+  grid-area: warnings;
+}
+.avatar-stage .stage-deck__heading {
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid rgb(255 217 77 / 35%);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffd94d;
+}
+
+.avatar-stage .stage-deck__meter {
+  display: grid;
+  grid-template-columns: 5.6rem 1fr 3.4rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+.avatar-stage .stage-deck__meter-label {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: rgb(245 231 189 / 85%);
+}
+.avatar-stage .stage-deck__track {
+  height: 0.5rem;
+  border: 1px solid rgb(255 217 77 / 35%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 70%);
+  overflow: hidden;
+}
+.avatar-stage .stage-deck__fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, rgb(212 175 55 / 75%), #ffd94d);
+}
+.avatar-stage .stage-deck__meter-value {
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.66rem;
+  color: #f5e7bd;
+  text-align: right;
+}
+
+.avatar-stage .stage-deck__chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 3.2rem;
+  margin-top: 0.8rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid rgb(255 217 77 / 28%);
+  border-radius: 0.45rem;
+  background: rgb(0 0 0 / 55%);
+}
+.avatar-stage .stage-deck__chart-bar {
+  flex: 1;
+  min-height: 2px;
+  background: linear-gradient(180deg, #ffd94d, rgb(212 175 55 / 55%));
+}
+.avatar-stage .stage-deck__chart-label {
+  margin: 0.3rem 0 0;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  color: rgb(255 217 77 / 75%);
+  text-align: center;
+}
+
+.avatar-stage .stage-deck__sensors {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+.avatar-stage .stage-deck__sensor {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgb(255 217 77 / 30%);
+  border-radius: 999px;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: rgb(245 231 189 / 55%);
+}
+.avatar-stage .stage-deck__sensor.is-on {
+  border-color: rgb(255 217 77 / 75%);
+  color: #ffd94d;
+  background: rgb(212 175 55 / 12%);
+}
+
+/* THE CORE WELL — the large central core display's frame:
+   Osiris's container, drawn around the seat that stands in
+   it. A defined gold rectangle with his plate on its top
+   edge; inside it, his box and the rain are the stage's own. */
+.avatar-stage .stage-deck__core {
+  grid-area: core;
+  position: relative;
+  border: 1px solid rgb(255 217 77 / 38%);
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 55%),
+    inset 0 0 34px rgb(212 175 55 / 6%);
+}
+.avatar-stage .stage-deck__core-plate {
+  position: absolute;
+  top: -0.62rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.12rem 0.9rem;
+  border: 1px solid rgb(255 217 77 / 60%);
+  border-radius: 999px;
+  background: rgb(5 6 4 / 97%);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #ffd94d;
+  white-space: nowrap;
+}
+
+.avatar-stage .stage-deck__warning-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.avatar-stage .stage-deck__warning {
+  margin-top: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgb(255 45 45 / 55%);
+  border-radius: 0.5rem;
+  background: rgb(60 4 4 / 55%);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: #ffd9d4;
+}
+.avatar-stage .stage-deck__calm {
+  margin: 0;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: rgb(245 231 189 / 88%);
+}
+
+/* Mid widths: the side panels narrow with the stage. */
+@media (max-width: 1099px) {
+  .avatar-stage .stage-deck {
+    grid-template-columns: 225px 1fr 225px;
+    padding-top: 4.2rem;
+  }
+  .avatar-stage .stage-deck__tile {
+    min-width: 6.8rem;
+  }
+}
+
+/* THE PHONE FORMAT: the same deck, stacked — tiles across
+   the top under the top bar, the core well filling the
+   middle around his seat; the side panels stand down (the
+   phone's own HUD cluster carries their data at this size,
+   and the stage's floor has no room for both). Warnings, when
+   any stand, ride the well's lower edge as a strip. */
+@media (max-width: 700px) {
+  .avatar-stage .stage-deck {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "tiles"
+      "core"
+      "warnings";
+    padding: 6.4rem 0.5rem 8.2rem;
+    gap: 0.55rem;
+  }
+  .avatar-stage .stage-deck__meters {
+    display: none;
+  }
+  .avatar-stage .stage-deck__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .avatar-stage .stage-deck__tile {
+    min-width: 0;
+    padding: 0.32rem 0.3rem 0.28rem;
+  }
+  .avatar-stage .stage-deck__tile-value {
+    font-size: 0.62rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .avatar-stage .stage-deck__tile-label {
+    font-size: 0.5rem;
+  }
+  .avatar-stage .stage-deck__warnings {
+    align-self: end;
+    padding: 0.5rem 0.7rem;
+  }
+  .avatar-stage .stage-deck__warnings:not(.has-warnings) {
+    display: none;
+  }
+  .avatar-stage .stage-deck__heading {
+    margin-bottom: 0.3rem;
+    padding-bottom: 0.25rem;
+    font-size: 0.62rem;
+  }
+}
+
+/* ---- THE MATTED FIGURE'S MEDIA: the image and the canvas
+   fill his face's box exactly as the video did (styles.css's
+   .augie-presence__video law, carried to the new elements). */
+.augie-presence__image,
+.augie-presence__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- HIS GROUND ON THE STAGE IS THE RAIN ITSELF: the face
+   element's standing ground is black (styles.css, the
+   2026-11-22 law — never a light frame around him). That law
+   was written when his clips carried their own black; now
+   that the figure is cut out of it, a black ground in the
+   element would rebuild the very box the matting removed.
+   On the stage his face stands transparent, so the stage's
+   one rain falls inside his box behind and around him — on
+   black, as the law intends, never on white. Off the stage
+   (the gate, the panels) the black ground stands as it was. */
+.avatar-stage .augie-presence {
+  background: transparent;
+}

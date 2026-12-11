@@ -439,6 +439,7 @@ import { describeStageFrame } from "./stageVision.server";
 import { stageStatusLabel } from "./voiceHearing";
 import { VoiceIndicator } from "./VoiceIndicator";
 import { VoiceStatusCluster } from "./VoiceStatusCluster";
+import { StageDeckFrame } from "./StageDeckFrame";
 import { VoiceCalibrationPanel } from "./VoiceCalibrationPanel";
 import { VoiceLabPanel } from "./VoiceLabPanel";
 import { TrustedDevicesPanel } from "./TrustedDevicesPanel";
@@ -501,6 +502,7 @@ import { SandboxRain } from "./SandboxRain";
 import { AssetTracersWindow } from "./AssetTracersWindow";
 import "./phone-fix-pass.css";
 import "./cybernetic-polish.css";
+import "./command-deck-stage.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
 import { PersonalVaultWindow } from "./PersonalVaultWindow";
@@ -7240,6 +7242,39 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           answer (the voice-first law, 2026-12-09: no bubble
           carries it; the record in History holds it under
           the speaker's name). */}
+      {/* THE COMMAND DECK FRAME (owner order 2026-12-11
+          ~10:00 CST): the stage takes his dashboard format —
+          status tiles across the top, system meters left, a
+          warnings panel right, and the core well drawn around
+          the seat's own container, the Matrix falling inside
+          it behind him (his clips are matted now). Every value
+          is the stage's own standing fact; the frame is chrome
+          and hides with the chrome on his clean screen. */}
+      {worldScreen === "live" && !captainsOfficeOpen && !clearScreen && (
+        <StageDeckFrame
+          status={`${stageStatusLabel(state, earState)}${aiOffline ? " · OFFLINE" : silent ? " · SILENT" : ""}`}
+          intensity={intensityLabel(level)}
+          core={coreStatusLabel(coreStatus)}
+          phoneBrain={phoneBrainState ? phoneBrainStatusLabel(phoneBrainState) : "CHECKING…"}
+          fps={perf.fps}
+          particles={perf.particles}
+          level={level}
+          sensors={
+            sensor
+              ? { camera: !!sensor.camera, mic: !!sensor.mic, hands: !!sensor.hands }
+              : null
+          }
+          stance={osirisStance}
+          warnings={[
+            ...(aiOffline ? ["BRAIN OFFLINE — the retry stands on this stage."] : []),
+            ...(coreStatus === "not-configured"
+              ? ["CORE: NOT CONFIGURED — the home core is not linked from this copy."]
+              : []),
+            ...(sensor?.error ? [sensor.error] : []),
+            ...(memoryError ? [`KNOWLEDGE: ${memoryError}`] : []),
+          ]}
+        />
+      )}
       {worldScreen === "live" &&
         !captainsOfficeOpen &&
         !councilOsirisPop.shown &&

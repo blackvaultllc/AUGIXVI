@@ -98,22 +98,24 @@ describe("AugiePresence component", () => {
 
   function face(container: HTMLElement) {
     const root = container.querySelector(".augie-presence");
-    const video = container.querySelector("video");
+    const img = container.querySelector(".augie-presence__image");
     expect(root).not.toBeNull();
-    expect(video).not.toBeNull();
-    return { root: root!, video: video! };
+    expect(img).not.toBeNull();
+    return { root: root!, img: img! };
   }
 
-  it("shows the connecting face (idle clip, still poster) before the stage is ready", () => {
+  it("shows the connecting face (the matted idle image) before the stage is ready", () => {
     const { container } = render(
       <AugiePresence ready={false} avatarState="IDLE" voiceListening={false} acting={false} />,
     );
-    const { root, video } = face(container);
+    const { root, img } = face(container);
     expect(root.getAttribute("data-presence")).toBe("connecting");
-    expect(video.getAttribute("src")).toBe("/augie-presence/idle.mp4");
-    expect(video.getAttribute("poster")).toBe("/augie-presence/still.webp");
-    expect(video.muted).toBe(true);
-    expect(video.loop).toBe(true);
+    expect(img.getAttribute("src")).toBe("/augie-presence/matted/idle.webp");
+    // No media element stands in the face at all — the
+    // matted image animates by its own nature, so no
+    // autoplay road can refuse it (the law the old video
+    // play-healing served, carried by the new medium).
+    expect(container.querySelector("video")).toBeNull();
   });
 
   it("works while thinking, then the talking face stands at once when he speaks — no milestone over the line (owner field report 2026-12-09 ~23:08)", () => {
@@ -133,11 +135,11 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("working");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/working.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/working.webp");
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
 
     // The talking face stands for the whole line — well past
     // the old flash window, no milestone ever stands over it.
@@ -180,7 +182,7 @@ describe("AugiePresence component", () => {
     // lips move again.
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
   });
 
   it("a completion with no speech still flashes the milestone — and the flash falls on time", () => {
@@ -194,7 +196,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/milestone.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/milestone.webp");
 
     act(() => {
       vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
@@ -214,21 +216,21 @@ describe("AugiePresence component", () => {
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
   });
 
-  it("the standing clip is told to play, muted by property — iOS judges autoplay by the property, not the attribute", () => {
-    const play = vi
-      .spyOn(window.HTMLMediaElement.prototype, "play")
-      .mockImplementation(() => Promise.resolve());
+  it("the standing face needs no play road at all — an animated image cannot be refused (the matted medium carries the old autoplay law)", () => {
+    // The video era's wound (owner field report 2026-12-09
+    // ~22:07 CST — a refused autoplay left a still standing
+    // where the animation should be) has no shape here: the
+    // face is an animated image, which moves by its own
+    // nature on every engine, iOS included. No media element,
+    // no play() to refuse, no poster standing in for motion.
     const { container } = render(
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
     );
-    const { video } = face(container);
-    expect(play).toHaveBeenCalled();
-    expect((video as HTMLVideoElement).muted).toBe(true);
-    expect((video as HTMLVideoElement).defaultMuted).toBe(true);
-    play.mockRestore();
+    expect(container.querySelector("video")).toBeNull();
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/idle.webp");
   });
 
   it("no milestone flash when speech did not come out of a thinking cycle — straight to the talking face", () => {
@@ -237,7 +239,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
   });
 
   it("makes while Augie acts without speaking", () => {
@@ -245,7 +247,7 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={true} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("making");
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/making.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/making.webp");
   });
 
   it("waits while listening", () => {
@@ -266,7 +268,7 @@ describe("AugiePresence component", () => {
     // The speaking face is the clip itself — the regenerated
     // talking clip whose own mouth moves — and nothing is
     // drawn or laid over it.
-    expect(face(container).video.getAttribute("src")).toBe("/augie-presence/speaking.mp4");
+    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
     expect(container.querySelector(".augie-presence__mouth")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(10_000);
@@ -348,7 +350,7 @@ describe("CommandBox — the Captain's own window carries no god", () => {
   });
 });
 
-describe("the speech sync — the talking clip rides the line, not its own loop (owner verdict 2026-12-11 ~06:59 CST)", () => {
+describe("the speech sync — the matted frames ride the line, not their own loop (owner verdict 2026-12-11 ~06:59 CST; the drive carried to the canvas by the matting, 2026-12-11 ~10:00 CST)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -356,7 +358,34 @@ describe("the speech sync — the talking clip rides the line, not its own loop 
     vi.useRealTimers();
   });
 
-  it("a silent gap in the line parks the clip, paused, on a closed-mouth frame of its own profile", () => {
+  function canvasFrame(container: HTMLElement): number {
+    const canvas = container.querySelector(".augie-presence__canvas");
+    expect(canvas).not.toBeNull();
+    return Number(canvas!.getAttribute("data-clip-frame") ?? "0");
+  }
+
+  it("the seat's speaking face stands on the canvas over the matted image", () => {
+    const bridge = new AvatarBridge();
+    const { container } = render(
+      <AugiePresence
+        ready
+        avatarState="SPEAKING"
+        voiceListening={false}
+        acting={false}
+        bridge={bridge}
+      />,
+    );
+    expect(container.querySelector(".augie-presence__canvas")).not.toBeNull();
+    // The free-running matted image stands under the canvas
+    // until the first sheet frame draws (in this headless
+    // room the sheets never load, so it stands throughout).
+    expect(container.querySelector(".augie-presence__image")?.getAttribute("src")).toBe(
+      "/augie-presence/matted/speaking.webp",
+    );
+    expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("a silent gap in the line parks the frames on a closed-mouth frame of the clip's own profile", () => {
     const bridge = new AvatarBridge();
     // Ten seconds of measured silence on the line's envelope.
     bridge.setSpeechSync(new Float32Array(500), () => 1.0);
@@ -369,22 +398,17 @@ describe("the speech sync — the talking clip rides the line, not its own loop 
         bridge={bridge}
       />,
     );
-    const video = container.querySelector("video")!;
-    // The clip stands mid-loop when the gap arrives.
-    video.currentTime = 5.0;
     act(() => {
-      vi.advanceTimersByTime(120);
+      vi.advanceTimersByTime(500);
     });
-    // It has been parked on the nearest closed frame to where
-    // it stood — the mouth shut for the gap's whole length.
-    const parked = nearestClosedClipTime(5.0);
-    expect(video.currentTime).toBeCloseTo(parked, 2);
-    const frame = Math.round(parked * SPEAKING_CLIP_FPS);
+    // Parked: the frame stands at a closed mouth — the phase
+    // never advanced through the gap.
+    const frame = canvasFrame(container);
     expect(SPEAKING_CLIP_OPENNESS[frame]).toBeLessThanOrEqual(0.08);
-    expect(video.paused).toBe(true);
+    expect(frame).toBe(Math.round(nearestClosedClipTime(0) * SPEAKING_CLIP_FPS));
   });
 
-  it("while speech sounds, the clip plays at the envelope energy's pace — faster than its free run", () => {
+  it("while speech sounds, the frames advance at the envelope energy's pace — faster than the free run", () => {
     const bridge = new AvatarBridge();
     const envelope = new Float32Array(500).fill(0.5); // emphatic speech
     bridge.setSpeechSync(envelope, () => 1.0);
@@ -397,15 +421,23 @@ describe("the speech sync — the talking clip rides the line, not its own loop 
         bridge={bridge}
       />,
     );
-    const video = container.querySelector("video")!;
-    video.currentTime = 5.0;
     act(() => {
       vi.advanceTimersByTime(100);
     });
-    expect(video.playbackRate).toBeGreaterThan(1.2);
+    const early = canvasFrame(container);
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    const later = canvasFrame(container);
+    // The phase advanced, and kept advancing — at the
+    // energy's pace (≈1.4×), ahead of the free run's frame
+    // for the same span (0.3s free = frame 7).
+    expect(early).toBeGreaterThan(0);
+    expect(later).toBeGreaterThan(early);
+    expect(later).toBeGreaterThanOrEqual(8);
   });
 
-  it("with no sync published (the engine road), the clip free-runs untouched", () => {
+  it("with no sync published (the engine road), the frames free-run at the clip's own pace", () => {
     const bridge = new AvatarBridge();
     const { container } = render(
       <AugiePresence
@@ -416,12 +448,13 @@ describe("the speech sync — the talking clip rides the line, not its own loop 
         bridge={bridge}
       />,
     );
-    const video = container.querySelector("video")!;
-    video.currentTime = 5.0;
     act(() => {
       vi.advanceTimersByTime(120);
     });
-    expect(video.playbackRate).toBe(1);
-    expect(video.currentTime).toBe(5.0);
+    // 120ms at the clip's own 25fps ≈ frame 3 — advanced,
+    // unparked, unhurried by any plan.
+    const frame = canvasFrame(container);
+    expect(frame).toBeGreaterThanOrEqual(2);
+    expect(frame).toBeLessThanOrEqual(4);
   });
 });
