@@ -497,6 +497,44 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(phoneBlock).toContain(".office-deck__instruments");
   }, 30000);
 
+  it("ONE FIGURE ON THE DECK (owner order 2026-12-12 ~09:39 CST): the seat stage stands down on the phone deck — the King stands alone, the bar at the foot", () => {
+    // His screenshot of the unlocked deck carried TWO
+    // figures again — the King at the top and the seat
+    // stage stood up under him by the unlocked-menu pass.
+    // His word: "Get rid of one keep one there... We only
+    // need one AI there." The phone-only section of the
+    // stylesheet carries the standing: the seat's center,
+    // his icon row's keys, and the voice cluster stand
+    // down in both states; the unlocked column re-orders
+    // to King, menu, bar; the explainer note stands down.
+    const section = deckCss.slice(
+      deckCss.indexOf("ONE FIGURE ON THE DECK"),
+      deckCss.indexOf("THE PHONE FORM (owner corrections"),
+    );
+    expect(section).toContain(".office-deck-page .avatar-stage .stage-osiris-center");
+    expect(section).toContain(".office-deck-page .avatar-stage .stage-top-bar__button");
+    expect(section).toContain(".office-deck-page .avatar-stage .voice-cluster__show");
+    expect(section).toContain(".office-deck__col--left .office-deck__note");
+    expect(section).toContain(
+      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left",
+    );
+    expect(section).toContain("order: 2");
+    expect(section).toContain(
+      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-panel",
+    );
+    expect(section).toContain("order: 3");
+    expect(section).toContain(
+      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-frame",
+    );
+    expect(section).toContain("height: 76px");
+    // The section's rules stand inside the phone measure —
+    // the desktop form is untouched by them.
+    expect(section.indexOf("@media (max-width: 860px)")).toBeGreaterThan(-1);
+    expect(section.indexOf("@media (max-width: 860px)")).toBeLessThan(
+      section.indexOf(".office-deck-page .avatar-stage .stage-osiris-center"),
+    );
+  });
+
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {
     const { proven, theory } = sanitizeLibrary([
       { area: "Cell Regeneration", title: "A", summary: "s", source: "Journal One", status: "proven" },

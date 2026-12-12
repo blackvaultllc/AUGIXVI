@@ -1173,6 +1173,103 @@ button.office-deck__god--center.office-deck__god--button {
 }
 
 /* ============================================================
+   ONE FIGURE ON THE DECK (owner order 2026-12-12 ~09:39 CST,
+   on his screenshot of the unlocked phone deck): "This is
+   not how I wanted at all... as soon as I typed in [the
+   word] here comes both of them back again... Get rid of
+   one keep one there... We only need one AI there."
+   The 2026-12-12 unlocked-menu pass stood the seat panel
+   back up in the phone column — Osiris's bust, his icon
+   row, and his stage furniture under the King — so the
+   unlocked deck carried TWO figures again. THE LAW NOW,
+   on the phone form, in BOTH states of the deck:
+   - ONE figure stands on the deck: the K30 King in his
+     zone, at the measures the standing rules already give
+     him (the main position locked, the smaller top zone
+     unlocked). He is the deck's only presence.
+   - The seat stage as a deck element stands DOWN: his
+     center (the medallion and his face), his icon row
+     (the top bar's keys — tools, bell, status, music,
+     hide, menu), and the voice cluster with its ear key.
+     Nothing of the seat is removed — his stage, his voice,
+     his mechanics stand untouched on his own page and in
+     the desktop deck; the stage root stays mounted here
+     (his windows, his bar, and the unlock itself ride it),
+     and the top bar's CONTAINER stands so the menu panel
+     the deck's Settings row opens keeps its anchor — only
+     its keys leave the deck's screen.
+   - ONE talk bar stands at the foot in both states: the
+     seat's bar, portaled to the stage root and anchored
+     to its foot — the passphrase's door and his talk line,
+     exactly as it was. Locked, the frame keeps its full
+     cell and the bar stands at its foot as it does now.
+     Unlocked, the column re-orders to his word — the King
+     at the top, the options menu in the middle, and the
+     stage's strip at the foot carrying the bar: the stage
+     panel leaves the middle (its 30dvh standing goes),
+     the frame takes the bar's own measure, and its
+     overflow opens so the bar's slash list, growing up
+     from the bar as it does, is never clipped by the
+     strip. The menu column keeps the screen's middle and
+     scrolls inside itself, as the unlocked-menu law
+     already stands.
+   - The explainer note under the options ("Each option
+     opens in its own window...") stands DOWN on the
+     phone deck — his standing order: no instruction text
+     on his screens. The desktop keeps its note; this
+     section stands inside the phone measure only, and
+     the desktop form is untouched by every rule here.
+   ============================================================ */
+@media (max-width: 860px) {
+  /* The seat's figure stands down on the deck — both
+     states. (The locked grid's own rule for this center
+     stands above; this is the same standing, spoken for
+     the whole deck.) */
+  .office-deck-page .avatar-stage .stage-osiris-center {
+    display: none;
+  }
+  /* His icon row stands down with him — the top bar's
+     keys only; the bar's container and the menu panel it
+     anchors stand as they are. */
+  .office-deck-page .avatar-stage .stage-top-bar__button {
+    display: none;
+  }
+  /* The voice cluster and its ear key stand down too —
+     the bar keeps its own mic key; the cluster's road is
+     the seat's, on the seat's own surfaces. */
+  .office-deck-page .avatar-stage .voice-cluster,
+  .office-deck-page .avatar-stage .voice-cluster__show {
+    display: none;
+  }
+  /* The explainer note under the options stands down. */
+  .office-deck__col--left .office-deck__note {
+    display: none;
+  }
+  /* THE UNLOCKED COLUMN, RE-ORDERED TO HIS WORD: King,
+     menu, bar. The menu takes the middle the stage panel
+     held; the stage's strip takes the foot. */
+  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
+    order: 2;
+  }
+  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-panel {
+    order: 3;
+    flex: 0 0 auto;
+  }
+  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-frame {
+    flex: none;
+    /* The bar's own measure: his line (50px as it stands)
+       and its 14px lift off the frame's foot, with air. */
+    height: 76px;
+    /* The bar's slash list grows UP from the bar, inside
+       the bar's own box; a clipped frame would cut it off
+       at the strip's edge. The strip's overflow opens —
+       the stage root still fills the strip, and the rain
+       band behind the bar stands as it did in the frame. */
+    overflow: visible;
+  }
+}
+
+/* ============================================================
    THE PHONE FORM (owner corrections 2026-12-11 ~11:46 CST,
    on his phone): the phone view does NOT scroll — the
    whole deck fits ONE screen: the figure, the talk bar,
