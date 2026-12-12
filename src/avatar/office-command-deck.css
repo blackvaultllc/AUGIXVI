@@ -1089,6 +1089,12 @@ button.office-deck__god--center.office-deck__god--button {
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    /* The tall bottom padding stood for the talk bar when
+       the bar was fixed to the viewport. On the phone form
+       the bar stands inside the stage frame now (the
+       containment rule below), so the clearance is dead
+       height the fit needs back. */
+    padding: 10px 10px 10px;
   }
   .office-deck__topbar {
     flex: none;
@@ -1096,6 +1102,11 @@ button.office-deck__god--center.office-deck__god--button {
     justify-content: center;
     gap: 2px 10px;
     padding: 6px 10px;
+    /* A flex item with auto side margins shrink-wraps to
+       its content and drifts off-center; the bar takes the
+       page's full width, centered by its own contents. */
+    width: 100%;
+    margin: 0 0 8px;
   }
   /* The header box is gone on the phone — brand block and
      clockbox both (the time stands on his plate, below
@@ -1122,6 +1133,19 @@ button.office-deck__god--center.office-deck__god--button {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    /* Same shrink-wrap trap as the top bar: the grid's
+       auto side margins sized it to its widest min-content
+       (the stage heading's nowrap label) — 415px on a
+       390px screen, pushing the whole center column off
+       the right edge. Full width, no auto margins. */
+    width: 100%;
+    margin: 0;
+  }
+  .office-deck__heading {
+    flex-wrap: wrap;
+  }
+  .office-deck__heading-right {
+    white-space: normal;
   }
   .office-deck__col--center {
     flex: 1;
@@ -1130,7 +1154,16 @@ button.office-deck__god--center.office-deck__god--button {
     flex-direction: column;
   }
   .office-deck__presence-zone {
-    flex: 1;
+    /* A definite share, not a flex share: as flex:1 with a
+       min-height:0 the section was crushed to ZERO height
+       whenever the column ran short, while the zone inside
+       kept its own floor and spilled down over the seat
+       panel — the King's figure standing on top of
+       Osiris's seat (owner field report 2026-12-11
+       ~20:34 CST: "there's double, there's overlappage").
+       The zone now takes exactly its share and the seat
+       panel takes the rest; nothing overlaps. */
+    flex: 0 0 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -1140,19 +1173,124 @@ button.office-deck__god--center.office-deck__god--button {
     display: none;
   }
   .office-deck__zone {
-    flex: 1;
-    /* The King never crushes below a standing size; the
-       seat panel takes what the screen leaves it. */
-    min-height: 34dvh;
-    height: auto;
+    flex: none;
+    height: 23dvh;
+    min-height: 0;
   }
   .king-zero-presence {
-    width: min(66%, 300px, 36dvh);
+    /* Sized so figure + plate fit the zone's 23dvh share:
+       16dvh of figure and the compact plate below it. */
+    width: min(56%, 220px, 16dvh);
+  }
+  .office-deck__plate {
+    margin-top: 8px;
+  }
+  .office-deck__plate-name {
+    font-size: 17px;
+  }
+  .office-deck__plate-time {
+    font-size: 11px;
   }
   .office-deck__stage-panel {
+    /* The panel takes what the screen leaves and the
+       FRAME flexes inside it, instead of the frame's
+       fixed clamp standing at full height and pushing
+       the seat-post line off the screen's bottom edge. */
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .office-deck__stage-frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .office-deck__seat-post {
     flex: none;
   }
+  /* THE CONTAINMENT (the overlap fix): the stage was built
+     as a full-viewport app — its voice cluster, its top
+     bar and its talk bar are position:fixed, which anchors
+     them to the VIEWPORT. Standing inside the deck's frame
+     they escaped it: the cluster and the icon bar stood
+     over the deck's own top bar and mode line, and the
+     talk bar stood across the seat-post line at the
+     screen's bottom edge (same field report). Inside the
+     deck's frame the same three pieces (and the cluster's
+     closed ear key) stand position:absolute instead, which
+     anchors them to the stage root — the frame's own box.
+     The stage's windows keep their standing behavior.
+     Scoped to the phone form and to the embedded stage
+     only — the standalone stage and the desktop deck are
+     untouched. */
+  .office-deck-page .avatar-stage .voice-cluster,
+  .office-deck-page .avatar-stage .voice-cluster__show,
+  .office-deck-page .avatar-stage .stage-top-bar {
+    position: absolute;
+  }
+  /* The icon bar stands in ONE row inside the frame (its
+     phone wrap to two rows was measured for the open
+     stage); the frame is wide enough for the row. */
+  .office-deck-page .avatar-stage .stage-top-bar {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .office-deck-page .avatar-stage .osiris-medallion__bar {
+    position: absolute;
+    /* The talk bar's width was measured against the
+       viewport (94vw); inside the frame it measures
+       against the frame instead. */
+    width: min(640px, calc(100% - 1rem));
+  }
+  /* The seat figure measures to the frame on this form:
+     its standing 300px was cut by the frame's top and
+     bottom edges. 26dvh keeps it whole — head, shoulders
+     and base in the rain, his bar beneath him — with the
+     frame also giving a row to the dock below. */
+  .office-deck-page
+    .avatar-stage
+    .stage-osiris-center
+    .osiris-medallion
+    .augie-presence {
+    width: min(300px, 26dvh);
+    height: min(300px, 26dvh);
+  }
+  /* And his center sits at the frame's middle on this
+     form (the stage's standing 45% was measured for a
+     full-height stage): at 26dvh in the short frame the
+     45% center cut his head at the frame's top edge. */
+  .office-deck-page .avatar-stage .stage-osiris-center {
+    top: 50%;
+  }
+  /* The seat-post line and the lock note stand tighter on
+     the phone so the frame keeps its height: same words,
+     smaller measure. */
+  .office-deck__seat-post {
+    font-size: 0.66rem;
+    line-height: 1.45;
+  }
+  .office-deck__lock-note {
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+  }
+  .office-deck__stage-panel .office-deck__heading {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+  }
+  /* THE DOCK STANDS IN THE FLOW on the phone form: fixed
+     to the viewport's bottom-right it stood across the
+     lock note's last lines (the bottom of the same field
+     report). In flow it takes its own row under the grid —
+     still with him, over nothing. The grid gives up the
+     row's height; the seat figure's measure above already
+     leaves the frame room for it. */
   .office-deck__dock {
+    position: static;
     flex: none;
+    align-self: flex-end;
+    margin-top: 6px;
   }
 }

@@ -7097,6 +7097,21 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // screen keep the bare stage, as before.
   const deckLanding = worldScreen === "live" && !captainsOfficeOpen && !clearScreen;
   deckLandingRef.current = deckLanding;
+  // THE VOICE CLUSTER ON THE DECK'S PHONE FORM (owner field
+  // report 2026-12-11 ~20:34 CST): standing open by default,
+  // the cluster covered the deck's top bar and the seat
+  // figure. On this one surface — the stage embedded in the
+  // phone deck — the cluster starts CLOSED (its small ear
+  // key stands in the frame's corner, as on the stage) and
+  // opens at his tap, for the session. His standing stage
+  // preference (voiceClusterVisible, persisted) is untouched
+  // and still rules the standalone stage and the desktop.
+  const [deckClusterOpen, setDeckClusterOpen] = useState(false);
+  const clusterOnDeckPhone = deckLanding && phoneForm;
+  const effectiveClusterVisible = clusterOnDeckPhone ? deckClusterOpen : voiceClusterVisible;
+  const effectiveToggleCluster = clusterOnDeckPhone
+    ? () => setDeckClusterOpen((open) => !open)
+    : toggleVoiceCluster;
   // CLEANER INTELLIGENCE (owner addition 2026-12-11 ~11:43
   // CST): the deck's surface reads the core's consented-
   // findings store once when the deck stands. A failed
@@ -7629,8 +7644,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onOpenHistory={() => setHistoryOpen(true)}
               initiativeMuted={initiativeMuted}
               onToggleInitiative={toggleInitiative}
-              voiceClusterVisible={voiceClusterVisible}
-              onToggleVoiceCluster={toggleVoiceCluster}
+              voiceClusterVisible={effectiveClusterVisible}
+              onToggleVoiceCluster={effectiveToggleCluster}
               focusSoundOn={focusSoundOn}
               onToggleFocusSound={toggleFocusSound}
               conversationOn={conversationOn}
@@ -8119,8 +8134,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           heardLive={heardLive}
           soundWaiting={soundWaiting}
           conversing={conversationOn}
-          visible={voiceClusterVisible}
-          onToggleVisible={toggleVoiceCluster}
+          visible={effectiveClusterVisible}
+          onToggleVisible={effectiveToggleCluster}
         />
       )}
       {/* NO NAME PLATE STANDS BY HIS BAR (his version's

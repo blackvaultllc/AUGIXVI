@@ -250,13 +250,21 @@ describe("the stage mount — top-left, the real feeds", () => {
     expect(stageSource).toContain("<VoiceStatusCluster");
     expect(stageSource).toContain("ear={earRef.current}");
     expect(stageSource).toContain("heardLive={heardLive}");
-    expect(stageSource).toContain("visible={voiceClusterVisible}");
-    expect(stageSource).toContain("onToggleVisible={toggleVoiceCluster}");
+    // The mount reads the EFFECTIVE standing: the persisted
+    // choice everywhere, except on the deck's phone form,
+    // where the cluster starts closed (owner field report
+    // 2026-12-11 ~20:34 CST — standing open it covered the
+    // deck's top bar and the seat figure).
+    expect(stageSource).toContain("visible={effectiveClusterVisible}");
+    expect(stageSource).toContain("onToggleVisible={effectiveToggleCluster}");
+    expect(stageSource).toContain(
+      "const effectiveClusterVisible = clusterOnDeckPhone ? deckClusterOpen : voiceClusterVisible",
+    );
   });
 
   it("hands the menu switch down to her medallion", () => {
-    expect(stageSource).toContain("voiceClusterVisible={voiceClusterVisible}");
-    expect(stageSource).toContain("onToggleVoiceCluster={toggleVoiceCluster}");
+    expect(stageSource).toContain("voiceClusterVisible={effectiveClusterVisible}");
+    expect(stageSource).toContain("onToggleVoiceCluster={effectiveToggleCluster}");
     expect(medallionSource).toContain("Voice indicators — top-left");
   });
 
