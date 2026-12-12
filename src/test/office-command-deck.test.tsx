@@ -25,7 +25,11 @@ import {
 } from "@/avatar/k30CyberPresence";
 import { PRESENCE_ASSETS } from "@/avatar/presenceState";
 import { edgeVoiceForGod } from "@/avatar/edgeTts.server";
-import { deckUnlockWordMatches, normalizeDeckWord } from "@/avatar/deckUnlock.server";
+import {
+  deckUnlockWordFromSources,
+  deckUnlockWordMatches,
+  normalizeDeckWord,
+} from "@/avatar/deckUnlock.server";
 import { cleanerLinkFromEnv, sanitizeFindings } from "@/avatar/cleanerIntel.server";
 import { sanitizeLibrary } from "@/avatar/bodyRepairLibrary.server";
 import { parseRoomCommand } from "@/avatar/command/roomCommands";
@@ -365,6 +369,27 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(deckUnlockWordMatches("a test word standing in", "a test word standing in")).toBe(true);
     expect(deckUnlockWordMatches("anything at all", undefined)).toBe(false);
     expect(deckUnlockWordMatches("anything at all", "")).toBe(false);
+  });
+
+  it("the deck word is read from the server stores — the Worker binding first, the process env behind it", () => {
+    // Dummy values only — the real word never stands in a test.
+    const dummy = "test-only-dummy-word";
+    // The Worker surface: the binding rides the request's
+    // Cloudflare env — the read the first build missed when
+    // it looked at process.env alone.
+    expect(deckUnlockWordFromSources({ DECK_UNLOCK_WORD: dummy }, {})).toBe(dummy);
+    // The binding wins over the process env where both stand.
+    expect(
+      deckUnlockWordFromSources({ DECK_UNLOCK_WORD: dummy }, { DECK_UNLOCK_WORD: "process value" }),
+    ).toBe(dummy);
+    // The home core: no request env — the process env answers.
+    expect(deckUnlockWordFromSources(undefined, { DECK_UNLOCK_WORD: dummy })).toBe(dummy);
+    expect(deckUnlockWordFromSources({}, { DECK_UNLOCK_WORD: dummy })).toBe(dummy);
+    // Blank or absent on both surfaces: no word stands —
+    // the door reads unconfigured, never an empty key.
+    expect(deckUnlockWordFromSources({ DECK_UNLOCK_WORD: "   " }, {})).toBeUndefined();
+    expect(deckUnlockWordFromSources({ DECK_UNLOCK_WORD: 42 }, {})).toBeUndefined();
+    expect(deckUnlockWordFromSources(undefined, {})).toBeUndefined();
   });
 });
 

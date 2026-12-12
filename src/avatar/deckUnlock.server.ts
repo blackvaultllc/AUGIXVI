@@ -19,6 +19,24 @@
  * is CLOSED — every attempt is refused, exactly as the
  * intake door refuses unkeyed calls.
  *
+ * WHERE THE WORD IS READ FROM (fix, owner field report
+ * 2026-12-12 ~01:37 CST — he typed his word at the locked
+ * deck on augi.space and the deck "didn't know what I was
+ * talking about"): the first build of this door read
+ * process.env ONLY. On the home core (the Parrot's node
+ * server) that is the whole road — but on the Cloudflare
+ * Worker a secret binding does NOT reach a server handler
+ * through process.env in this stack; the codebase's other
+ * server modules (connections.server, the brain pipe) read
+ * bindings through the request's Cloudflare env for
+ * exactly this reason. So on the Worker the word always
+ * read as UNSET — the door stood closed no matter what
+ * was typed, and the deck answered as if it had never
+ * heard the word. The read now follows the house pattern:
+ * the request's Cloudflare env binding first, then
+ * process.env for the home core. The binding's name is
+ * the same on both surfaces: DECK_UNLOCK_WORD.
+ *
  * THE BALANCE ON THE LOCK (his word, same call): this lock
  * gates the phone deck's PANELS only. It never touches his
  * sign-in (his email + password open his door always — the
@@ -39,6 +57,7 @@
  * house answers hands it does not know.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -47,6 +66,36 @@ import { join } from "node:path";
 const UNLOCK_WORD_ENV = "DECK_UNLOCK_WORD";
 const LOG_FILE = "deck-unlock-log.json";
 const MAX_LOG_ENTRIES = 200;
+
+type RequestWithCloudflareEnv = Request & {
+  runtime?: { cloudflare?: { env?: Record<string, unknown> } };
+};
+
+/** The word, picked from the two server-side stores: the
+ *  request's Cloudflare env (the Worker secret binding)
+ *  first, then the process environment (the home core's
+ *  .env.server). A blank or non-string value is no word —
+ *  the door reads as unconfigured, never as an empty key. */
+export function deckUnlockWordFromSources(
+  runtimeEnv: Record<string, unknown> | undefined,
+  processEnv: Record<string, string | undefined>,
+): string | undefined {
+  const value = runtimeEnv?.[UNLOCK_WORD_ENV] ?? processEnv[UNLOCK_WORD_ENV];
+  return typeof value === "string" && value.trim() ? value : undefined;
+}
+
+/** The word as this surface holds it — the same read the
+ *  connections area and the brain pipe make. Outside a
+ *  request (the home core's plain calls), the process
+ *  environment alone answers. */
+function readDeckUnlockWord(): string | undefined {
+  try {
+    const request = getRequest() as RequestWithCloudflareEnv;
+    return deckUnlockWordFromSources(request.runtime?.cloudflare?.env, process.env);
+  } catch {
+    return deckUnlockWordFromSources(undefined, process.env);
+  }
+}
 
 /** Case and spacing forgiven, as he ordered: the match is
  *  on the normalized line. */
@@ -111,7 +160,7 @@ export const attemptDeckUnlock = createServerFn({ method: "POST" })
     return { word };
   })
   .handler(async ({ data }): Promise<DeckUnlockResult> => {
-    const expected = process.env[UNLOCK_WORD_ENV];
+    const expected = readDeckUnlockWord();
     const configured = typeof expected === "string" && expected.trim().length > 0;
     const opened = configured && deckUnlockWordMatches(data.word, expected);
     await recordAttempt(opened);

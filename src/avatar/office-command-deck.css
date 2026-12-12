@@ -1071,6 +1071,109 @@ button.office-deck__god--center.office-deck__god--button {
 }
 
 /* ============================================================
+   THE KING IN THE MAIN POSITION (owner order 2026-12-12
+   ~01:37 CST, refined the same night): "Get rid of the
+   top one" — then, on reflection: "use the top figure for
+   the bottom." On the LOCKED phone deck there is ONE
+   figure, and it is the KING. The top strip comes off,
+   Osiris's big figure comes out of the deck's center, and
+   K30's presence stands where the seat figure stood —
+   whole in the rain, centered, the large share of the
+   screen, his plate (K30 and the time, transparent, no
+   outline) standing with him. Osiris stands where he
+   already stands at the bottom — the dock, GATE KEY ·
+   WITH YOU — and his seat opens from the dock as it does
+   now. His bar, his icon row, the say road, the speaking
+   seat's mechanics and Osiris's own stage are untouched:
+   this section rules only what the locked phone deck
+   shows in its center. The desktop form and the unlocked
+   phone deck stand exactly as they were.
+   ============================================================ */
+@media (max-width: 860px) {
+  /* The center column becomes a grid on the locked deck
+     so the King's ground and the seat's frame share ONE
+     cell — the exact ground the seat figure stood in. The
+     lock note keeps its own row beneath the frame; the
+     stage panel keeps the rest, as it does now. */
+  .office-deck__grid--locked .office-deck__col--center {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .office-deck__grid--locked .office-deck__stage-panel {
+    grid-row: 1;
+    grid-column: 1;
+    z-index: 1;
+  }
+  /* The King's ground stands in the frame's cell, over
+     the panel — and it is seen, not touched: every tap
+     falls through his ground to the stage beneath, so the
+     icon row, the talk bar and the ear key take his touch
+     exactly as they do now. */
+  .office-deck__grid--locked .office-deck__presence-zone {
+    grid-row: 1;
+    grid-column: 1;
+    z-index: 2;
+    margin-bottom: 0;
+    pointer-events: none;
+  }
+  .office-deck__grid--locked .office-deck__zone {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    /* No ground of its own in the main position: the
+       stage's rain beneath is his rain here. */
+    background: transparent;
+  }
+  .office-deck__grid--locked .office-deck__zone::after {
+    display: none;
+  }
+  /* ONE RAIN on this screen — the stage's own. The strip's
+     canvas stands down; the King stands in the seat's
+     rain, in the main position. */
+  .office-deck__grid--locked .king-rain {
+    display: none;
+  }
+  /* The King at the main position's measure — the large
+     share the seat figure held: the stage's own cap, at
+     the screen's measure. His plate stands beneath him,
+     as it stood in his strip. */
+  .office-deck__grid--locked .king-zero-presence {
+    width: min(300px, 36vh);
+  }
+  .office-deck__grid--locked .office-deck__lock-note {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  /* Osiris's big figure comes out of the deck's center:
+     his medallion's place in the embedded stage stands
+     down on this surface only. Nothing of his is removed
+     — the seat, its voice, its bar and its mechanics
+     stand untouched, and his own stage never sees this
+     rule (it is scoped to the deck's page and its locked
+     grid). What the locked deck shows in its center is
+     the King. */
+  .office-deck-page
+    .office-deck__grid--locked
+    .avatar-stage
+    .stage-osiris-center {
+    display: none;
+  }
+  /* ANUBIS'S CARD STANDS WHOLE: the photo check is a
+     security surface — when it stands over the locked
+     deck, the King steps aside (his ground goes unseen,
+     his place kept) so the card reads whole, every word
+     and both of its answers; the moment it resolves, he
+     stands in the center again. The card itself, its
+     cadence and its mechanics are untouched. */
+  .office-deck-page:has(.photo-check)
+    .office-deck__grid--locked
+    .office-deck__presence-zone {
+    visibility: hidden;
+  }
+}
+
+/* ============================================================
    THE PHONE FORM (owner corrections 2026-12-11 ~11:46 CST,
    on his phone): the phone view does NOT scroll — the
    whole deck fits ONE screen: the figure, the talk bar,
@@ -1389,3 +1492,4 @@ button.office-deck__god--center.office-deck__god--button {
     display: none;
   }
 }
+
