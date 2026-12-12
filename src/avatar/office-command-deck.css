@@ -1152,6 +1152,10 @@ button.office-deck__god--center.office-deck__god--button {
     min-height: 0;
     display: flex;
     flex-direction: column;
+    /* Tighter than the desktop column's 14px: on the
+       phone every pixel of the column is the seat's
+       height (the container pass, below). */
+    gap: 10px;
   }
   .office-deck__presence-zone {
     /* A definite share, not a flex share: as flex:1 with a
@@ -1167,7 +1171,7 @@ button.office-deck__god--center.office-deck__god--button {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
   .office-deck__presence-head {
     display: none;
@@ -1243,25 +1247,43 @@ button.office-deck__god--center.office-deck__god--button {
        against the frame instead. */
     width: min(640px, calc(100% - 1rem));
   }
-  /* The seat figure measures to the frame on this form:
-     its standing 300px was cut by the frame's top and
-     bottom edges. 26dvh keeps it whole — head, shoulders
-     and base in the rain, his bar beneath him — with the
-     frame also giving a row to the dock below. */
+  /* The seat figure stands WHOLE on this form (owner
+     order 2026-12-11 ~21:45 CST — the container order,
+     below): the 26dvh shrink was measured for the
+     container box, and even the stage's own 300px cannot
+     stand in the deck's frame — the frame shares the
+     screen with the King above and the lock note and dock
+     below, and a fixed measure either bursts the frame on
+     a short screen or crowds his bar. So his measure is
+     taken from the frame itself: 60% of the frame's
+     height (cqh — the frame is a size container, above),
+     capped by the stage's own law, min(300px, 36vh). At
+     the rig's 390x844 the frame stands ~400px and he
+     stands ~240px of it, whole — head, shoulders and
+     base — with the icon row clear above him and his bar
+     clear beneath him; on a shorter screen the same
+     fraction keeps the same clearances. Where cqh has no
+     road, the stage's law stands as the fallback. */
   .office-deck-page
     .avatar-stage
     .stage-osiris-center
     .osiris-medallion
     .augie-presence {
-    width: min(300px, 26dvh);
-    height: min(300px, 26dvh);
+    width: min(300px, 36vh);
+    height: min(300px, 36vh);
+    width: min(300px, 36vh, 60cqh);
+    height: min(300px, 36vh, 60cqh);
   }
-  /* And his center sits at the frame's middle on this
-     form (the stage's standing 45% was measured for a
-     full-height stage): at 26dvh in the short frame the
-     45% center cut his head at the frame's top edge. */
+  /* And his center sits at the FREE BAND's middle on this
+     form: the band between the icon row above and his bar
+     below, whose middle stands a breath above the frame's
+     own middle (48%) — the stage's standing 45% was
+     measured for a full-height stage, and at the frame's
+     exact middle his base ran under the bar. At 48% with
+     the 60cqh measure, the same clearances stand above
+     and below him at any screen height. */
   .office-deck-page .avatar-stage .stage-osiris-center {
-    top: 50%;
+    top: 48%;
   }
   /* The seat-post line and the lock note stand tighter on
      the phone so the frame keeps its height: same words,
@@ -1292,5 +1314,78 @@ button.office-deck__god--center.office-deck__god--button {
     flex: none;
     align-self: flex-end;
     margin-top: 6px;
+  }
+  /* ==========================================================
+     THE CONTAINER COMES OFF (owner order 2026-12-11
+     ~21:45 CST, on his screenshot of the build above):
+     "get rid of the damn container box and all that shit,
+     you can leave the AI there with his name and the time,
+     and put the options where they're supposed to be on
+     the screen." The speaking seat stood inside a bordered
+     panel, and inside that a bordered frame; the frame's
+     height went to the panel's heading and its seat-post
+     paragraph, and Osiris was cropped to a strip of
+     forehead and eyes behind the icon row, his bar's field
+     cut to "Messa". On the phone form the box comes OFF
+     ENTIRELY: the panel and the frame keep their places in
+     the column (the frame is still the stage root's
+     positioning ground) but carry no border, no ground,
+     no radius, no padding — and the panel's heading and
+     seat-post lines, the box's own furniture, stand down
+     with it. What stands on the screen is the stage as it
+     stands alone: K30 at the top with his name and the
+     time, Osiris free in the rain at his own measure, the
+     icon row at the stage's top and his bar at the stage's
+     bottom, on the screen itself. The desktop panel keeps
+     its dress untouched. */
+  .office-deck__stage-panel {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+  .office-deck__stage-panel .office-deck__heading,
+  .office-deck__seat-post {
+    display: none;
+  }
+  .office-deck__stage-frame {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    /* The frame is the seat figure's measure: a size
+       container, so his size below (cqh) is taken from
+       the frame itself — the exact ground he stands in —
+       at any screen height. Its height comes from the
+       column's flex, never from its content (the stage
+       root stands absolute inside it), so the containment
+       changes nothing else. */
+    container-type: size;
+  }
+  /* THE KING'S BUST STANDS WHOLE (same order): inside his
+     circle the bust's lower corners and chest were cut by
+     the circle's own clip (border-radius 50% + overflow
+     hidden) — his eye read it as the strip's edge slicing
+     him. On the phone form the clip comes off: the matted
+     figure stands the way he stands in the sandbox the
+     King approved — the whole bust over the rain, nothing
+     circling him and nothing cutting him, his plate (K30,
+     the time, transparent, no outline) beneath him. */
+  .king-zero-presence {
+    border-radius: 0;
+    overflow: visible;
+  }
+  /* HIS BAR AT FULL READABLE WIDTH (same order): the bar
+     takes the screen's width as the standalone stage gives
+     it (94vw, centered), and the Eyes / History keys stand
+     icon-only on this surface — their glyphs and labels
+     (aria-label, title) unchanged, the words off the row —
+     so the message field keeps the width the words took:
+     the field reads whole, never cut to "Messa" again. */
+  .office-deck-page .avatar-stage .osiris-medallion__bar {
+    width: min(640px, 94vw);
+  }
+  .office-deck-page .avatar-stage .osiris-medallion__bar-key span {
+    display: none;
   }
 }
