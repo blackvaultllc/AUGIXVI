@@ -1047,15 +1047,9 @@ button.office-deck__god--center.office-deck__god--button {
 .office-deck__grid--locked {
   grid-template-columns: minmax(0, 1fr);
 }
-.office-deck__lock-note {
-  margin: 0;
-  padding: 12px 10px;
-  text-align: center;
-  color: var(--gold-hot, #f5d67b);
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  line-height: 1.7;
-}
+/* The lock note's styles stood down with the note itself
+   (owner order 2026-12-12 ~02:14 CST — no instruction
+   text stands on the locked phone screen). */
 @media (prefers-reduced-motion: reduce) {
   .office-deck__actor {
     transition: none;
@@ -1092,13 +1086,22 @@ button.office-deck__god--center.office-deck__god--button {
 @media (max-width: 860px) {
   /* The center column becomes a grid on the locked deck
      so the King's ground and the seat's frame share ONE
-     cell — the exact ground the seat figure stood in. The
-     lock note keeps its own row beneath the frame; the
-     stage panel keeps the rest, as it does now. */
+     cell — the exact ground the seat figure stood in.
+     (Row 2 once held the lock note beneath the frame;
+     the note is gone by the owner's order of 2026-12-12,
+     and the row stands empty.) */
   .office-deck__grid--locked .office-deck__col--center {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
+    /* The column takes the screen's width by its own
+       word (2026-12-12): while the lock note stood in
+       row 2, its long sentence was what sized this
+       shrink-wrapped column — with the note gone by the
+       owner's order, the 1fr track fell to zero and the
+       whole cell went with it. The width stands explicit
+       now; row 2 stands empty at zero, as it should. */
+    width: 100%;
   }
   .office-deck__grid--locked .office-deck__stage-panel {
     grid-row: 1;
@@ -1141,10 +1144,6 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck__grid--locked .king-zero-presence {
     width: min(300px, 36vh);
   }
-  .office-deck__grid--locked .office-deck__lock-note {
-    grid-row: 2;
-    grid-column: 1;
-  }
   /* Osiris's big figure comes out of the deck's center:
      his medallion's place in the embedded stage stands
      down on this surface only. Nothing of his is removed
@@ -1185,6 +1184,15 @@ button.office-deck__god--center.office-deck__god--button {
    ============================================================ */
 .office-deck__phone-name {
   display: none;
+}
+/* THE WINDOW DOORS (options-list rows added for the
+   phone form's windows, 2026-12-12) stand on the phone
+   only: on the desktop the same bodies stand in their
+   in-flow panels, and the doors never show. */
+@media (min-width: 861px) {
+  .office-deck__opt--window-door {
+    display: none;
+  }
 }
 @media (max-width: 860px) {
   .office-deck-page {
@@ -1388,18 +1396,12 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck-page .avatar-stage .stage-osiris-center {
     top: 48%;
   }
-  /* The seat-post line and the lock note stand tighter on
-     the phone so the frame keeps its height: same words,
-     smaller measure. */
+  /* The seat-post line stands tighter on the phone so
+     the frame keeps its height: same words, smaller
+     measure. */
   .office-deck__seat-post {
     font-size: 0.66rem;
     line-height: 1.45;
-  }
-  .office-deck__lock-note {
-    padding: 8px 10px;
-    font-size: 11px;
-    line-height: 1.5;
-    letter-spacing: 0.08em;
   }
   .office-deck__stage-panel .office-deck__heading {
     margin-bottom: 6px;
@@ -1491,5 +1493,163 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck-page .avatar-stage .osiris-medallion__bar-key span {
     display: none;
   }
+  /* ==========================================================
+     THE UNLOCKED MENU (owner field report 2026-12-12
+     ~02:02 CST: "It opened but I can't move anything").
+     Unlocked, the phone column carried EVERY section at
+     once — the three desktop columns, the tiles, the
+     cleaner and library panels, the instruments row —
+     stacked into a one-screen, no-scroll page. The boxes
+     shrank to fit, their contents spilled out and painted
+     over the option rows beneath them, and the topmost
+     layers (the state bars, the nodes map) ate every tap:
+     the rows could be seen and never touched.
+     The unlocked phone deck is now THE MENU, as the deck
+     law stands: the header and the King stand at their
+     measures, the seat stands at its share beneath him,
+     and the options column stands alone under them,
+     scrolling by itself — every row whole, every tap
+     landing on the row itself. Everything else stands
+     behind the menu's window doors (Deck State, His
+     Ground, Cleaner Intelligence, Body Repair) or the
+     stage's own windows: the tiles, the cleaner and
+     library panels, the right column (roster, box,
+     grid-down), and the instruments row stand DOWN in
+     this column. The locked deck never renders those
+     elements at all (the markup stands them down), so no
+     rule here can reach it; the desktop form stands
+     untouched above this measure. */
+  .office-deck__grid {
+    overflow: hidden;
+    gap: 8px;
+  }
+  /* The center column's boxes join the one column
+     directly, each at its own measure and order — the
+     column wrapper itself carries no box of its own.
+     (The locked grid's own rule for this column is the
+     stronger selector and stands untouched.) */
+  .office-deck__col--center {
+    display: contents;
+  }
+  .office-deck__presence-zone {
+    order: 1;
+    /* The grid's standing align-items:start would shrink
+       this box to its in-flow content — and its content
+       stands absolute — so the box takes the column's
+       full width by its own word. (In the locked grid
+       the zone already fills its cell whole; the same
+       stretch lands on the same measure there.) */
+    align-self: stretch;
+  }
+  .office-deck__stage-panel {
+    order: 2;
+    flex: 0 0 30dvh;
+    align-self: stretch;
+  }
+  /* The menu: the options column takes what the screen
+     leaves and scrolls inside itself — the figure and
+     the header never move, and nothing overlaps: the
+     panel takes its natural height and the column's
+     scroll carries the rest. */
+  .office-deck__col--left {
+    order: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .office-deck__col--left .office-deck__panel {
+    flex: none;
+  }
+  /* What the windows hold stands down in the column. */
+  .office-deck__tiles,
+  .office-deck__panel--cleaner,
+  .office-deck__panel--library,
+  .office-deck__col--right,
+  .office-deck__instruments,
+  .office-deck__footline {
+    display: none;
+  }
+  /* The command strip stands in one row at the screen's
+     foot — its doors (Talk Only, Conversation, History,
+     Event Log, Lock the Deck) whole and tappable,
+     scrolling sideways if the measure ever runs short,
+     never wrapping down over the menu. */
+  .office-deck__cmdbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    margin-top: 8px;
+  }
+  .office-deck__cmdbar .office-deck__cmd {
+    flex: 0 0 auto;
+  }
+  /* The seat's figure at the unlocked frame's measure:
+     the frame here is 30dvh — shorter than the locked
+     cell — so his share of it steps down a breath (52cqh
+     against the standing 60cqh), keeping the same clear
+     rain between his head and the icon row, and his base
+     and the talk bar. Scoped to the unlocked grid only;
+     the locked deck keeps the standing measure. */
+  .office-deck-page
+    .office-deck__grid:not(.office-deck__grid--locked)
+    .avatar-stage
+    .stage-osiris-center
+    .augie-presence {
+    width: min(300px, 36vh, 52cqh);
+    height: min(300px, 36vh, 52cqh);
+  }
 }
 
+
+/* ============================================================
+   THE DECK'S OWN WINDOWS AS SHEETS (phone form, the field
+   fix of 2026-12-12): a FloatingWindow takes its sheet
+   form at the small measure — the stage's windows get
+   their full-screen sheet dress from stage-fix-round.css
+   §57, fenced to the stage. The deck's OWN windows (Display
+   & Link, and the readout windows of the unlocked menu)
+   stand at the deck level, outside the stage, and take
+   the same sheet here: full screen, the close key at
+   full size, the body scrolling under the bar. Fenced to
+   max-width:700px and to the --sheet class the component
+   only takes at that width, exactly as §57 is fenced.
+   ============================================================ */
+@media (max-width: 700px) {
+  .office-deck-page > .floating-window.floating-window--sheet {
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .office-deck-page > .floating-window--sheet .floating-window__bar {
+    padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.75rem 0.55rem;
+    cursor: default;
+  }
+  .office-deck-page > .floating-window--sheet .floating-window__title {
+    font-size: 0.85rem;
+  }
+  .office-deck-page > .floating-window--sheet .floating-window__button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .office-deck-page > .floating-window--sheet .floating-window__button svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .office-deck-page > .floating-window--sheet .floating-window__body {
+    padding:
+      0.75rem
+      calc(0.75rem + env(safe-area-inset-right, 0px))
+      calc(0.75rem + env(safe-area-inset-bottom, 0px))
+      calc(0.75rem + env(safe-area-inset-left, 0px));
+    font-size: 0.8rem;
+    -webkit-overflow-scrolling: touch;
+  }
+}

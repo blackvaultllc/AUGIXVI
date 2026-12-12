@@ -503,6 +503,19 @@ export function OfficeCommandDeck({
   // device pixel ratio, the network's own word, and the
   // stage's link states. Nothing here is fetched or invented.
   const [displayOpen, setDisplayOpen] = useState(false);
+  // THE WINDOW DOORS (phone form — owner field report
+  // 2026-12-12 ~02:02 CST: unlocked, every section stood
+  // in the one column at once, the readouts and the map
+  // layered over the option rows, and no tap landed). On
+  // the phone the state readouts, the ground map, and the
+  // cleaner desk stand in their OWN windows, opened from
+  // the menu and closed back to it — never in the column
+  // over the rows. The doors stand in the options list;
+  // office-command-deck.css shows them on the phone form
+  // only (the desktop keeps its in-flow panels).
+  const [stateOpen, setStateOpen] = useState(false);
+  const [groundOpen, setGroundOpen] = useState(false);
+  const [cleanerOpen, setCleanerOpen] = useState(false);
   const [viewport, setViewport] = useState(() =>
     typeof window === "undefined"
       ? { w: 0, h: 0, dpr: 1 }
@@ -623,6 +636,274 @@ export function OfficeCommandDeck({
     { label: "PHONE", pick: (s) => (s.phoneLive ? "live" : "warn") },
   ];
 
+  // THE SHARED BODIES (phone window doors, 2026-12-12):
+  // the readout bodies stand ONCE here and render in two
+  // places — in their in-flow panels (the desktop form,
+  // untouched) and in the deck's own windows (the phone
+  // form, where the panels stand down and the menu stands
+  // alone). One body, two standings, no drift.
+  const tilesBlock = (
+    <div className="office-deck__tiles">
+      {tiles.map((tile) => (
+        <div key={tile.label} className="office-deck__tile">
+          <span className="office-deck__tile-value">{tile.value}</span>
+          <span className="office-deck__tile-label">{tile.label}</span>
+          {tile.sub && <span className="office-deck__tile-sub">{tile.sub}</span>}
+        </div>
+      ))}
+    </div>
+  );
+
+  const instrumentsBody = (
+    <>
+      <div className="office-deck__chart" role="img" aria-label="Voice level, recent">
+        {bars.map((v, i) => (
+          <span
+            key={i}
+            className="office-deck__chart-bar"
+            style={{ height: `${Math.max(4, Math.round(v * 100))}%` }}
+          />
+        ))}
+      </div>
+      <p className="office-deck__chart-label">VOICE — THE LAST SECONDS</p>
+      <div className="office-deck__meter">
+        <span className="office-deck__meter-label">VOICE LEVEL</span>
+        <span className="office-deck__track">
+          <span
+            className="office-deck__fill"
+            style={{ width: `${Math.round(Math.max(0, Math.min(1, level)) * 100)}%` }}
+          />
+        </span>
+        <span className="office-deck__meter-value">
+          {Math.round(Math.max(0, Math.min(1, level)) * 100)}%
+        </span>
+      </div>
+      <div className="office-deck__meter">
+        <span className="office-deck__meter-label">FRAME RATE</span>
+        <span className="office-deck__track">
+          <span
+            className="office-deck__fill"
+            style={{ width: `${Math.round(Math.max(0, Math.min(100, (fps / 60) * 100)))}%` }}
+          />
+        </span>
+        <span className="office-deck__meter-value">{fps} FPS</span>
+      </div>
+      <div className="office-deck__meter">
+        <span className="office-deck__meter-label">RAIN FIELD</span>
+        <span className="office-deck__track">
+          <span
+            className="office-deck__fill"
+            style={{ width: `${Math.round(Math.max(0, Math.min(100, particles / 1000)))}%` }}
+          />
+        </span>
+        <span className="office-deck__meter-value">{(particles / 1000).toFixed(0)}K PTS</span>
+      </div>
+      <div className="office-deck__timeline" aria-label="Core, cloud, and phone state over the last minute">
+        {timelineRows.map((row) => (
+          <div key={row.label} className="office-deck__timeline-row">
+            <span className="office-deck__meter-label">{row.label}</span>
+            <span className="office-deck__timeline-track">
+              {timeline.map((sample, i) => (
+                <span
+                  key={i}
+                  className={`office-deck__timeline-seg office-deck__timeline-seg--${row.pick(sample)}`}
+                />
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="office-deck__chart-label">STATE — THE LAST MINUTE, AS IT STOOD</p>
+    </>
+  );
+
+  const readinessBlock = (
+    <div className="office-deck__rows">
+      {readiness.map((row) => (
+        <div key={row.label} className="office-deck__row">
+          <span className="office-deck__row-label">{row.label}</span>
+          <span className="office-deck__row-value">{row.value}</span>
+          <span className="office-deck__row-note">{row.note}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const mapBody = (
+    <>
+      <svg
+        className="office-deck__map"
+        viewBox="0 0 300 176"
+        role="img"
+        aria-label="Schematic of his ground: this device at the center, the home core, the phone brain, the gate, and the Home Link around it"
+      >
+        <line x1="150" y1="88" x2="58" y2="34" className={`office-deck__link office-deck__link--${coreStatus === "connected" ? "live" : coreStatus === "queued" ? "warn" : "down"}`} />
+        <line x1="150" y1="88" x2="242" y2="34" className={`office-deck__link office-deck__link--${phoneBrainLive ? "live" : "warn"}`} />
+        <line x1="150" y1="88" x2="58" y2="142" className="office-deck__link office-deck__link--live" />
+        <line x1="150" y1="88" x2="242" y2="142" className="office-deck__link office-deck__link--down" />
+        <g className="office-deck__node office-deck__node--live">
+          <circle cx="150" cy="88" r="17" />
+          <text x="150" y="85">THIS</text>
+          <text x="150" y="97">DEVICE</text>
+        </g>
+        <g className={`office-deck__node office-deck__node--${coreStatus === "connected" ? "live" : coreStatus === "queued" ? "warn" : "down"}`}>
+          <circle cx="58" cy="34" r="15" />
+          <text x="58" y="31">HOME</text>
+          <text x="58" y="42">CORE</text>
+        </g>
+        <g className={`office-deck__node office-deck__node--${phoneBrainLive ? "live" : "warn"}`}>
+          <circle cx="242" cy="34" r="15" />
+          <text x="242" y="31">PHONE</text>
+          <text x="242" y="42">BRAIN</text>
+        </g>
+        <g className="office-deck__node office-deck__node--live">
+          <circle cx="58" cy="142" r="15" />
+          <text x="58" y="139">THE</text>
+          <text x="58" y="150">GATE</text>
+        </g>
+        <g className="office-deck__node office-deck__node--down">
+          <circle cx="242" cy="142" r="15" />
+          <text x="242" y="139">HOME</text>
+          <text x="242" y="150">LINK</text>
+        </g>
+      </svg>
+      <div className="office-deck__rows">
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">HOME CORE</span>
+          <span className="office-deck__row-value">{coreNodeState}</span>
+          <span className="office-deck__row-note">The Parrot — the local-first core.</span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">PHONE BRAIN</span>
+          <span className="office-deck__row-value">{phoneBrainLabel}</span>
+          <span className="office-deck__row-note">As the stage last read it.</span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">THE GATE</span>
+          <span className="office-deck__row-value">PASSED AT SIGN-IN</span>
+          <span className="office-deck__row-note">This deck stands behind it.</span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">HOME LINK</span>
+          <span className="office-deck__row-value">NOT CONNECTED</span>
+          <span className="office-deck__row-note">
+            No live reading of the Link reaches this surface — it reads plainly unconnected
+            rather than pretend a state.
+          </span>
+        </div>
+      </div>
+    </>
+  );
+
+  const radarBody = (
+    <>
+      <div className="office-deck__radar" aria-hidden="true">
+        <span className="office-deck__radar-sweep" />
+        {warnings.map((warning, i) => (
+          <span
+            key={warning}
+            className="office-deck__radar-blip"
+            style={{
+              left: `${50 + 34 * Math.cos((i * 2.39996) % (Math.PI * 2))}%`,
+              top: `${50 + 34 * Math.sin((i * 2.39996) % (Math.PI * 2))}%`,
+            }}
+          />
+        ))}
+      </div>
+      {warnings.length ? (
+        <ul className="office-deck__warning-list">
+          {warnings.map((warning) => (
+            <li key={warning} className="office-deck__warning">
+              {warning}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="office-deck__calm">IN BALANCE — no standing flags on this stage.</p>
+      )}
+      <div className="office-deck__sensors">
+        <span className={`office-deck__sensor${sensors?.camera ? " is-on" : ""}`}>CAM</span>
+        <span className={`office-deck__sensor${sensors?.mic ? " is-on" : ""}`}>MIC</span>
+        <span className={`office-deck__sensor${sensors?.hands ? " is-on" : ""}`}>HANDS</span>
+        <span className={`office-deck__sensor${aiOffline ? "" : " is-on"}`}>
+          {aiOffline ? "BRAIN DOWN" : "BRAIN LIVE"}
+        </span>
+      </div>
+    </>
+  );
+
+  const cleanerBody = (
+    <>
+      {!cleanerIntelRead ? (
+        <p className="office-deck__note">
+          The findings store did not answer from this copy — nothing is shown here
+          rather than a guess.
+        </p>
+      ) : cleanerFindings && cleanerFindings.length > 0 ? (
+        <div className="office-deck__rows">
+          {cleanerFindings.map((finding, i) => (
+            <div key={`${finding.at}-${i}`} className="office-deck__row">
+              <span className="office-deck__row-label">{finding.at || "UNDATED"}</span>
+              <span className="office-deck__row-value">{finding.fileName}</span>
+              <span className="office-deck__row-note">{finding.vector}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="office-deck__note">
+          No findings stand yet. The cleaner is being proven in its own room. When it
+          works a system with the client&rsquo;s research consent, its verified findings
+          land here — the harmful file&rsquo;s name, and how the threat got in — and the
+          construct learns from them.
+        </p>
+      )}
+      <div className="office-deck__cmdbar" role="group" aria-label="Cleaner link doors">
+        <button
+          type="button"
+          className="office-deck__cmd"
+          disabled={!cleanerLinkUrl}
+          onClick={() => {
+            if (cleanerLinkUrl) void navigator.clipboard?.writeText(cleanerLinkUrl);
+          }}
+        >
+          Copy the Cleaner Link
+        </button>
+        <button
+          type="button"
+          className="office-deck__cmd"
+          disabled={!cleanerLinkUrl}
+          onClick={() => {
+            if (cleanerLinkUrl) window.open(cleanerLinkUrl, "_blank", "noopener");
+          }}
+        >
+          Open the Cleaner
+        </button>
+      </div>
+      {!cleanerLinkUrl && (
+        <p className="office-deck__note">
+          The cleaner link is not set yet — it stands in the server store when the
+          cleaner is proven, and these doors open. The deck never sends the link
+          itself: it copies it for him to send.
+        </p>
+      )}
+    </>
+  );
+
+  // THE STATE WINDOW'S BODY: every readout that stood in
+  // the phone column over the menu, in one place — the
+  // tiles, the instruments, the grid-down rows, the radar.
+  const stateWindowBody = (
+    <>
+      {tilesBlock}
+      <h3 className="office-deck__subheading">Instruments — measured on this stage</h3>
+      {instrumentsBody}
+      <h3 className="office-deck__subheading">Grid-Down — what stands without the grid</h3>
+      {readinessBlock}
+      <h3 className="office-deck__subheading">Radar — the sweep picture</h3>
+      {radarBody}
+    </>
+  );
+
   return (
     <div className="office-deck-page">
       <header className="office-deck__topbar">
@@ -739,6 +1020,61 @@ export function OfficeCommandDeck({
                   <span className="office-deck__opt-sub">His settings, one tap</span>
                 </span>
               </button>
+              {/* THE WINDOW DOORS (phone form — the field fix
+                  of 2026-12-12): what stood in the phone
+                  column over the menu now stands behind
+                  these doors, each in its own window. The
+                  dress shows the doors on the phone form
+                  only; the desktop keeps its panels. */}
+              <button
+                type="button"
+                className="office-deck__opt office-deck__opt--window-door"
+                aria-pressed={stateOpen}
+                onClick={() => setStateOpen(true)}
+              >
+                <span className="office-deck__sigil">DS</span>
+                <span>
+                  Deck State
+                  <span className="office-deck__opt-sub">The readouts, in their window</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="office-deck__opt office-deck__opt--window-door"
+                aria-pressed={groundOpen}
+                onClick={() => setGroundOpen(true)}
+              >
+                <span className="office-deck__sigil">HG</span>
+                <span>
+                  His Ground
+                  <span className="office-deck__opt-sub">Nodes &amp; links, in their window</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="office-deck__opt office-deck__opt--window-door"
+                aria-pressed={cleanerOpen}
+                onClick={() => setCleanerOpen(true)}
+              >
+                <span className="office-deck__sigil">CI</span>
+                <span>
+                  Cleaner Intelligence
+                  <span className="office-deck__opt-sub">K30&rsquo;s desk, in its window</span>
+                </span>
+              </button>
+              {onOpenBodyRepair && (
+                <button
+                  type="button"
+                  className="office-deck__opt office-deck__opt--window-door"
+                  onClick={onOpenBodyRepair}
+                >
+                  <span className="office-deck__sigil">BR</span>
+                  <span>
+                    Body Repair Library
+                    <span className="office-deck__opt-sub">His study library, in its window</span>
+                  </span>
+                </button>
+              )}
             </div>
             <p className="office-deck__note">
               Each option opens in its own window, in the deck&rsquo;s blue. Maximize it, or close
@@ -927,85 +1263,31 @@ export function OfficeCommandDeck({
             </p>
           </section>
 
+          {!locked && tilesBlock}
+          {/* THE LOCK NOTE STANDS DOWN (owner order
+              2026-12-12 ~02:14 CST): the locked phone
+              screen carried an instruction line under the
+              seat — "THE DECK IS LOCKED — the King stands,
+              and the talk bar stands..." His word: "I don't
+              need instructions. Nobody needs to see that."
+              The note is gone entirely: the locked screen
+              is the header, the King with his plate, the
+              icon row and talk bar, and the Osiris dock —
+              nothing else. The locked state only ever
+              stands on the phone form (the stage passes
+              locked only there), so no desktop surface
+              changes. */}
           {!locked && (
-          <div className="office-deck__tiles">
-            {tiles.map((tile) => (
-              <div key={tile.label} className="office-deck__tile">
-                <span className="office-deck__tile-value">{tile.value}</span>
-                <span className="office-deck__tile-label">{tile.label}</span>
-                {tile.sub && <span className="office-deck__tile-sub">{tile.sub}</span>}
-              </div>
-            ))}
-          </div>
-          )}
-          {locked && (
-            <p className="office-deck__lock-note" role="status">
-              THE DECK IS LOCKED — the King stands, and the talk bar stands. His word, typed in
-              the talk area, opens every option.
-            </p>
-          )}
-          {!locked && (
-          <section className="office-deck__panel" aria-label="Cleaner intelligence — the findings the cleaner feeds to K30">
+          <section className="office-deck__panel office-deck__panel--cleaner" aria-label="Cleaner intelligence — the findings the cleaner feeds to K30">
             <h2 className="office-deck__heading">
               Cleaner Intelligence{" "}
               <span className="office-deck__heading-right">K30&rsquo;S DESK · CONSENTED FINDINGS ONLY</span>
             </h2>
-            {!cleanerIntelRead ? (
-              <p className="office-deck__note">
-                The findings store did not answer from this copy — nothing is shown here
-                rather than a guess.
-              </p>
-            ) : cleanerFindings && cleanerFindings.length > 0 ? (
-              <div className="office-deck__rows">
-                {cleanerFindings.map((finding, i) => (
-                  <div key={`${finding.at}-${i}`} className="office-deck__row">
-                    <span className="office-deck__row-label">{finding.at || "UNDATED"}</span>
-                    <span className="office-deck__row-value">{finding.fileName}</span>
-                    <span className="office-deck__row-note">{finding.vector}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="office-deck__note">
-                No findings stand yet. The cleaner is being proven in its own room. When it
-                works a system with the client&rsquo;s research consent, its verified findings
-                land here — the harmful file&rsquo;s name, and how the threat got in — and the
-                construct learns from them.
-              </p>
-            )}
-            <div className="office-deck__cmdbar" role="group" aria-label="Cleaner link doors">
-              <button
-                type="button"
-                className="office-deck__cmd"
-                disabled={!cleanerLinkUrl}
-                onClick={() => {
-                  if (cleanerLinkUrl) void navigator.clipboard?.writeText(cleanerLinkUrl);
-                }}
-              >
-                Copy the Cleaner Link
-              </button>
-              <button
-                type="button"
-                className="office-deck__cmd"
-                disabled={!cleanerLinkUrl}
-                onClick={() => {
-                  if (cleanerLinkUrl) window.open(cleanerLinkUrl, "_blank", "noopener");
-                }}
-              >
-                Open the Cleaner
-              </button>
-            </div>
-            {!cleanerLinkUrl && (
-              <p className="office-deck__note">
-                The cleaner link is not set yet — it stands in the server store when the
-                cleaner is proven, and these doors open. The deck never sends the link
-                itself: it copies it for him to send.
-              </p>
-            )}
+            {cleanerBody}
           </section>
           )}
           {!locked && (
-          <section className="office-deck__panel" aria-label="Body Repair Library — his study library of the body">
+          <section className="office-deck__panel office-deck__panel--library" aria-label="Body Repair Library — his study library of the body">
             <h2 className="office-deck__heading">
               Body Repair Library{" "}
               <span className="office-deck__heading-right">HIS STUDY LIBRARY · SOURCES NAMED</span>
@@ -1160,15 +1442,7 @@ export function OfficeCommandDeck({
             <h2 className="office-deck__heading">
               Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
             </h2>
-            <div className="office-deck__rows">
-              {readiness.map((row) => (
-                <div key={row.label} className="office-deck__row">
-                  <span className="office-deck__row-label">{row.label}</span>
-                  <span className="office-deck__row-value">{row.value}</span>
-                  <span className="office-deck__row-note">{row.note}</span>
-                </div>
-              ))}
-            </div>
+            {readinessBlock}
           </section>
         </div>
         )}
@@ -1180,169 +1454,21 @@ export function OfficeCommandDeck({
           <h2 className="office-deck__heading">
             Instruments <span className="office-deck__heading-right">MEASURED ON THIS STAGE</span>
           </h2>
-          <div className="office-deck__chart" role="img" aria-label="Voice level, recent">
-            {bars.map((v, i) => (
-              <span
-                key={i}
-                className="office-deck__chart-bar"
-                style={{ height: `${Math.max(4, Math.round(v * 100))}%` }}
-              />
-            ))}
-          </div>
-          <p className="office-deck__chart-label">VOICE — THE LAST SECONDS</p>
-          <div className="office-deck__meter">
-            <span className="office-deck__meter-label">VOICE LEVEL</span>
-            <span className="office-deck__track">
-              <span
-                className="office-deck__fill"
-                style={{ width: `${Math.round(Math.max(0, Math.min(1, level)) * 100)}%` }}
-              />
-            </span>
-            <span className="office-deck__meter-value">
-              {Math.round(Math.max(0, Math.min(1, level)) * 100)}%
-            </span>
-          </div>
-          <div className="office-deck__meter">
-            <span className="office-deck__meter-label">FRAME RATE</span>
-            <span className="office-deck__track">
-              <span
-                className="office-deck__fill"
-                style={{ width: `${Math.round(Math.max(0, Math.min(100, (fps / 60) * 100)))}%` }}
-              />
-            </span>
-            <span className="office-deck__meter-value">{fps} FPS</span>
-          </div>
-          <div className="office-deck__meter">
-            <span className="office-deck__meter-label">RAIN FIELD</span>
-            <span className="office-deck__track">
-              <span
-                className="office-deck__fill"
-                style={{ width: `${Math.round(Math.max(0, Math.min(100, particles / 1000)))}%` }}
-              />
-            </span>
-            <span className="office-deck__meter-value">{(particles / 1000).toFixed(0)}K PTS</span>
-          </div>
-          <div className="office-deck__timeline" aria-label="Core, cloud, and phone state over the last minute">
-            {timelineRows.map((row) => (
-              <div key={row.label} className="office-deck__timeline-row">
-                <span className="office-deck__meter-label">{row.label}</span>
-                <span className="office-deck__timeline-track">
-                  {timeline.map((sample, i) => (
-                    <span
-                      key={i}
-                      className={`office-deck__timeline-seg office-deck__timeline-seg--${row.pick(sample)}`}
-                    />
-                  ))}
-                </span>
-              </div>
-            ))}
-          </div>
-          <p className="office-deck__chart-label">STATE — THE LAST MINUTE, AS IT STOOD</p>
+          {instrumentsBody}
         </section>
 
         <section className="office-deck__panel" aria-label="Map — his ground">
           <h2 className="office-deck__heading">
             His Ground <span className="office-deck__heading-right">NODES &amp; LINKS</span>
           </h2>
-          <svg
-            className="office-deck__map"
-            viewBox="0 0 300 176"
-            role="img"
-            aria-label="Schematic of his ground: this device at the center, the home core, the phone brain, the gate, and the Home Link around it"
-          >
-            <line x1="150" y1="88" x2="58" y2="34" className={`office-deck__link office-deck__link--${coreStatus === "connected" ? "live" : coreStatus === "queued" ? "warn" : "down"}`} />
-            <line x1="150" y1="88" x2="242" y2="34" className={`office-deck__link office-deck__link--${phoneBrainLive ? "live" : "warn"}`} />
-            <line x1="150" y1="88" x2="58" y2="142" className="office-deck__link office-deck__link--live" />
-            <line x1="150" y1="88" x2="242" y2="142" className="office-deck__link office-deck__link--down" />
-            <g className="office-deck__node office-deck__node--live">
-              <circle cx="150" cy="88" r="17" />
-              <text x="150" y="85">THIS</text>
-              <text x="150" y="97">DEVICE</text>
-            </g>
-            <g className={`office-deck__node office-deck__node--${coreStatus === "connected" ? "live" : coreStatus === "queued" ? "warn" : "down"}`}>
-              <circle cx="58" cy="34" r="15" />
-              <text x="58" y="31">HOME</text>
-              <text x="58" y="42">CORE</text>
-            </g>
-            <g className={`office-deck__node office-deck__node--${phoneBrainLive ? "live" : "warn"}`}>
-              <circle cx="242" cy="34" r="15" />
-              <text x="242" y="31">PHONE</text>
-              <text x="242" y="42">BRAIN</text>
-            </g>
-            <g className="office-deck__node office-deck__node--live">
-              <circle cx="58" cy="142" r="15" />
-              <text x="58" y="139">THE</text>
-              <text x="58" y="150">GATE</text>
-            </g>
-            <g className="office-deck__node office-deck__node--down">
-              <circle cx="242" cy="142" r="15" />
-              <text x="242" y="139">HOME</text>
-              <text x="242" y="150">LINK</text>
-            </g>
-          </svg>
-          <div className="office-deck__rows">
-            <div className="office-deck__row">
-              <span className="office-deck__row-label">HOME CORE</span>
-              <span className="office-deck__row-value">{coreNodeState}</span>
-              <span className="office-deck__row-note">The Parrot — the local-first core.</span>
-            </div>
-            <div className="office-deck__row">
-              <span className="office-deck__row-label">PHONE BRAIN</span>
-              <span className="office-deck__row-value">{phoneBrainLabel}</span>
-              <span className="office-deck__row-note">As the stage last read it.</span>
-            </div>
-            <div className="office-deck__row">
-              <span className="office-deck__row-label">THE GATE</span>
-              <span className="office-deck__row-value">PASSED AT SIGN-IN</span>
-              <span className="office-deck__row-note">This deck stands behind it.</span>
-            </div>
-            <div className="office-deck__row">
-              <span className="office-deck__row-label">HOME LINK</span>
-              <span className="office-deck__row-value">NOT CONNECTED</span>
-              <span className="office-deck__row-note">
-                No live reading of the Link reaches this surface — it reads plainly unconnected
-                rather than pretend a state.
-              </span>
-            </div>
-          </div>
+          {mapBody}
         </section>
 
         <section className="office-deck__panel" aria-label="Radar — the security sweep picture">
           <h2 className="office-deck__heading">
             Radar <span className="office-deck__heading-right">THE SWEEP PICTURE</span>
           </h2>
-          <div className="office-deck__radar" aria-hidden="true">
-            <span className="office-deck__radar-sweep" />
-            {warnings.map((warning, i) => (
-              <span
-                key={warning}
-                className="office-deck__radar-blip"
-                style={{
-                  left: `${50 + 34 * Math.cos((i * 2.39996) % (Math.PI * 2))}%`,
-                  top: `${50 + 34 * Math.sin((i * 2.39996) % (Math.PI * 2))}%`,
-                }}
-              />
-            ))}
-          </div>
-          {warnings.length ? (
-            <ul className="office-deck__warning-list">
-              {warnings.map((warning) => (
-                <li key={warning} className="office-deck__warning">
-                  {warning}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="office-deck__calm">IN BALANCE — no standing flags on this stage.</p>
-          )}
-          <div className="office-deck__sensors">
-            <span className={`office-deck__sensor${sensors?.camera ? " is-on" : ""}`}>CAM</span>
-            <span className={`office-deck__sensor${sensors?.mic ? " is-on" : ""}`}>MIC</span>
-            <span className={`office-deck__sensor${sensors?.hands ? " is-on" : ""}`}>HANDS</span>
-            <span className={`office-deck__sensor${aiOffline ? "" : " is-on"}`}>
-              {aiOffline ? "BRAIN DOWN" : "BRAIN LIVE"}
-            </span>
-          </div>
+          {radarBody}
           <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenEventLog}>
             <span className="office-deck__sigil">EV</span>
             <span>
@@ -1445,6 +1571,47 @@ export function OfficeCommandDeck({
               <span className="office-deck__row-note">The wired address his stage is set to.</span>
             </div>
           </div>
+        </FloatingWindow>
+      )}
+
+      {/* THE READOUT WINDOWS (phone form — the field fix of
+          2026-12-12): the state readouts, the ground map,
+          and the cleaner desk, each in its own window,
+          opened from the menu's doors and closed back to
+          the menu. The same bodies stand in-flow on the
+          desktop form; here they are the phone's only
+          standing of them. */}
+      {stateOpen && (
+        <FloatingWindow
+          id="deck-state"
+          title="Deck State"
+          onClose={() => setStateOpen(false)}
+          initialWidth={560}
+          initialHeight={600}
+        >
+          {stateWindowBody}
+        </FloatingWindow>
+      )}
+      {groundOpen && (
+        <FloatingWindow
+          id="deck-ground"
+          title="His Ground — Nodes & Links"
+          onClose={() => setGroundOpen(false)}
+          initialWidth={520}
+          initialHeight={540}
+        >
+          {mapBody}
+        </FloatingWindow>
+      )}
+      {cleanerOpen && (
+        <FloatingWindow
+          id="deck-cleaner"
+          title="Cleaner Intelligence"
+          onClose={() => setCleanerOpen(false)}
+          initialWidth={520}
+          initialHeight={460}
+        >
+          {cleanerBody}
         </FloatingWindow>
       )}
     </div>

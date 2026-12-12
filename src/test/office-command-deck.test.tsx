@@ -357,7 +357,10 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     renderDeck({ locked: true });
     expect(screen.getByText("King Zero · The Center")).toBeTruthy();
     expect(screen.getByTestId("the-seat")).toBeTruthy();
-    expect(screen.getByText(/THE DECK IS LOCKED/)).toBeTruthy();
+    // No instruction note stands on the locked screen
+    // (owner order 2026-12-12 ~02:14 CST: "I don't need
+    // instructions. Nobody needs to see that.").
+    expect(screen.queryByText(/THE DECK IS LOCKED/)).toBeNull();
     expect(screen.queryByRole("button", { name: /This Device/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Construct Roster/ })).toBeNull();
     expect(screen.queryByText("The System")).toBeNull();
@@ -396,7 +399,10 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
 describe("cleaner intelligence — the deck side of the road (addition 2026-12-11 ~11:43 CST)", () => {
   it("the surface stands in K30's area — honest empty, doors closed, until findings and the link stand", () => {
     renderDeck({ cleanerIntelRead: true, cleanerFindings: [], cleanerLinkUrl: null });
-    expect(screen.getByText("Cleaner Intelligence")).toBeTruthy();
+    // The name stands twice since the phone window doors
+    // (2026-12-12): the panel's heading and the menu's
+    // door to the same surface. Both are the one surface.
+    expect(screen.getAllByText("Cleaner Intelligence").length).toBeGreaterThan(0);
     expect(screen.getByText(/No findings stand yet/)).toBeTruthy();
     expect(screen.getByText(/The cleaner link is not set yet/)).toBeTruthy();
     expect((screen.getByRole("button", { name: /Copy the Cleaner Link/ }) as HTMLButtonElement).disabled).toBe(true);
@@ -451,6 +457,45 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(phoneBlock).toContain(".office-deck__brand");
     expect(phoneBlock).toContain("display: none");
   });
+
+  it("THE UNLOCKED MENU (field fix 2026-12-12): the readouts and the map stand in windows — the doors open them, the close returns to the menu", async () => {
+    renderDeck();
+    // The doors stand in the options list.
+    for (const label of ["Deck State", "His Ground", "Cleaner Intelligence"]) {
+      expect(screen.getByRole("button", { name: new RegExp(label) })).toBeTruthy();
+    }
+    // No readout window stands until its door is tapped.
+    expect(screen.queryByLabelText("Deck State")).toBeNull();
+    expect(screen.queryByLabelText("His Ground — Nodes & Links")).toBeNull();
+    // The Deck State door opens its window, with the
+    // readouts inside it — the state bars that stood over
+    // the menu in the field report.
+    fireEvent.click(screen.getByRole("button", { name: /Deck State/ }));
+    const stateWindow = screen.getByLabelText("Deck State");
+    expect(stateWindow.textContent).toContain("FRAME RATE");
+    expect(stateWindow.textContent).toContain("RAIN FIELD");
+    // Its close returns to the menu. (The window closes
+    // through its fade timer — poll for the return
+    // instead of holding one fixed wait, so the proof
+    // stands under a loaded suite as it does alone.)
+    fireEvent.click(screen.getByRole("button", { name: "Close Deck State" }));
+    for (let i = 0; i < 50 && screen.queryByLabelText("Deck State"); i++) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(screen.queryByLabelText("Deck State")).toBeNull();
+    // The His Ground door opens the map in its window.
+    fireEvent.click(screen.getByRole("button", { name: /His Ground/ }));
+    const groundWindow = screen.getByLabelText("His Ground — Nodes & Links");
+    expect(groundWindow.textContent).toContain("HOME CORE");
+    expect(groundWindow.querySelector(".office-deck__map")).toBeTruthy();
+    // The phone rules stand in the stylesheet: the menu
+    // column scrolls alone, and the in-flow readout
+    // sections stand down inside the phone measure only.
+    const phoneBlock = deckCss.slice(deckCss.lastIndexOf("@media (max-width: 860px)"));
+    expect(phoneBlock).toContain(".office-deck__col--left");
+    expect(phoneBlock).toContain("overflow-y: auto");
+    expect(phoneBlock).toContain(".office-deck__instruments");
+  }, 30000);
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {
     const { proven, theory } = sanitizeLibrary([
