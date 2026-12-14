@@ -10557,6 +10557,47 @@
 .window-body-repair__theory { margin-top: 1.4rem; border: 2px dashed #7d8aa0; border-radius: 0.7rem; padding: 0.8rem 0.9rem 0.95rem; background: rgba(64, 84, 120, 0.10); }
 .window-body-repair__theory-head { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: 0.05em; color: #aebdd4; }
 .window-body-repair__entry--theory { border-left-color: #7d8aa0; }
+
+/* The DNA Area window (owner order 2026-12-14): the record of the
+   blood — the file, the chart, the chromosome map, the unlocking
+   (simulation, dressed as the science lab), the lines. */
+.window-dna { display: flex; flex-direction: column; gap: 0.8rem; line-height: 1.55; font-size: 0.95rem; }
+.window-dna__source { margin: 0; font-size: 0.92rem; font-weight: 700; line-height: 1.45; }
+.window-dna__nav { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.window-dna__nav-item { font-size: 0.92rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--avatar-hud-line, #d8cdb4); background: transparent; color: inherit; cursor: pointer; min-height: 2.4rem; }
+.window-dna__nav-item.is-active { border-color: var(--avatar-hud-accent, #d4af37); box-shadow: inset 0 0 0 1px var(--avatar-hud-accent, #d4af37); }
+.window-dna__nav-item:disabled { opacity: 0.45; cursor: default; }
+.window-dna__view h3 { margin: 0 0 0.3rem; font-size: 1.15rem; font-weight: 800; }
+.window-dna__line { margin: 0.2rem 0 0.4rem; font-size: 0.95rem; line-height: 1.55; opacity: 0.92; }
+.window-dna__note { margin: 0.5rem 0 0; font-size: 0.92rem; line-height: 1.5; opacity: 0.88; }
+.window-dna__part { margin-top: 1.1rem; border-top: 1px solid var(--avatar-hud-line, #d8cdb4); padding-top: 0.7rem; }
+.window-dna__part h4, .window-dna__chrom h4 { margin: 0 0 0.4rem; font-size: 1.05rem; font-weight: 800; }
+.window-dna__facts { margin: 0.3rem 0 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.window-dna__hash { word-break: break-all; font-size: 0.85rem; }
+.window-dna__code { margin: 0.6rem 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; line-height: 1.5; word-break: break-all; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-radius: 0.6rem; padding: 0.6rem 0.7rem; max-height: 9rem; overflow: hidden; }
+.window-dna__pager { display: flex; gap: 0.5rem; margin-top: 0.6rem; }
+.window-dna__marker { margin-top: 0.7rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-left: 4px solid var(--avatar-hud-accent, #d4af37); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.85rem; }
+.window-dna__marker h5 { margin: 0; font-size: 1.0rem; font-weight: 800; }
+.window-dna__marker p { margin: 0.45rem 0 0; font-size: 0.95rem; line-height: 1.6; }
+.window-dna__rsid { font-size: 0.82rem; font-weight: 700; opacity: 0.75; }
+.window-dna__call { font-size: 0.9rem; opacity: 0.92; }
+.window-dna__gaps { margin-top: 1.4rem; border: 2px dashed #9a8f7d; border-radius: 0.7rem; padding: 0.8rem 0.9rem 0.95rem; background: rgba(120, 108, 84, 0.08); }
+.window-dna__gaps-head { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: 0.05em; }
+.window-dna__marker--gap { border-left-color: #9a8f7d; }
+.window-dna__chrom { margin-top: 1.1rem; border-top: 1px solid var(--avatar-hud-line, #d8cdb4); padding-top: 0.7rem; }
+.window-dna__track { margin-top: 0.4rem; }
+.window-dna__track-bar { position: relative; height: 0.9rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-radius: 999px; background: rgba(212, 175, 55, 0.10); min-width: 4rem; }
+.window-dna__pin { position: absolute; top: -0.28rem; width: 0.55rem; height: 1.4rem; margin-left: -0.28rem; border-radius: 0.2rem; background: var(--avatar-hud-accent, #d4af37); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.window-dna__pin-list { margin: 0.45rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; line-height: 1.5; }
+.window-dna__counts { display: flex; align-items: flex-end; gap: 0.35rem; height: 7rem; margin-top: 0.6rem; border-bottom: 1px solid var(--avatar-hud-line, #d8cdb4); padding: 0 0.2rem; overflow-x: auto; }
+.window-dna__count-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 0.12rem; min-width: 1.9rem; }
+.window-dna__count-bar { display: block; width: 1.1rem; background: var(--avatar-hud-accent, #d4af37); border-radius: 0.25rem 0.25rem 0 0; }
+.window-dna__count-label { font-size: 0.7rem; font-weight: 700; opacity: 0.85; }
+.window-dna__count-value { font-size: 0.62rem; opacity: 0.8; }
+.window-dna__sim { border: 2px dashed #7d8aa0; border-radius: 0.7rem; padding: 0.8rem 0.9rem 0.95rem; background: rgba(64, 84, 120, 0.10); }
+.window-dna__sim-head { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.04em; color: #aebdd4; }
+.window-dna__marker--sim { border-left-color: #7d8aa0; }
+.window-dna__sim-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.09em; color: #aebdd4; }
 .window-dossier__sign { display: flex; flex-direction: column; gap: 0.15rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); border-radius: 0.6rem; padding: 0.5rem 0.6rem; font-size: 0.88rem; line-height: 1.4; }
 .window-dossier__sign-glyph { font-size: 1.9rem; line-height: 1.3; }
 .trusted-devices__row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; border: 1px solid var(--border, #d8cdb4); border-radius: 0.6rem; padding: 0.45rem 0.7rem; font-size: 0.85rem; }
