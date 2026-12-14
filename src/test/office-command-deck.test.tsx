@@ -98,6 +98,10 @@ describe("the deck — his landing", () => {
   it("stands the header, the options, and a Settings door by the Event Log", { timeout: 30000 }, () => {
     renderDeck();
     expect(screen.getByText("COMMAND DECK")).toBeTruthy();
+    // THE HAMBURGER (owner's layout law, 2026-12-14 ~14:56
+    // CST): the options stand behind the three lines now —
+    // open the menu to read them.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
     for (const label of [
       "This Device",
       "Display & Link",
@@ -509,9 +513,12 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
 
   it("THE UNLOCKED MENU (field fix 2026-12-12): the readouts and the map stand in windows — the doors open them, the close returns to the menu", async () => {
     renderDeck();
-    // The doors stand in the options list.
-    for (const label of ["Deck State", "His Ground", "Cleaner Intelligence"]) {
-      expect(screen.getByRole("button", { name: new RegExp(label) })).toBeTruthy();
+    // The doors stand in the menu now (owner's layout law,
+    // 2026-12-14 ~14:56 CST — the hamburger carries the
+    // window list; the field fix's doors ride it).
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    for (const label of [/Deck State/, /His Ground.*in their window/, /Cleaner Intelligence.*in its window/]) {
+      expect(screen.getByRole("button", { name: label })).toBeTruthy();
     }
     // No readout window stands until its door is tapped.
     expect(screen.queryByLabelText("Deck State")).toBeNull();
@@ -532,8 +539,10 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
       await new Promise((r) => setTimeout(r, 100));
     }
     expect(screen.queryByLabelText("Deck State")).toBeNull();
-    // The His Ground door opens the map in its window.
-    fireEvent.click(screen.getByRole("button", { name: /His Ground/ }));
+    // The His Ground door opens the map in its window —
+    // the menu opens again for the next door.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /His Ground.*in their window/ }));
     const groundWindow = screen.getByLabelText("His Ground — Nodes & Links");
     expect(groundWindow.textContent).toContain("HOME CORE");
     expect(groundWindow.querySelector(".office-deck__map")).toBeTruthy();
@@ -745,5 +754,40 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(cleanerLinkFromEnv({ CLEANER_LINK_URL: "https://example.invalid/cleaner" })).toBe(
       "https://example.invalid/cleaner",
     );
+  });
+});
+
+describe("the layout law (owner order 2026-12-14 ~14:56 CST)", () => {
+  it("the window list stands behind the hamburger — no options panel in the grid", { timeout: 30000 }, () => {
+    const { container } = renderDeck();
+    expect(container.querySelector('[aria-label="Deck options"]')).toBeNull();
+    expect(screen.queryByRole("button", { name: /This Device/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    for (const label of ["This Device", "Display & Link", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
+      expect(screen.getAllByRole("button", { name: new RegExp(label) }).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("a panel opens big inside the stage; minimize folds it to its chip; close returns the grid untouched", { timeout: 30000 }, () => {
+    const { container } = renderDeck();
+    const page = container.querySelector(".office-deck-page") as HTMLElement;
+    expect(page.className).not.toContain("office-deck-page--aside");
+    fireEvent.click(screen.getByRole("button", { name: "Open Defense Record big" }));
+    const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
+    expect(win).toBeTruthy();
+    expect(win.textContent).toContain("ATTEMPTS");
+    expect(win.textContent).toContain("35");
+    // The seat steps aside while the box stands.
+    expect(page.className).toContain("office-deck-page--aside");
+    // Minimize folds it to the chip; the chip reopens it whole.
+    fireEvent.click(screen.getByRole("button", { name: "Minimize Defense Record" }));
+    expect(container.querySelector(".office-deck__stage-window")).toBeNull();
+    const chip = screen.getByRole("button", { name: /minimized/ });
+    fireEvent.click(chip);
+    expect(container.querySelector(".office-deck__stage-window")).toBeTruthy();
+    // Close returns everything: no window, no aside.
+    fireEvent.click(screen.getByRole("button", { name: "Close Defense Record" }));
+    expect(container.querySelector(".office-deck__stage-window")).toBeNull();
+    expect(page.className).not.toContain("office-deck-page--aside");
   });
 });

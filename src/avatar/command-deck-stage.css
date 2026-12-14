@@ -324,8 +324,21 @@
 }
 .augie-presence__mouth-glow {
   position: absolute;
-  left: 51%;
-  top: 28%;
+  /* CENTERED TRUE (owner order 2026-12-14 14:54 CST — he
+     read the light off-center at 51% / 28%): the place is
+     recomputed from the assets' own measured face voids.
+     Standing portrait (1120x2240): the void's box spans
+     x 313–760 — its center is 47.9% of the width; under
+     the standing cover framing (width-driven, anchor
+     50% 14%) that center renders at 48% of the disc, and
+     the void's mouth line renders at 30% of its height.
+     Speaking frames (384x658): the void's box spans
+     x 149–249 — center 51.8%, rendering at 52%, its mouth
+     line at 31% (the override below). One light, two
+     measured places — the framing differs, the void is
+     the same. */
+  left: 48%;
+  top: 30%;
   width: 11%;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -373,4 +386,114 @@
    (the gate, the panels) the black ground stands as it was. */
 .avatar-stage .augie-presence {
   background: transparent;
+}
+
+/* ============================================================
+   THE SEAT IN THE RAIN (owner order 2026-12-14 14:54 CST —
+   "The black circle goes... the figure must stand IN HIS
+   MATRIX"): the disc is REMOVED from the seat render. The
+   2026-12-10 law — the disc carries no transform — is
+   superseded insofar as the disc itself is removed; the
+   figure still never wanders (the living layer's law is
+   untouched). What goes: the round clip, the ring border,
+   and the disc's drop shadow. What carries the figure into
+   the rain: the robe portraits are opaque dark-ground
+   pictures (assets unmodified, as ordered) — at the render
+   layer two single-gradient masks on nested layers (a
+   radial fade on the figure layer, a horizontal fade on
+   the media) melt the portrait's dark ground into
+   transparency at every edge while the figure and the
+   staff's sun stand whole, so the stage's one rain falls
+   behind and around him, through the ground the picture
+   stood on — verified pixel by pixel in the rig against
+   a magenta backer. Scoped to the seat medallion: the
+   panel and gate faces keep their standing form.
+   ============================================================ */
+.avatar-stage .stage-osiris-center .osiris-seat-medallion .augie-presence {
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+.avatar-stage .osiris-seat-medallion .augie-presence__figure {
+  /* The melt, first layer (on the living figure layer
+     itself): a radial fade centered on the figure's mass
+     (47% / 40%) — the corners and the bottom dissolve,
+     the top melts over the portrait's empty sky. The
+     radii are the gradient's own (an 84% radius is 84%
+     of the box), measured against the magenta-backer
+     pixel probe in the rig. */
+  -webkit-mask-image: radial-gradient(
+    84% 68% at 47% 40%,
+    rgb(0 0 0 / 100%) 54%,
+    rgb(0 0 0 / 0%) 94%
+  );
+  mask-image: radial-gradient(
+    84% 68% at 47% 40%,
+    rgb(0 0 0 / 100%) 54%,
+    rgb(0 0 0 / 0%) 94%
+  );
+}
+.avatar-stage .osiris-seat-medallion .augie-presence__image,
+.avatar-stage .osiris-seat-medallion .augie-presence__canvas {
+  /* The melt, second layer (on the media itself): a
+     horizontal fade, so the portrait's side edges — pure
+     ground at this crop — dissolve into the rain while
+     the figure and the staff's sun (at 78%, inside the
+     solid band) stand whole. Two single-gradient masks
+     on two nested layers: no composite mask anywhere,
+     so the fade stands in every engine that stands
+     masks at all. */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0%) 0%,
+    rgb(0 0 0 / 100%) 11%,
+    rgb(0 0 0 / 100%) 89%,
+    rgb(0 0 0 / 0%) 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / 0%) 0%,
+    rgb(0 0 0 / 100%) 11%,
+    rgb(0 0 0 / 100%) 89%,
+    rgb(0 0 0 / 0%) 100%
+  );
+}
+
+/* The mouth light in the speaking framing — the same void,
+   measured in its own frame (center 52%, mouth line 31%). */
+.augie-presence[data-presence="speaking"] .augie-presence__mouth-glow {
+  left: 52%;
+  top: 31%;
+}
+
+/* THE STAFF'S FLARE (the enact gesture, same order): a gold
+   light standing over the staff's radiant tip in the
+   portrait — measured from the assets: the sun's centroid
+   renders at 78% / 10% of the seat's box in the standing
+   framing (asset centroid 0.782 / 0.113 of 1120x2240 under
+   the 50% 14% anchor) and at 78% / 10% in the speaking
+   framing (0.777 / 0.058 of 384x658, height 1.714x). At
+   rest it stands at nothing — AugiePresence's drive raises
+   it only inside the gesture, off the bridge's real states.
+   A light over the portrait's own sun, never a drawn staff. */
+.augie-presence__staff-flare {
+  position: absolute;
+  left: 78%;
+  top: 10%;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 226 130 / 95%) 0%,
+    rgb(255 190 10 / 55%) 34%,
+    rgb(255 150 20 / 18%) 62%,
+    rgb(255 150 20 / 0%) 78%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  pointer-events: none;
 }

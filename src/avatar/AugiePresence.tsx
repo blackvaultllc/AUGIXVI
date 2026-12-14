@@ -58,6 +58,20 @@ import { holdRainPriority } from "./rainPriority";
  * the 2026-12-11 rejection was of a drawn mouth layer, and
  * none stands here either. Under prefers-reduced-motion
  * the figure stands still and the light rests faint.
+ *
+ * THE SEAT IN THE RAIN (owner order 2026-12-14 14:54 CST):
+ * the disc itself is GONE from the seat render — the
+ * 2026-12-10 still law above is superseded insofar as the
+ * disc it governed is removed. The seat's media wear an
+ * edge-fade mask (command-deck-stage.css) so the opaque
+ * portrait's dark ground melts into the stage's rain; the
+ * mouth light stands at the face void's measured center
+ * (48% / 30% standing, 52% / 31% speaking — the voids
+ * measured in the assets themselves); the head carries a
+ * layered pivot motion (the flat assets cannot separate
+ * it — layering, not re-rendering); and on the bridge's
+ * real enact states the figure leans into the act while
+ * the staff's tip flares gold over the portrait's own sun.
  */
 
 /**
@@ -323,28 +337,37 @@ export function AugiePresence({
   // alone: no voice, no light.
   const figureRef = useRef<HTMLDivElement | null>(null);
   const mouthGlowRef = useRef<HTMLDivElement | null>(null);
+  const staffFlareRef = useRef<HTMLDivElement | null>(null);
   const kindRef = useRef(kind);
   kindRef.current = kind;
   const bridgeRef = useRef(bridge);
   bridgeRef.current = bridge;
+  const stateRef = useRef(avatarState);
+  stateRef.current = avatarState;
+  const actingRef = useRef(acting);
+  actingRef.current = acting;
 
   useEffect(() => {
     if (!bridge) return;
     const figure = figureRef.current;
     const glow = mouthGlowRef.current;
     if (!figure || !glow) return;
+    const flare = staffFlareRef.current;
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      // Reduced motion: the figure stands still; the light
-      // rests at its faint ember, speaking or not.
+      // Reduced motion: the figure stands still in the
+      // rain; the light rests at its faint ember, speaking
+      // or not; no gesture, no flare, no head motion.
       glow.style.opacity = String(MOUTH_GLOW_REST_OPACITY);
+      if (flare) flare.style.opacity = "0";
       return;
     }
     let raf = 0;
     let level = 0; // the smoothed voice level, 0..1
+    let gest = 0; // the enact gesture's envelope, 0..1
     let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min(100, now - last);
@@ -356,24 +379,79 @@ export function AugiePresence({
       const rate = target > level ? 0.35 : 0.08;
       level += (target - level) * Math.min(1, rate * (dt / 16.7));
 
+      // THE ENACT GESTURE (owner order 2026-12-14 14:54
+      // CST): the envelope rises only on the bridge's real
+      // states — he is speaking a result into effect (the
+      // speaking kind with a live level), he is about to
+      // act (a thinking cycle standing), he is acting (the
+      // making kind), or a completion has just landed (the
+      // milestone kind). Nothing fires it from a timer; at
+      // rest it settles back to the breathing idle.
+      const gestTarget =
+        (kindRef.current === "speaking" && level > 0.2) ||
+        stateRef.current === "THINKING" ||
+        actingRef.current ||
+        kindRef.current === "milestone"
+          ? 1
+          : 0;
+      const gestRate = gestTarget > gest ? 0.22 : 0.045;
+      gest += (gestTarget - gest) * Math.min(1, gestRate * (dt / 16.7));
+
       const breath = Math.sin((now / FIGURE_BREATH_PERIOD_MS) * Math.PI * 2);
       const sway =
         Math.sin((now / (FIGURE_BREATH_PERIOD_MS * 1.7)) * Math.PI * 2);
       // A living body, kept small: a breath's rise, a slow
       // sway, and a touch more presence while he speaks.
       // The base scale (1.02) keeps the sway from ever
-      // baring the disc's edge.
-      const scale = 1.02 + breath * 0.006 + level * 0.012;
+      // baring the frame's edge. The gesture leans him
+      // into the act: a rise, a forward lean, a raise.
+      const scale = 1.02 + breath * 0.006 + level * 0.012 + gest * 0.015;
       figure.style.transform =
-        `translate(${(sway * 0.45).toFixed(3)}%, ${(breath * 0.35).toFixed(3)}%) ` +
-        `rotate(${(sway * 0.35).toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+        `translate(${(sway * 0.45).toFixed(3)}%, ${(breath * 0.35 - gest * 1.2).toFixed(3)}%) ` +
+        `rotate(${(sway * 0.35 - gest * 0.9).toFixed(3)}deg) scale(${scale.toFixed(4)})`;
 
-      const glowScale = 0.75 + level * 0.6;
+      // THE HEAD'S OWN LIFE (same order): the flat assets
+      // cannot separate the head, so the head's motion is
+      // a LAYERED motion — the media itself turns on a
+      // pivot weighted at the head's height (22% of the
+      // box, where the hood stands), a slow living turn
+      // out of phase with the body's sway, a small nod
+      // riding the voice while he speaks, and a raise
+      // inside the gesture. It is layering over the
+      // portrait, not a re-rendering of it.
+      const media = figure.querySelector<HTMLElement>(
+        ".augie-presence__canvas, .augie-presence__image",
+      );
+      if (media) {
+        const headTurn =
+          Math.sin(now / 2600) * 0.7 +
+          level * Math.sin(now / 190) * 0.45 -
+          gest * 1.4;
+        media.style.transformOrigin = "50% 22%";
+        media.style.transform = `rotate(${headTurn.toFixed(3)}deg)`;
+      }
+
+      const glowDrive = Math.max(level, gest * 0.85);
+      const glowScale = 0.75 + glowDrive * 0.6;
       glow.style.opacity = (
         MOUTH_GLOW_REST_OPACITY +
-        (1 - MOUTH_GLOW_REST_OPACITY) * level
+        (1 - MOUTH_GLOW_REST_OPACITY) * glowDrive
       ).toFixed(3);
       glow.style.transform = `translate(-50%, -50%) scale(${glowScale.toFixed(3)})`;
+
+      // THE STAFF'S FLARE rides the gesture: it kindles as
+      // the envelope rises, sweeps a small arc at the
+      // gesture's height (the sweep is the envelope's own
+      // shape — sin of its rise — not a separate clock),
+      // and dies back to nothing as he settles.
+      if (flare) {
+        const sweep = Math.sin(Math.min(1, gest) * Math.PI);
+        flare.style.opacity = (gest * (0.55 + level * 0.45)).toFixed(3);
+        flare.style.transform =
+          `translate(-50%, -50%) ` +
+          `translate(${(sweep * 3.5).toFixed(3)}%, ${(-sweep * 2.5).toFixed(3)}%) ` +
+          `scale(${(0.8 + gest * 0.35 + level * 0.15).toFixed(3)})`;
+      }
 
       raf = requestAnimationFrame(tick);
     };
@@ -427,6 +505,11 @@ export function AugiePresence({
             <div
               className="augie-presence__mouth-glow"
               ref={mouthGlowRef}
+              aria-hidden="true"
+            />
+            <div
+              className="augie-presence__staff-flare"
+              ref={staffFlareRef}
               aria-hidden="true"
             />
           </div>

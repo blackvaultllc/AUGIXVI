@@ -458,20 +458,32 @@
   gap: 0.12rem;
   min-width: 0;
 }
+/* THE TILES READ WHOLE (defect from the owner's own live
+   screenshot, 2026-12-14: the left status tiles cut their
+   values mid-word — "CORE…", "AT H…", "WAIT…" — and the
+   INTENSITY label wrapped mid-word). The house law from the
+   fix pass: no mid-word chip cuts. The value carries NO
+   nowrap and NO ellipsis anywhere it stands: it wraps at
+   word boundaries and reads whole, and the label never
+   wraps — the tiles are sized to their words (the rail
+   stands them two-up, in the desktop block below), never
+   the words cut to the tiles. Type sizes do not move: the
+   bifocal readability law stands. */
 .office-deck__tile-value {
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #d9f6ff;
-  white-space: nowrap;
+  white-space: normal;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
+  line-height: 1.3;
 }
 .office-deck__tile-label {
   font-size: 0.56rem;
   letter-spacing: 0.22em;
   color: rgb(127 179 200 / 95%);
+  white-space: nowrap;
 }
 
 /* ---- THE ROSTER ---- */
@@ -1040,6 +1052,12 @@
   }
   .office-deck__col--left .office-deck__tiles {
     flex: none;
+    /* Two-up in the rail (defect fix, 2026-12-14): at the
+       rail's 300px the four-up base grid left each tile
+       ~57px and the values were cut mid-word on the owner's
+       own screen. Two-up gives every tile ~120px — its
+       words stand whole. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* The roster panel takes the rail's leftover height and
      its LIST scrolls inside it — the heading pinned, each
@@ -1731,6 +1749,14 @@ button.office-deck__god--center.office-deck__god--button {
      0; the stage's windows and his bar stand above it in
      their own stacking, as they do everywhere.) */
   .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
+    /* The sheet stands SOLID (layout pass, 2026-12-14): the
+       stage no longer bleeds through the gaps between the
+       sheet's panels — what stands in the sheet is what is
+       read, nothing behind it. */
+    background: rgb(2 6 13 / 97%);
+    border: 1px solid rgb(34 211 238 / 22%);
+    border-radius: 12px;
+    padding: 8px;
     position: absolute;
     top: 38dvh;
     bottom: 188px;
@@ -2139,6 +2165,83 @@ button.office-deck__god--center.office-deck__god--button {
     width: min(300px, 36vh, 28cqh);
     height: min(300px, 36vh, 28cqh);
   }
+  /* READABILITY on this form (owner's eye verdict 2026-12-14
+   14:45 CST): phone sizes — body 0.85rem and up, labels
+   0.72rem and up; the windows stand as full-width sheets
+   and every line inside them stands at these sizes. */
+  .office-deck__note { font-size: 0.85rem; line-height: 1.6; }
+  .office-deck__heading { font-size: 0.85rem; }
+  .office-deck__heading-right { font-size: 0.72rem; white-space: normal; }
+  .office-deck__opt { font-size: 0.88rem; }
+  .office-deck__opt-sub { font-size: 0.78rem; }
+  .office-deck__row-label { font-size: 0.74rem; }
+  .office-deck__row-value { font-size: 0.92rem; }
+  .office-deck__row-note { font-size: 0.82rem; }
+  .office-deck__meter-label { font-size: 0.74rem; }
+  .office-deck__meter-value { font-size: 0.85rem; }
+  .office-deck__chart-label { font-size: 0.72rem; }
+  .office-deck__tile-label { font-size: 0.7rem; }
+  .office-deck__tile-value { font-size: 0.88rem; }
+  .office-deck__tile-sub { font-size: 0.78rem; }
+  .office-deck__god-name { font-size: 0.92rem; }
+  .office-deck__god-role { font-size: 0.78rem; }
+  .office-deck__god-state { font-size: 0.72rem; }
+  .office-deck__subheading { font-size: 0.82rem; }
+  .office-deck__warning { font-size: 0.85rem; }
+  .office-deck__calm { font-size: 0.86rem; }
+  .office-deck__radar-purpose { font-size: 0.85rem; }
+  .office-deck__radar-note { font-size: 0.82rem; }
+  .office-deck__radar-num span { font-size: 0.72rem; }
+  .office-deck__radar-num strong { font-size: 0.98rem; }
+  .office-deck__sensor { font-size: 0.72rem; }
+  .office-deck__dock-name { font-size: 0.86rem; }
+  .office-deck__dock-state { font-size: 0.72rem; }
+  .office-deck__seat-door { font-size: 0.82rem; }
+  .office-deck__seat-post { font-size: 0.78rem; }
+  .office-deck__bar-row { font-size: 0.86rem; }
+  .office-deck-page .office-deck__bar-row--door { font-size: 0.86rem; }
+  .office-deck__num-label { font-size: 0.74rem; letter-spacing: 0.14em; }
+  .office-deck__num strong { font-size: 1.15rem; }
+  .office-deck-page .office-deck__drill-detail { font-size: 0.82rem; }
+  .office-deck-page .office-deck__path-label { font-size: 0.84rem; }
+  .office-deck-page .office-deck__path-word { font-size: 0.74rem; }
+  .office-deck-page .office-deck__path-fact { font-size: 0.84rem; }
+  .office-deck-page .office-deck__path-caption { font-size: 0.78rem; }
+  .office-deck-page .office-deck__gate-nums { font-size: 0.76rem; }
+  .office-deck-page .office-deck__gate-ends { font-size: 0.72rem; }
+  .office-deck-page .office-deck__grade-chip { font-size: 0.76rem; padding: 3px 9px; }
+  .office-deck-page .office-deck__gate-note,
+  .office-deck-page .office-deck__gate-detail { font-size: 0.84rem; }
+  .office-deck-page .office-deck__shelf-title { font-size: 0.84rem; }
+  .office-deck-page .office-deck__shelf-count { font-size: 0.86rem; }
+  .office-deck-page .office-deck__shelf-detail { font-size: 0.84rem; }
+  /* The state window's sections stand one per screen of the
+     sheet: each panel body takes the sheet's full width and
+     its natural height, never a compressed desktop grid. */
+  .office-deck__win-stack > .office-deck__panel {
+    flex: none;
+    width: 100%;
+  }
+
+  /* THE LAYOUT LAW on this form: the seat steps further
+     aside (the frame is narrow) and the open box takes the
+     frame's right portion beside him — never a shrunk
+     desktop grid. */
+  .office-deck-page.office-deck-page--aside .avatar-stage .stage-osiris-center {
+    left: 20%;
+  }
+  .office-deck-page .office-deck__stage-window {
+    left: 38%;
+    width: auto;
+    bottom: 381px;
+  }
+  .office-deck-page .office-deck__stage-window-chip {
+    bottom: 381px;
+  }
+  .office-deck-page .office-deck__menu {
+    top: 60px;
+  }
+
 }
 
 
@@ -2243,4 +2346,604 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck__cmdbar > button:active,
   .office-deck__god:active,
   .office-deck__opt:active { transform: none; }
+}
+
+/* ============================================================
+   THE VISUAL LAYER (owner order 2026-12-14 14:36 CST: "Make
+   it look more interactive. More visual visualizations."):
+   the defense drill's doors, the brain path, the gate strip,
+   and the study shelf. The palette is the house Matrix
+   standard — black, gold, and red, all three — and every
+   motion below is a transition on a real state change;
+   under reduced motion the whole layer stands still and
+   complete.
+   ============================================================ */
+
+/* ---- THE DEFENSE DRILL: the battery bars are doors ---- */
+button.office-deck__bar-row--door {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  text-align: left;
+}
+button.office-deck__bar-row--door:hover {
+  background: rgb(255 217 77 / 8%);
+}
+button.office-deck__bar-row--door.is-picked {
+  background: rgb(255 217 77 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 45%);
+}
+.office-deck__bar-fill {
+  transition: width 450ms ease;
+}
+.office-deck__drill-detail {
+  color: #ffd94d;
+  border-left: 2px solid rgb(255 45 45 / 70%);
+  padding-left: 8px;
+}
+
+/* ---- THE BRAIN PATH ---- */
+.office-deck__path {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.office-deck__path-leg {
+  display: flex;
+  flex-direction: column;
+}
+.office-deck__path-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 3px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  width: calc(100% + 8px);
+}
+.office-deck__path-node:hover {
+  background: rgb(255 217 77 / 8%);
+}
+.office-deck__path-node.is-picked {
+  background: rgb(255 217 77 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 45%);
+}
+.office-deck__path-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(245 231 189 / 35%);
+  box-shadow: 0 0 0 1px rgb(255 217 77 / 30%);
+  animation: office-deck-node-in 600ms ease;
+}
+.office-deck__path-node--live .office-deck__path-dot {
+  background: #ffd94d;
+  box-shadow: 0 0 8px rgb(255 217 77 / 80%), 0 0 0 1px rgb(255 217 77 / 60%);
+}
+.office-deck__path-node--standing .office-deck__path-dot {
+  background: rgb(255 217 77 / 65%);
+}
+.office-deck__path-node--queued .office-deck__path-dot {
+  background: #b98a12;
+  box-shadow: 0 0 6px rgb(185 138 18 / 70%), 0 0 0 1px rgb(185 138 18 / 50%);
+}
+.office-deck__path-node--down .office-deck__path-dot {
+  background: #8a1f24;
+  box-shadow: 0 0 0 1px rgb(138 31 36 / 60%);
+}
+.office-deck__path-node--last .office-deck__path-dot {
+  background: #ff2d2d;
+  box-shadow: 0 0 8px rgb(255 45 45 / 80%), 0 0 0 1px rgb(255 45 45 / 60%);
+}
+.office-deck__path-node--standby .office-deck__path-dot {
+  background: rgb(245 231 189 / 22%);
+}
+@keyframes office-deck-node-in {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.7); }
+  100% { transform: scale(1); }
+}
+.office-deck__path-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #d9f6ff;
+}
+.office-deck__path-word {
+  flex: none;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: rgb(245 231 189 / 80%);
+}
+.office-deck__path-link {
+  width: 1px;
+  height: 7px;
+  margin-left: 8px;
+  background: linear-gradient(180deg, rgb(255 217 77 / 55%), rgb(255 217 77 / 15%));
+}
+.office-deck__path-fact {
+  color: #ffd94d;
+}
+
+/* ---- THE GATE STRIP ---- */
+.office-deck__gate-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 8px;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  color: rgb(245 231 189 / 75%);
+}
+.office-deck__gate-nums strong {
+  color: #ffd94d;
+  font-size: 0.78rem;
+  margin-left: 4px;
+}
+.office-deck__gate-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-height: 26px;
+  padding: 4px;
+  border: 1px solid rgb(255 217 77 / 25%);
+  background: rgb(0 0 0 / 45%);
+}
+.office-deck__gate-cell {
+  flex: 1 1 0;
+  min-width: 4px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid rgb(255 217 77 / 35%);
+  background: linear-gradient(180deg, rgb(255 217 77 / 55%), rgb(185 138 18 / 55%));
+  cursor: pointer;
+}
+.office-deck__gate-cell:hover {
+  background: #ffd94d;
+}
+.office-deck__gate-cell.is-picked {
+  background: #ff2d2d;
+  border-color: rgb(255 45 45 / 80%);
+  box-shadow: 0 0 6px rgb(255 45 45 / 60%);
+}
+.office-deck__gate-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  color: rgb(245 231 189 / 55%);
+}
+.office-deck__gate-detail {
+  color: #ffd94d;
+  overflow-wrap: anywhere;
+}
+.office-deck__grade-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 4px;
+}
+.office-deck__grade-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #d9f6ff;
+  background: rgb(0 0 0 / 40%);
+  border: 1px solid rgb(255 217 77 / 30%);
+  border-radius: 999px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.office-deck__grade-chip:hover {
+  border-color: rgb(255 217 77 / 65%);
+}
+.office-deck__grade-chip.is-picked {
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 55%);
+  background: rgb(255 217 77 / 10%);
+}
+.office-deck__grade-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #777;
+}
+.office-deck__grade-chip--green .office-deck__grade-dot {
+  background: #3fae5a;
+  box-shadow: 0 0 5px rgb(63 174 90 / 70%);
+}
+.office-deck__grade-chip--yellow .office-deck__grade-dot {
+  background: #ffd94d;
+  box-shadow: 0 0 5px rgb(255 217 77 / 70%);
+}
+.office-deck__grade-chip--red .office-deck__grade-dot {
+  background: #ff2d2d;
+  box-shadow: 0 0 5px rgb(255 45 45 / 70%);
+}
+.office-deck__grade-chip--ungraded .office-deck__grade-dot {
+  background: #777;
+}
+
+/* ---- THE STUDY SHELF ---- */
+.office-deck__shelf-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 6px 0;
+}
+.office-deck__shelf-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px 26px;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 3px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  width: calc(100% + 8px);
+}
+.office-deck__shelf-block:hover {
+  background: rgb(255 217 77 / 8%);
+}
+.office-deck__shelf-block.is-picked {
+  background: rgb(255 217 77 / 12%);
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 45%);
+}
+.office-deck__shelf-title {
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: #d9f6ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.office-deck__shelf-bar {
+  display: flex;
+  height: 8px;
+  border: 1px solid rgb(255 217 77 / 25%);
+  background: rgb(0 0 0 / 50%);
+  overflow: hidden;
+}
+.office-deck__shelf-seg {
+  display: block;
+  height: 100%;
+  transition: width 450ms ease;
+}
+.office-deck__shelf-seg--proven { background: #ffd94d; }
+.office-deck__shelf-seg--theory { background: #b98a12; }
+.office-deck__shelf-seg--held { background: #f5e7bd; }
+.office-deck__shelf-seg--traditional { background: #ff2d2d; }
+.office-deck__shelf-seg--reported { background: #ff7a45; }
+.office-deck__shelf-seg--not-settled { background: #8a1f24; }
+.office-deck__shelf-count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #ffd94d;
+  text-align: right;
+}
+.office-deck__shelf-detail {
+  border-left: 2px solid rgb(255 45 45 / 70%);
+  padding-left: 8px;
+  margin: 6px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .office-deck__path-dot { animation: none; }
+  .office-deck__bar-fill,
+  .office-deck__shelf-seg { transition: none; }
+}
+
+/* ============================================================
+   READABILITY (owner's eye verdict 2026-12-14 14:45 CST: "The
+   windows — I still can't see the information in them."). The
+   panel text stood at 0.56–0.68rem (9–11px) — under any
+   bifocal floor. THE FLOOR this section sets and holds:
+   no deck text under 0.7rem (11.2px) anywhere; panel body
+   text at 0.8rem (12.8px) and up; values at 0.85rem and up.
+   Panels scroll inside their own frames, so the taller type
+   costs nothing but scroll depth; the resting view of every
+   panel still leads with its primary line. Appended last so
+   it wins the cascade on both forms.
+   ============================================================ */
+@media (min-width: 861px) {
+  .office-deck__note { font-size: 0.82rem; }
+  .office-deck__heading-right { font-size: 0.7rem; }
+  .office-deck__opt-sub { font-size: 0.76rem; }
+  .office-deck__row-label { font-size: 0.72rem; }
+  .office-deck__row-value { font-size: 0.9rem; }
+  .office-deck__row-note { font-size: 0.8rem; }
+  .office-deck__meter-label { font-size: 0.72rem; }
+  .office-deck__meter-value { font-size: 0.82rem; }
+  .office-deck__chart-label { font-size: 0.7rem; }
+  .office-deck__tile-label { font-size: 0.7rem; }
+  .office-deck__tile-value { font-size: 0.84rem; }
+  .office-deck__bar-row--door { font-size: 0.84rem; }
+  .office-deck__tile-sub { font-size: 0.76rem; }
+  .office-deck__god-name { font-size: 0.9rem; }
+  .office-deck__god-role { font-size: 0.76rem; }
+  .office-deck__god-state { font-size: 0.7rem; }
+  .office-deck__subheading { font-size: 0.8rem; }
+  .office-deck__warning { font-size: 0.82rem; }
+  .office-deck__calm { font-size: 0.84rem; }
+  .office-deck__radar-purpose { font-size: 0.82rem; }
+  .office-deck__radar-note { font-size: 0.8rem; }
+  .office-deck__radar-num span { font-size: 0.7rem; }
+  .office-deck__radar-num strong { font-size: 0.95rem; }
+  .office-deck__sensor { font-size: 0.7rem; }
+  .office-deck__dock-name { font-size: 0.84rem; }
+  .office-deck__dock-state { font-size: 0.7rem; }
+  .office-deck__seat-door { font-size: 0.8rem; }
+  .office-deck__bar-row { font-size: 0.84rem; }
+  .office-deck__num-label { font-size: 0.72rem; letter-spacing: 0.14em; }
+  .office-deck__num strong { font-size: 1.1rem; }
+  .office-deck__drill-detail { font-size: 0.8rem; }
+  .office-deck__path-label { font-size: 0.8rem; }
+  .office-deck__path-word { font-size: 0.72rem; }
+  .office-deck__path-fact { font-size: 0.8rem; }
+  .office-deck__path-caption { font-size: 0.76rem; }
+  .office-deck__gate-nums { font-size: 0.74rem; }
+  .office-deck__gate-ends { font-size: 0.7rem; }
+  .office-deck__grade-chip { font-size: 0.74rem; padding: 3px 9px; }
+  .office-deck__gate-note,
+  .office-deck__gate-detail { font-size: 0.8rem; }
+  .office-deck__shelf-title { font-size: 0.8rem; }
+  .office-deck__shelf-count { font-size: 0.82rem; }
+  .office-deck__shelf-detail { font-size: 0.8rem; }
+}
+
+/* THE PHONE FORM reads in its own right (owner's named
+   priority): the deck's windows stand as full-width sheets
+   on this form, and every line inside them stands at phone
+   sizes — body 0.85rem and up, labels 0.72rem and up. The
+   in-column lines (seat post, options) rise with them. */
+
+/* ============================================================
+   THE LAYOUT LAW (owner order 2026-12-14 ~14:56 CST):
+   click-to-open boxes, the hamburger, and the seat on top.
+   The grid never reflows for any of it: the menu hangs from
+   the top bar, the opened box stands inside the stage's
+   frame, and the seat steps aside inside the stage and
+   stays foremost — shifted, never dismissed.
+   ============================================================ */
+.office-deck__menu-button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgb(255 190 10 / 45%);
+  border-radius: 9px;
+  background: rgb(4 15 27 / 88%);
+  cursor: pointer;
+}
+.office-deck__menu-line {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #ffd94d;
+  border-radius: 1px;
+}
+.office-deck__menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  background: transparent;
+}
+.office-deck__menu {
+  position: absolute;
+  top: 72px;
+  left: 14px;
+  z-index: 95;
+  width: min(330px, calc(100vw - 28px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid rgb(255 190 10 / 45%);
+  border-radius: 12px;
+  background: rgb(3 10 18 / 97%);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 65%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.office-deck__menu .office-deck__opt {
+  flex: none;
+}
+.office-deck__open-door {
+  margin-left: auto;
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid rgb(255 190 10 / 50%);
+  border-radius: 6px;
+  background: rgb(255 190 10 / 8%);
+  color: #ffd94d;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+}
+.office-deck__open-door:hover {
+  background: rgb(255 190 10 / 18%);
+}
+/* The heading is a flex row in the desktop dress; the door
+   stands at its right end, after the heading's own right
+   label. */
+.office-deck__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.office-deck__heading-right {
+  margin-left: auto;
+}
+.office-deck__open-door {
+  margin-left: 0;
+}
+/* THE SEAT STEPS ASIDE — inside the deck's stage only; the
+   standalone stage keeps its standing still law. The seat
+   rides above the stage's own windows while aside (z 90
+   over their 80, in the stage's own stacking order) and
+   glides back to center as the last window closes. */
+.office-deck-page--aside .avatar-stage .stage-osiris-center {
+  left: 26%;
+  z-index: 90;
+  transition: left 480ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+/* THE OPEN BOX, IN THE STAGE: the stage panel's right
+   portion — it stands over the frame's right side and the
+   heading's band, and stops above the Agamoss strip, so
+   the strip and the talk bar's band at the frame's foot
+   stay whole and live. Its body scrolls inside itself at
+   the readability sizes. */
+.office-deck__stage-panel {
+  position: relative;
+}
+.office-deck__stage-window {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  /* The foot clears BOTH standing bands below the frame's
+     picture: the talk bar's band inside the frame (~65px)
+     and the Agamoss strip + the seat's box under it
+     (~120px) — the window never covers either, on any
+     screen height, because both bands are fixed measures. */
+  bottom: 185px;
+  width: min(640px, 60%);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(255 190 10 / 45%);
+  border-radius: 12px;
+  background: rgb(3 10 18 / 95%);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 60%);
+  overflow: hidden;
+}
+.office-deck__stage-window-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(255 190 10 / 25%);
+}
+.office-deck__stage-window-title {
+  color: #ffd94d;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.office-deck__stage-window-buttons {
+  display: flex;
+  gap: 6px;
+}
+.office-deck__stage-window-button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 190 10 / 40%);
+  border-radius: 7px;
+  background: rgb(4 15 27 / 88%);
+  color: #ffd94d;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.office-deck__stage-window-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+}
+.office-deck__stage-window-chip {
+  position: absolute;
+  right: 12px;
+  bottom: 185px;
+  z-index: 70;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 190 10 / 45%);
+  border-radius: 9px;
+  background: rgb(3 10 18 / 95%);
+  color: #ffd94d;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+/* THE RESTING VIEW SHOWS THE PRIMARY LINE (owner's eye
+   verdict 2026-12-14 14:45 CST, carried into the layout
+   law): the pinned-panel dress squeezed every panel to
+   its heading at this screen height — the information
+   stood inside, but none of it showed. Superseding for
+   the desktop console: the rails and the instruments
+   column scroll AS COLUMNS, and every panel stands at
+   its natural height inside them — the first panels
+   whole at rest (the defense totals, the tiles, the
+   roster), the rest one scroll away inside the column,
+   and every panel's OPEN door for the big view. The page
+   itself still never scrolls. */
+@media (min-width: 861px) {
+  .office-deck__col--left,
+  .office-deck__col--right {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .office-deck__col--left .office-deck__panel,
+  .office-deck__col--right .office-deck__panel {
+    flex: none;
+    overflow: hidden;
+  }
+  .office-deck__col--left .office-deck__panel:first-child,
+  .office-deck__col--right .office-deck__panel:first-child {
+    flex: none;
+  }
+  .office-deck__col--right .office-deck__gods {
+    flex: none;
+    overflow: visible;
+  }
+  .office-deck__instruments {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .office-deck__instruments .office-deck__panel {
+    flex: none;
+    overflow: hidden;
+  }
 }

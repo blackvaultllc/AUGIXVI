@@ -24,6 +24,10 @@ import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
 import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import { AgamossSerpent } from "./AgamossSerpent";
 import { DEFENSE_RECORD, defenseRecordLine } from "./commandDeck";
+import { DeckBrainPath } from "./DeckBrainPath";
+import { DeckGateStrip } from "./DeckGateStrip";
+import { DeckStudyShelf } from "./DeckStudyShelf";
+import { defenseDrill } from "./deckVisuals";
 
 /** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
  *  the pill names the mode the deck stands in, and changes
@@ -485,6 +489,24 @@ export function OfficeCommandDeck({
   const [stateOpen, setStateOpen] = useState(false);
   const [groundOpen, setGroundOpen] = useState(false);
   const [cleanerOpen, setCleanerOpen] = useState(false);
+  // THE HAMBURGER + THE OPEN BOX (owner's layout law,
+  // 2026-12-14 ~14:56 CST): the window list stands behind
+  // the three lines now, and every panel carries a door
+  // that opens its body BIG in its own window — the grid
+  // never moves for either.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openBoxId, setOpenBoxId] = useState<string | null>(null);
+  const [boxMinimized, setBoxMinimized] = useState(false);
+  // A window standing inside the stage (the stage's own
+  // windows open there) — watched on the frame itself, so
+  // the seat's aside answers the real state, not a guess.
+  const [stageWindowOpen, setStageWindowOpen] = useState(false);
+  // A newly opened box always stands open, never folded.
+  useEffect(() => setBoxMinimized(false), [openBoxId ]);
+  // THE DEFENSE DRILL (owner order 2026-12-14 14:36 CST):
+  // the battery the defense panel's drill stands on, by its
+  // record key — null, the panel speaks for the whole record.
+  const [defensePickKey, setDefensePickKey] = useState<string | null>(null);
   const [viewport, setViewport] = useState(() =>
     typeof window === "undefined"
       ? { w: 0, h: 0, dpr: 1 }
@@ -506,6 +528,26 @@ export function OfficeCommandDeck({
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
     };
+  }, []);
+
+  // THE SEAT STEPS ASIDE (owner's layout law, 2026-12-14
+  // ~14:56 CST — "on top always is going to be my AI, my
+  // construct"): while any window stands — the deck's own
+  // or the stage's — the seat shifts to the stage's left
+  // and stays foremost, never dismissed, never behind the
+  // window. The stage's windows are watched where they
+  // stand: a MutationObserver on the stage panel reads the
+  // frame for a standing .floating-window, so the aside
+  // answers the real state both ways.
+  useEffect(() => {
+    const panel = stagePanelRef.current;
+    if (!panel || typeof MutationObserver === "undefined") return;
+    const read = () =>
+      setStageWindowOpen(!!panel.querySelector(".floating-window"));
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(panel, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, []);
 
   // THE CENTER'S STANDING FIGURE (owner ruling 2026-12-11
@@ -838,6 +880,17 @@ export function OfficeCommandDeck({
     { attempts: 0, blocked: 0, detected: 0, penetrated: 0 },
   );
   const defenseMax = Math.max(1, ...DEFENSE_RECORD.map((e) => e.attempts));
+  /* THE DRILL (owner order 2026-12-14 14:36 CST): totals →
+     batteries → the entry itself. The battery bars are
+     doors: one touched, the by-kind bars and the detail
+     block speak for that battery alone (deckVisuals.ts
+     shapes it from the same entries); touched again, the
+     panel returns to the whole record. The standing read —
+     the totals, both bar sets, every entry line — is the
+     drill's unpicked state, unchanged. */
+  const defensePicked =
+    DEFENSE_RECORD.find((e) => `${e.date}-${e.label}` === defensePickKey) ?? null;
+  const drill = defenseDrill(DEFENSE_RECORD, defensePicked);
   const defenseBody = (
     <div className="office-deck__defense">
       <div className="office-deck__nums">
@@ -858,44 +911,54 @@ export function OfficeCommandDeck({
           <strong>{defenseTotals.penetrated}</strong>
         </div>
       </div>
-      <p className="office-deck__note">ATTEMPTS OVER TIME — EACH DATED BATTERY ON THE RECORD</p>
+      <p className="office-deck__note">
+        ATTEMPTS OVER TIME — EACH DATED BATTERY ON THE RECORD · TOUCH ONE TO OPEN IT
+      </p>
       <div className="office-deck__bars">
-        {DEFENSE_RECORD.map((e) => (
-          <div className="office-deck__bar-row" key={`${e.date}-${e.label}`}>
-            <span className="office-deck__bar-date">{e.date}</span>
+        {DEFENSE_RECORD.map((e) => {
+          const key = `${e.date}-${e.label}`;
+          const isPicked = defensePickKey === key;
+          return (
+            <button
+              type="button"
+              className={`office-deck__bar-row office-deck__bar-row--door${isPicked ? " is-picked" : ""}`}
+              key={key}
+              aria-pressed={isPicked}
+              onClick={() => setDefensePickKey(isPicked ? null : key)}
+            >
+              <span className="office-deck__bar-date">{e.date}</span>
+              <span className="office-deck__bar-track">
+                <span
+                  className="office-deck__bar-fill"
+                  style={{ width: `${Math.round((e.attempts / defenseMax) * 100)}%` }}
+                />
+              </span>
+              <span className="office-deck__bar-value">{e.attempts}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="office-deck__note">{drill.kindsScope}</p>
+      <div className="office-deck__bars">
+        {drill.kinds.map((kind) => (
+          <div className="office-deck__bar-row" key={kind.label}>
+            <span className="office-deck__bar-date">{kind.label}</span>
             <span className="office-deck__bar-track">
               <span
                 className="office-deck__bar-fill"
-                style={{ width: `${Math.round((e.attempts / defenseMax) * 100)}%` }}
+                style={{ width: `${Math.round(kind.share * 100)}%` }}
               />
             </span>
-            <span className="office-deck__bar-value">{e.attempts}</span>
+            <span className="office-deck__bar-value">{kind.value}</span>
           </div>
         ))}
       </div>
-      <p className="office-deck__note">BY KIND, ACROSS THE RECORD</p>
-      <div className="office-deck__bars">
-        {(
-          [
-            ["Blocked", defenseTotals.blocked],
-            ["Detected", defenseTotals.detected],
-            ["Penetrated", defenseTotals.penetrated],
-          ] as const
-        ).map(([label, value]) => (
-          <div className="office-deck__bar-row" key={label}>
-            <span className="office-deck__bar-date">{label}</span>
-            <span className="office-deck__bar-track">
-              <span
-                className="office-deck__bar-fill"
-                style={{
-                  width: `${defenseTotals.attempts ? Math.round((value / defenseTotals.attempts) * 100) : 0}%`,
-                }}
-              />
-            </span>
-            <span className="office-deck__bar-value">{value}</span>
-          </div>
-        ))}
-      </div>
+      {defensePicked && (
+        <p className="office-deck__note office-deck__drill-detail">
+          THE ENTRY — {defenseRecordLine(defensePicked)} Touch the battery again to return to
+          the whole record.
+        </p>
+      )}
       {DEFENSE_RECORD.map((e) => (
         <p className="office-deck__note" key={`note-${e.date}-${e.label}`}>
           {defenseRecordLine(e)}
@@ -920,6 +983,18 @@ export function OfficeCommandDeck({
       </p>
     </div>
   );
+
+  /* THE VISUAL LAYER'S SHARED BODIES (owner order
+     2026-12-14 14:36 CST): the brain path, the gate strip,
+     and the study shelf stand once here and render in their
+     panels (the desktop forms) and in the phone's state
+     window — one body, two standings, the standing pattern
+     of this file. Each draws only on its real record: the
+     brain order and the stage's link states, the gate's own
+     log and grading log, the study area's subjects. */
+  const brainPathBody = <DeckBrainPath coreStatus={coreStatus} cloudDown={aiOffline} />;
+  const gateBody = <DeckGateStrip />;
+  const shelfBody = <DeckStudyShelf />;
 
   const radarReadings = (
     <>
@@ -1010,6 +1085,166 @@ export function OfficeCommandDeck({
     </>
   );
 
+  const rosterBody = (
+    <>
+<div className="office-deck__gods">
+              {ROSTER.map((god) => {
+                const inner = (
+                  <>
+                    {hasIgboSymbol(god.id) ? (
+                      /* SYMBOLS, NOT PICTURES (owner order
+                         2026-12-14): the Alusi and Ikenga
+                         carry their emblems in the roster —
+                         the generated face portraits stand
+                         in the record, unrendered. */
+                      <IgboSymbol id={god.id} className="office-deck__god-img office-deck__god-symbol" />
+                    ) : god.id && DECK_GOD_PORTRAITS[god.id] ? (
+                      <img
+                        className={
+                          god.id === "king-zero"
+                            ? `office-deck__god-img king-emblem-animated${kingSpeaking ? " is-speaking" : ""}`
+                            : "office-deck__god-img"
+                        }
+                        src={DECK_GOD_PORTRAITS[god.id]}
+                        alt=""
+                        draggable={false}
+                      />
+                    ) : (
+                      <span className="office-deck__sigil">{god.sigil}</span>
+                    )}
+                    <span className="office-deck__god-main">
+                      <span className="office-deck__god-name">{god.name}</span>
+                      <span className="office-deck__god-role">{god.role}</span>
+                    </span>
+                    <span className="office-deck__god-state">
+                      <span
+                        className={`office-deck__dot${god.center ? " office-deck__dot--gold" : ""}`}
+                        aria-hidden="true"
+                      />
+                      {god.state}
+                    </span>
+                  </>
+                );
+                const className = `office-deck__god${god.center ? " office-deck__god--center" : ""}`;
+                // Every row is a door: the King returns the
+                // center to himself; a figure of the order —
+                // Chukwu at the top included — opens their
+                // view in it. (The null row stood for the
+                // generic name that stood first until his
+                // order of 2026-12-14 named Chukwu at the
+                // top; no row carries it now.)
+                if (god.id === null) {
+                  return (
+                    <div key={god.name} className={className}>
+                      {inner}
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={god.name}
+                    type="button"
+                    className={`${className} office-deck__god--button`}
+                    aria-pressed={centerGodId === god.id || (god.id === "king-zero" && centerGodId === null)}
+                    onClick={() => setCenterGodId(god.id === "king-zero" ? null : god.id)}
+                  >
+                    {inner}
+                  </button>
+                );
+              })}
+            </div>
+    </>
+  );
+  const notificationsBody = (
+    <>
+<p className="office-deck__note">
+              His notifications stand in their own window — the house&rsquo;s announcements and
+              alerts, as they are written. Nothing is summarized into this panel that the window
+              does not hold.
+            </p>
+            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
+              <span className="office-deck__sigil">NT</span>
+              <span>
+                Open the Box
+                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
+              </span>
+            </button>
+    </>
+  );
+  const linkMonitorBody = (
+    <>
+<p className="office-deck__note">
+              His monitoring seat for the device cleaner links — the consent based scans
+              that go out from the IEM site. Every number here is real, or it does not stand.
+            </p>
+            <div className="office-deck__radar-stats" role="group" aria-label="Cleaner link numbers">
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Invites sent</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Links opened</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Scans run</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Harmful findings</span>
+                <strong key={cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "down"}>{cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "STORE DID NOT ANSWER"}</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Client decisions</span>
+                <strong>0</strong>
+              </div>
+            </div>
+            <p className="office-deck__note">
+              THE LINK FLOW DOES NOT STAND YET — the desk and the consent store stand in
+              the IEM office, and no invites have been sent, so the flow counts stand at
+              zero, honestly. When the flow stands, every number here reads from the
+              Cleaner Results store itself. The harmful count reads the consented
+              findings this copy holds — the same store the Cleaner Intelligence panel
+              above reads.
+            </p>
+    </>
+  );
+  const bodyRepairBody = (
+    <>
+{!bodyRepairRead ? (
+              <p className="office-deck__note">
+                The library store did not answer from this copy — nothing is shown here
+                rather than a guess.
+              </p>
+            ) : (
+              <p className="office-deck__note">
+                {(bodyRepairProven ?? 0) === 0
+                  ? "No proven entries stand yet — the library is being built. "
+                  : `${bodyRepairProven} proven ${bodyRepairProven === 1 ? "entry stands" : "entries stand"} on the shelves. `}
+                {(bodyRepairTheory ?? 0) > 0
+                  ? `${bodyRepairTheory} in the science lab, labeled THEORY — not proven, never presented as fact.`
+                  : "Nothing stands in the science lab under THEORY."}{" "}
+                Cell regeneration, nanomedicine, DNA reconstruction and rejuvenation — what
+                stands at proof-of-concept stands on the shelves with its source named;
+                the rest stands separated, in theory.
+              </p>
+            )}
+            <button
+              type="button"
+              className="office-deck__opt office-deck__opt--inline"
+              onClick={onOpenBodyRepair}
+            >
+              <span className="office-deck__sigil">BR</span>
+              <span>
+                Open the Library
+                <span className="office-deck__opt-sub">
+                  The shelves and the science lab, in their places
+                </span>
+              </span>
+            </button>
+    </>
+  );
+
   // THE STATE WINDOW'S BODY: every readout that stood in
   // the phone column over the menu, in one place — the
   // tiles, the instruments, the grid-down rows, the radar.
@@ -1024,6 +1259,12 @@ export function OfficeCommandDeck({
       {readinessBlock}
       <h3 className="office-deck__subheading">Radar — the sweep picture</h3>
       {radarBody}
+      <h3 className="office-deck__subheading">Brain Path — the order of answer</h3>
+      {brainPathBody}
+      <h3 className="office-deck__subheading">Gate Activity — knocks &amp; grades</h3>
+      {gateBody}
+      <h3 className="office-deck__subheading">The Study Shelf — the record, by standing</h3>
+      {shelfBody}
     </>
   );
 
@@ -1069,9 +1310,53 @@ export function OfficeCommandDeck({
   };
   const DIRECTABLE = new Set(["ala", "amadioha", "anyanwu", "idemili", "agwu", "ikenga", "agamoss", "king-zero"]);
 
+  // THE OPEN BOXES (owner's layout law, 2026-12-14 ~14:56
+  // CST): every panel's door opens the SAME body that
+  // stands in the panel, big, in its own window over the
+  // stage. The panel itself never moves — closing the
+  // window returns to the grid exactly as it stood.
+  const BOXES: Record<string, { title: string; body: ReactNode }> = {
+    tiles: { title: "Standing Readouts", body: tilesBlock },
+    cleaner: { title: "Cleaner Intelligence", body: cleanerBody },
+    "link-monitor": { title: "Cleaner Link Monitor", body: linkMonitorBody },
+    "body-repair": { title: "Body Repair Library", body: bodyRepairBody },
+    shelf: { title: "The Study Shelf", body: shelfBody },
+    roster: { title: "The System — Full Roster", body: rosterBody },
+    notifications: { title: "Notifications", body: notificationsBody },
+    "grid-down": { title: "Grid-Down Readiness", body: readinessBlock },
+    defense: { title: "Defense Record", body: defenseBody },
+    instruments: { title: "Instruments", body: instrumentsBody },
+    "brain-path": { title: "Brain Path", body: brainPathBody },
+    ground: { title: "His Ground — Nodes & Links", body: mapBody },
+    radar: { title: "Radar", body: radarBody },
+    gate: { title: "Gate Activity", body: gateBody },
+  };
+  const openBox = openBoxId ? (BOXES[openBoxId] ?? null) : null;
+
+  const seatAside =
+    displayOpen || stateOpen || groundOpen || cleanerOpen || openBoxId !== null || stageWindowOpen;
+
   return (
-    <div className="office-deck-page">
+    <div className={`office-deck-page${seatAside ? " office-deck-page--aside" : ""}`}>
       <header className="office-deck__topbar">
+        {/* THE HAMBURGER (owner's layout law, 2026-12-14
+            ~14:56 CST): the window list leaves the standing
+            grid for the three lines. Choosing a window opens
+            it inside the stage; the seat steps aside and
+            stays on top; closing returns the stage whole. */}
+        {!locked && (
+          <button
+            type="button"
+            className="office-deck__menu-button"
+            aria-label="Deck menu — the windows"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="office-deck__menu-line" aria-hidden="true" />
+            <span className="office-deck__menu-line" aria-hidden="true" />
+            <span className="office-deck__menu-line" aria-hidden="true" />
+          </button>
+        )}
         {/* THE PHONE NAME (owner correction 2026-12-11
             ~11:46 CST): on the phone form the top-center
             name reads K30 — this element stands only there;
@@ -1120,6 +1405,58 @@ export function OfficeCommandDeck({
         </div>
       </header>
 
+      {/* THE MENU (the same law): the window list, in its
+          own box under the three lines. A choice fires the
+          standing opener and closes the menu; the window
+          itself opens inside the stage. The readout doors
+          stand on the phone form (their dress), where the
+          windows are the phone's standing road to them. */}
+      {!locked && menuOpen && (
+        <>
+          <div
+            className="office-deck__menu-backdrop"
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+          />
+          <nav className="office-deck__menu" aria-label="Deck menu — the windows">
+            {(
+              [
+                { sigil: "DV", name: "This Device", sub: "What Augie understands", fn: onOpenDevice, door: false },
+                { sigil: "DL", name: "Display & Link", sub: "This screen, live", fn: () => setDisplayOpen(true), door: false },
+                { sigil: "AG", name: "Agamoss Security", sub: "Perimeter watch", fn: onOpenAgamoss, door: false },
+                { sigil: "CR", name: "Construct Roster", sub: "As configured", fn: onOpenRoster, door: false },
+                { sigil: "SN", name: "Sentinel Unit", sub: "The core's scanners", fn: onOpenSentinel, door: false },
+                { sigil: "EV", name: "Event Log", sub: "The gate's record", fn: onOpenEventLog, door: false },
+                { sigil: "NT", name: "Notifications", sub: "His box — announcements & alerts", fn: onOpenNotifications, door: false },
+                { sigil: "ST", name: "Settings", sub: "His settings, one tap", fn: onOpenSettings, door: false },
+                { sigil: "DS", name: "Deck State", sub: "The readouts, in their window", fn: () => setStateOpen(true), door: true },
+                { sigil: "HG", name: "His Ground", sub: "Nodes & links, in their window", fn: () => setGroundOpen(true), door: true },
+                { sigil: "CI", name: "Cleaner Intelligence", sub: "His cleaner desk, in its window", fn: () => setCleanerOpen(true), door: true },
+                ...(onOpenBodyRepair
+                  ? [{ sigil: "BR", name: "Body Repair Library", sub: "His study library, in its window", fn: onOpenBodyRepair, door: true }]
+                  : []),
+              ] as Array<{ sigil: string; name: string; sub: string; fn: () => void; door: boolean }>
+            ).map((item) => (
+              <button
+                key={item.sigil}
+                type="button"
+                className={`office-deck__opt${item.door ? " office-deck__opt--window-door" : ""}`}
+                onClick={() => {
+                  setMenuOpen(false);
+                  item.fn();
+                }}
+              >
+                <span className="office-deck__sigil">{item.sigil}</span>
+                <span>
+                  {item.name}
+                  <span className="office-deck__opt-sub">{item.sub}</span>
+                </span>
+              </button>
+            ))}
+          </nav>
+        </>
+      )}
+
       {/* THE MAIN ROW (the fixed console, owner order
           2026-12-14 ~12:03 CST): the grid and the instruments
           band stand side by side in one row that takes the
@@ -1130,145 +1467,7 @@ export function OfficeCommandDeck({
       <div className={`office-deck__grid${locked ? " office-deck__grid--locked" : ""}`}>
         {!locked && (
         <div className="office-deck__col office-deck__col--left">
-          <section className="office-deck__panel" aria-label="Deck options">
-            <h2 className="office-deck__heading">
-              Options <span className="office-deck__heading-right">CALL TO FRONT</span>
-            </h2>
-            <div className="office-deck__opt-list">
-              <button type="button" className="office-deck__opt" onClick={onOpenDevice}>
-                <span className="office-deck__sigil">DV</span>
-                <span>
-                  This Device
-                  <span className="office-deck__opt-sub">What Augie understands</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="office-deck__opt"
-                aria-pressed={displayOpen}
-                onClick={() => setDisplayOpen(true)}
-              >
-                <span className="office-deck__sigil">DL</span>
-                <span>
-                  Display &amp; Link
-                  <span className="office-deck__opt-sub">This screen, live</span>
-                </span>
-              </button>
-              <button type="button" className="office-deck__opt" onClick={onOpenAgamoss}>
-                <span className="office-deck__sigil">AG</span>
-                <span>
-                  Agamoss Security
-                  <span className="office-deck__opt-sub">Perimeter watch</span>
-                </span>
-              </button>
-              <button type="button" className="office-deck__opt" onClick={onOpenRoster}>
-                <span className="office-deck__sigil">CR</span>
-                <span>
-                  Construct Roster
-                  <span className="office-deck__opt-sub">As configured</span>
-                </span>
-              </button>
-              <button type="button" className="office-deck__opt" onClick={onOpenSentinel}>
-                <span className="office-deck__sigil">SN</span>
-                <span>
-                  Sentinel Unit
-                  <span className="office-deck__opt-sub">The core&rsquo;s scanners</span>
-                </span>
-              </button>
-              <button type="button" className="office-deck__opt" onClick={onOpenEventLog}>
-                <span className="office-deck__sigil">EV</span>
-                <span>
-                  Event Log
-                  <span className="office-deck__opt-sub">The gate&rsquo;s record</span>
-                </span>
-              </button>
-              {/* THE NOTIFICATION BOX (his ruling 2026-12-11
-                  ~10:54 CST): his notification box stands on
-                  the deck — the bell's door, opening the
-                  house's real Notifications window. */}
-              <button type="button" className="office-deck__opt" onClick={onOpenNotifications}>
-                <span className="office-deck__sigil">NT</span>
-                <span>
-                  Notifications
-                  <span className="office-deck__opt-sub">His box — announcements &amp; alerts</span>
-                </span>
-              </button>
-              {/* THE SETTINGS BUTTON BY THE EVENT LOG (his fix
-                  #2): one tap from the deck to his settings —
-                  the stage's menu, opened on its Settings
-                  section. */}
-              <button
-                type="button"
-                className="office-deck__opt office-deck__opt--settings"
-                onClick={onOpenSettings}
-              >
-                <span className="office-deck__sigil">ST</span>
-                <span>
-                  Settings
-                  <span className="office-deck__opt-sub">His settings, one tap</span>
-                </span>
-              </button>
-              {/* THE WINDOW DOORS (phone form — the field fix
-                  of 2026-12-12): what stood in the phone
-                  column over the menu now stands behind
-                  these doors, each in its own window. The
-                  dress shows the doors on the phone form
-                  only; the desktop keeps its panels. */}
-              <button
-                type="button"
-                className="office-deck__opt office-deck__opt--window-door"
-                aria-pressed={stateOpen}
-                onClick={() => setStateOpen(true)}
-              >
-                <span className="office-deck__sigil">DS</span>
-                <span>
-                  Deck State
-                  <span className="office-deck__opt-sub">The readouts, in their window</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="office-deck__opt office-deck__opt--window-door"
-                aria-pressed={groundOpen}
-                onClick={() => setGroundOpen(true)}
-              >
-                <span className="office-deck__sigil">HG</span>
-                <span>
-                  His Ground
-                  <span className="office-deck__opt-sub">Nodes &amp; links, in their window</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="office-deck__opt office-deck__opt--window-door"
-                aria-pressed={cleanerOpen}
-                onClick={() => setCleanerOpen(true)}
-              >
-                <span className="office-deck__sigil">CI</span>
-                <span>
-                  Cleaner Intelligence
-                  <span className="office-deck__opt-sub">His cleaner desk, in its window</span>
-                </span>
-              </button>
-              {onOpenBodyRepair && (
-                <button
-                  type="button"
-                  className="office-deck__opt office-deck__opt--window-door"
-                  onClick={onOpenBodyRepair}
-                >
-                  <span className="office-deck__sigil">BR</span>
-                  <span>
-                    Body Repair Library
-                    <span className="office-deck__opt-sub">His study library, in its window</span>
-                  </span>
-                </button>
-              )}
-            </div>
-            <p className="office-deck__note">
-              Each option opens in its own window, in the deck&rsquo;s blue. Maximize it, or close
-              it back. The seat stays with you either way.
-            </p>
-          </section>
+          
           {/* THE DESKS STAND IN THE LEFT RAIL (console law,
               2026-12-14): the tiles, the cleaner desk, and
               the library panel stood under the seat in the
@@ -1281,12 +1480,35 @@ export function OfficeCommandDeck({
               always did (their bodies stand in the menu's
               windows there), so this move is seen on the
               desktop console only. */}
-          {tilesBlock}
+          <section className="office-deck__panel" aria-label="Deck tiles — the standing readouts">
+            <h2 className="office-deck__heading">
+              Standing Readouts{" "}
+              <span className="office-deck__heading-right">AT A GLANCE</span>
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Standing Readouts big"
+                onClick={() => setOpenBoxId("tiles")}
+              >
+                OPEN
+              </button>
+            </h2>
+            {tilesBlock}
+          </section>
           {!locked && (
           <section className="office-deck__panel office-deck__panel--cleaner" aria-label="Cleaner intelligence — the findings the cleaner feeds to his desk">
             <h2 className="office-deck__heading">
               Cleaner Intelligence{" "}
               <span className="office-deck__heading-right">HIS CLEANER DESK · CONSENTED FINDINGS ONLY</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Cleaner Intelligence big"
+                onClick={() => setOpenBoxId("cleaner")}
+              >
+                OPEN
+              </button>
             </h2>
             {cleanerBody}
           </section>
@@ -1294,41 +1516,17 @@ export function OfficeCommandDeck({
           <section className="office-deck__panel" aria-label="Cleaner Link Monitor — the device cleaner link program">
             <h2 className="office-deck__heading">
               Cleaner Link Monitor <span className="office-deck__heading-right">THE LINK PROGRAM</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Cleaner Link Monitor big"
+                onClick={() => setOpenBoxId("link-monitor")}
+              >
+                OPEN
+              </button>
             </h2>
-            <p className="office-deck__note">
-              His monitoring seat for the device cleaner links — the consent based scans
-              that go out from the IEM site. Every number here is real, or it does not stand.
-            </p>
-            <div className="office-deck__radar-stats" role="group" aria-label="Cleaner link numbers">
-              <div className="office-deck__radar-stat">
-                <span className="office-deck__radar-stat-label">Invites sent</span>
-                <strong>0</strong>
-              </div>
-              <div className="office-deck__radar-stat">
-                <span className="office-deck__radar-stat-label">Links opened</span>
-                <strong>0</strong>
-              </div>
-              <div className="office-deck__radar-stat">
-                <span className="office-deck__radar-stat-label">Scans run</span>
-                <strong>0</strong>
-              </div>
-              <div className="office-deck__radar-stat">
-                <span className="office-deck__radar-stat-label">Harmful findings</span>
-                <strong key={cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "down"}>{cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "STORE DID NOT ANSWER"}</strong>
-              </div>
-              <div className="office-deck__radar-stat">
-                <span className="office-deck__radar-stat-label">Client decisions</span>
-                <strong>0</strong>
-              </div>
-            </div>
-            <p className="office-deck__note">
-              THE LINK FLOW DOES NOT STAND YET — the desk and the consent store stand in
-              the IEM office, and no invites have been sent, so the flow counts stand at
-              zero, honestly. When the flow stands, every number here reads from the
-              Cleaner Results store itself. The harmful count reads the consented
-              findings this copy holds — the same store the Cleaner Intelligence panel
-              above reads.
-            </p>
+            {linkMonitorBody}
           </section>
 
           {!locked && (
@@ -1336,38 +1534,42 @@ export function OfficeCommandDeck({
             <h2 className="office-deck__heading">
               Body Repair Library{" "}
               <span className="office-deck__heading-right">HIS STUDY LIBRARY · SOURCES NAMED</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Body Repair Library big"
+                onClick={() => setOpenBoxId("body-repair")}
+              >
+                OPEN
+              </button>
             </h2>
-            {!bodyRepairRead ? (
-              <p className="office-deck__note">
-                The library store did not answer from this copy — nothing is shown here
-                rather than a guess.
-              </p>
-            ) : (
-              <p className="office-deck__note">
-                {(bodyRepairProven ?? 0) === 0
-                  ? "No proven entries stand yet — the library is being built. "
-                  : `${bodyRepairProven} proven ${bodyRepairProven === 1 ? "entry stands" : "entries stand"} on the shelves. `}
-                {(bodyRepairTheory ?? 0) > 0
-                  ? `${bodyRepairTheory} in the science lab, labeled THEORY — not proven, never presented as fact.`
-                  : "Nothing stands in the science lab under THEORY."}{" "}
-                Cell regeneration, nanomedicine, DNA reconstruction and rejuvenation — what
-                stands at proof-of-concept stands on the shelves with its source named;
-                the rest stands separated, in theory.
-              </p>
-            )}
-            <button
-              type="button"
-              className="office-deck__opt office-deck__opt--inline"
-              onClick={onOpenBodyRepair}
-            >
-              <span className="office-deck__sigil">BR</span>
-              <span>
-                Open the Library
-                <span className="office-deck__opt-sub">
-                  The shelves and the science lab, in their places
-                </span>
-              </span>
-            </button>
+            {bodyRepairBody}
+          </section>
+          )}
+
+          {/* THE STUDY SHELF (owner order 2026-12-14 14:36
+              CST): the study area's record drawn as blocks —
+              every subject, its entries divided by their
+              standing. It stands in the left rail beside the
+              Body Repair Library, the deck's other shelf; the
+              full shelves themselves open in the Study Area. */}
+          {!locked && (
+          <section className="office-deck__panel office-deck__panel--shelf" aria-label="The study shelf — the study area's record by standing">
+            <h2 className="office-deck__heading">
+              The Study Shelf{" "}
+              <span className="office-deck__heading-right">THE RECORD, BY STANDING</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open The Study Shelf big"
+                onClick={() => setOpenBoxId("shelf")}
+              >
+                OPEN
+              </button>
+            </h2>
+            {shelfBody}
           </section>
           )}
         </div>
@@ -1391,8 +1593,56 @@ export function OfficeCommandDeck({
               The Speaking Seat · The Symbol Form{" "}
               <span className="office-deck__heading-right">CHUKWU · THE SOURCE · BY NAME AND SYMBOL</span>
             </h2>
-            <div className="office-deck__stage-frame">{children}</div>
-            {/* AGAMOSS ON THE FRONT SCREEN, ALWAYS (owner
+            <div className="office-deck__stage-frame">
+              {children}
+            </div>
+              {/* THE OPEN BOX IN THE STAGE (owner's layout
+                  law, 2026-12-14 ~14:56 CST): a panel's door
+                  — or a window chosen from the menu — opens
+                  HERE, inside the Matrix box, at a readable
+                  size in its own frame. The seat steps to
+                  the frame's left and stays foremost (the
+                  aside dress); the talk bar's band at the
+                  frame's foot stays clear and live. Minimize
+                  folds the box to its chip on the frame's
+                  edge; closing it returns the stage and the
+                  grid exactly as they stood. */}
+              {!locked && openBox && openBoxId && !boxMinimized && (
+                <div className="office-deck__stage-window" role="dialog" aria-label={openBox.title}>
+                  <div className="office-deck__stage-window-bar">
+                    <span className="office-deck__stage-window-title">{openBox.title}</span>
+                    <span className="office-deck__stage-window-buttons">
+                      <button
+                        type="button"
+                        className="office-deck__stage-window-button"
+                        aria-label={`Minimize ${openBox.title}`}
+                        onClick={() => setBoxMinimized(true)}
+                      >
+                        –
+                      </button>
+                      <button
+                        type="button"
+                        className="office-deck__stage-window-button"
+                        aria-label={`Close ${openBox.title}`}
+                        onClick={() => setOpenBoxId(null)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </div>
+                  <div className="office-deck__stage-window-body">{openBox.body}</div>
+                </div>
+              )}
+              {!locked && openBox && openBoxId && boxMinimized && (
+                <button
+                  type="button"
+                  className="office-deck__stage-window-chip"
+                  onClick={() => setBoxMinimized(false)}
+                >
+                  {openBox.title} — minimized · reopen
+                </button>
+              )}
+{/* AGAMOSS ON THE FRONT SCREEN, ALWAYS (owner
                 order 2026-12-14 13:30 CST): the head of
                 security stands on the front of the program —
                 not in a panel you navigate to. His strip
@@ -1507,73 +1757,17 @@ export function OfficeCommandDeck({
           <section className="office-deck__panel" aria-label="The full roster of the system">
             <h2 className="office-deck__heading">
               The System <span className="office-deck__heading-right">FULL ROSTER</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open The System — Full Roster big"
+                onClick={() => setOpenBoxId("roster")}
+              >
+                OPEN
+              </button>
             </h2>
-            <div className="office-deck__gods">
-              {ROSTER.map((god) => {
-                const inner = (
-                  <>
-                    {hasIgboSymbol(god.id) ? (
-                      /* SYMBOLS, NOT PICTURES (owner order
-                         2026-12-14): the Alusi and Ikenga
-                         carry their emblems in the roster —
-                         the generated face portraits stand
-                         in the record, unrendered. */
-                      <IgboSymbol id={god.id} className="office-deck__god-img office-deck__god-symbol" />
-                    ) : god.id && DECK_GOD_PORTRAITS[god.id] ? (
-                      <img
-                        className={
-                          god.id === "king-zero"
-                            ? `office-deck__god-img king-emblem-animated${kingSpeaking ? " is-speaking" : ""}`
-                            : "office-deck__god-img"
-                        }
-                        src={DECK_GOD_PORTRAITS[god.id]}
-                        alt=""
-                        draggable={false}
-                      />
-                    ) : (
-                      <span className="office-deck__sigil">{god.sigil}</span>
-                    )}
-                    <span className="office-deck__god-main">
-                      <span className="office-deck__god-name">{god.name}</span>
-                      <span className="office-deck__god-role">{god.role}</span>
-                    </span>
-                    <span className="office-deck__god-state">
-                      <span
-                        className={`office-deck__dot${god.center ? " office-deck__dot--gold" : ""}`}
-                        aria-hidden="true"
-                      />
-                      {god.state}
-                    </span>
-                  </>
-                );
-                const className = `office-deck__god${god.center ? " office-deck__god--center" : ""}`;
-                // Every row is a door: the King returns the
-                // center to himself; a figure of the order —
-                // Chukwu at the top included — opens their
-                // view in it. (The null row stood for the
-                // generic name that stood first until his
-                // order of 2026-12-14 named Chukwu at the
-                // top; no row carries it now.)
-                if (god.id === null) {
-                  return (
-                    <div key={god.name} className={className}>
-                      {inner}
-                    </div>
-                  );
-                }
-                return (
-                  <button
-                    key={god.name}
-                    type="button"
-                    className={`${className} office-deck__god--button`}
-                    aria-pressed={centerGodId === god.id || (god.id === "king-zero" && centerGodId === null)}
-                    onClick={() => setCenterGodId(god.id === "king-zero" ? null : god.id)}
-                  >
-                    {inner}
-                  </button>
-                );
-              })}
-            </div>
+            {rosterBody}
           </section>
 
           {/* THE RAIL'S LOWER PANELS (owner order 2026-12-14
@@ -1586,24 +1780,31 @@ export function OfficeCommandDeck({
           <section className="office-deck__panel" aria-label="Notifications — his box">
             <h2 className="office-deck__heading">
               Notifications <span className="office-deck__heading-right">HIS BOX</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Notifications big"
+                onClick={() => setOpenBoxId("notifications")}
+              >
+                OPEN
+              </button>
             </h2>
-            <p className="office-deck__note">
-              His notifications stand in their own window — the house&rsquo;s announcements and
-              alerts, as they are written. Nothing is summarized into this panel that the window
-              does not hold.
-            </p>
-            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
-              <span className="office-deck__sigil">NT</span>
-              <span>
-                Open the Box
-                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
-              </span>
-            </button>
+            {notificationsBody}
           </section>
 
           <section className="office-deck__panel" aria-label="Grid-down readiness">
             <h2 className="office-deck__heading">
               Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
+            
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Grid-Down Readiness big"
+                onClick={() => setOpenBoxId("grid-down")}
+              >
+                OPEN
+              </button>
             </h2>
             {readinessBlock}
           </section>
@@ -1626,28 +1827,86 @@ export function OfficeCommandDeck({
         <section className="office-deck__panel office-deck__panel--defense" aria-label="Defense record — the hack attempts, in numbers">
           <h2 className="office-deck__heading">
             Defense Record <span className="office-deck__heading-right">HACK EVENTS FIRST</span>
-          </h2>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Defense Record big"
+                onClick={() => setOpenBoxId("defense")}
+              >
+                OPEN
+              </button>
+            </h2>
           {defenseBody}
         </section>
 
         <section className="office-deck__panel" aria-label="Instruments — the stage's real values">
           <h2 className="office-deck__heading">
             Instruments <span className="office-deck__heading-right">MEASURED ON THIS STAGE</span>
-          </h2>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Instruments big"
+                onClick={() => setOpenBoxId("instruments")}
+              >
+                OPEN
+              </button>
+            </h2>
           {instrumentsBody}
+        </section>
+
+        {/* THE BRAIN PATH (owner order 2026-12-14 14:36
+            CST): the order of answer drawn as a path — the
+            standing order from brainOrder.ts, its states the
+            deck's own readings. It stands under the
+            Instruments, whose timeline already samples the
+            same legs' states over the last minute. */}
+        <section className="office-deck__panel" aria-label="Brain path — the order the brain answers in">
+          <h2 className="office-deck__heading">
+            Brain Path <span className="office-deck__heading-right">THE ORDER OF ANSWER</span>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Brain Path big"
+                onClick={() => setOpenBoxId("brain-path")}
+              >
+                OPEN
+              </button>
+            </h2>
+          {brainPathBody}
         </section>
 
         <section className="office-deck__panel" aria-label="Map — his ground">
           <h2 className="office-deck__heading">
             His Ground <span className="office-deck__heading-right">NODES &amp; LINKS</span>
-          </h2>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open His Ground big"
+                onClick={() => setOpenBoxId("ground")}
+              >
+                OPEN
+              </button>
+            </h2>
           {mapBody}
         </section>
 
         <section className="office-deck__panel" aria-label="Radar — the security sweep picture">
           <h2 className="office-deck__heading">
             Radar <span className="office-deck__heading-right">THE SWEEP PICTURE</span>
-          </h2>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Radar big"
+                onClick={() => setOpenBoxId("radar")}
+              >
+                OPEN
+              </button>
+            </h2>
           {/* THE RADAR STANDS WHOLE (owner order, voice
               call 2026-12-14): the disc on the left, its
               readings — purpose, numbers, flags, sensors —
@@ -1668,6 +1927,29 @@ export function OfficeCommandDeck({
               </button>
             </div>
           </div>
+        </section>
+
+        {/* THE GATE STRIP (owner order 2026-12-14 14:36
+            CST): the gate's own activity as a strip — the
+            knocks in time order and the snapshot grades —
+            under the Radar that points at the same door. It
+            reads through the Gate Log's own verified road
+            and states its standing plainly where the record
+            does not answer on this copy. */}
+        <section className="office-deck__panel" aria-label="Gate activity — the knocks and the grades">
+          <h2 className="office-deck__heading">
+            Gate Activity <span className="office-deck__heading-right">KNOCKS &amp; GRADES</span>
+          
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Gate Activity big"
+                onClick={() => setOpenBoxId("gate")}
+              >
+                OPEN
+              </button>
+            </h2>
+          {gateBody}
         </section>
       </div>
       )}

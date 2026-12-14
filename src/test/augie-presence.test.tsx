@@ -381,8 +381,13 @@ describe("the living layer — the robe figure lives and a red light speaks in t
     expect(css).toContain(".avatar-stage .osiris-seat-medallion .augie-presence__canvas");
     expect(css).toContain("object-position: 50% 0%");
     expect(css).toContain(".augie-presence__mouth-glow");
-    expect(css).toContain("left: 51%");
-    expect(css).toContain("top: 28%");
+    // CENTERED TRUE (owner order 2026-12-14 14:54 CST): the
+    // light's place is recomputed from the assets' measured
+    // face voids — standing void center 47.9% / mouth line
+    // 30%; the 51% / 28% that stood before read off-center
+    // to his eye, and the measurement bears him out.
+    expect(css).toContain("left: 48%");
+    expect(css).toContain("top: 30%");
   });
 });
 
