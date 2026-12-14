@@ -108,6 +108,21 @@ describe("the dna area data", () => {
     }
   });
 
+  it("states the HFE correction exactly — main marker untested, two lesser markers read", () => {
+    // Verified against his file on the 2026-12-14 recheck:
+    // rs1800562 (C282Y) has 0 rows on the chip; rs1799945
+    // (H63D) reads CG at 6:26091179; rs1800730 (S65C)
+    // reads AA at 6:26091185.
+    const hfe = DNA_GAPS.find((g) => g.name === "HFE — the iron markers");
+    expect(hfe?.rsid).toBe("rs1800562");
+    expect(hfe?.what).toMatch(/UNTESTED, not cleared/);
+    expect(hfe?.what).toMatch(/rs1799945\) reads CG/);
+    expect(hfe?.what).toMatch(/does not load iron/);
+    expect(hfe?.what).toMatch(/rs1800730\) reads AA/);
+    // The old blanket claim is gone.
+    expect(hfe?.what).not.toMatch(/not read by this chip/);
+  });
+
   it("labels the unlocking layer as simulation, every entry on a real basis", () => {
     expect(UNLOCK_LAYER_LABEL).toMatch(/SIMULATION/);
     expect(DNA_UNLOCKS.length).toBeGreaterThanOrEqual(6);

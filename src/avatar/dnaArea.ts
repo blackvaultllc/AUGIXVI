@@ -277,7 +277,11 @@ export interface DnaGap {
  * THE GAPS — stated as gaps, on the record of the verified
  * scan: these are NOT on his chip. UNTESTED — never
  * cleared, never guessed. The deeper instrument that
- * reads them is whole-genome sequencing.
+ * reads them is whole-genome sequencing. The HFE entry
+ * carries the correction found on the 2026-12-14 recheck
+ * of his file: its main marker is absent and stands
+ * untested, two lesser markers are read, and the entry
+ * states both halves plainly.
  */
 export const DNA_GAPS: readonly DnaGap[] = [
   {
@@ -292,7 +296,8 @@ export const DNA_GAPS: readonly DnaGap[] = [
   },
   {
     name: "HFE — the iron markers",
-    what: "The markers behind hereditary iron loading — not read by this chip, per the verified scan.",
+    rsid: "rs1800562",
+    what: "The main iron marker, C282Y (rs1800562), is not on this chip — his standing there is UNTESTED, not cleared. Two lesser iron markers are on the chip and read as they stand: H63D (rs1799945) reads CG, one copy carried — a common carrier state, and by itself it does not load iron; S65C (rs1800730) reads AA, the common form, no variant copy carried.",
   },
   {
     name: "ACTN3 — the sprint mark",
@@ -361,7 +366,7 @@ export const DNA_UNLOCKS: readonly DnaUnlock[] = [
   },
   {
     title: "The Untested Four — shut and unmarked",
-    basis: "rs334, rs1050828, the HFE markers and ACTN3 are not on the chip — UNTESTED.",
+    basis: "rs334, rs1050828, the main HFE marker rs1800562 and ACTN3 are not on the chip — UNTESTED.",
     reading:
       "In the simulation four doors stand at the end of the corridor with no names on them. The map does not guess what is behind them — not safety, not danger: unread. Unlocking them takes the deeper instrument, whole-genome sequencing. Until then they stand exactly as they are: shut, unmarked, and honestly his to open when he chooses.",
   },
