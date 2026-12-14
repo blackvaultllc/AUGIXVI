@@ -71,7 +71,13 @@ export const BLACK_HATTER_BINDING = {
   roleLabel: "Owner",
   /** The man himself — the name the face is bound to. */
   person: "Domenick Arlon Hall",
-  portrait: CAPTAIN_INFINITY_PORTRAIT_SRC,
+  /* HIS PICTURE IS ONLY A SYMBOL NOW (owner order 2026-12-14):
+     the Egyptian styled portrait that stood for him is put away
+     from presentation — the file and its registration above stand
+     in the record, unrendered. Where his medallion stands, it
+     carries the symbol, the same mark that stands for Chukwu at
+     the top of his order: no face for the King either. */
+  portrait: "/chukwu-presence/symbol.webp",
   /** No body artwork yet — head perspective only (presenceView.ts). */
   body: undefined,
 } as const;

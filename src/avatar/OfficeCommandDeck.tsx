@@ -36,7 +36,7 @@ const MODE_NAMES: Record<OsirisStance, string> = {
  *  ENGAGE COMMAND (2026-12-11): every god carries their
  *  PICTURE on the deck, not a name abbreviation. */
 const DECK_GOD_PORTRAITS: Record<string, string> = {
-  "king-zero": KING_ZERO_STILL,
+  "king-zero": CHUKWU_SYMBOL_SRC, // his picture is only a symbol now (owner order 2026-12-14); the K30 still stands in the record
   chukwu: CHUKWU_SYMBOL_SRC,
   ala: ALA_PORTRAIT_SRC,
   amadioha: AMADIOHA_PORTRAIT_SRC,
@@ -1146,7 +1146,7 @@ export function OfficeCommandDeck({
                   onClick={() => setCenterGodId(null)}
                   aria-label="Return to the King — his seat, K30"
                 >
-                  <img src={KING_ZERO_STILL} alt="" draggable={false} />
+                  <img src={CHUKWU_SYMBOL_SRC} alt="" draggable={false} />
                   <span className="office-deck__godview-king-name">KING ZERO</span>
                   <span className="office-deck__godview-king-line">The King stands with you</span>
                   <span className="office-deck__godview-return">Return to the King · K30</span>

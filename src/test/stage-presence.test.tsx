@@ -22,7 +22,7 @@ describe("the Black Hatter binding", () => {
     expect(BLACK_HATTER_BINDING.name).toBe("The Black Hatter");
     expect(BLACK_HATTER_BINDING.person).toBe("Domenick Arlon Hall");
     expect(BLACK_HATTER_BINDING.role).toBe("operator/owner");
-    expect(BLACK_HATTER_BINDING.portrait).toBe("/owner-presence/captain-infinity.webp");
+    expect(BLACK_HATTER_BINDING.portrait).toBe("/chukwu-presence/symbol.webp"); // his picture is only a symbol (owner order 2026-12-14)
     expect(BLACK_HATTER_FACE_SRC).toBe(BLACK_HATTER_BINDING.portrait);
   });
 

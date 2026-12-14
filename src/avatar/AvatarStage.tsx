@@ -4041,13 +4041,6 @@ export function AvatarStage({
         );
         return;
       }
-      if (room === "egyptian-calendar") {
-        setEgyptianOpen(true);
-        say(
-          "The Egyptian Calendar is open — the date in its seasons, the hour of the day or night you stand in, counted the old way from sunrise.",
-        );
-        return;
-      }
       if (room === "listening") {
         setListeningOpen(true);
         say(
@@ -6284,7 +6277,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
         { icon: Crown, label: "Life Chess", open: () => setLifeChessOpen(true) },
         { icon: Activity, label: "Body Repair Library", open: () => setBodyRepairOpen(true) },
-        { icon: Hourglass, label: "Egyptian Calendar", open: () => setEgyptianOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
       ],
@@ -6328,24 +6320,21 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
 
             <CommandGroup label="Seats — the stage turns to who you call">
               <div className="avatar-command-box__grid">
+                {/* THE SEATS AS THEY STAND (owner order 2026-12-14):
+                    the Owner's seat carries the symbol — his picture
+                    is only a symbol now — and the Egyptian seat
+                    faces (Anubis, Montu) no longer stand in this
+                    menu. The perspective machinery stands in the
+                    record; the presented stage turns to the Owner
+                    and the seat alone. */}
                 <CommandAction
-                  thumb="/owner-presence/captain-infinity.webp"
+                  thumb="/chukwu-presence/symbol.webp"
                   label={
                     perspective === "black-hatter" && conversationView !== "council"
                       ? "Owner · seated"
                       : "Owner"
                   }
                   onClick={selectOwner}
-                />
-                <CommandAction
-                  thumb="/anubis-presence/face.webp"
-                  label={perspective === "anubis" ? "Anubis · seated" : "Anubis"}
-                  onClick={() => selectGod("anubis")}
-                />
-                <CommandAction
-                  thumb="/montu-presence/face.webp"
-                  label={perspective === "montu" ? "Montu · seated" : "Montu"}
-                  onClick={() => selectGod("montu")}
                 />
               </div>
             </CommandGroup>
@@ -6714,11 +6703,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Activity}
                     label="Body Repair Library"
                     onClick={() => setBodyRepairOpen(true)}
-                  />
-                  <CommandAction
-                    icon={Hourglass}
-                    label="Egyptian Calendar"
-                    onClick={() => setEgyptianOpen(true)}
                   />
                   <CommandAction
                     icon={Sun}
