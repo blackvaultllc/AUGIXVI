@@ -39,6 +39,7 @@ export type RoomTarget =
   | "sandbox"
   | "library"
   | "dna-dossier"
+  | "dna-area"
   | "owner-reflection"
   | "life-chess"
   | "body-repair-library"
@@ -159,6 +160,16 @@ const DNA_DOSSIER_PATTERNS: readonly RegExp[] = [
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:dna|my\s+dna|dna\s+dossier|dossier|bloodline)$/,
 ];
 
+// The DNA Area (owner order 2026-12-14): the record of the
+// blood itself — the file, the chart of named markers, the
+// chromosome map, the unlocking — beside the dossier in his
+// office. Its phrases all carry "area" or "chart", so no
+// dossier phrase can collide with them; checked first anyway.
+const DNA_AREA_PATTERNS: readonly RegExp[] = [
+  /^(?:dna\s+area|the\s+dna\s+area|my\s+dna\s+area|dna\s+chart|the\s+dna\s+chart)$/,
+  /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?(?:dna\s+area|my\s+dna\s+area|dna\s+chart)$/,
+];
+
 // The Reflection (owner order 2026-12-09): Ma'at's holding of the
 // owner in his office, beside the dossier — "reflection", "my
 // reflection", "the reflection". Checked after the dossier
@@ -256,6 +267,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
   if (BODY_REPAIR_PATTERNS.some((p) => p.test(phrase))) return "body-repair-library";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
+  if (DNA_AREA_PATTERNS.some((p) => p.test(phrase))) return "dna-area";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";
   if (OWNER_REFLECTION_PATTERNS.some((p) => p.test(phrase))) return "owner-reflection";
   if (LIFE_CHESS_PATTERNS.some((p) => p.test(phrase))) return "life-chess";

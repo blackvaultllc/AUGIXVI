@@ -335,6 +335,7 @@ import { CaptainsLogWindow } from "./CaptainsLogWindow";
 import { SandboxWindow } from "./SandboxWindow";
 import { LibraryWindow } from "./LibraryWindow";
 import { DnaDossierWindow } from "./DnaDossierWindow";
+import { DnaAreaWindow } from "./DnaAreaWindow";
 import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
 import { LifeChessWindow } from "./LifeChessWindow";
 import { BodyRepairLibraryWindow } from "./BodyRepairLibraryWindow";
@@ -513,6 +514,7 @@ import {
   getBodyRepairLibrary,
   type BodyRepairLibraryState,
 } from "./bodyRepairLibrary.server";
+import { getDnaMark, type DnaMarkSummary } from "./dnaMark.server";
 import "./office-command-deck.css";
 import { ExchangeWindow } from "./ExchangeWindow";
 import { DeitiesWindow } from "./DeitiesWindow";
@@ -1591,6 +1593,12 @@ export function AvatarStage({
   // hieroglyph study translator (owner order 2026-12-08). Opens from
   // Records & safety and from "open my dna" / "open the dossier".
   const [dossierOpen, setDossierOpen] = useState(false);
+  // THE DNA AREA WINDOW: the record of the blood itself —
+  // his file, the chart of named markers, the chromosome
+  // map, the unlocking, the lines (owner order 2026-12-14).
+  // Owner-only, beside the dossier: opens from Records &
+  // safety and from "open the dna area" / "dna chart".
+  const [dnaAreaOpen, setDnaAreaOpen] = useState(false);
   // THE REFLECTION WINDOW: Ma'at's holding of the owner — his
   // names, his order, his prayer and charge, his people, his
   // work, and how he is to be worked with (owner order
@@ -4022,6 +4030,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "dna-area") {
+        setDnaAreaOpen(true);
+        say(
+          "The DNA Area is open — your file itself, the chart of your named markers at their true positions, and the unlocking, labeled simulation where it runs past what the file proves. Your binary mark is read from the home core alone; it is never copied out of it.",
+        );
+        return;
+      }
       if (room === "owner-reflection") {
         setReflectionOpen(true);
         say(
@@ -6297,6 +6312,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
         { icon: Dna, label: "DNA Dossier", open: () => setDossierOpen(true) },
+        { icon: Dna, label: "DNA Area", open: () => setDnaAreaOpen(true) },
         { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
         { icon: Crown, label: "Life Chess", open: () => setLifeChessOpen(true) },
         { icon: Activity, label: "Body Repair Library", open: () => setBodyRepairOpen(true) },
@@ -6714,6 +6730,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Dna}
                     label="DNA Dossier"
                     onClick={() => setDossierOpen(true)}
+                  />
+                  <CommandAction
+                    icon={Dna}
+                    label="DNA Area"
+                    onClick={() => setDnaAreaOpen(true)}
                   />
                   <CommandAction
                     icon={Sparkles}
@@ -7151,6 +7172,33 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setBodyRepair(await getBodyRepairLibrary());
       } catch {
         setBodyRepair({ read: false, proven: [], theory: [] });
+      }
+    })();
+  }, [deckLanding]);
+  // THE BINARY MARK (owner order 2026-12-14): read once when
+  // the deck stands, the same road as the body repair store.
+  // Only the mark's shape crosses — length, hash, method and
+  // a bounded head of the code; the whole string never
+  // leaves the home core. A failed read stands as read:
+  // false and the DNA Area says so.
+  const [dnaMark, setDnaMark] = useState<DnaMarkSummary | null>(null);
+  const dnaMarkAskedRef = useRef(false);
+  useEffect(() => {
+    if (!deckLanding || dnaMarkAskedRef.current) return;
+    dnaMarkAskedRef.current = true;
+    void (async () => {
+      try {
+        setDnaMark(await getDnaMark());
+      } catch {
+        setDnaMark({
+          read: false,
+          bits: 0,
+          markers: 0,
+          sha256: "",
+          method: "",
+          provenance: "",
+          head: "",
+        });
       }
     })();
   }, [deckLanding]);
@@ -8069,6 +8117,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {sandboxOpen && <SandboxWindow onClose={() => setSandboxOpen(false)} />}
       {libraryOpen && <LibraryWindow onClose={() => setLibraryOpen(false)} />}
       {dossierOpen && <DnaDossierWindow onClose={() => setDossierOpen(false)} />}
+      {dnaAreaOpen && <DnaAreaWindow mark={dnaMark} onClose={() => setDnaAreaOpen(false)} />}
       {reflectionOpen && <OwnerReflectionWindow onClose={() => setReflectionOpen(false)} />}
       {lifeChessOpen && <LifeChessWindow onClose={() => setLifeChessOpen(false)} />}
       {bodyRepairOpen && (
