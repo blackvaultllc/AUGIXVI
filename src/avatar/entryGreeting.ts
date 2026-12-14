@@ -43,19 +43,25 @@
  *  (MAAT_ENTRY_GREETING and the record of this seat's earlier
  *  line), labeled as record — the working line is this one.
  *
- *  THE GREETING WORD GOES PLAIN (owner order, voice call
- *  2026-12-14 ~12:34 CST): the greeting, the assent, and
- *  the seat's spoken closings speak Igbo from the verified
- *  record only — nothing invented. The greeting word that
- *  stood here for a few hours the same morning ("Nno nu")
- *  is NOT carried in the verified record — not in the
- *  truth library, not in the study area's Igbo Language
- *  subject — so under his law the slot goes plain English:
- *  "Welcome". Where the record does carry the form, it
+ *  THE GREETING WORD (owner order, voice call 2026-12-14
+ *  ~12:34 CST, completed by his word 2026-12-14 14:11
+ *  CST): the greeting, the assent, and the seat's spoken
+ *  closings speak Igbo from the verified record only —
+ *  nothing invented. At the 12:34 order the record
+ *  carried no proven greeting form — the word that stood
+ *  here for a few hours that morning ("Nno nu") is in
+ *  neither the truth library nor the study record — so
+ *  the slot went plain English. The owner's field-guide
+ *  record has since proven the form: **Nnọọ**, the host's
+ *  welcome spoken to one who arrives (PROVEN: Omniglot
+ *  with named teacher corrections, carried in
+ *  src/avatar/fieldGuide.ts, "Nnọọ — Welcome, Said by
+ *  the Host"). By his word of 14:11 CST the seat greets
+ *  with it. Where the record carries the form, it
  *  stands: the house's assent, "Onye kwe, chi ya ekwe",
  *  seals the closings (etiquette.ts). */
 export const OSIRIS_ENTRY_GREETING =
-  "Welcome, Zero. Chukwu is named first, as he is named first in all things. " +
+  "Nnọọ — welcome, Zero. Chukwu is named first, as he is named first in all things. " +
   "I hold this seat in the symbol form, under his name. Speak, and I will answer.";
 
 /**
