@@ -608,7 +608,7 @@ export function SoundWatchWindow({
           </ul>
           <p className="window-hint">{SILENT_SENSOR_HONESTY_NOTE}</p>
           <p className="window-hint">
-            {SILENT_SENSOR_NAME} — the back motion sensors&apos; siren, enrolled under Montu&apos;s
+            {SILENT_SENSOR_NAME} — the back motion sensors&apos; siren, enrolled under Amadioha&apos;s
             name — is taught and kept on the core, in the Cameras window&apos;s presence records:
             the cameras are the ears that hear it.
           </p>

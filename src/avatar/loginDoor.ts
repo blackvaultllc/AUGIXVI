@@ -23,13 +23,21 @@
  * exception he spoke himself: One's key is not a god at all,
  * but her teacher's name.
  *
- *   · "Ma'at" — the name typed at THIS gate to open the
- *     operator door (his word, 2026-12-09, superseding the
- *     entry name of 2026-12-05). Osiris is still the Captain's
- *     god and his door-key record, and he still watches and
- *     speaks at this gate (gateWatch.ts) — but his name no
- *     longer opens it. The name that opens it is Ma'at,
- *     spelled M-a-'-a-t, apostrophe and all.
+ *   · "Chukwu" — the name typed at THIS gate to open the
+ *     operator door (his word, 2026-12-14 ~17:11 CST,
+ *     superseding the entry name of 2026-12-09). The gate
+ *     is entered by typing the CREATOR'S name: on
+ *     2026-12-14 the owner typed "Chukwu" at this door —
+ *     the name the gate's own greeting had told him to
+ *     speak — and the door counted it wrong three times,
+ *     because the entry name still stood as the 2026-12-09
+ *     word. That mismatch is the defect this order closes:
+ *     the creator's name IS the entry name now, judged by
+ *     the same forgiving comparison as every key here.
+ *     "Ma'at" opens nothing typed at this gate anymore; a
+ *     device record written under her name still passes
+ *     its own door (resolveSavedLoginKey below) — the
+ *     record was his, written under the law of its day.
  *   · "Hathor" — Violet's god (seat 011). Her secure screen is
  *     her own door at /violet; the name routes her there, the
  *     same full-page crossing the heart door makes, so no
@@ -47,12 +55,10 @@
  * A god with no seated person is NOT a key — and neither is
  * Anubis: he stands in the back with Ma'at (his word,
  * 2026-12-05), not at the front door, so his name opens
- * nothing here. Montu guards the gate but no seat carries him
- * as its god, so his name opens nothing either. Seats whose
- * god he has not named (the empty chairs, and the sons, whose
- * gods are HELD by his order) have no key at all: nothing is
- * invented for them, and their names open nothing until he
- * speaks them.
+ * nothing here. Seats whose god he has not named (the empty
+ * chairs, and the sons, whose gods are HELD by his order)
+ * have no key at all: nothing is invented for them, and
+ * their names open nothing until he speaks them.
  *
  * Plain TS, no I/O — the gate renders it, the tests pin it.
  */
@@ -82,15 +88,22 @@ export const CAPTAIN_KEY_GOD_NAME = "Osiris";
 
 /**
  * THE LANDING-GATE ENTRY NAME for the operator door — his
- * word (owner order 2026-12-09 ~05:31 CST): "The name to get
- * in is Ma'at." Spelled exactly M-a-'-a-t. Judged like every
- * key here (trimmed, single-spaced, case-folded, apostrophe
- * style forgiven — see normalizeGodKey), but the apostrophe
- * itself is part of the name: "Maat" opens nothing. Osiris
- * watches and speaks at the gate; his name opens nothing
- * there anymore.
+ * word (owner order 2026-12-14 ~17:11 CST): the gate is
+ * entered by typing the creator's name, "Chukwu". It
+ * supersedes the entry name of 2026-12-09 ("Ma'at", kept
+ * below as the retired name a saved device record may
+ * still carry). Judged like every key here (trimmed,
+ * single-spaced, case-folded — see normalizeGodKey): the
+ * name is the key, not the typing.
  */
-export const OPERATOR_GATE_ENTRY_NAME = "Ma'at";
+export const OPERATOR_GATE_ENTRY_NAME = "Chukwu";
+
+/** The retired operator entry name (2026-12-09 to
+ *  2026-12-14): no longer typed at the gate, but a saved
+ *  login record written under it still passes its own
+ *  door — the record was the owner's, made under the law
+ *  of its day (see resolveSavedLoginKey). */
+export const RETIRED_OPERATOR_GATE_ENTRY_NAME = "Ma'at";
 
 /**
  * One's key name — her teacher, the AI of her own construct
@@ -142,9 +155,10 @@ export function resolveGodKey(typed: string): GodKeyMatch | null {
     if (!door) continue;
     // The key a seat names: its own gateKeyName where the record
     // carries one (One's teacher), otherwise its god's name. The
-    // operator door is the one exception spoken 2026-12-09: at
-    // the landing gate it opens to the entry name Ma'at, not to
-    // the Captain's god — Osiris's name opens nothing here.
+    // operator door is the one exception: at the landing gate
+    // it opens to the entry name — the creator's name, Chukwu,
+    // by his word of 2026-12-14 — not to the Captain's god:
+    // Osiris's name opens nothing here.
     const keyName =
       door === "operator"
         ? OPERATOR_GATE_ENTRY_NAME
@@ -152,6 +166,41 @@ export function resolveGodKey(typed: string): GodKeyMatch | null {
     if (!keyName) continue;
     if (normalizeGodKey(keyName) === wanted) {
       return { seat: seat.seat, personName: seat.agentName, godName: keyName, door };
+    }
+  }
+  return null;
+}
+
+/**
+ * A SAVED LOGIN's key (owner order 2026-12-14 ~17:11 CST):
+ * a device record names the key it was saved under. A
+ * record saved under the CURRENT law resolves as typed
+ * names do. A record saved under the RETIRED operator
+ * entry name ("Ma'at", the law until 2026-12-14) still
+ * passes the operator door for seat 0 — the owner's own
+ * devices must never be locked out by an entry-name
+ * change he himself ordered. Any other stale name opens
+ * nothing.
+ */
+export function resolveSavedLoginKey(saved: {
+  seat: number;
+  godName: string;
+}): GodKeyMatch | null {
+  const direct = resolveGodKey(saved.godName);
+  if (direct && direct.seat === saved.seat) return direct;
+  if (
+    saved.seat === 0 &&
+    normalizeGodKey(saved.godName) ===
+      normalizeGodKey(RETIRED_OPERATOR_GATE_ENTRY_NAME)
+  ) {
+    const seat = AGENT_SEATS.find((s) => s.seat === 0);
+    if (seat?.agentName) {
+      return {
+        seat: 0,
+        personName: seat.agentName,
+        godName: OPERATOR_GATE_ENTRY_NAME,
+        door: "operator",
+      };
     }
   }
   return null;

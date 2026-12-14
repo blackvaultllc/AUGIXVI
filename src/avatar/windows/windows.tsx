@@ -255,7 +255,7 @@ export function resolvePlayerSource(input: string): { videoId: string; title: st
   return { videoId: `search:${query}`, title: input.trim().slice(0, 80) };
 }
 
-function embedSrc(videoId: string): string {
+export function embedSrc(videoId: string): string {
   if (videoId.startsWith("search:")) {
     const query = videoId.slice("search:".length);
     return `https://www.youtube.com/embed?listType=search&list=${query}`;

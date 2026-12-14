@@ -146,7 +146,11 @@ describe("the ability inventory — the system's own, enumerated", () => {
       expect(ability.line).toContain("Protocol X");
     }
     expect(PROTOCOL_X_GATE_LINE).toMatch(/dire emergency only/);
-    expect(PROTOCOL_X_GATE_LINE).toMatch(/Agamoss tells Montu/);
+    // The seat above Agamoss is Amadioha's (the Captain's
+    // word, 2026-12-14 ~17:17 CST: the deity of thunder
+    // stands over the security) — never Montu's.
+    expect(PROTOCOL_X_GATE_LINE).toMatch(/Agamoss tells Amadioha/);
+    expect(PROTOCOL_X_GATE_LINE).not.toMatch(/Montu/);
     expect(PROTOCOL_X_GATE_LINE).toMatch(/Ma'at judges in balance/);
   });
 });

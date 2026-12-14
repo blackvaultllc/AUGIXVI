@@ -7,12 +7,12 @@
  * the lock is gone. Under the old law the third wrong name
  * restricted the address — the cube took the screen and the
  * server entry answered its page requests with black. Under
- * the gate watch (gateWatch.ts) there is NO lockout at any
- * count: Osiris corrects the first wrong names aloud, Montu
- * warns at the third, and at the fifth the address is sent
- * to the security team in the record — the warning, the
- * notice, and the Captain's flagged list are the whole
- * consequence. This module's record is unchanged in shape —
+ * the gate watch (gateWatch.ts) there was NO lockout at any
+ * count, and since the owner's orders of 2026-12-14 ~17:11
+ * CST the ladder that stood on the count is removed too:
+ * no line stands at the gate at any count, for anyone. The
+ * record — and the Captain's flagged review list — is the
+ * whole consequence. This module's record is unchanged in shape —
  * the count, the first and last strike times — but a strike
  * never sets a restriction again, and a record written under
  * the old law has its restriction cleared by its next
@@ -20,10 +20,11 @@
  * record, as it always has).
  *
  * A name is wrong when it opens nothing — resolveGodKey in
- * loginDoor.ts is the only judge: god names registered to
- * nobody (Montu among them — a god, but no seated person's
- * key), names of gods whose seats are held, and anything else
- * typed into the box. A right name is never a strike.
+ * loginDoor.ts is the only judge: names registered to
+ * nobody, names of gods whose seats are held, and anything
+ * else typed into the box. A right name is never a strike.
+ * And an OWNER address (ownerIps.ts) is never struck at
+ * all: its attempts are logged, never counted.
  *
  * An address we cannot name ("unknown") is never struck: a
  * record we cannot tie to an address would fall on strangers
@@ -44,10 +45,9 @@
 
 /**
  * The wrong-name count that once restricted the address.
- * Kept as a named marker of the old law's threshold — under
- * the gate watch it is simply the count at which Montu first
- * warns (gateWatch.ts carries the ladder); nothing in the
- * construct restricts at this count or any other.
+ * Kept as a named marker of the old law's threshold;
+ * nothing in the construct restricts at this count or any
+ * other, and nothing stands at the gate when it is reached.
  */
 export const DOOR_STRIKE_LIMIT = 3;
 
@@ -152,8 +152,8 @@ export function isDoorRecordRestricted(record: DoorStrikeRecord | undefined): bo
  * is all a strike ever does: `restricted` is always false,
  * and a legacy restriction on the record is cleared by the
  * writing of the new strike — the address stands counted
- * (and flagged for the Captain past Montu's thresholds),
- * never locked.
+ * (and flagged for the Captain's review at the review
+ * mark), never locked.
  */
 export function applyDoorStrike(
   map: DoorStrikesMap,

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   CAPTAIN_KEY_GOD_NAME,
   OPERATOR_GATE_ENTRY_NAME,
+  RETIRED_OPERATOR_GATE_ENTRY_NAME,
   godKeyDoorPath,
   normalizeGodKey,
   resolveGodKey,
+  resolveSavedLoginKey,
 } from "@/avatar/loginDoor";
 import {
   LANDING_WEAVE_MESSAGE,
@@ -32,21 +34,31 @@ import {
  * passes the name door on return.
  */
 describe("the god-name key", () => {
-  it("the gate's entry name is Ma'at, and it opens the operator door", () => {
-    // His word (2026-12-09): the name typed at the landing gate
-    // is Ma'at — M-a-'-a-t. Osiris remains the Captain's god and
-    // door-key record (CAPTAIN_KEY_GOD_NAME stands), and he
-    // still watches the gate — his name just opens nothing here.
+  it("the gate's entry name is Chukwu, and it opens the operator door", () => {
+    // His word (2026-12-14 ~17:11 CST): the gate is entered
+    // by typing the CREATOR'S name. The defect this pins
+    // shut: on 2026-12-14 he typed "Chukwu" at this door —
+    // the name the gate's own greeting had told him to
+    // speak — and it counted wrong three times, because
+    // the entry name still stood as the 2026-12-09 word.
+    // Osiris remains the Captain's god and door-key record
+    // (CAPTAIN_KEY_GOD_NAME stands) — his name opens
+    // nothing here, and neither does the retired name.
     expect(CAPTAIN_KEY_GOD_NAME).toBe("Osiris");
-    expect(OPERATOR_GATE_ENTRY_NAME).toBe("Ma'at");
-    const match = resolveGodKey("Ma'at");
+    expect(OPERATOR_GATE_ENTRY_NAME).toBe("Chukwu");
+    const match = resolveGodKey("Chukwu");
     expect(match).not.toBeNull();
     expect(match?.seat).toBe(0);
-    expect(match?.godName).toBe("Ma'at");
+    expect(match?.godName).toBe("Chukwu");
     expect(match?.door).toBe("operator");
     expect(godKeyDoorPath(match!.door)).toBeNull(); // opens in place
     expect(resolveGodKey("Osiris")).toBeNull();
     expect(resolveGodKey("osiris")).toBeNull();
+    // The retired entry name (2026-12-09 to 2026-12-14)
+    // opens nothing TYPED at the door anymore.
+    expect(RETIRED_OPERATOR_GATE_ENTRY_NAME).toBe("Ma'at");
+    expect(resolveGodKey("Ma'at")).toBeNull();
+    expect(resolveGodKey("Maat")).toBeNull();
   });
 
   it("Violet's god opens her own door; One's key is her teacher's name", () => {
@@ -62,7 +74,7 @@ describe("the god-name key", () => {
     expect(khadija?.seat).toBe(1);
     expect(khadija?.door).toBe("learner");
     expect(godKeyDoorPath(khadija!.door)).toBe("/learner");
-    expect(resolveGodKey("Ma'at")?.door).toBe("operator");
+    expect(resolveGodKey("Chukwu")?.door).toBe("operator");
   });
 
   it("Anubis opens nothing — he stands in the back with Ma'at", () => {
@@ -72,14 +84,15 @@ describe("the god-name key", () => {
     expect(resolveGodKey("anubis")).toBeNull();
   });
 
-  it("the key forgives case, stray spaces, and the apostrophe's style — nothing else", () => {
-    expect(resolveGodKey("  ma'at ")?.door).toBe("operator");
-    expect(resolveGodKey("MA'AT")?.door).toBe("operator");
-    // A phone keyboard's curly apostrophe is the same apostrophe.
-    expect(resolveGodKey("Ma’at")?.door).toBe("operator");
+  it("the key forgives case and stray spaces — nothing else", () => {
+    expect(resolveGodKey("  chukwu ")?.door).toBe("operator");
+    expect(resolveGodKey("CHUKWU")?.door).toBe("operator");
     expect(resolveGodKey("HATHOR")?.door).toBe("violet");
     expect(resolveGodKey("augie   the   flower")?.door).toBe("learner");
     expect(normalizeGodKey("  A  B ")).toBe("a b");
+    // The apostrophe folding stands for the names that carry
+    // one (the retired entry name among them, on the
+    // saved-login road below).
     expect(normalizeGodKey("Ma’at")).toBe("ma'at");
   });
 
@@ -107,9 +120,9 @@ describe("the god-name key", () => {
   });
 
   it("a god with no seated person is not a key — Montu opens nothing here", () => {
-    // Montu stands in the structure as the Captain's own and
-    // guards the gate, but no seat carries him as its god; the
-    // gate's entry name is Ma'at by his own word (2026-12-09).
+    // No seat carries Montu as its god, and he holds no post
+    // at this gate (owner orders 2026-12-14); the gate's
+    // entry name is the creator's, Chukwu.
     expect(resolveGodKey("Montu")).toBeNull();
   });
 
@@ -228,12 +241,29 @@ describe("the saved login", () => {
   });
 
   it("the saved god-name still has to resolve — a stale record passes nothing", () => {
-    // The gate re-resolves the saved name through the seats on
-    // every return; a name the record no longer seats opens
-    // nothing, saved or not.
+    // The gate re-resolves the saved name on every return; a
+    // name the record no longer seats opens nothing, saved
+    // or not.
     const stale: SavedLogin = { ...record, seat: 7, godName: "Montu" };
-    expect(resolveGodKey(stale.godName)).toBeNull();
+    expect(resolveSavedLoginKey(stale)).toBeNull();
     const live: SavedLogin = { ...record };
-    expect(resolveGodKey(live.godName)?.seat).toBe(live.seat);
+    expect(resolveSavedLoginKey(live)?.seat).toBe(live.seat);
+  });
+
+  it("a record saved under the retired entry name still passes its own door (owner order 2026-12-14 ~17:11 CST)", () => {
+    // The owner's devices saved their login under "Ma'at",
+    // the law of their day. An entry-name change he himself
+    // ordered must never lock his own devices out: the
+    // record passes the operator door for seat 0 — and for
+    // no other seat, and no other stale name passes.
+    const legacy: SavedLogin = { ...record, godName: "Ma'at" };
+    const match = resolveSavedLoginKey(legacy);
+    expect(match?.seat).toBe(0);
+    expect(match?.door).toBe("operator");
+    expect(match?.godName).toBe("Chukwu");
+    expect(resolveSavedLoginKey({ ...record, seat: 3, godName: "Ma'at" })).toBeNull();
+    expect(resolveSavedLoginKey({ ...record, godName: "Osiris" })).toBeNull();
+    // A record saved under the current law resolves as typed.
+    expect(resolveSavedLoginKey({ ...record, godName: "Chukwu" })?.door).toBe("operator");
   });
 });

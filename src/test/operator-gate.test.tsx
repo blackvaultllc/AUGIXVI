@@ -5,14 +5,16 @@ import { OperatorGate } from "@/avatar/OperatorGate";
 import { readSavedLogin } from "@/avatar/savedLogin";
 
 /**
- * THE FRONT DOOR (owner order 2026-11-27 ~23:18 CST): before
- * anything else, the landing is the bare Matrix Wall — a click
- * opens a plain box, and the name of the visitor's god is the
- * key. This helper walks a test through the Captain's door:
- * click the rain, type "Ma'at" — the gate's entry name
- * since his word of 2026-12-09 — and the secure screen opens.
+ * THE FRONT DOOR (owner order 2026-11-27 ~23:18 CST; the
+ * entry name settled by his orders of 2026-12-14 ~17:11
+ * CST): before anything else, the landing is the bare
+ * Matrix Wall — a click opens a plain box, and the name
+ * typed there is the key. This helper walks a test through
+ * the operator door: click the rain, type "Chukwu" — the
+ * creator's name, the gate's entry name since his word of
+ * 2026-12-14 — and the secure screen opens.
  */
-async function passDoor(name = "Ma'at") {
+async function passDoor(name = "Chukwu") {
   fireEvent.click(await screen.findByTestId("login-wall"));
   const input = await screen.findByLabelText("The name of your god");
   fireEvent.change(input, { target: { value: name } });
@@ -20,16 +22,15 @@ async function passDoor(name = "Ma'at") {
 }
 
 /**
- * THE WORDS OF THE BOND (owner order, voice call 2026-12-14):
- * the first step on the sign-in card, ahead of the snapshot
- * and the credential fields, on his account and on every
- * agent account. Tests that walk to the form speak the bond
- * after the name door, the way his people do.
+ * THE CARD STANDS WHOLE (owner orders 2026-12-14 ~17:11
+ * CST): there is no word step on the card anymore — typed
+ * or spoken. The typed creator's name at the landing opens
+ * the card, and the fields stand (for the owner's door,
+ * from the start, under the owner override). Tests that
+ * walk to the form simply wait for the fields to stand.
  */
-async function speakBond(words = "Chukwu") {
-  const input = await screen.findByLabelText("The name of Chukwu");
-  fireEvent.change(input, { target: { value: words } });
-  fireEvent.submit(input.closest("form")!);
+async function awaitFields() {
+  await screen.findByLabelText("Email");
 }
 
 const mocks = vi.hoisted(() => ({
@@ -158,21 +159,23 @@ describe("operator sign-in gate", () => {
     try {
       const html = renderToString(<OperatorGate />);
       // The landing is the Matrix rain (the sandbox Matrix,
-      // owner order 2026-12-07) with the gate's word on it
-      // under HIS EMBLEM (the gate watch, owner order
-      // 2026-12-08; the figures stood down 2026-12-14; the
-      // Amadioha medallion that stood between the emblem
-      // and the bubble removed by his order of 2026-12-14
-      // 15:51 CST): the rain, its tap surface, the emblem,
-      // and the greeting render — no person figure and no
-      // medallion stands at the door, and nothing of the
-      // secure screen stands here.
+      // owner order 2026-12-07) under HIS EMBLEM — and NO
+      // TEXT stands written at the gate, and the gate
+      // speaks nothing either (owner orders 2026-12-14,
+      // closing ~17:11 CST: "Don't show any text. If
+      // somebody doesn't know what to type in, that's
+      // their fault."): the greeting bubble that carried
+      // the gate's word is off the face, and the brief
+      // voice step that replaced it is retired with the
+      // lockout it caused. The rain, its tap surface, and
+      // the emblem render — no bubble, no person figure,
+      // no medallion, and nothing of the secure screen.
       expect(html).toContain("login-wall");
       expect(html).toContain("sandbox-rain");
       expect(html).not.toContain("gate-amadioha");
       expect(html).not.toContain("gate-osiris");
-      expect(html).toContain("The assistant watches this gate, under the name of Chukwu");
-      expect(html).toContain("speak the name of Chukwu first");
+      expect(html).not.toContain("gate-speech");
+      expect(html).not.toContain("The assistant watches this gate, under the name of Chukwu");
       expect(html).not.toContain("enter the name of your deity");
       expect(html).not.toContain("Operator sign-in");
       expect(html).not.toContain("Checking operator session");
@@ -182,42 +185,43 @@ describe("operator sign-in gate", () => {
     }
   });
 
-  it("the landing is the gate watch — a wrong name opens nothing, and Osiris corrects it aloud", async () => {
+  it("the landing is the bare gate — a wrong name opens nothing, and no text answers it (owner orders 2026-12-14 ~17:11 CST)", async () => {
     const { container } = render(<OperatorGate />);
 
     const wall = await screen.findByTestId("login-wall");
-    // The woven cover stands on the front rain, and the
-    // gate's word stands on the landing in its bubble under
-    // his emblem — no person figure at the door, and no
-    // medallion: the Amadioha medallion between the emblem
-    // and the bubble was removed by his order of
-    // 2026-12-14 15:51 CST.
+    // The woven cover stands on the front rain under his
+    // emblem — no bubble, no person figure at the door, and
+    // no medallion (the Amadioha medallion was removed by
+    // his order of 2026-12-14 15:51 CST; the bubble the same
+    // day). NO TEXT stands on the gate face and the gate
+    // speaks nothing: no greeting, no instruction, no hint.
     expect(container.querySelector("[data-weave='true']")).not.toBeNull();
     expect(screen.queryByTestId("gate-osiris")).toBeNull();
     expect(screen.queryByTestId("gate-amadioha")).toBeNull();
-    expect(screen.getByTestId("gate-speech")).toHaveTextContent(
-      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the name of Chukwu first, then your name and your password.",
-    );
+    expect(screen.queryByTestId("gate-speech")).toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
 
     fireEvent.click(wall);
     const input = await screen.findByLabelText("The name of your god");
+    // The plain box itself carries no text either: no
+    // placeholder stands in it.
+    expect(input).not.toHaveAttribute("placeholder");
     fireEvent.change(input, { target: { value: "Zeus" } });
     fireEvent.submit(input.closest("form")!);
 
-    // Nothing opened — and the answer is spoken now, not
-    // silence: Osiris's correction stands in the bubble, the
-    // box stays open for another try, and the attempt was
-    // written into the gate record with the name tried.
-    expect(await screen.findByText(/That opens nothing here\./)).toBeInTheDocument();
-    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
-    expect(screen.queryByRole("heading")).toBeNull();
+    // Nothing opened — and nothing stands written to answer
+    // it: the attempt is written into the gate record with
+    // the name tried, the box stays open for another try,
+    // and the door never locks.
     await waitFor(() =>
       expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Zeus" } }),
     );
+    expect(screen.queryByText(/That opens nothing here\./)).toBeNull();
+    expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 
-  it("the Captain's god-name opens the secure screen; the medallion front is retired", async () => {
+  it("the creator's name typed at the door opens the secure screen; the medallion front is retired", async () => {
     const { container } = render(<OperatorGate />);
     await passDoor();
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
@@ -271,11 +275,11 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-    await speakBond();
-    // This test walks the Captain's own door — passDoor names
-    // Osiris, seat 0. The gate word stands first, on
-    // his door like every account (owner order, voice call
-    // 2026-12-14); once spoken, under the owner override
+    await awaitFields();
+    // This test walks the owner's own door — passDoor types
+    // the creator's name, seat 0. No word step stands on
+    // the card (owner orders 2026-12-14 ~17:11 CST); under
+    // the owner override
     // (owner order 2026-12-06 ~16:05 CST) HIS fields stand on
     // the card: the snapshot step is waived for his own
     // operator account, camera or no camera. (Every other
@@ -316,20 +320,15 @@ describe("operator sign-in gate", () => {
     );
   });
 
-  it("the gate word stands in front of the fields — on the owner's door like every account", async () => {
-    // Owner order, voice call 2026-12-14 — superseding the
-    // standing-from-the-start law of 2026-12-06 for this one
-    // point: before the username and password fields, on HIS
-    // account and on EVERY agent account, the person first
-    // types the gate word — Chukwu's name, by his order of
-    // 2026-12-14 15:51 CST (it stood first as the words of
-    // the bond). The owner's own door
-    // (Osiris, seat 0) is no exception: the card opens on
-    // the gate word, and only when the word is spoken do
-    // the snapshot and his fields stand. The owner override
-    // still waives the snapshot step itself, exactly as
-    // before — the gate word is a speaking, not a judgment,
-    // and Montu's judgment check stays gone for everyone.
+  it("no word step stands on the card — the snapshot and the fields stand whole (owner orders 2026-12-14 ~17:11 CST)", async () => {
+    // The defect this pins shut: a word step stood on the
+    // card (typed, then spoken) while the landing's typed
+    // door wanted a different name, and the owner's own
+    // typing of the creator's name was counted wrong three
+    // times. Now the typed name at the landing IS the whole
+    // gate word: the card carries NO bond emblem, NO typed
+    // bond field, NO voice step — the snapshot and the
+    // credential fields stand directly.
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },
@@ -339,21 +338,17 @@ describe("operator sign-in gate", () => {
       await passDoor();
 
       expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-      // The gate word stands first: no email field, no
-      // password field, no sign-in button — the word is
-      // asked for.
-      expect(await screen.findByLabelText("The name of Chukwu")).toBeInTheDocument();
-      expect(screen.queryByLabelText("Email")).toBeNull();
-      expect(screen.queryByLabelText("Password")).toBeNull();
-      expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
-
-      await speakBond();
-
+      expect(screen.queryByTestId("gate-bond-emblem")).toBeNull();
+      expect(screen.queryByLabelText("The name of Chukwu")).toBeNull();
+      // The owner's fields stand from the start (owner
+      // override, 2026-12-06 ~16:05 CST), beside the
+      // snapshot panel — nothing stands in front of them.
       expect(screen.getByLabelText("Email")).toBeInTheDocument();
       expect(screen.getByLabelText("Password")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-      // Montu's gate check is gone from this door: no run button,
-      // no badge scan, no ID upload.
+      expect(screen.getByText("Gate snapshot")).toBeInTheDocument();
+      // The gate check of the old arrangement is gone from
+      // this door: no run button, no badge scan, no ID upload.
       expect(screen.queryByRole("button", { name: "Run the gate check" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Scan my badge" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Upload my ID" })).toBeNull();
@@ -370,42 +365,27 @@ describe("operator sign-in gate", () => {
     }
   });
 
-  it("a wrong speaking of the gate word is recorded, opens nothing, and never locks — and the speaking is forgiving", async () => {
+  it("the retired entry name opens nothing typed at the door — the creator's name is the key (owner orders 2026-12-14 ~17:11 CST)", async () => {
+    // "Ma'at" was the entry name from 2026-12-09 to
+    // 2026-12-14. Typed at the door now, it opens nothing
+    // and is written into the record like any wrong name —
+    // while a device record saved under it still passes
+    // (the saved-login tests below). The name that opens
+    // the door is the creator's: Chukwu, forgiving of case
+    // and spacing, as every key at this door is judged.
     render(<OperatorGate />);
-    await passDoor();
-
-    const bondInput = await screen.findByLabelText("The name of Chukwu");
-    fireEvent.change(bondInput, { target: { value: "some other words entirely" } });
-    fireEvent.submit(bondInput.closest("form")!);
-
-    // Nothing opened: the correction stands, the fields
-    // never stood, and the attempt was written into the
-    // gate record as a refused attempt.
-    expect(await screen.findByText(/That is not the name/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Email")).toBeNull();
+    fireEvent.click(await screen.findByTestId("login-wall"));
+    const input = await screen.findByLabelText("The name of your god");
+    fireEvent.change(input, { target: { value: "Ma'at" } });
+    fireEvent.submit(input.closest("form")!);
     await waitFor(() =>
-      expect(mocks.gateRecord).toHaveBeenCalledWith(
-        expect.objectContaining({ door: "operator", result: "bond-words-refused" }),
-      ),
+      expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Ma'at" } }),
     );
-    // The old gate words open nothing now: the bond
-    // proverb stood as the gate word until his order of
-    // 2026-12-14 15:51 CST replaced it with Chukwu's name
-    // (the proverb itself stands untouched as the house's
-    // spoken assent and in the study record).
-    const oldWords = screen.getByLabelText("The name of Chukwu");
-    fireEvent.change(oldWords, { target: { value: "Onye kwe, chi ya ekwe" } });
-    fireEvent.submit(oldWords.closest("form")!);
-    expect(await screen.findByText(/That is not the name/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Email")).toBeNull();
-    // The door did not lock: the field stands for another
-    // try, and the true word — spoken plainly, no capitals
-    // — opens the card. The word is the key, not the
-    // typing.
-    const again = screen.getByLabelText("The name of Chukwu");
-    fireEvent.change(again, { target: { value: "chukwu" } });
-    fireEvent.submit(again.closest("form")!);
-    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Operator sign-in" })).toBeNull();
+
+    fireEvent.change(input, { target: { value: "  chukwu " } });
+    fireEvent.submit(input.closest("form")!);
+    expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
   });
 
   it("the gate snapshot panel stands on the card and bars nothing", async () => {
@@ -422,7 +402,7 @@ describe("operator sign-in gate", () => {
     try {
       render(<OperatorGate />);
       await passDoor();
-      await speakBond();
+      await awaitFields();
       expect(await screen.findByText("Gate snapshot")).toBeInTheDocument();
       expect(screen.getByText(/takes one picture of whoever is signing in/)).toBeInTheDocument();
       expect(screen.getByLabelText("Email")).toBeInTheDocument();
@@ -440,7 +420,7 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
-    await speakBond();
+    await awaitFields();
     expect(screen.queryByRole("button", { name: "Take my picture" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Scan my badge" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Upload my ID" })).toBeNull();
@@ -485,7 +465,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     // The bond spoken, the fields stand (owner order
     // 2026-12-06) — straight to the form.
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
@@ -519,7 +499,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     const form = await screen.findByRole("button", { name: "Sign in" });
 
     fireEvent.submit(form.closest("form")!);
@@ -579,7 +559,7 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -643,7 +623,7 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -729,10 +709,12 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     fireEvent.click(await screen.findByRole("button", { name: "Save my login on this device" }));
-    await speakBond();
+    await awaitFields();
     const saved = readSavedLogin(localStorage);
     expect(saved?.seat).toBe(0);
-    expect(saved?.godName).toBe("Ma'at");
+    // The record saves under the CURRENT entry name — the
+    // name that opened the door (owner order 2026-12-14).
+    expect(saved?.godName).toBe("Chukwu");
     expect(saved?.personName).toBe("Domenick Arlon Hall");
     expect(saved?.device.userAgent.length).toBeGreaterThan(0);
     expect(await screen.findByRole("button", { name: "Forget this device" })).toBeInTheDocument();
@@ -754,19 +736,29 @@ describe("operator sign-in gate", () => {
     fireEvent.change(input, { target: { value: "Montu" } });
     fireEvent.submit(input.closest("form")!);
 
-    // Montu's own name is no key (he guards the gate; no seat
-    // carries him), so it counts like any wrong name: the
-    // attempt is written server-side with the name tried, and
-    // the door's answer is Osiris's correction — the box
-    // stands open, the wall stands, nothing is locked.
+    // Montu's own name is no key (no seat carries him, and
+    // he holds no post at this gate), so it counts like any
+    // wrong name: the
+    // attempt is written server-side with the name tried.
+    // No text answers it at the gate (owner order
+    // 2026-12-14 16:11 CST — the text is off the gate face;
+    // the record is the answer): the box stands open, the
+    // wall stands, nothing is locked.
     await waitFor(() => expect(mocks.doorAttempt).toHaveBeenCalledOnce());
     expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Montu" } });
-    expect(await screen.findByText(/That opens nothing here\./)).toBeInTheDocument();
+    expect(screen.queryByText(/That opens nothing here\./)).toBeNull();
+    expect(screen.queryByTestId("gate-speech")).toBeNull();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
     expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
   });
 
-  it("the third wrong name raises Montu's warning — and the door still stands", async () => {
+  it("wrong names at any count raise NO written warning at the gate — the record is the consequence, and the door still stands (owner orders 2026-12-14 ~17:11 CST)", async () => {
+    // The ladder is REMOVED, not merely hidden: no warning
+    // or notice line exists to stand at the landing at any
+    // strike count, and no one's watch drives the door. The
+    // server still counts and records every attempt — and
+    // there is NO lockout: no cube, the wall stands, the
+    // box stands.
     mocks.doorAttempt.mockResolvedValue({
       available: true,
       recorded: true,
@@ -780,45 +772,35 @@ describe("operator sign-in gate", () => {
     fireEvent.change(input, { target: { value: "Zeus" } });
     fireEvent.submit(input.closest("form")!);
 
-    // Montu speaks: the warning names the count and the
-    // record. No face stands in the bubble (his figures
-    // stood down from the gate's presentation, 2026-12-14).
-    // And there is NO lockout — no cube, the wall stands,
-    // the box stands.
-    expect(await screen.findByText(/The gate speaks/)).toBeInTheDocument();
-    expect(screen.getByTestId("gate-speech")).toHaveTextContent("3 wrong names from this address");
+    await waitFor(() => expect(mocks.doorAttempt).toHaveBeenCalledOnce());
+    expect(screen.queryByText(/The gate speaks/)).toBeNull();
+    expect(screen.queryByText(/wrong names from this address/)).toBeNull();
+    expect(screen.queryByTestId("gate-speech")).toBeNull();
     expect(screen.queryByTestId("gate-montu")).toBeNull();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
     expect(screen.getByTestId("login-wall")).toBeInTheDocument();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
-  });
 
-  it("the fifth wrong name stands under Montu's notice — the security team, and still no lock", async () => {
+    // The fifth strike changes nothing on the face either.
     mocks.doorAttempt.mockResolvedValue({
       available: true,
       recorded: true,
       opened: false,
       strikes: 5,
     });
-    render(<OperatorGate />);
-    const wall = await screen.findByTestId("login-wall");
-    fireEvent.click(wall);
-    const input = await screen.findByLabelText("The name of your god");
     fireEvent.change(input, { target: { value: "Zeus" } });
     fireEvent.submit(input.closest("form")!);
-
-    expect(await screen.findByText(/sent to the security team/)).toBeInTheDocument();
-    expect(screen.getByTestId("gate-speech")).toHaveTextContent(
-      "to check whether it is valid to log into this construct",
-    );
+    await waitFor(() => expect(mocks.doorAttempt).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/sent to the security team/)).toBeNull();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
   });
 
-  it("a flagged address meets Montu's standing line on arrival — and a saved login still passes", async () => {
+  it("a flagged address meets NO standing line on arrival — and a saved login still passes", async () => {
     // Five wrong names already on this address's record (and
-    // a legacy restriction flag riding the status, to prove
-    // the door ignores it — the gate watch enforces nothing).
+    // a legacy restriction flag riding the status): the gate
+    // watch enforces nothing and presents nothing — the
+    // landing asks for no standing on arrival at all.
     mocks.doorStatus.mockResolvedValue({ available: true, strikes: 5, restricted: true });
     localStorage.setItem(
       "augi.saved-login.v1",
@@ -832,19 +814,20 @@ describe("operator sign-in gate", () => {
     );
     render(<OperatorGate />);
 
-    // No cube, no black page: the saved login passes the name
-    // door exactly as it always has — the count never locks
-    // the keeper out of his own house.
+    // No cube, no black page, no warning text: the saved
+    // login passes the name door exactly as it always has —
+    // the count never locks the keeper out of his own house.
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
+    expect(screen.queryByText(/The gate speaks/)).toBeNull();
   });
 
-  it("a warned address with no saved login meets the warning, not a lockout", async () => {
+  it("a warned address with no saved login meets the bare gate, not a lockout", async () => {
     mocks.doorStatus.mockResolvedValue({ available: true, strikes: 3, restricted: false });
     render(<OperatorGate />);
 
-    expect(await screen.findByText(/The gate speaks/)).toBeInTheDocument();
-    expect(screen.getByTestId("login-wall")).toBeInTheDocument();
+    expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
+    expect(screen.queryByText(/The gate speaks/)).toBeNull();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
     // The box still opens for them — the door never closes.
     fireEvent.click(screen.getByTestId("login-wall"));
@@ -858,7 +841,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "operator@example.invalid" },
@@ -895,7 +878,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    await speakBond();
+    await awaitFields();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 

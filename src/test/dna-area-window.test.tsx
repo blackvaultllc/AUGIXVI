@@ -76,6 +76,10 @@ describe("the dna area window", () => {
 
   it("walks to the unlocking, labeled simulation on its face", () => {
     render(<DnaAreaPanel mark={null} />);
+    // THE TWO SIDES (owner refinement 2026-12-14 ~16:29
+    // CST): the unlocking stands on SIDE TWO — THE THEORY,
+    // behind the wall from the true record.
+    fireEvent.click(screen.getByRole("tab", { name: /SIDE TWO — THE THEORY/ }));
     fireEvent.click(screen.getByRole("button", { name: "The Unlocking" }));
     expect(screen.getByText(/THE UNLOCKING — SIMULATION/)).toBeTruthy();
     expect(screen.getByText(/Shield of the Coast/)).toBeTruthy();

@@ -90,7 +90,7 @@ export function presenceKindFor(signals: PresenceSignals): AugiePresenceKind {
   return "idle";
 }
 
-export const PRESENCE_POSTER = "/seat-symbol-presence/still.webp";
+export const PRESENCE_POSTER = "/seat-shadow-presence/standing.webp";
 
 /**
  * EYE LOCK (owner's ruling, 2026-12-11): the talking face's eyes —
@@ -168,18 +168,42 @@ export const PRESENCE_POSTER = "/seat-symbol-presence/still.webp";
  * figure changed. The earlier set in public/augie-presence/
  * stands in the construct's keeping, whole and unrendered —
  * unseated, never deleted (his standing never-delete law).
+ *
+ * THE SHADOW FORM (owner orders 2026-12-14 16:09 CST —
+ * "I need it to not have that black background — I need
+ * it to be in my matrix... if you need to change the
+ * avatar to someone else, do it"): the presented figure
+ * is now the SHADOW BEING of public/seat-shadow-presence/
+ * — a floating shadow form, deep shadow body in black and
+ * gold, the sun-topped staff in hand, an ember smoldering
+ * in the hood where the mouth light belongs, the face a
+ * pure VOID (no face — his settled law stands). The asset
+ * carries a REAL alpha with a full radial falloff baked
+ * in, so the figure stands IN the rain with no black
+ * rectangle around it. Every state reads the one standing
+ * frame, as the symbol form's states in practice did (its
+ * state images were one portrait); the speaking sheets
+ * carry that same frame (mattedSpeaking.ts), so while he
+ * speaks the figure stands steady and the mouth light
+ * talks — the no-shake law of the same order. The symbol
+ * form's set in public/seat-symbol-presence/ stands whole
+ * in the construct's keeping as record — unseated, never
+ * deleted. The video fields below keep naming that set's
+ * clips: this component renders no video (the image and
+ * the canvas carry the face), and the fields stand as the
+ * record of the clip road.
  */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-symbol-presence/matted/idle.webp", label: "connecting" },
-  idle: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-symbol-presence/matted/idle.webp", label: "idle" },
-  working: { video: "/seat-symbol-presence/working.mp4", image: "/seat-symbol-presence/matted/working.webp", label: "working" },
-  speaking: { video: "/seat-symbol-presence/speaking.mp4", image: "/seat-symbol-presence/matted/speaking.webp", label: "speaking" },
-  making: { video: "/seat-symbol-presence/making.mp4", image: "/seat-symbol-presence/matted/making.webp", label: "making something" },
-  waiting: { video: "/seat-symbol-presence/working.mp4", image: "/seat-symbol-presence/matted/working.webp", label: "waiting" },
-  milestone: { video: "/seat-symbol-presence/milestone.mp4", image: "/seat-symbol-presence/matted/milestone.webp", label: "done" },
+  connecting: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-shadow-presence/standing.webp", label: "connecting" },
+  idle: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-shadow-presence/standing.webp", label: "idle" },
+  working: { video: "/seat-symbol-presence/working.mp4", image: "/seat-shadow-presence/standing.webp", label: "working" },
+  speaking: { video: "/seat-symbol-presence/speaking.mp4", image: "/seat-shadow-presence/standing.webp", label: "speaking" },
+  making: { video: "/seat-symbol-presence/making.mp4", image: "/seat-shadow-presence/standing.webp", label: "making something" },
+  waiting: { video: "/seat-symbol-presence/working.mp4", image: "/seat-shadow-presence/standing.webp", label: "waiting" },
+  milestone: { video: "/seat-symbol-presence/milestone.mp4", image: "/seat-shadow-presence/standing.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

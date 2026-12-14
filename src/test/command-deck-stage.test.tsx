@@ -104,11 +104,18 @@ describe("the deck frame — the stage's own facts, in his format", () => {
   });
 });
 
-describe("the matted figure — his ground changed, his picture untouched", () => {
-  it("every presence kind names a matted image, and the file stands on disk", () => {
+describe("the shadow figure — the seat stands in the Matrix, no black ground (owner orders 2026-12-14 16:09 CST)", () => {
+  it("every presence kind names the shadow figure, and the file stands on disk", () => {
     for (const kind of Object.keys(PRESENCE_ASSETS) as Array<keyof typeof PRESENCE_ASSETS>) {
       const image = PRESENCE_ASSETS[kind].image;
-      expect(image).toMatch(/^\/seat-symbol-presence\/matted\/.+\.webp$/);
+      // The shadow presence (owner order 2026-12-14 16:09
+      // CST: "I need it to not have that black background —
+      // I need it to be in my matrix"): one matted shadow
+      // figure for every kind, its edges dissolved so the
+      // live rain shows through. The old portrait assets
+      // stand untouched in the tree as the record — the
+      // original clips below among them.
+      expect(image).toBe("/seat-shadow-presence/standing.webp");
       expect(existsSync(resolve(root, `public${image}`)), image).toBe(true);
       // The original clip stands untouched beside it.
       expect(existsSync(resolve(root, `public${PRESENCE_ASSETS[kind].video}`))).toBe(true);

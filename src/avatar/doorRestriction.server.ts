@@ -7,10 +7,10 @@
  * restricted address's PAGE request with a black page — the
  * app never reached, nothing to press, nothing to read. The
  * gate watch (gateWatch.ts) retires the lockout entirely:
- * wrong god-names are counted, Osiris corrects, Montu warns
- * at three and gives the security-team notice at five, and
- * every attempt stands in the record — but no address is
- * ever locked out of the door. The server entry no longer
+ * wrong names are counted and every attempt stands in the
+ * record — but no address is ever locked out of the door,
+ * and (owner orders 2026-12-14 ~17:11 CST) no line stands
+ * at the gate at any count. The server entry no longer
  * calls this module, and the handler below answers null for
  * every request, kept only so the retirement is explicit
  * and the page-request shape stays pinned by its tests.

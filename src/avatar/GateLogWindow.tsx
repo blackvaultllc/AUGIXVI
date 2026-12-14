@@ -11,8 +11,8 @@
  * THE GATE WATCH RECORD rides with it (owner order 2026-12-08):
  * every god-name tried at the front door — right and wrong, with
  * the time, the address, and the count it left behind — and
- * Montu's flagged list, the security team's review queue, each
- * with the Captain's release beside it. Both live in the operator
+ * the flagged list — the owner's review queue — each with
+ * the Captain's release beside it. Both live in the operator
  * registry, so both stand online and on the core alike, and both
  * load on their own verification, independent of the knock log.
  */
@@ -32,7 +32,6 @@ import {
   type DoorFlaggedResult,
   type GateNameAttemptsResult,
 } from "./doorSecurity.server";
-import { gateFlagStandingWords } from "./gateWatch";
 import { getStoplightLog, type StoplightView } from "./snapshotStoplight.server";
 import type { StoplightGrade } from "./snapshotStoplight";
 
@@ -114,7 +113,7 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
       // online, the local file on the core), so it loads
       // independently of the knock log below: online, where
       // the local gate log does not exist, the names tried at
-      // the door and Montu's flagged list still stand here,
+      // the door and the flagged list still stand here,
       // with the Captain's release beside each flagged one.
       void getDoorFlagged({ data: { accessToken } })
         .then((result) => {
@@ -384,7 +383,7 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
         {flagged.kind === "ready" && (
           <>
             <h3 className="window-gate-log__section">
-              Flagged at the door — Montu&apos;s record, the security team&apos;s review
+              Flagged at the door — the record, for the owner&apos;s review
             </h3>
             {!flagged.result.available ? (
               <p className="window-gate-log__note">
@@ -392,24 +391,22 @@ export function GateLogWindow({ onClose }: { onClose: () => void }) {
               </p>
             ) : flagged.result.flagged.length === 0 ? (
               <p className="window-gate-log__count">
-                No addresses are flagged at the door. Montu warns an address at three wrong
-                names; at five, it stands here for the security team&apos;s review.
+                No addresses are flagged at the door. An address stands here when its
+                wrong-name count reaches three — for the owner&apos;s review, and nothing
+                more: the count restricts nothing and no line stands at the gate.
               </p>
             ) : (
               <ol className="window-gate-log__list">
                 {flagged.result.flagged.map((entry) => (
                   <li
                     key={entry.ip}
-                    className={`window-gate-log__item${entry.standing === "ip-notice" ? " window-gate-log__item--flagged" : ""}`}
+                    className="window-gate-log__item"
                   >
                     <div className="window-gate-log__meta">
                       {entry.ip} · {entry.strikes} wrong name{entry.strikes === 1 ? "" : "s"}
-                      {entry.standing === "ip-notice" && (
-                        <span className="window-gate-log__flag"> · For the security team&apos;s review</span>
-                      )}
                     </div>
                     <div className="window-gate-log__path">
-                      {gateFlagStandingWords(entry.standing)} · first wrong name{" "}
+                      First wrong name{" "}
                       {new Date(entry.firstStrikeAt).toLocaleString()} · last{" "}
                       {new Date(entry.lastStrikeAt).toLocaleString()}
                     </div>

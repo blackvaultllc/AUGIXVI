@@ -15,12 +15,20 @@ import {
   type GateNameAttempt,
   type GateNameOutcome,
 } from "./gateWatch";
+import {
+  foldDerivedOwnerIps,
+  isOwnerIp,
+  noteOwnerIp,
+  sanitizeOwnerIps,
+  type OwnerIpsMap,
+} from "./ownerIps";
 import type { GodKeyDoor } from "./loginDoor";
 
 const OWNER_KEY = "operator-user-id";
 const SETTINGS_KEY = "operator-settings";
 const DOOR_STRIKES_KEY = "door-strikes";
 const GATE_NAME_ATTEMPTS_KEY = "gate-name-attempts";
+const OWNER_IPS_KEY = "owner-ips";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** The owner's stage settings as held by the registry (one operator, one record). */
@@ -208,27 +216,74 @@ export class OperatorRegistry {
       return jsonResponse({ saved: true });
     }
 
-    // DOOR STRIKES (owner order 2026-11-28; the gate watch,
-    // 2026-12-08 — gateWatch.ts). Wrong god-names at the front
+    // DOOR STRIKES (owner order 2026-11-28; the gate record,
+    // 2026-12-08 — gateWatch.ts; the owner's orders of
+    // 2026-12-14 ~17:11–17:13 CST). Wrong names at the front
     // door are counted per source address in this same
     // registry, so the record is one record online (this
     // object) and on the core (the local file) — never in the
     // visitor's browser, where a strike could be wiped. The
-    // count drives Montu's ladder at the door (correction,
-    // warning, security-team notice) and the Captain's
-    // flagged list; it restricts nothing — the cube's lockout
-    // is retired. The list and the release are reached only
-    // through server functions that have already verified the
-    // operator session, exactly like the settings endpoints
-    // above.
+    // count restricts NOTHING and drives nothing at the gate
+    // — no lockout, no ladder, no lines on the gate face. It
+    // stands for the Captain's gate log and his flagged
+    // review list only. The list and the release are reached
+    // only through server functions that have already
+    // verified the operator session, exactly like the
+    // settings endpoints above.
+    //
+    // OWNER ADDRESSES (ownerIps.ts): the gate knows the
+    // owner's own addresses — seeded from this registry's
+    // own attempt log (every address the log shows opening
+    // the operator door) and extended by every operator
+    // opening. An owner address's attempts are logged but
+    // NEVER counted, and the moment an address is
+    // recognized, any strike record standing against it is
+    // RELEASED in the same transaction — the reset the
+    // owner ordered on 2026-12-14 after the door counted
+    // his own typing of the creator's name against him.
+    // healOwnerStanding runs that recognition inside every
+    // door transaction below.
+    const healOwnerStanding = async (
+      transaction: RegistryTransaction,
+      ip: string,
+      opening: { outcome: GateNameOutcome; door: GodKeyDoor | null } | null,
+    ): Promise<{ strikesMap: DoorStrikesMap; owner: boolean }> => {
+      const attempts = sanitizeGateNameAttempts(
+        await transaction.get<GateNameAttempt[]>(GATE_NAME_ATTEMPTS_KEY),
+      );
+      let ownerMap: OwnerIpsMap = foldDerivedOwnerIps(
+        sanitizeOwnerIps(await transaction.get<OwnerIpsMap>(OWNER_IPS_KEY)),
+        attempts,
+      );
+      if (opening && opening.outcome === "opened" && opening.door === "operator") {
+        ownerMap = noteOwnerIp(ownerMap, ip, new Date().toISOString());
+      }
+      await transaction.put(OWNER_IPS_KEY, ownerMap);
+      let strikesMap = sanitizeDoorStrikes(
+        await transaction.get<DoorStrikesMap>(DOOR_STRIKES_KEY),
+      );
+      const owner = isOwnerIp(ownerMap, ip);
+      if (owner && ip in strikesMap) {
+        // THE RESET: a recognized owner address's strike
+        // record is struck from the book on sight.
+        const released = releaseDoorIp(strikesMap, ip);
+        strikesMap = released.map;
+        await transaction.put(DOOR_STRIKES_KEY, strikesMap);
+      }
+      return { strikesMap, owner };
+    };
+
     if (request.method === "POST" && url.pathname === "/door-status") {
       const ip = await readIp(request);
       if (ip instanceof Response) return ip;
-      const map = sanitizeDoorStrikes(await this.state.storage.get<DoorStrikesMap>(DOOR_STRIKES_KEY));
-      const record = map[ip];
+      const standing = await this.state.storage.transaction(async (transaction) => {
+        const { strikesMap, owner } = await healOwnerStanding(transaction, ip, null);
+        return { strikes: owner ? 0 : (strikesMap[ip]?.strikes ?? 0), owner };
+      });
       return jsonResponse({
-        strikes: record?.strikes ?? 0,
-        restricted: record?.restrictedAt != null,
+        strikes: standing.strikes,
+        restricted: false,
+        owner: standing.owner,
       });
     }
 
@@ -236,8 +291,9 @@ export class OperatorRegistry {
       const ip = await readIp(request);
       if (ip instanceof Response) return ip;
       const outcome = await this.state.storage.transaction(async (transaction) => {
-        const map = sanitizeDoorStrikes(await transaction.get<DoorStrikesMap>(DOOR_STRIKES_KEY));
-        const result = applyDoorStrike(map, ip, new Date().toISOString());
+        const { strikesMap, owner } = await healOwnerStanding(transaction, ip, null);
+        if (owner) return { strikes: 0, restricted: false };
+        const result = applyDoorStrike(strikesMap, ip, new Date().toISOString());
         await transaction.put(DOOR_STRIKES_KEY, result.map);
         return result;
       });
@@ -277,10 +333,18 @@ export class OperatorRegistry {
       const attempt = await readDoorAttempt(request);
       if (attempt instanceof Response) return attempt;
       const outcome = await this.state.storage.transaction(async (transaction) => {
-        const map = sanitizeDoorStrikes(await transaction.get<DoorStrikesMap>(DOOR_STRIKES_KEY));
-        let strikes = map[attempt.ip]?.strikes ?? 0;
-        if (attempt.outcome === "wrong") {
-          const struck = applyDoorStrike(map, attempt.ip, new Date().toISOString());
+        // Owner recognition runs FIRST, on this very
+        // attempt: an operator opening registers its
+        // address and releases any strike record standing
+        // against it, and a recognized owner address's
+        // wrong name is logged below but never counted.
+        const { strikesMap, owner } = await healOwnerStanding(transaction, attempt.ip, {
+          outcome: attempt.outcome,
+          door: attempt.door,
+        });
+        let strikes = owner ? 0 : (strikesMap[attempt.ip]?.strikes ?? 0);
+        if (attempt.outcome === "wrong" && !owner) {
+          const struck = applyDoorStrike(strikesMap, attempt.ip, new Date().toISOString());
           strikes = struck.strikes;
           await transaction.put(DOOR_STRIKES_KEY, struck.map);
         }

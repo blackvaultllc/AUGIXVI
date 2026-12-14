@@ -130,6 +130,7 @@ import { AugiePresence } from "./AugiePresence";
 import { KingEmblem } from "./KingEmblem";
 import type { EarState } from "./localEar";
 import { registerPanel } from "./presentation";
+import { currentTalkBarDock, subscribeTalkBarDock } from "./talkBarDock";
 import { CommandsDocument } from "./CommandBox";
 import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import {
@@ -544,6 +545,20 @@ export function OsirisSeatMedallion({
   useEffect(() => {
     setBarHost(document.querySelector(".avatar-stage"));
   }, []);
+
+  // THE BAR DOCKS INTO AN OPEN WINDOW (owner defect report
+  // + his own remedy, 2026-12-14 ~16:33 CST — see
+  // talkBarDock.ts): while a stage window stands open, its
+  // title bar carries a dock, and the bar portals INTO it —
+  // riding in the open space beside the window's title,
+  // before its controls — instead of standing at the
+  // stage's foot where it covered the window's content.
+  // The window closes, the dock stands down, and the bar
+  // returns to its standing host at the foot, unchanged.
+  // The menu stack keeps the standing host: it is the
+  // seat's own panel, not the bar.
+  const [dockHost, setDockHost] = useState<Element | null>(null);
+  useEffect(() => subscribeTalkBarDock(() => setDockHost(currentTalkBarDock())), []);
   // THE BAR ROW'S SMALL KEYS (owner order 2026-12-09,
   // superseding the strip seat of 2026-12-08): her Eyes and
   // History stand IN the bar row itself, small, between the
@@ -1094,7 +1109,7 @@ export function OsirisSeatMedallion({
           below him. The panel itself still renders here,
           portaled into the stage root in clear space. */}
       {!chromeHidden && menuOpen && (barHost ? createPortal(menuStack, barHost) : menuStack)}
-      {!chromeHidden && !barFolded && (barHost ? createPortal(barElement, barHost) : barElement)}
+      {!chromeHidden && !barFolded && (dockHost ?? barHost ? createPortal(barElement, (dockHost ?? barHost)!) : barElement)}
     </div>
   );
 }

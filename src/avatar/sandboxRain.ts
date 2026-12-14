@@ -117,6 +117,75 @@ export function sandboxFadeAlpha(dtFrames: number): number {
 }
 
 /**
+ * THE INVISIBLE WAVE (owner order 2026-12-14 ~16:27 CST:
+ * "Can you make a wave go through it — an invisible wave
+ * that will pulsate and push it up and go through it,
+ * randomly, like its own heartbeat. While it's dripping
+ * like rain, a wave will come through and push the matrix
+ * up, it'll fall off the wave as it keeps raining down.").
+ *
+ * The wave is never drawn. Its only sign is the rain
+ * itself displaced: a front travels the surface (downward
+ * with the fall, sometimes upward against it), and a glyph
+ * the front is passing under LIFTS — pushed up by the
+ * wave — and settles back as the front moves on, resuming
+ * its fall. The lift is a smooth bell around the front's
+ * line, so a stream rises onto the wave and falls off it.
+ *
+ * HEARTBEAT, NOT METRONOME: the wait between waves is
+ * drawn fresh each time from a wide band (2.6–7.8 s), and
+ * each wave's speed (28–64 px/s), strength (6–14 px of
+ * lift), width, and direction vary inside a calm band. No
+ * two waves are the same, and none arrive on a beat.
+ *
+ * THE COST CAP: the lift is computed only for glyphs near
+ * the front (within 1.6× its width); every other glyph
+ * takes a constant zero — the wave never taxes a surface
+ * beyond the streams it is actually passing under.
+ */
+export interface RainWave {
+  /** The front's line, in CSS pixels from the surface's top. */
+  y: number;
+  /** Travel per second, CSS pixels — signed by direction. */
+  speed: number;
+  /** The lift at the front's heart, CSS pixels. */
+  strength: number;
+  /** The bell's width, CSS pixels. */
+  width: number;
+}
+
+export function makeRainWave(rand: () => number, height: number): RainWave {
+  const width = 60 + rand() * 70;
+  const downward = rand() >= 0.25;
+  return {
+    y: downward ? -width : height + width,
+    speed: (28 + rand() * 36) * (downward ? 1 : -1),
+    strength: 6 + rand() * 8,
+    width,
+  };
+}
+
+/** The wait before the next wave, ms — drawn fresh, never a beat. */
+export function nextRainWaveDelay(rand: () => number): number {
+  return 2600 + rand() * 5200;
+}
+
+/** A glyph's lift under the wave — 0 beyond the front's reach. */
+export function rainWaveLift(wave: RainWave, glyphY: number): number {
+  const distance = glyphY - wave.y;
+  const reach = wave.width * 1.6;
+  if (Math.abs(distance) > reach) return 0;
+  const sigma = wave.width / 2;
+  return wave.strength * Math.exp(-(distance * distance) / (2 * sigma * sigma));
+}
+
+/** Advance the wave; true when it has left the surface. */
+export function stepRainWave(wave: RainWave, dtSeconds: number, height: number): boolean {
+  wave.y += wave.speed * dtSeconds;
+  return wave.speed > 0 ? wave.y - wave.width * 1.6 > height : wave.y + wave.width * 1.6 < 0;
+}
+
+/**
  * THE DESKTOP EASE (owner order 2026-12-09: on his COMPUTER
  * "the Matrix in the back, it's really choppy — can we
  * loosen up that Matrix so it can move smoother?"). The

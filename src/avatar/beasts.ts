@@ -16,8 +16,10 @@
  * beasts ORGANIZE what the system holds; they add nothing.
  * All offense stands where it has always stood: inside
  * Protocol X, dire emergency only, reached only through the
- * chain — Agamoss → Montu → the ones above him → Ma'at, if
- * in balance (the doctrine carried in Montu's Hall profile).
+ * chain — Agamoss → Amadioha → the ones above him → Ma'at,
+ * if in balance (the seat above Agamoss settled by the
+ * Captain's word of 2026-12-14: Amadioha, the deity of
+ * thunder, stands over the security).
  * An ability that is offense carries that gate in its entry,
  * and the tests pin it.
  *
@@ -73,7 +75,7 @@ export interface SystemAbility {
 
 /** The gate line every offense ability carries, verbatim in effect. */
 export const PROTOCOL_X_GATE_LINE =
-  "Protocol X law: dire emergency only — Agamoss tells Montu, Montu tells those above him, and Ma'at judges in balance. Never outside that chain.";
+  "Protocol X law: dire emergency only — Agamoss tells Amadioha, Amadioha tells those above him, and Ma'at judges in balance. Never outside that chain.";
 
 /**
  * The inventory, enumerated from the construct's own code and
@@ -133,7 +135,7 @@ export const SYSTEM_ABILITY_INVENTORY: readonly SystemAbility[] = [
     id: "gate-watch",
     name: "The gate watch and the Gate Log",
     kind: "defense",
-    line: "Osiris speaks at the landing gate and Montu keeps the law beside him: wrong names are counted per address, Montu warns at the third and gives the security-team notice at the fifth, and every name tried — right and wrong — stands in the Gate Log with its time and address. There is no lockout; the record is the consequence.",
+    line: "The gate keeps a record and nothing else: every name tried at the landing gate — right and wrong — stands in the Gate Log with its time and address, and wrong names are counted per address for the owner's review. No line stands at the gate, no lockout stands at any count, and the owner's own addresses are recognized and never counted. The record is the consequence.",
     home: "gateWatch.ts and the operator registry's door record.",
   },
   {

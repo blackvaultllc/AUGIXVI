@@ -65,6 +65,11 @@ import {
   sandboxFadeAlpha,
   sandboxWakeRoll,
   stepSandboxColumn,
+  makeRainWave,
+  nextRainWaveDelay,
+  rainWaveLift,
+  stepRainWave,
+  type RainWave,
   type SandboxColumn,
 } from "./sandboxRain";
 import {
@@ -260,6 +265,16 @@ export function SandboxRain({
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    // THE INVISIBLE WAVE (owner order 2026-12-14 ~16:27
+    // CST — sandboxRain.ts carries the law): the standing
+    // wave state for this surface. The first wave is
+    // scheduled from the rain's birth on a drawn delay;
+    // each wave that leaves draws the next wait fresh.
+    // Under reduced motion the loop never runs and the
+    // still rain stands waveless, as the law holds.
+    let wave: RainWave | null = null;
+    let nextWaveAt = performance.now() + nextRainWaveDelay(Math.random);
+
     const paintColumn = (column: SandboxColumn) => {
       if (!ctx) return;
       const headRow = Math.floor(column.y);
@@ -268,20 +283,26 @@ export function SandboxRain({
       if (py <= -fontSize || py >= height + fontSize) return;
       const palette = column.red ? SANDBOX_RED : SANDBOX_GOLD;
       const glyphs = sandboxColumnGlyphs(column, headRow);
+      // The wave's lift, per glyph — each glyph is lifted
+      // by its own distance from the front, so a stream
+      // rises onto the wave and falls off it glyph by
+      // glyph. Beyond the front's reach the lift is a
+      // constant zero (the cost cap in the model).
+      const liftAt = (glyphY: number) => (wave ? rainWaveLift(wave, glyphY) : 0);
       /* Bright head glyph with glow */
       ctx.shadowColor = `rgba(${palette.body}, 0.9)`;
       ctx.shadowBlur = headBlur;
       ctx.fillStyle = `rgb(${palette.head})`;
-      ctx.fillText(glyphs.head, px, py);
+      ctx.fillText(glyphs.head, px, py - liftAt(py));
       /* Body glyph just above the head, full color */
       ctx.shadowBlur = bodyBlur;
       ctx.fillStyle = `rgba(${palette.body}, 0.95)`;
-      ctx.fillText(glyphs.body, px, py - fontSize);
+      ctx.fillText(glyphs.body, px, py - fontSize - liftAt(py - fontSize));
       /* A second body glyph, dimmer, for depth */
       if (column.token || Math.random() < 0.7) {
         ctx.shadowBlur = 0;
         ctx.fillStyle = `rgba(${palette.body}, 0.55)`;
-        ctx.fillText(glyphs.body2, px, py - fontSize * 2);
+        ctx.fillText(glyphs.body2, px, py - fontSize * 2 - liftAt(py - fontSize * 2));
       }
       ctx.shadowBlur = 0;
     };
@@ -385,6 +406,19 @@ export function SandboxRain({
       lastPaint = now;
       const dt = Math.min((now - lastTime) / 16.667, 4) || 1;
       lastTime = now;
+      // The wave's own advance, on the same clock: a wave
+      // standing travels; a wave gone draws the next wait;
+      // a wait run out births the next wave. The wave moves
+      // in seconds, not in paints, so its pace is the same
+      // at any cadence.
+      if (wave) {
+        if (stepRainWave(wave, (dt * 16.667) / 1000, height)) {
+          wave = null;
+          nextWaveAt = now + nextRainWaveDelay(Math.random);
+        }
+      } else if (now >= nextWaveAt) {
+        wave = makeRainWave(Math.random, height);
+      }
       const paintStart = performance.now();
       /* Fade previous frame toward black -> long glowing trails */
       ctx.fillStyle = `rgba(0, 0, 0, ${sandboxFadeAlpha(dt)})`;

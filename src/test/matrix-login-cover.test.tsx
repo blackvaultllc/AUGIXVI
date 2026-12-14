@@ -116,11 +116,16 @@ describe("the login's full cover — the surfaces", () => {
     Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
     try {
       const html = renderToString(<OperatorGate />);
-      // His emblem stands at the gate, and the gate's
-      // word stands under it — both untouched.
+      // His emblem stands at the gate. The gate's word no
+      // longer stands WRITTEN under it (owner order
+      // 2026-12-14 16:11 CST — "Rid the text — I wanted it
+      // to talk at the gate and listen for reply"): the
+      // greeting is spoken on engagement, and no bubble
+      // stands on the gate face.
       expect(html).toContain('data-testid="gate-king-emblem"');
       expect(html).toContain("/owner-presence/king-emblem.webp");
-      expect(html).toContain("The assistant watches this gate, under the name of Chukwu");
+      expect(html).not.toContain("The assistant watches this gate, under the name of Chukwu");
+      expect(html).not.toContain("gate-speech");
       // The medallion — the black circle with the white
       // mark and red lightning, the AMADIOHA name line,
       // and the "swift judge" subtitle — is gone from

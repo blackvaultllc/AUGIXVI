@@ -527,7 +527,7 @@ export const HOUSE_GODS: readonly HouseGod[] = [
       "In the record: the falcon-headed war god of the Theban country, seated at Armant — in the early ages a chief god of that region, and pharaohs of the Eleventh Dynasty carried his name (Mentuhotep — “Montu is satisfied”). When Amun rose to the head at Thebes, Montu remained its war god: the strength of the pharaoh in battle, shown falcon-headed with the sun disc and two plumes.",
     portrait: MONTU_PORTRAIT_SRC,
     doctrineLine:
-      "Protocol X (the Captain's doctrine, 2026-12-09): Montu watches over Protocol X — the construct's emergency-only protocol, where all offense technology lives. It is never used unless dire emergency. It works by itself, and the Captain can take manual control whenever he needs to. It is reached only through the chain: Agamoss tells Montu, Montu tells those above him, and Ma'at judges in balance.",
+      "Protocol X (the Captain's doctrine, 2026-12-09): the construct's emergency-only protocol, where all offense technology lives. Amadioha, the deity of thunder, stands over the security it answers through (the Captain's word, 2026-12-14). It is never used unless dire emergency. It works by itself, and the Captain can take manual control whenever he needs to. It is reached only through the chain: Agamoss tells Amadioha, Amadioha tells those above him, and Ma'at judges in balance.",
   },
   {
     id: "horus",

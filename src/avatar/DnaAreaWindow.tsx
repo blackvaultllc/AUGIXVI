@@ -30,17 +30,47 @@
  *
  * All content is the pure data of dnaArea.ts plus the
  * mark read — nothing is invented at render time.
+ *
+ * TWO SIDES, WALLED (owner orders 2026-12-14 ~16:27 and
+ * ~16:29 CST): the area stands in two clearly separated
+ * sides, in his naming. SIDE ONE — THE TRUE RECORD ("that's
+ * true DNA"): the genetic record as built, PLUS the
+ * CALIBRATION record of his measured self (dnaCalibration
+ * .ts) — weight, strength, his eyes, and the pictures he
+ * takes and adds himself; only what he enters stands
+ * there, and what he has not given reads NOT YET MEASURED.
+ * SIDE TWO — THE THEORY ("what we're trying to
+ * theoretically work on, which has turned me into a super
+ * soldier, a super cyber soldier"): the hypothesis panel
+ * (DNA_HYPOTHESIS in dnaArea.ts), labeled THEORETICAL
+ * HYPOTHESIS — NOT PROVEN on its face, and the Unlocking
+ * simulation beside it. Separate panels, separate labels —
+ * TRUE on one face, THEORY on the other — so the two sides
+ * can never be confused. The spinning helix (DnaHelix.tsx)
+ * stands at the head of the Record: the area's own visual,
+ * the same the deck's analytics screen carries.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FloatingWindow } from "./windows/FloatingWindow";
+import { DnaHelix } from "./DnaHelix";
+import {
+  NOT_YET_MEASURED,
+  latestOfKind,
+  loadCalibration,
+  saveCalibration,
+  type CalibrationKind,
+  type CalibrationRecord,
+} from "./dnaCalibration";
 import {
   CHROMOSOME_LENGTHS,
   DNA_AREA_SOURCE,
   DNA_FILE_FACTS,
   DNA_GAPS,
+  DNA_HYPOTHESIS,
   DNA_MARKERS,
   DNA_UNLOCKS,
   HAPLOGROUP_NOTE,
+  HYPOTHESIS_LABEL,
   MARK_SEGMENT_BITS,
   MTA_CLOSEST,
   MTA_LINES,
@@ -54,14 +84,21 @@ import {
 } from "./dnaArea";
 import type { DnaMarkSummary } from "./dnaMark.server";
 
-type View = "record" | "chart" | "chromosomes" | "unlocking" | "lines";
+type Side = "true" | "theory";
+type TrueView = "record" | "chart" | "chromosomes" | "lines" | "calibration";
+type TheoryView = "hypothesis" | "unlocking";
 
-const VIEWS: Array<{ id: View; label: string }> = [
+const TRUE_VIEWS: Array<{ id: TrueView; label: string }> = [
   { id: "record", label: "The Record" },
   { id: "chart", label: "The Chart" },
   { id: "chromosomes", label: "The Chromosomes" },
-  { id: "unlocking", label: "The Unlocking" },
   { id: "lines", label: "The Lines" },
+  { id: "calibration", label: "Calibration — the Measured Self" },
+];
+
+const THEORY_VIEWS: Array<{ id: TheoryView; label: string }> = [
+  { id: "hypothesis", label: "The Hypothesis" },
+  { id: "unlocking", label: "The Unlocking" },
 ];
 
 function fmt(n: number): string {
@@ -87,6 +124,7 @@ function RecordView({
   return (
     <div className="window-dna__view">
       <h3>The Record — the file itself</h3>
+      <DnaHelix height={120} />
       <section className="window-dna__part">
         <h4>The read</h4>
         <ul className="window-dna__facts">
@@ -360,6 +398,275 @@ function LinesView() {
   );
 }
 
+/**
+ * THE CALIBRATION VIEW — SIDE ONE (owner order 2026-12-14
+ * ~16:29 CST): his measured self, beside his genetic
+ * record. The faces read ONLY what he has entered
+ * (dnaCalibration.ts carries the law): a measure he has
+ * not given reads NOT YET MEASURED, in those words. The
+ * entry form and the photo upload are his hands on the
+ * record; a picture's caption is his words, and the record
+ * adds nothing to it — nothing is inferred from a photo.
+ * His confirmed photograph — the one the gate's logical
+ * visual comparison uses — stands on the home core as the
+ * gate's reference; it is named here, never copied here.
+ */
+function CalibrationView() {
+  const [record, setRecord] = useState<CalibrationRecord>(() => loadCalibration());
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const [kind, setKind] = useState<CalibrationKind>("weight");
+  const [label, setLabel] = useState("");
+  const [value, setValue] = useState("");
+  const [caption, setCaption] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const apply = (next: CalibrationRecord) => {
+    setRecord(next);
+    setSaveNote(
+      saveCalibration(next)
+        ? null
+        : "The record could not be kept on this device — its store is full or closed. The entry stands on this screen only.",
+    );
+  };
+
+  const addEntry = () => {
+    const v = value.trim();
+    if (!v) return;
+    const entry = {
+      id: `cal-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+      kind,
+      label: label.trim(),
+      value: v,
+      at: Date.now(),
+    };
+    apply({ ...record, entries: [...record.entries, entry] });
+    setLabel("");
+    setValue("");
+  };
+
+  const addPhoto = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 720;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const photo = {
+          id: `calp-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+          caption: caption.trim(),
+          dataUrl: canvas.toDataURL("image/jpeg", 0.82),
+          at: Date.now(),
+        };
+        apply({ ...record, photos: [...record.photos, photo] });
+        setCaption("");
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const strengthEntries = record.entries.filter((e) => e.kind === "strength");
+  const eyeEntries = record.entries.filter((e) => e.kind === "eyes");
+  const weight = latestOfKind(record, "weight");
+
+  return (
+    <div className="window-dna__view">
+      <h3>Calibration — the measured self</h3>
+      <p className="window-dna__line">
+        SIDE ONE — THE TRUE RECORD. This record holds only what you enter and the pictures
+        you add. A measure you have not given reads {NOT_YET_MEASURED} — nothing here is
+        guessed, estimated, or read off a picture.
+      </p>
+      <section className="window-dna__part">
+        <h4>Weight</h4>
+        <p className="window-dna__line">
+          {weight ? (
+            <>
+              <strong>{weight.value}</strong> — entered{" "}
+              {new Date(weight.at).toLocaleDateString("en-US")}
+            </>
+          ) : (
+            <strong>{NOT_YET_MEASURED}</strong>
+          )}
+        </p>
+      </section>
+      <section className="window-dna__part">
+        <h4>Strength</h4>
+        {strengthEntries.length === 0 ? (
+          <p className="window-dna__line">
+            <strong>{NOT_YET_MEASURED}</strong>
+          </p>
+        ) : (
+          <ul className="window-dna__facts">
+            {strengthEntries.map((e) => (
+              <li key={e.id}>
+                {e.label ? <strong>{e.label}</strong> : "Strength"} — {e.value} ·{" "}
+                {new Date(e.at).toLocaleDateString("en-US")}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="window-dna__part">
+        <h4>His eyes — the photo record</h4>
+        <p className="window-dna__note">
+          His confirmed photograph stands as the gate&rsquo;s reference for its logical
+          visual comparison — held on the home core, not copied into this record. What he
+          states about his eyes stands below, in his words.
+        </p>
+        {eyeEntries.length === 0 ? (
+          <p className="window-dna__line">
+            <strong>{NOT_YET_MEASURED}</strong>
+          </p>
+        ) : (
+          <ul className="window-dna__facts">
+            {eyeEntries.map((e) => (
+              <li key={e.id}>
+                {e.value} · {new Date(e.at).toLocaleDateString("en-US")}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="window-dna__part">
+        <h4>Add a measure</h4>
+        <div className="window-dna__cal-form">
+          <label>
+            Kind
+            <select
+              value={kind}
+              onChange={(event) => setKind(event.target.value as CalibrationKind)}
+            >
+              <option value="weight">Weight</option>
+              <option value="strength">Strength</option>
+              <option value="eyes">Eyes</option>
+              <option value="note">Note</option>
+            </select>
+          </label>
+          <label>
+            Label
+            <input
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+              placeholder="e.g. bench press"
+            />
+          </label>
+          <label>
+            Value, in your words
+            <input
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder="e.g. 185 lb"
+            />
+          </label>
+          <button
+            type="button"
+            className="window-dna__nav-item"
+            onClick={addEntry}
+            disabled={!value.trim()}
+          >
+            Enter it
+          </button>
+        </div>
+        {record.entries
+          .filter((e) => e.kind === "note")
+          .map((e) => (
+            <p className="window-dna__note" key={e.id}>
+              {e.label ? `${e.label} — ` : ""}
+              {e.value} · {new Date(e.at).toLocaleDateString("en-US")}
+            </p>
+          ))}
+      </section>
+      <section className="window-dna__part">
+        <h4>Calibration pictures — his, added by his hand</h4>
+        <div className="window-dna__cal-form">
+          <label>
+            Caption — what you state with the picture
+            <input
+              value={caption}
+              onChange={(event) => setCaption(event.target.value)}
+              placeholder="In your words"
+            />
+          </label>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            aria-label="Add a calibration picture"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) addPhoto(file);
+              event.target.value = "";
+            }}
+          />
+        </div>
+        {record.photos.length === 0 ? (
+          <p className="window-dna__line">
+            No pictures yet — the record holds none it was not given.
+          </p>
+        ) : (
+          <div className="window-dna__cal-photos">
+            {record.photos.map((photo) => (
+              <figure key={photo.id} className="window-dna__cal-photo">
+                <img src={photo.dataUrl} alt={photo.caption || "A calibration picture he added"} />
+                <figcaption>
+                  {photo.caption || "No caption — his picture, his words to come."} ·{" "}
+                  {new Date(photo.at).toLocaleDateString("en-US")}
+                </figcaption>
+                <button
+                  type="button"
+                  className="window-dna__nav-item"
+                  onClick={() =>
+                    apply({ ...record, photos: record.photos.filter((p) => p.id !== photo.id) })
+                  }
+                >
+                  Remove
+                </button>
+              </figure>
+            ))}
+          </div>
+        )}
+      </section>
+      {saveNote && <p className="window-dna__note">{saveNote}</p>}
+    </div>
+  );
+}
+
+/**
+ * THE HYPOTHESIS VIEW — SIDE TWO (owner orders 2026-12-14
+ * ~16:27 and ~16:29 CST): the super soldier / super cyber
+ * soldier thought experiment, on the theory side of the
+ * wall, carrying its label on its face. The data is
+ * DNA_HYPOTHESIS (dnaArea.ts) — reasoning only, worked
+ * from the true record, with what would have to be true
+ * stated beside every claim. No procedures, no protocols,
+ * nothing presented as achievable or advisable.
+ */
+function HypothesisView() {
+  return (
+    <div className="window-dna__view window-dna__theory">
+      <p className="window-dna__theory-label">{HYPOTHESIS_LABEL}</p>
+      <h3>{DNA_HYPOTHESIS.title}</h3>
+      <p className="window-dna__line">{DNA_HYPOTHESIS.framing}</p>
+      {DNA_HYPOTHESIS.claims.map((claim) => (
+        <article key={claim.ground} className="window-dna__marker window-dna__marker--theory">
+          <p className="window-dna__call">The ground, from the true record: {claim.ground}</p>
+          <p>{claim.claim}</p>
+          <p className="window-dna__note">What would have to be true: {claim.wouldTake}</p>
+          <p className="window-dna__sim-tag">{HYPOTHESIS_LABEL}</p>
+        </article>
+      ))}
+      <p className="window-dna__line">{DNA_HYPOTHESIS.closing}</p>
+    </div>
+  );
+}
+
 export function DnaAreaPanel({
   mark,
   segment,
@@ -371,31 +678,83 @@ export function DnaAreaPanel({
   segment?: DnaSegmentView | null;
   onStepSegment?: (direction: 1 | -1) => void;
 }) {
-  const [view, setView] = useState<View>("record");
+  // THE TWO SIDES (owner order 2026-12-14 ~16:29 CST):
+  // the wall is structural — the side chooses the whole
+  // nav and the whole view set, and each side's face
+  // carries its own label: TRUE on this side, THEORY on
+  // the other.
+  const [side, setSide] = useState<Side>("true");
+  const [trueView, setTrueView] = useState<TrueView>("record");
+  const [theoryView, setTheoryView] = useState<TheoryView>("hypothesis");
   return (
     <div className="window-dna">
       <p className="window-dna__source">{DNA_AREA_SOURCE}</p>
-      <nav className="window-dna__nav" aria-label="DNA area sections">
-        {VIEWS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            className={
-              view === v.id ? "window-dna__nav-item is-active" : "window-dna__nav-item"
-            }
-            onClick={() => setView(v.id)}
-          >
-            {v.label}
-          </button>
-        ))}
-      </nav>
-      {view === "record" && (
-        <RecordView mark={mark} segment={segment ?? null} onStepSegment={onStepSegment} />
+      <div className="window-dna__sides" role="tablist" aria-label="The two sides of the DNA area">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={side === "true"}
+          className={`window-dna__side${side === "true" ? " is-active" : ""}`}
+          onClick={() => setSide("true")}
+        >
+          SIDE ONE — THE TRUE RECORD
+          <span className="window-dna__side-sub">That&rsquo;s true DNA — the record, and the measured self</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={side === "theory"}
+          className={`window-dna__side window-dna__side--theory${side === "theory" ? " is-active" : ""}`}
+          onClick={() => setSide("theory")}
+        >
+          SIDE TWO — THE THEORY
+          <span className="window-dna__side-sub">The super soldier hypothesis — {HYPOTHESIS_LABEL}</span>
+        </button>
+      </div>
+      {side === "true" ? (
+        <>
+          <nav className="window-dna__nav" aria-label="Side one — the true record">
+            {TRUE_VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                className={
+                  trueView === v.id ? "window-dna__nav-item is-active" : "window-dna__nav-item"
+                }
+                onClick={() => setTrueView(v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </nav>
+          {trueView === "record" && (
+            <RecordView mark={mark} segment={segment ?? null} onStepSegment={onStepSegment} />
+          )}
+          {trueView === "chart" && <ChartView />}
+          {trueView === "chromosomes" && <ChromosomesView />}
+          {trueView === "lines" && <LinesView />}
+          {trueView === "calibration" && <CalibrationView />}
+        </>
+      ) : (
+        <>
+          <nav className="window-dna__nav" aria-label="Side two — the theory">
+            {THEORY_VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                className={
+                  theoryView === v.id ? "window-dna__nav-item is-active" : "window-dna__nav-item"
+                }
+                onClick={() => setTheoryView(v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </nav>
+          {theoryView === "hypothesis" && <HypothesisView />}
+          {theoryView === "unlocking" && <UnlockingView />}
+        </>
       )}
-      {view === "chart" && <ChartView />}
-      {view === "chromosomes" && <ChromosomesView />}
-      {view === "unlocking" && <UnlockingView />}
-      {view === "lines" && <LinesView />}
     </div>
   );
 }

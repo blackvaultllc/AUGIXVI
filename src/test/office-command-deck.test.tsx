@@ -356,10 +356,12 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     // The seat's own record stands exactly as it was —
     // Osiris's assets are his, on his paths.
     for (const asset of Object.values(PRESENCE_ASSETS)) {
-      // The seat re-formed (2026-12-14): the seat's presented
-      // assets are the symbol form's, on their own paths; the
-      // earlier set stands whole on disk, unrendered.
-      expect(asset.image.startsWith("/seat-symbol-presence/matted/")).toBe(true);
+      // The seat re-formed (2026-12-14), then the SHADOW
+      // FIGURE (owner order 2026-12-14 16:09 CST): the
+      // seat's presented still is the shadow presence on
+      // its own path; every earlier set stands whole on
+      // disk, unrendered, as the record.
+      expect(asset.image).toBe("/seat-shadow-presence/standing.webp");
     }
     // The mode faces retired with the generated set: at
     // rest, one idle face stands in every mode.
@@ -700,7 +702,29 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     );
     expect(defense).toBeTruthy();
     expect(defense?.textContent).toContain("HACK EVENTS FIRST");
+    // THE TASK-MANAGER FACE (owner order 2026-12-14 ~16:35
+    // CST): the panel's standing face carries the totals
+    // only; the batteries and their drill stand BEHIND the
+    // section buttons, collapsed by default. Open The
+    // Batteries and the record's own lines stand — the
+    // same entries, never invented.
+    expect(defense?.textContent).toContain("Attempts");
+    expect(defense?.textContent).toContain("35");
+    expect(defense?.textContent).toContain("THE DETAIL STANDS BEHIND THE BUTTONS");
+    expect(defense?.querySelector(".office-deck__defense-open")).toBeNull();
+    const batteriesToggle = [...defense!.querySelectorAll(".office-deck__defense-toggle")].find(
+      (t) => t.textContent?.includes("The Batteries"),
+    ) as HTMLElement;
+    fireEvent.click(batteriesToggle);
+    const firstBattery = defense?.querySelector(
+      ".office-deck__bar-row--door",
+    ) as HTMLElement;
+    fireEvent.click(firstBattery);
     expect(defense?.textContent).toContain("2026-12-04 — Red-team battery: 6 attempts, 3 blocked, 3 detected, 0 penetrated.");
+    const secondBattery = defense?.querySelectorAll(
+      ".office-deck__bar-row--door",
+    )[1] as HTMLElement;
+    fireEvent.click(secondBattery);
     expect(defense?.textContent).toContain("2026-12-05 — Pressure Test: 29 attempts, 16 blocked, 13 detected, 0 penetrated.");
     expect(defense?.querySelectorAll(".office-deck__bar-row").length).toBe(5);
     const instruments = container.querySelector(".office-deck__instruments");
@@ -775,8 +799,12 @@ describe("the layout law (owner order 2026-12-14 ~14:56 CST)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Defense Record big" }));
     const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
     expect(win).toBeTruthy();
-    expect(win.textContent).toContain("ATTEMPTS");
+    // The opened box carries the task-manager face (owner
+    // order 2026-12-14 ~16:35 CST): the totals on its face,
+    // the detail behind its buttons.
+    expect(win.textContent).toContain("Attempts");
     expect(win.textContent).toContain("35");
+    expect(win.textContent).toContain("Penetrated");
     // The seat steps aside while the box stands.
     expect(page.className).toContain("office-deck-page--aside");
     // Minimize folds it to the chip; the chip reopens it whole.

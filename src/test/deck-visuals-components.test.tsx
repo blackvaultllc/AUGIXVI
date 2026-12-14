@@ -256,27 +256,42 @@ describe("the gate strip — rendered", () => {
   });
 });
 
-describe("the seat in the rain (owner order 2026-12-14 14:54 CST)", () => {
+describe("the seat in the rain — the CIRCULAR shadow presence (owner orders 2026-12-14 16:09, ~16:24, ~16:29 CST)", () => {
   const css = readFileSync(
     resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
     "utf8",
   );
-  it("the disc is removed on the seat render — no round clip, no ring, no shadow", () => {
-    const at = css.indexOf("THE SEAT IN THE RAIN");
-    const block = css.slice(at, at + 2600);
-    expect(block).toContain("border-radius: 0");
-    expect(block).toContain("overflow: visible");
-    expect(block).toContain("box-shadow: none");
+  it("the seat's frame is a CIRCLE — a medallion window onto the rain (owner order ~16:24 CST, superseding the 14:54 disc removal)", () => {
+    // His words: "if we could do more of a circular
+    // perspective like we do the other animations, just
+    // similar to how we had Osiris." The round form
+    // returns as a WINDOW onto the rain — the figure
+    // melts inside the circle, the rain surrounds it and
+    // shows at its rim. No square corners, no box, and
+    // never the figure's own black ground.
+    expect(css).toMatch(/\.augie-presence\s*\{[^}]*border-radius:\s*50%/);
+    expect(css).toMatch(/\.augie-presence\s*\{[^}]*overflow:\s*hidden/);
   });
-  it("the portrait's ground melts into the rain — the edge-fade mask stands", () => {
-    expect(css).toContain("mask-image: radial-gradient(");
+  it("the figure melts on every side — the matted asset's own alpha, no render-layer mask and no black rectangle", () => {
+    // The melt rides the asset itself (the shadow figure
+    // was matted with a full radial falloff, probe-proven);
+    // the old render-layer melt masks are retired, and
+    // the staff flare stands as it did.
+    expect(css).not.toMatch(/\.augie-presence__(image|canvas)[^}]*mask-image/);
     expect(css).toContain(".augie-presence__staff-flare");
   });
-  it("the mouth light stands at the void's measured center in both framings", () => {
-    expect(css).toContain("left: 48%");
-    expect(css).toContain("top: 30%");
+  it("the FACE OF LIGHT stands at its measured places in the one framing (owner order ~16:29 CST)", () => {
+    // Two red eyes, the flaming nose, the red mouth line —
+    // measured from the shadow asset's void and carried
+    // through the cover framing; ONE framing both states.
+    expect(css).toContain("left: 42.4%");
+    expect(css).toContain("left: 53.2%");
+    expect(css).toContain("top: 20%");
+    expect(css).toContain("top: 27%");
+    expect(css).toContain("left: 47.8%");
+    expect(css).toContain("top: 35%");
     const speaking = css.slice(css.indexOf('[data-presence="speaking"]'));
-    expect(speaking).toContain("left: 52%");
-    expect(speaking).toContain("top: 31%");
+    expect(speaking).not.toContain("left: 52%");
+    expect(speaking).not.toContain("top: 31%");
   });
 });

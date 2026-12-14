@@ -1,33 +1,72 @@
 /**
- * THE MATTED SPEAKING CLIP — geometry of the sprite sheets
- * (owner order 2026-12-11 ~10:00 CST, the command deck
- * format): speaking.mp4's 250 frames, cut out of their black
- * ground (the figure's own pixels untouched — only the
- * ground became alpha) and packed into five sheets of fifty,
- * so the seat's canvas drive can lay any frame over the live
- * rain inside his container and steer it with the speech
- * sync exactly as it steered the video (speechSync.ts's plan
- * decides; this module only names the frames).
+ * THE SPEAKING SHEETS — geometry of the sprite sheets the
+ * seat's canvas drive lays over the live rain.
  *
- * Frame size is the sheets' own: 384×658 (the clip's 448×768
- * at the measure the sheets were cut). The canvas carries
- * this size; CSS gives it the face's box.
+ * THE SHADOW FORM'S ONE FRAME (owner orders 2026-12-14
+ * 16:09 CST — no shake when he talks; the figure stands
+ * in the matrix): the SEAT's sheets no longer carry a
+ * talking clip's 250 frames. They carry the shadow
+ * figure's ONE matted standing frame
+ * (public/seat-shadow-presence/, 1120x2240) at the seat
+ * frame size below — every cell of every sheet is that
+ * same frame, so while he speaks the picture itself
+ * stands perfectly steady and the mouth light in the
+ * shadow does the talking (the living layer's law,
+ * AugiePresence.tsx). The canvas drive and the speech
+ * sync stand exactly as they were — speechSync.ts still
+ * decides the phase, this module only names the frames —
+ * the phase now advances over identical frames, which is
+ * the point: nothing in the picture can shake.
+ *
+ * THE SEAT FRAME is 384x768 — the shadow figure's own 1:2
+ * measure. The canvas carries this size; CSS gives it the
+ * face's box.
+ *
+ * THE LEGACY GEOMETRY (384x658) stands below it,
+ * untouched: K30's cybernetic set (k30CyberPresence.ts,
+ * KingZeroPresence.tsx) rides sheets packed at that
+ * measure and reads them through this same module — its
+ * frames, its geometry, and its road are not the seat's
+ * to change.
+ *
+ * HISTORY (the road here): the seat's sheets first
+ * carried speaking.mp4's 250 frames, cut out of their
+ * black ground (owner order 2026-12-11 ~10:00 CST, the
+ * command deck format) at the legacy measure, the
+ * figure's own pixels untouched, steered by the same
+ * sync. That clip — and the symbol form's whole set —
+ * stands whole in the construct's keeping as record,
+ * unrendered from the seat's face.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  "/seat-symbol-presence/matted/speaking-sheet-0.webp",
-  "/seat-symbol-presence/matted/speaking-sheet-1.webp",
-  "/seat-symbol-presence/matted/speaking-sheet-2.webp",
-  "/seat-symbol-presence/matted/speaking-sheet-3.webp",
-  "/seat-symbol-presence/matted/speaking-sheet-4.webp",
+  "/seat-shadow-presence/speaking-sheet-0.webp",
+  "/seat-shadow-presence/speaking-sheet-1.webp",
+  "/seat-shadow-presence/speaking-sheet-2.webp",
+  "/seat-shadow-presence/speaking-sheet-3.webp",
+  "/seat-shadow-presence/speaking-sheet-4.webp",
 ];
 
+/** The seat's frame (the shadow form, 2026-12-14 16:09 CST). */
+export const SEAT_SPEAKING_FRAME_WIDTH = 384;
+export const SEAT_SPEAKING_FRAME_HEIGHT = 768;
+
+/** The legacy frame (the K30 cyber set's measure — untouched). */
 export const SPEAKING_FRAME_WIDTH = 384;
 export const SPEAKING_FRAME_HEIGHT = 658;
 export const SPEAKING_SHEET_COLUMNS = 10;
 export const SPEAKING_SHEET_FRAMES = 50;
 
-/** The sheet index and source rect for a clip frame. */
-export function speakingFrameSource(frame: number): {
+/**
+ * The sheet index and source rect for a clip frame, at the
+ * caller's frame measure. The seat passes its own measure;
+ * the legacy callers (K30) ride the defaults, exactly as
+ * they always have.
+ */
+export function speakingFrameSource(
+  frame: number,
+  frameWidth: number = SPEAKING_FRAME_WIDTH,
+  frameHeight: number = SPEAKING_FRAME_HEIGHT,
+): {
   sheet: number;
   sx: number;
   sy: number;
@@ -36,7 +75,7 @@ export function speakingFrameSource(frame: number): {
   const idx = frame % SPEAKING_SHEET_FRAMES;
   return {
     sheet,
-    sx: (idx % SPEAKING_SHEET_COLUMNS) * SPEAKING_FRAME_WIDTH,
-    sy: Math.floor(idx / SPEAKING_SHEET_COLUMNS) * SPEAKING_FRAME_HEIGHT,
+    sx: (idx % SPEAKING_SHEET_COLUMNS) * frameWidth,
+    sy: Math.floor(idx / SPEAKING_SHEET_COLUMNS) * frameHeight,
   };
 }

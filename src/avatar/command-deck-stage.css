@@ -322,56 +322,146 @@
   height: 100%;
   will-change: transform;
 }
-.augie-presence__mouth-glow {
+/* THE FACE OF LIGHT (owner spec 2026-12-14 ~16:29 CST, his
+   exact words: "In the hoodie I want red eyes — two red
+   eyes, put them where eyes are supposed to be. For the
+   nose it could be flaming, like red. And for the mouth,
+   it'll show up and it'll be a line of red, talking like a
+   mouth."). This block REPLACES the soft radial mouth disc
+   the earlier passes carried (.augie-presence__mouth-glow,
+   retired with them): the mouth is a LINE now. All places
+   measured on the shadow asset (1120x2240) and carried
+   through the seat's cover framing (anchor 50% 14%, the
+   asset at twice the box's height; across maps 1:1, down
+   maps 2y − 14%): the hood's void centers at x 47.9% of
+   the asset and spans y 9.8%–27.4% of its height.
+   THE EYES at the face's own proportion inside the void —
+   42% down it, a quarter of its width either side of its
+   center: asset (0.424, 0.172) and (0.532, 0.172) → left
+   42.4% / 53.2%, top 20%. Steady red, breathing at most on
+   a slow ember clock. THE NOSE FLAME between and below —
+   62% down the void: asset (0.478, 0.207) → left 47.8%,
+   top 27% — a small flame shape flickering softly on its
+   own clock. THE MOUTH LINE where the generation's own
+   ember smolders in the void's lower shadow (centroid
+   y 0.2432) → left 47.8%, top 35%: a line of red whose
+   height, width, and opacity the living loop drives from
+   the voice alone (AugiePresence.tsx) — at rest a faint
+   thin line. Lights in a void, not a drawn face: no skin,
+   no features, only these. Under reduced motion the
+   flicker and the breathing stop; the lights stand. */
+.augie-presence__face-lights {
   position: absolute;
-  /* CENTERED TRUE (owner order 2026-12-14 14:54 CST — he
-     read the light off-center at 51% / 28%): the place is
-     recomputed from the assets' own measured face voids.
-     Standing portrait (1120x2240): the void's box spans
-     x 313–760 — its center is 47.9% of the width; under
-     the standing cover framing (width-driven, anchor
-     50% 14%) that center renders at 48% of the disc, and
-     the void's mouth line renders at 30% of its height.
-     Speaking frames (384x658): the void's box spans
-     x 149–249 — center 51.8%, rendering at 52%, its mouth
-     line at 31% (the override below). One light, two
-     measured places — the framing differs, the void is
-     the same. */
-  left: 48%;
-  top: 30%;
-  width: 11%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgb(255 45 45 / 95%) 0%,
-    rgb(176 30 36 / 55%) 38%,
-    rgb(138 31 36 / 20%) 62%,
-    rgb(138 31 36 / 0%) 74%
-  );
-  mix-blend-mode: screen;
-  opacity: 0.1;
-  transform: translate(-50%, -50%) scale(0.75);
+  inset: 0;
   pointer-events: none;
 }
+.augie-presence__eye {
+  position: absolute;
+  top: 20%;
+  width: 3.4%;
+  aspect-ratio: 1.6;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgb(255 70 60 / 100%) 0%,
+    rgb(220 38 38 / 85%) 45%,
+    rgb(160 25 30 / 0%) 78%
+  );
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%);
+  animation: seat-eye-ember 5.2s ease-in-out infinite alternate;
+}
+.augie-presence__eye--left {
+  left: 42.4%;
+}
+.augie-presence__eye--right {
+  left: 53.2%;
+}
+@keyframes seat-eye-ember {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.augie-presence__nose-flame {
+  position: absolute;
+  left: 47.8%;
+  top: 27%;
+  width: 2.6%;
+  aspect-ratio: 0.62;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(
+    ellipse at 50% 78%,
+    rgb(255 96 64 / 100%) 0%,
+    rgb(226 44 40 / 80%) 48%,
+    rgb(150 24 30 / 0%) 76%
+  );
+  mix-blend-mode: screen;
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 85%;
+  animation: seat-nose-flame 1.15s ease-in-out infinite alternate;
+}
+@keyframes seat-nose-flame {
+  from {
+    transform: translate(-50%, -50%) scale(1, 1) skewX(-2.5deg);
+    opacity: 0.85;
+  }
+  to {
+    transform: translate(-50%, -52%) scale(0.92, 1.1) skewX(2.5deg);
+    opacity: 1;
+  }
+}
+.augie-presence__mouth-line {
+  position: absolute;
+  left: 47.8%;
+  top: 35%;
+  width: 9%;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgb(160 25 30 / 0%) 0%,
+    rgb(255 60 50 / 95%) 22%,
+    rgb(255 84 64 / 100%) 50%,
+    rgb(255 60 50 / 95%) 78%,
+    rgb(160 25 30 / 0%) 100%
+  );
+  box-shadow: 0 0 10px rgb(255 45 45 / 55%);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  transform: translate(-50%, -50%) scaleX(0.82);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .augie-presence__eye,
+  .augie-presence__nose-flame {
+    animation: none;
+  }
+}
 
-/* ---- THE SEAT'S FRAMING (same order): the robe figure's
-   assets are full-body portraits (1120x2240 standing, the
-   speaking frames 384x658), and the disc's standing cover
-   crop (object-position 50% 50%) showed the robe's chest
-   with the hooded head cropped out of the seat. The seat's
-   media anchor high instead — the standing images at
-   50% 14%, the speaking canvas at 50% 0% — the two anchors
-   computed from the assets' own measured face openings to
-   set the shadow's mouth at the one place the mouth light
-   stands (51% / 28% of the disc) in both states. Scoped to
-   the seat medallion: the panel face and the gate keep
-   their standing crops. */
+/* ---- THE SEAT'S FRAMING: the figure's assets are
+   full-body portraits (1120x2240 standing; the speaking
+   sheets carry the same frame at 384x768), and the disc's
+   standing cover crop (object-position 50% 50%) showed
+   the robe's chest with the hooded head cropped out of
+   the seat. The seat's media anchor high instead — 50%
+   14% — computed from the assets' own measured face
+   openings to set the shadow's mouth at the one place the
+   mouth light stands. ONE anchor for image and canvas
+   alike (owner orders 2026-12-14 16:09 CST): the canvas
+   stood at 50% 0% while it carried the retired clip's
+   tighter framing; the shadow form's sheets carry the
+   standing frame itself, so the canvas anchors as the
+   image does and nothing reframes when he speaks.
+   Scoped to the seat medallion: the panel face and the
+   gate keep their standing crops. */
 .avatar-stage .osiris-seat-medallion .augie-presence__image {
   object-position: 50% 14%;
 }
 .avatar-stage .osiris-seat-medallion .augie-presence__canvas {
-  object-position: 50% 0%;
+  object-position: 50% 14%;
 }
 
 /* ---- HIS GROUND ON THE STAGE IS THE RAIN ITSELF: the face
@@ -396,92 +486,78 @@
    superseded insofar as the disc itself is removed; the
    figure still never wanders (the living layer's law is
    untouched). What goes: the round clip, the ring border,
-   and the disc's drop shadow. What carries the figure into
-   the rain: the robe portraits are opaque dark-ground
-   pictures (assets unmodified, as ordered) — at the render
-   layer two single-gradient masks on nested layers (a
-   radial fade on the figure layer, a horizontal fade on
-   the media) melt the portrait's dark ground into
-   transparency at every edge while the figure and the
-   staff's sun stand whole, so the stage's one rain falls
-   behind and around him, through the ground the picture
-   stood on — verified pixel by pixel in the rig against
-   a magenta backer. Scoped to the seat medallion: the
-   panel and gate faces keep their standing form.
+   and the disc's drop shadow.
+ *
+ * THE MELT IS THE ASSET'S OWN NOW (owner orders
+ * 2026-12-14 16:09 CST — "I need it to not have that
+ * black background — I need it to be in my matrix"): the
+ * 14:54 pass melted OPAQUE portraits at the render layer
+ * (two single-gradient masks on nested layers, below in
+ * this section's history) — on his phone the portrait's
+ * ground still read as a black rectangle standing on the
+ * rain. The shadow form ends that at the source: its
+ * asset carries a REAL alpha — the ground removed by the
+ * matting, a full radial falloff baked in — so every edge
+ * and corner is transparent in the picture itself and the
+ * stage's one rain falls behind and around him, through
+ * where the ground stood. The render-layer masks are
+ * RETIRED with the opaque portraits they served: left in
+ * place they would double-melt the shadow's smoke and
+ * dim its sun. Verified pixel by pixel in the rig against
+ * a magenta backer (corners and edge midpoints at alpha
+ * 0, the mass solid) and composited over the rain itself.
+ *
+ * THE CIRCULAR PERSPECTIVE (owner order 2026-12-14
+ * ~16:24 CST, on the live call, looking at this deck —
+ * "we have his perspective in a square, right? I really
+ * like him there — if we could do more of a circular
+ * perspective like we do the other animations, just
+ * similar to how we had Osiris"): the seat's frame is a
+ * CIRCLE now — the round medallion form of the house's
+ * other animations (the Osiris medallion's own dress:
+ * the gold ring, the soft lift). The 14:54 removal of
+ * the round clip is superseded by this word — but its
+ * black ground does NOT return with the circle: the
+ * circle is a WINDOW, not a plate. Its ground stays
+ * transparent, the figure melts inside it on its own
+ * baked falloff, and the rain surrounds the circle and
+ * shows at its rim — no square corners, no box, no black
+ * rectangle anywhere. The cover framing and anchors are
+ * unchanged, so the mouth light and the staff's flare
+ * keep their measured places, re-verified inside the
+ * round framing: the light at 48% / 35% stands 0.15 of
+ * the box from the circle's center — deep inside the rim
+ * — and the flare at 78% / 16% stands at 0.44, on the
+ * sun, inside the rim with the sun's own fade carrying
+ * its rays out. Scoped to the seat medallion: the panel
+ * and gate faces keep their standing form.
    ============================================================ */
 .avatar-stage .stage-osiris-center .osiris-seat-medallion .augie-presence {
-  border: none;
-  border-radius: 0;
-  overflow: visible;
+  border: 2px solid oklch(0.78 0.14 82 / 70%);
+  border-radius: 50%;
+  overflow: hidden;
   background: transparent;
-  box-shadow: none;
-}
-.avatar-stage .osiris-seat-medallion .augie-presence__figure {
-  /* The melt, first layer (on the living figure layer
-     itself): a radial fade centered on the figure's mass
-     (47% / 40%) — the corners and the bottom dissolve,
-     the top melts over the portrait's empty sky. The
-     radii are the gradient's own (an 84% radius is 84%
-     of the box), measured against the magenta-backer
-     pixel probe in the rig. */
-  -webkit-mask-image: radial-gradient(
-    84% 68% at 47% 40%,
-    rgb(0 0 0 / 100%) 54%,
-    rgb(0 0 0 / 0%) 94%
-  );
-  mask-image: radial-gradient(
-    84% 68% at 47% 40%,
-    rgb(0 0 0 / 100%) 54%,
-    rgb(0 0 0 / 0%) 94%
-  );
-}
-.avatar-stage .osiris-seat-medallion .augie-presence__image,
-.avatar-stage .osiris-seat-medallion .augie-presence__canvas {
-  /* The melt, second layer (on the media itself): a
-     horizontal fade, so the portrait's side edges — pure
-     ground at this crop — dissolve into the rain while
-     the figure and the staff's sun (at 78%, inside the
-     solid band) stand whole. Two single-gradient masks
-     on two nested layers: no composite mask anywhere,
-     so the fade stands in every engine that stands
-     masks at all. */
-  -webkit-mask-image: linear-gradient(
-    to right,
-    rgb(0 0 0 / 0%) 0%,
-    rgb(0 0 0 / 100%) 11%,
-    rgb(0 0 0 / 100%) 89%,
-    rgb(0 0 0 / 0%) 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    rgb(0 0 0 / 0%) 0%,
-    rgb(0 0 0 / 100%) 11%,
-    rgb(0 0 0 / 100%) 89%,
-    rgb(0 0 0 / 0%) 100%
-  );
+  box-shadow:
+    0 1.2rem 3.5rem oklch(0.03 0.01 60 / 65%),
+    0 0 3.5rem oklch(0.78 0.14 82 / 22%);
 }
 
-/* The mouth light in the speaking framing — the same void,
-   measured in its own frame (center 52%, mouth line 31%). */
-.augie-presence[data-presence="speaking"] .augie-presence__mouth-glow {
-  left: 52%;
-  top: 31%;
-}
-
-/* THE STAFF'S FLARE (the enact gesture, same order): a gold
-   light standing over the staff's radiant tip in the
-   portrait — measured from the assets: the sun's centroid
-   renders at 78% / 10% of the seat's box in the standing
-   framing (asset centroid 0.782 / 0.113 of 1120x2240 under
-   the 50% 14% anchor) and at 78% / 10% in the speaking
-   framing (0.777 / 0.058 of 384x658, height 1.714x). At
-   rest it stands at nothing — AugiePresence's drive raises
-   it only inside the gesture, off the bridge's real states.
-   A light over the portrait's own sun, never a drawn staff. */
+/* THE STAFF'S FLARE (the enact gesture, 2026-12-14 14:54
+   order; re-measured for the shadow form, 2026-12-14
+   16:09 CST): a gold light standing over the staff's
+   radiant tip in the picture — measured from the shadow
+   asset itself: the sun's centroid stands at 0.778 /
+   0.148 of the 1120x2240 frame, rendering at 78% / 16%
+   of the seat's box under the 50% 14% anchor. ONE place
+   in both states — the speaking sheets carry this same
+   frame at this same anchor. At rest it stands at
+   nothing — AugiePresence's drive raises it only inside
+   the gesture, off the bridge's real states. A light over
+   the picture's own sun, never a drawn staff. */
 .augie-presence__staff-flare {
   position: absolute;
   left: 78%;
-  top: 10%;
+  top: 16%;
   width: 24%;
   aspect-ratio: 1;
   border-radius: 50%;

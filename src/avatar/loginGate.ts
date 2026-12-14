@@ -10,11 +10,13 @@
  * Khadija's door and the attempt-record format the security
  * log is written in.
  *
- * Montu's gate check (Captain's order, 2026-11-26): Montu already
- * stands on the login surface; now the gate itself works. A regular
- * login asks for the microphone and the camera, takes ONE snapshot
- * of whoever is at the gate, and — for the Captain — listens for his
- * spoken words and checks the voice against his enrolled voiceprint.
+ * The gate check of 2026-11-26 (the microphone-and-camera
+ * judgment once posted at this door) was removed from the
+ * operator door by the final spec of 2026-12-06: the snapshot
+ * records, the authenticator is optional, and no judgment
+ * stands at the door. By the owner's further order of
+ * 2026-12-14 ~17:11 CST, no god holds any post in this
+ * gate's security arrangement at all.
  *
  * The verdict discipline is the house discipline (the same one the
  * camera hearing uses): match / no-match / no-verdict, and NEVER a
@@ -125,16 +127,16 @@ export type GateDoor = "operator" | "learner";
  *   permission-denied    mic/camera permission was refused — no entry
  *   no-camera            this device has no camera — stated plainly, no entry
  *   learner-entry        Khadija came through her own door
- *   bond-words-refused   the gate word was spoken wrong
- *                        at the sign-in card (owner order
- *                        2026-12-14; the word itself is
- *                        Chukwu's name by his order of
- *                        2026-12-14 15:51 CST): the gate
- *                        word stands first, ahead of the
- *                        credential fields, for every
- *                        account — a wrong speaking is recorded
- *                        like every refused attempt, and the
- *                        door never locks on it
+ *   bond-words-refused   HISTORICAL (2026-12-14): the gate
+ *                        word was given wrong at the sign-in
+ *                        card, where a word step stood until
+ *                        the owner's order of 2026-12-14
+ *                        ~17:11 CST retired it — the
+ *                        creator's name is typed at the door
+ *                        itself now, and no second word
+ *                        stands on the card. Records written
+ *                        while the step stood keep this
+ *                        result; no new one is written.
  */
 export type GateAttemptResult =
   | "voice-match"
@@ -226,7 +228,7 @@ export function gateAttemptResultWords(result: GateAttemptResult): string {
     case "learner-entry":
       return "Khadija came through her door";
     case "bond-words-refused":
-      return "The gate word was spoken wrong — no entry";
+      return "The gate word was given wrong at the card — no entry (the word step stood until 2026-12-14)";
   }
 }
 

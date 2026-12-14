@@ -3,20 +3,28 @@
  * (owner order 2026-11-28; the gate watch, owner order
  * 2026-12-08 — gateWatch.ts carries the law).
  *
- * Wrong god-names at the front door are counted per source
+ * Wrong names at the front door are counted per source
  * address in the OPERATOR REGISTRY — the Durable Object
  * online, the local registry file on the core — so the record
  * survives the visitor's browser entirely: clearing storage,
  * switching browsers, or coming back tomorrow changes
  * nothing. Only the Captain's release (below,
  * operator-verified like the gate log) or a fully verified
- * operator sign-in from that address clears a record.
+ * operator sign-in from that address clears a record — and
+ * an OWNER address (ownerIps.ts) is never counted at all:
+ * the registry recognizes the owner's own addresses from
+ * its attempt log, logs their attempts, counts none of
+ * them, and releases any strike record standing against a
+ * recognized address on sight (owner orders 2026-12-14
+ * ~17:11–17:13 CST).
  *
  * Under the gate watch the count restricts NOTHING — the
- * cube's lockout is retired. It drives Montu's ladder at the
- * door (Osiris corrects, Montu warns at three, the
- * security-team notice stands at five) and the Captain's
- * flagged list. And every god-name attempt — right and
+ * cube's lockout is retired, and since the owner's orders
+ * of 2026-12-14 ~17:11 CST the ladder that once stood on
+ * the count is removed with it: no line stands at the gate
+ * at any count, and no one's watch drives the door. The
+ * count stands for the Captain's flagged review list and
+ * nothing else. And every god-name attempt — right and
  * wrong — is written into the registry's attempt record by
  * recordGateNameAttempt below: the name tried, the server's
  * timestamp, the address, and how it ended.
@@ -313,8 +321,7 @@ function isGateFlaggedView(value: unknown): value is GateFlaggedView {
     isDoorIpUsable(view.ip) &&
     typeof view.strikes === "number" &&
     typeof view.firstStrikeAt === "string" &&
-    typeof view.lastStrikeAt === "string" &&
-    (view.standing === "warned" || view.standing === "ip-notice")
+    typeof view.lastStrikeAt === "string"
   );
 }
 
@@ -327,11 +334,10 @@ export interface DoorFlaggedResult {
 }
 
 /**
- * The flagged addresses — Montu's ladder at or past the
- * warning, the security team's review queue — for the
- * Captain's gate log, operator-verified. The release beside
- * each one is releaseDoorRestriction: it strikes the
- * address's whole record from the book.
+ * The flagged addresses — the owner's review queue — for
+ * the Captain's gate log, operator-verified. The release
+ * beside each one is releaseDoorRestriction: it strikes
+ * the address's whole record from the book.
  */
 export const getDoorFlagged = createServerFn({ method: "POST" })
   .validator((input: unknown): AccessInput => {

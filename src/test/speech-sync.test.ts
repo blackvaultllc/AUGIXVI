@@ -39,9 +39,18 @@ describe("the speaking clip's measured profile", () => {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value).toBeLessThanOrEqual(1);
     }
-    // And the clip genuinely opens — its widest frames stand
-    // near the top of its own range.
-    expect(Math.max(...SPEAKING_CLIP_OPENNESS)).toBeGreaterThan(0.9);
+    // THE SHADOW FIGURE (owner orders 2026-12-14 16:09
+    // and ~16:29 CST): the seat's speaking sheets are the
+    // ONE measured frame of the shadow presence, repeated —
+    // the figure stands STEADY while it speaks (no shake),
+    // and the voice's motion lives in the red mouth LINE,
+    // not in sheet frames. The profile is therefore the
+    // frame's own measured openness at every index:
+    // resting-closed (0.03 ≤ the closed threshold), never
+    // opening — the old clip's wide frames retired with
+    // the old figure.
+    expect(Math.max(...SPEAKING_CLIP_OPENNESS)).toBeCloseTo(0.03, 5);
+    expect(Math.min(...SPEAKING_CLIP_OPENNESS)).toBeCloseTo(0.03, 5);
   });
 });
 

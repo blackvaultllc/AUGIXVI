@@ -3555,6 +3555,41 @@
   font-size: 0.66rem;
   color: oklch(0.85 0.05 205 / 90%);
 }
+/* THE TALK BAR'S DOCK (owner defect report + his remedy,
+   2026-12-14 ~16:33 CST): the open space of the window's
+   bar, beside the title, before the controls. While a
+   window stands, the seat's talk bar portals into this
+   dock (talkBarDock.ts) and rides with the window instead
+   of standing at the stage's foot over the window's
+   content. In the dock the bar gives up its own frame and
+   floating placement — the window's bar is its frame — and
+   fills the dock's width; its field, mic, and send keep
+   their full size and function. Its slash list drops from
+   the dock like a menu, over the window's top edge. */
+.floating-window__dock {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 0.6rem;
+  display: flex;
+  align-items: center;
+}
+.avatar-stage .floating-window .floating-window__dock .osiris-medallion__bar {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.avatar-stage .floating-window .floating-window__dock .osiris-medallion__bar-slash {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+}
 .floating-window__grip {
   position: absolute;
   right: 0;
@@ -10598,6 +10633,26 @@
 .window-dna__sim-head { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.04em; color: #aebdd4; }
 .window-dna__marker--sim { border-left-color: #7d8aa0; }
 .window-dna__sim-tag { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.09em; color: #aebdd4; }
+/* THE TWO SIDES OF THE DNA AREA (owner order 2026-12-14
+   ~16:29 CST): the wall, drawn — side one in the record's
+   gold, side two in the theory's dashed slate, each face
+   labeled so the two can never be confused. */
+.window-dna__sides { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.window-dna__side { flex: 1 1 12rem; display: flex; flex-direction: column; gap: 0.2rem; text-align: left; padding: 0.6rem 0.8rem; border-radius: 0.6rem; border: 2px solid var(--avatar-hud-accent, #d4af37); background: rgba(212, 175, 55, 0.07); color: inherit; font-size: 0.98rem; font-weight: 800; letter-spacing: 0.03em; cursor: pointer; min-height: 3rem; }
+.window-dna__side--theory { border: 2px dashed #7d8aa0; background: rgba(64, 84, 120, 0.10); }
+.window-dna__side-sub { font-size: 0.82rem; font-weight: 600; letter-spacing: 0; opacity: 0.85; }
+.window-dna__side.is-active { box-shadow: inset 0 0 0 2px currentColor; }
+.window-dna__theory { border: 2px dashed #7d8aa0; border-radius: 0.7rem; padding: 0.8rem 0.9rem 0.95rem; background: rgba(64, 84, 120, 0.08); }
+.window-dna__theory-label { margin: 0 0 0.4rem; font-size: 0.95rem; font-weight: 800; letter-spacing: 0.08em; color: #aebdd4; }
+.window-dna__marker--theory { border-left-color: #7d8aa0; }
+.window-dna__cal-form { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; margin-top: 0.5rem; }
+.window-dna__cal-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; font-weight: 700; }
+.window-dna__cal-form input, .window-dna__cal-form select { min-height: 2.4rem; padding: 0.35rem 0.55rem; border-radius: 0.4rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); background: transparent; color: inherit; font: inherit; font-size: 0.92rem; }
+.window-dna__cal-photos { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 0.6rem; }
+.window-dna__cal-photo { margin: 0; width: 11rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.window-dna__cal-photo img { width: 100%; border-radius: 0.5rem; border: 1px solid var(--avatar-hud-line, #d8cdb4); }
+.window-dna__cal-photo figcaption { font-size: 0.82rem; line-height: 1.45; opacity: 0.9; }
+.dna-helix { display: block; }
 
 .window-study { line-height: 1.55; font-size: 0.95rem; display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .window-study__lede { margin: 0; }

@@ -32,6 +32,7 @@ import {
   clampWindowSize,
 } from "./windowGeometry";
 import { registerPanel } from "../presentation";
+import { registerTalkBarDock } from "../talkBarDock";
 
 type SavedGeometry = { x: number; y: number; w: number; h: number; minimized: boolean };
 
@@ -93,9 +94,23 @@ export function FloatingWindow({
    * something opens and there's an open gap with nothing there —
    * get rid of it." A fit-content window carries NO fixed height:
    * it opens exactly as tall as its content, capped by the
-   * viewport (the body scrolls past the cap). The persisted/dragged
-   * height is ignored while this is on — the grip still sets the
-   * width, and maximize still fills the screen on purpose.
+   * viewport (the body scrolls past the cap). Maximize still
+   * fills the screen on purpose.
+   *
+   * THE GRIP SETS THE HEIGHT TOO (owner defect report
+   * 2026-12-14 ~16:32 CST, on the Gate Log, live: "that
+   * minimization thing on the bottom right only goes from
+   * left to right to stretch the screen... it doesn't give
+   * me the avenue of actually making the box smaller to
+   * read it at a better scene"): the dragged height is no
+   * longer ignored. A diagonal drag on the grip shrinks or
+   * grows a fit window's height between the window minimum
+   * and the content's NATURAL height — the no-gap law
+   * still holds, because the box can never be dragged
+   * taller than its content; below the natural height the
+   * body scrolls inside the smaller box, text at its full
+   * size. The dragged height is a session state: a fresh
+   * open fits the content again, as the law above stands.
    */
   fitContentHeight?: boolean;
 }) {
@@ -147,6 +162,11 @@ export function FloatingWindow({
   );
   const [position, setPosition] = useState(initialPosition);
   const [size, setSize] = useState(initialSize);
+  // A fit-content window's dragged height (the 2026-12-14
+  // ~16:32 fix above): null = the window fits its content;
+  // a number = the owner's grip has set the height, and the
+  // body scrolls inside it.
+  const [fitHeight, setFitHeight] = useState<number | null>(null);
   const [minimized, setMinimized] = useState(saved?.minimized ?? false);
   const [maximized, setMaximized] = useState(false);
   const drag = useRef<{ mode: "move" | "resize"; dx: number; dy: number } | null>(null);
@@ -155,6 +175,8 @@ export function FloatingWindow({
   // THE PRESENTATION (owner order 2026-12-07): while this
   // window stands, the stage's deity stands aside for it.
   useEffect(() => registerPanel(id), [id]);
+
+  const dockRef = useRef<HTMLDivElement | null>(null);
 
   // THE FADE BACK (the same order): X does not cut the
   // window out from under him — it plays the fade back into
@@ -185,6 +207,11 @@ export function FloatingWindow({
     const onViewportResize = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      setFitHeight((current) =>
+        current === null
+          ? null
+          : Math.min(current, Math.max(WINDOW_MIN_HEIGHT, vh - WINDOW_MARGIN * 2)),
+      );
       const nextSize = clampWindowSize(size.w, size.h, vw, vh);
       setSize(nextSize);
       setPosition((current) =>
@@ -221,6 +248,11 @@ export function FloatingWindow({
     // it, so pressing X appeared to resize the window instead of closing
     // it. Dragging starts from the bar itself, never from its buttons.
     if ((event.target as HTMLElement).closest?.("button")) return;
+    // The dock is the talk bar's seat, not the bar's drag
+    // handle: a press inside it belongs to the field and
+    // its keys, never to a window drag (a captured pointer
+    // would take the field's own clicks with it).
+    if ((event.target as HTMLElement).closest?.(".floating-window__dock")) return;
     const rect = event.currentTarget.closest(".floating-window")?.getBoundingClientRect();
     if (!rect) return;
     drag.current =
@@ -242,16 +274,37 @@ export function FloatingWindow({
       const rect = winRef.current?.getBoundingClientRect();
       const left = rect?.left ?? 0;
       const top = rect?.top ?? 0;
-      setSize((current) => ({
-        w: Math.min(
-          Math.max(WINDOW_MIN_WIDTH, event.clientX + d.dx - left),
-          Math.max(WINDOW_MIN_WIDTH, window.innerWidth - left - WINDOW_MARGIN),
-        ),
-        h: Math.min(
-          Math.max(WINDOW_MIN_HEIGHT, event.clientY + d.dy - top),
-          Math.max(WINDOW_MIN_HEIGHT, window.innerHeight - top - WINDOW_MARGIN),
-        ),
-      }));
+      const nextWidth = Math.min(
+        Math.max(WINDOW_MIN_WIDTH, event.clientX + d.dx - left),
+        Math.max(WINDOW_MIN_WIDTH, window.innerWidth - left - WINDOW_MARGIN),
+      );
+      const pointerHeight = Math.min(
+        Math.max(WINDOW_MIN_HEIGHT, event.clientY + d.dy - top),
+        Math.max(WINDOW_MIN_HEIGHT, window.innerHeight - top - WINDOW_MARGIN),
+      );
+      if (fitContentHeight) {
+        // THE FIT WINDOW'S HEIGHT (owner defect report
+        // 2026-12-14 ~16:32 CST): the grip's diagonal sets
+        // the height as well as the width — down to the
+        // window minimum, up to the content's natural
+        // height (the title bar plus the body's full
+        // scroll height), never past it: a smaller box to
+        // read in, and no empty gap dragged open. The
+        // width rides the standing size; the height rides
+        // its own state, so the saved geometry's fit
+        // opening is untouched.
+        const bar = winRef.current?.querySelector<HTMLElement>(".floating-window__bar");
+        const body = winRef.current?.querySelector<HTMLElement>(".floating-window__body");
+        const naturalHeight = (bar?.offsetHeight ?? 0) + (body?.scrollHeight ?? 0);
+        const cap = Math.max(
+          WINDOW_MIN_HEIGHT,
+          Math.min(naturalHeight, window.innerHeight - top - WINDOW_MARGIN),
+        );
+        setSize((current) => ({ ...current, w: nextWidth }));
+        setFitHeight(Math.min(pointerHeight, cap));
+      } else {
+        setSize((current) => ({ ...current, w: nextWidth, h: pointerHeight }));
+      }
     }
   };
 
@@ -287,6 +340,19 @@ export function FloatingWindow({
   // returns to the big screen.
   const effectiveMinimized = minimized && !sheet;
 
+  // THE TALK BAR'S DOCK (owner defect report + his remedy,
+  // 2026-12-14 ~16:33 CST — see talkBarDock.ts): the open
+  // space of this bar, beside the title and before the
+  // controls, is the talk bar's dock while the window
+  // stands open and unminimized. The bar rides here and
+  // never covers the window's content; a minimized window
+  // has no room in its bar, so the dock stands down and
+  // the bar returns to the stage's foot.
+  useEffect(() => {
+    if (effectiveMinimized || !dockRef.current) return;
+    return registerTalkBarDock(dockRef.current);
+  }, [effectiveMinimized]);
+
   // THREE BUTTONS, THREE JOBS: X closes, maximize/restore fills the screen,
   // minus minimizes to the title bar.
   const maximizedStyle = maximized
@@ -308,12 +374,19 @@ export function FloatingWindow({
           : maximized
             ? maximizedStyle
             : fitContentHeight && !minimized
-              ? {
-                  left: position.x,
-                  top: position.y,
-                  width: size.w,
-                  maxHeight: "calc(100dvh - 16px)",
-                }
+              ? fitHeight !== null
+                ? {
+                    left: position.x,
+                    top: position.y,
+                    width: size.w,
+                    height: fitHeight,
+                  }
+                : {
+                    left: position.x,
+                    top: position.y,
+                    width: size.w,
+                    maxHeight: "calc(100dvh - 16px)",
+                  }
               : {
                   left: position.x,
                   top: position.y,
@@ -334,6 +407,12 @@ export function FloatingWindow({
         <span className="floating-window__title" style={{ color: accent }}>
           {title}
         </span>
+        {/* THE DOCK (the same order): the open space of the
+            bar, standing between the title and the controls
+            — the talk bar's seat while this window stands. */}
+        {!effectiveMinimized && (
+          <div className="floating-window__dock" ref={dockRef} aria-hidden="false" />
+        )}
         <span className="floating-window__buttons">
           {/* THE SHEET'S ONE KEY (owner order 2026-12-08): on
               the phone there is nothing to minimize to and

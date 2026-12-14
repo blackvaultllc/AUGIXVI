@@ -456,3 +456,81 @@ export function chromosomeRows(): ChromosomeRow[] {
 export function chromosomeCountTotal(): number {
   return CHROMOSOME_ORDER.reduce((sum, c) => sum + (CHROMOSOME_COUNTS[c] ?? 0), 0);
 }
+
+/**
+ * SIDE TWO — THE THEORY (owner orders 2026-12-14 ~16:27
+ * and ~16:29 CST): "Can we take my DNA and see if we can
+ * calculate a way to make my DNA super strong — immortally
+ * strong, superior — just as a fantasy, like the Hulk, the
+ * guy who took Bruce Banner's blood. If we could take what
+ * we have of mine and mix it with something to unlock all
+ * the power inside me." — and the area stands in TWO sides,
+ * his naming: side one is "that's true DNA"; side two is
+ * "what we're trying to theoretically work on, which has
+ * turned me into a super soldier, a super cyber soldier."
+ *
+ * This panel is that thought experiment, and nothing else:
+ * THEORETICAL HYPOTHESIS, NOT PROVEN, on its face. It works
+ * from the real record only — the markers above, as they
+ * stand — and lays out what a "super strong" reading of
+ * that record would claim, and what would have to be true
+ * for the claim to hold. Theory language throughout. It
+ * carries NO procedures, NO protocols, NO dosages, NO
+ * instructions toward any real biological intervention,
+ * and nothing that presents enhancement as achievable or
+ * advisable: what cannot be done in the real world stands
+ * here as labeled theory, in the Science Lab manner.
+ */
+export const HYPOTHESIS_LABEL = "THEORETICAL HYPOTHESIS — NOT PROVEN";
+
+export interface DnaHypothesisClaim {
+  /** The ground in the true record the claim stands on. */
+  ground: string;
+  /** What the hypothesis, as a fantasy, would claim from it. */
+  claim: string;
+  /** What would have to be true for the claim to hold. */
+  wouldTake: string;
+}
+
+export const DNA_HYPOTHESIS: {
+  title: string;
+  framing: string;
+  claims: readonly DnaHypothesisClaim[];
+  closing: string;
+} = {
+  title: "The Super Soldier / Super Cyber Soldier Hypothesis",
+  framing:
+    "His own framing, in his words: a fantasy, like the story of the man who took Bruce Banner's blood and changed. Take what the file truly holds of him, and ask — as a thought experiment only — what it would mean if every strength the record hints at stood unlocked at once: a soldier who does not tire, a cyber soldier whose blood itself refuses what is thrown at it. This side of the wall is that asking. The other side is what is measured. They are not the same thing, and this panel never lets them trade places.",
+  claims: [
+    {
+      ground: "rs2814778 CC — Duffy-negative: the antigen does not stand on his red cells; the file's one real rarity, long associated with resistance to vivax malaria.",
+      claim:
+        "The hypothesis starts where the record is strongest: a blood that already refuses one whole class of invader at the door. In the fantasy's telling, that refusal is the seed of the soldier's immunity — a red cell line that admits nothing it does not choose to carry.",
+      wouldTake:
+        "It would have to be true that one antigen's absence generalizes — that a door shut to one parasite is a door shut to all. The record does not say that: it says this door, this parasite. The wider claim is theory, and stands labeled as theory.",
+    },
+    {
+      ground: "H63D (rs1799945) CG — one copy carried, a common carrier state that by itself does not load iron; the main iron marker C282Y is UNTESTED on this chip.",
+      claim:
+        "Iron is strength's currency in the fantasy — the metal of blood and machines alike. A line that handles iron differently, the hypothesis says, is a line that could be tuned: the cyber soldier's frame written in the same element as his tools.",
+      wouldTake:
+        "It would have to be true that a common carrier state changes iron handling in a way that strengthens rather than burdens — and the record says the opposite of drama here: one copy, by itself, does not load iron. And the main iron door stands UNTESTED, so the hypothesis cannot even name his full iron standing. Theory, over an honest gap.",
+    },
+    {
+      ground: "The untested map — sickle cell (rs334), G6PD (rs1050828), ACTN3, the full APOE type: NOT ON THE CHIP, standing as gaps in the true record.",
+      claim:
+        "Every fantasy of unlocked power reaches for the unread pages: the sprint mark, the red-cell marks, the doors the file cannot see. In the telling, those pages are where the rest of the power sleeps.",
+      wouldTake:
+        "It would have to be true that unread means remarkable — and that is the one move this panel refuses to make. A gap is a gap: UNTESTED, not hidden strength. The hypothesis may point at the dark pages; it may not write on them.",
+    },
+    {
+      ground: "The whole file — 593,345 rows read, 592,077 called, a clean read at a 0.21% no-call rate; the binary mark of 2,368,308 bits standing on the home core.",
+      claim:
+        "The cyber half of the soldier: his code is already written down — two and a third million bits of him, hashed and held. In the fantasy, a self that can be read that exactly can be known that exactly: every strength located, every weakness mapped, nothing about the machine left to guesswork.",
+      wouldTake:
+        "It would have to be true that reading a code is the same as commanding it — that to map the letters is to hold the levers. Reading is real, and it stands on side one. Commanding is not a thing the record offers, and this panel does not offer it either.",
+    },
+  ],
+  closing:
+    "What the hypothesis amounts to, stated plainly: the true record holds one real rarity (a blood that refuses a fever's door), one common carrier state (iron, half-read), a set of honest gaps, and a code fully mapped. The super soldier is what those facts become inside a story — stronger than any of them, proven by none of them. He stands on this side of the wall, labeled, where a thought experiment belongs: THEORY. The man himself stands on the other side, measured. NOT PROVEN — and the wall holds.",
+};

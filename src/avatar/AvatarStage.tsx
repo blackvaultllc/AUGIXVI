@@ -4512,6 +4512,55 @@ export function AvatarStage({
         }
         return;
       }
+      // HANDS-FREE, EXTENDED TO THE DECK (owner order
+      // 2026-12-14 ~16:27 CST: "basically if I had no
+      // hands, it can do everything just with me telling
+      // it with my voice"): the same command text — spoken
+      // through the ear or typed at the bar — now also
+      // carries the deck's standing controls the voice path
+      // can truly reach: combat mode on and off, the
+      // deck's stage boxes by name, and the sound key.
+      // Each fires the deck's own event road and reports
+      // what it did; nothing here claims a control it does
+      // not fire.
+      if (/^(?:enter\s+|go\s+to\s+)?combat\s+mode$/.test(windowRequest)) {
+        window.dispatchEvent(new CustomEvent("augi:combat-mode", { detail: { on: true } }));
+        say("Combat mode. The deck is reconfigured — the radar and the defense record stand, and the offensive and defensive tools are in.");
+        return;
+      }
+      if (/^(?:stand\s+down|exit\s+combat(?:\s+mode)?|normal\s+ops)$/.test(windowRequest)) {
+        window.dispatchEvent(new CustomEvent("augi:combat-mode", { detail: { on: false } }));
+        say("Standing down. The deck is back to normal ops, every panel in its place.");
+        return;
+      }
+      const openBoxMatch =
+        /^open\s+(?:the\s+)?(analytics|defense\s+record|radar|update\s+status|current\s+news|offensive\s+tools|defensive\s+tools|youtube\s+player)$/.exec(windowRequest);
+      if (openBoxMatch) {
+        const boxIds: Record<string, string> = {
+          analytics: "analytics",
+          "defense record": "defense",
+          radar: "radar",
+          "update status": "update-status",
+          "current news": "current-news",
+          "offensive tools": "offensive-tools",
+          "defensive tools": "defensive-tools",
+          "youtube player": "youtube",
+        };
+        const boxId = boxIds[openBoxMatch[1]!]!;
+        window.dispatchEvent(new CustomEvent("augi:open-box", { detail: { id: boxId } }));
+        say(`Opening ${openBoxMatch[1]}.`);
+        return;
+      }
+      if (/^(?:mute|silence)(?:\s+the)?(?:\s+music|\s+sound)?$/.test(windowRequest) || windowRequest === "sound off") {
+        if (focusSoundOn) toggleFocusSound();
+        say("The sound is off.");
+        return;
+      }
+      if (windowRequest === "sound on" || windowRequest === "unmute") {
+        if (!focusSoundOn) toggleFocusSound();
+        say("The sound is on.");
+        return;
+      }
       if (/^(?:open\s+)?(?:the\s+)?notepad$/i.test(windowRequest) || windowRequest === "/notepad") {
         openWindow("notepad");
         say("Notepad is up. It is private — only you read it.");

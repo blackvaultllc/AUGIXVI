@@ -1,96 +1,63 @@
 import { describe, expect, it } from "vitest";
+import * as gateWatch from "@/avatar/gateWatch";
 import {
   appendGateNameAttempt,
   gateFlaggedList,
-  gateFlagStandingWords,
-  gateLineForStanding,
   gateNameAttemptsNewestFirst,
-  montuGateIpNotice,
-  montuGateWarning,
   sanitizeGateNameAttempts,
-  GATE_IP_NOTICE_STRIKES,
+  GATE_FLAG_REVIEW_STRIKES,
   GATE_NAME_ATTEMPT_CAP,
-  GATE_WARN_STRIKES,
-  OSIRIS_GATE_CORRECTION,
-  OSIRIS_GATE_GREETING,
   type GateNameAttempt,
 } from "@/avatar/gateWatch";
 import { applyDoorStrike, type DoorStrikesMap } from "@/avatar/doorStrikes";
 import { OperatorRegistry } from "@/avatar/OperatorRegistry";
 
 /**
- * THE GATE WATCH (owner order 2026-12-08): Osiris stands at
- * the landing gate and speaks — greeting, correction — and
- * Montu watches the count: a warning at the third wrong
- * name, the security-team notice at the fifth, and NO
- * lockout at any count. Every god-name attempt, right and
- * wrong, is written into the operator registry's record:
- * the name tried, the server's time, the address, the
- * outcome. These tests pin the ladder and the exact lines,
- * the record's shape, and the registry endpoints that hold
- * it (the Durable Object online, the local file on the
- * core — the same class).
+ * THE GATE RECORD (the gate watch of 2026-12-08, as amended
+ * by the owner's orders of 2026-12-14 ~17:11–17:13 CST):
+ * the gate keeps a RECORD and nothing else. Every name
+ * attempt at the door, right and wrong, is written into the
+ * operator registry: the name tried, the server's time, the
+ * address, the outcome. Wrong names are counted per address
+ * for the owner's review list. There is NO ladder — no
+ * greeting, no correction, no warning, no notice stands at
+ * the gate at any count, spoken or written — and no lockout.
+ * Montu holds no post in this security (his order: "Montu
+ * out of that security"). The owner's own addresses are
+ * recognized from the log itself (ownerIps.ts): their
+ * attempts are logged but NEVER counted, and a recognized
+ * address's strike record is released on sight — the reset
+ * he ordered after the door counted his own typing of the
+ * creator's name wrong three times. These tests pin the
+ * record's shape, the flagged list, the absent ladder, and
+ * the registry endpoints that hold it (the Durable Object
+ * online, the local file on the core — the same class).
  */
 
 const IP = "203.0.113.7";
+const STRANGER = "198.51.100.23";
 const NOW = "2026-12-08T16:00:00.000Z";
 
-describe("gate watch — the ladder and the lines", () => {
-  it("the thresholds are the owner's: Montu warns at three, the notice stands at five", () => {
-    expect(GATE_WARN_STRIKES).toBe(3);
-    expect(GATE_IP_NOTICE_STRIKES).toBe(5);
+describe("gate record — no ladder stands at the gate", () => {
+  it("the module carries no lines, no speakers, and no one's watch (owner orders 2026-12-14 ~17:11 CST)", () => {
+    const exports = gateWatch as Record<string, unknown>;
+    expect(exports["OSIRIS_GATE_GREETING"]).toBeUndefined();
+    expect(exports["OSIRIS_GATE_CORRECTION"]).toBeUndefined();
+    expect(exports["montuGateWarning"]).toBeUndefined();
+    expect(exports["montuGateIpNotice"]).toBeUndefined();
+    expect(exports["gateLineForStanding"]).toBeUndefined();
+    expect(exports["gateFlagStandingWords"]).toBeUndefined();
+    expect(exports["gateFlagStandingForStrikes"]).toBeUndefined();
+    expect(exports["GATE_WARN_STRIKES"]).toBeUndefined();
+    expect(exports["GATE_IP_NOTICE_STRIKES"]).toBeUndefined();
   });
 
-  it("a fresh arrival meets Osiris's greeting — who watches, and how to sign in", () => {
-    const line = gateLineForStanding(0, false);
-    expect(line.speaker).toBe("osiris");
-    expect(line.text).toBe(OSIRIS_GATE_GREETING);
-    expect(OSIRIS_GATE_GREETING).toBe(
-      // The gate word is Chukwu's name by his order of
-      // 2026-12-14 15:51 CST (it stood first as the words
-      // of the bond); the bubble instructs that word.
-      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the name of Chukwu first, then your name and your password.",
-    );
-  });
-
-  it("the first and second wrong names draw Osiris's correction, plainly spoken", () => {
-    for (const strikes of [1, 2]) {
-      const line = gateLineForStanding(strikes, true);
-      expect(line.speaker).toBe("osiris");
-      expect(line.text).toBe(OSIRIS_GATE_CORRECTION);
-    }
-    expect(OSIRIS_GATE_CORRECTION).toContain("That opens nothing here.");
-    // A fresh arrival below the warning still meets the
-    // greeting — the correction belongs to the attempt.
-    expect(gateLineForStanding(1, false).text).toBe(OSIRIS_GATE_GREETING);
-  });
-
-  it("the third wrong name raises Montu's warning — and it stands for a returning visitor", () => {
-    const line = gateLineForStanding(GATE_WARN_STRIKES, true);
-    expect(line.speaker).toBe("montu");
-    expect(line.text).toBe(montuGateWarning(3));
-    expect(line.text).toContain("The gate speaks");
-    expect(line.text).toContain("3 wrong names from this address");
-    expect(line.text).toContain("every name tried here is written down");
-    // The warning does not reset because a page reloaded.
-    expect(gateLineForStanding(3, false).speaker).toBe("montu");
-    expect(gateLineForStanding(4, true).text).toBe(montuGateWarning(4));
-  });
-
-  it("the fifth wrong name stands under Montu's notice — the address goes to the security team", () => {
-    const line = gateLineForStanding(GATE_IP_NOTICE_STRIKES, true);
-    expect(line.speaker).toBe("montu");
-    expect(line.text).toBe(montuGateIpNotice(5));
-    expect(line.text).toContain("This address will be sent to the security team");
-    expect(line.text).toContain("to check whether it is valid to log into this construct");
-    expect(line.text).toContain("the name tried, the time, and the address");
-    // And it stands at every count past five — there is no
-    // further rung, and no lock behind it.
-    expect(gateLineForStanding(30, true).text).toBe(montuGateIpNotice(30));
+  it("the review mark is three — the count that caught the owner himself", () => {
+    expect(GATE_FLAG_REVIEW_STRIKES).toBe(3);
   });
 });
 
-describe("gate watch — the attempt record's shape", () => {
+describe("gate record — the attempt record's shape", () => {
   const attempt = (overrides: Partial<GateNameAttempt> = {}): GateNameAttempt => ({
     ts: NOW,
     ip: IP,
@@ -104,7 +71,7 @@ describe("gate watch — the attempt record's shape", () => {
   it("keeps well-formed attempts and drops malformed ones", () => {
     const cleaned = sanitizeGateNameAttempts([
       attempt(),
-      attempt({ nameTried: "Ma'at", outcome: "opened", door: "operator", strikesAfter: 0 }),
+      attempt({ nameTried: "Chukwu", outcome: "opened", door: "operator", strikesAfter: 0 }),
       attempt({ ip: "unknown" }),
       attempt({ nameTried: "" }),
       attempt({ nameTried: "x".repeat(65) }),
@@ -141,18 +108,21 @@ describe("gate watch — the attempt record's shape", () => {
   });
 });
 
-describe("gate watch — the flagged list, the security team's queue", () => {
-  it("holds only addresses at or past the warning, worst first, with their standing", () => {
+describe("gate record — the flagged list, the owner's review queue", () => {
+  it("holds only addresses at or past the review mark, worst first, with no standing and no one's name", () => {
     let map: DoorStrikesMap = {};
-    map = applyDoorStrike(map, "203.0.113.8", NOW).map; // 1 — below the ladder
-    for (let i = 0; i < 3; i += 1) map = applyDoorStrike(map, IP, NOW).map; // 3 — warned
-    for (let i = 0; i < 5; i += 1) map = applyDoorStrike(map, "203.0.113.9", NOW).map; // 5 — notice
+    map = applyDoorStrike(map, "203.0.113.8", NOW).map; // 1 — below the mark
+    for (let i = 0; i < 3; i += 1) map = applyDoorStrike(map, IP, NOW).map; // 3 — at the mark
+    for (let i = 0; i < 5; i += 1) map = applyDoorStrike(map, "203.0.113.9", NOW).map; // 5
     const flagged = gateFlaggedList(map);
     expect(flagged.map((entry) => entry.ip)).toEqual(["203.0.113.9", IP]);
-    expect(flagged[0]?.standing).toBe("ip-notice");
-    expect(flagged[1]?.standing).toBe("warned");
-    expect(gateFlagStandingWords("warned")).toBe("Montu has warned this address");
-    expect(gateFlagStandingWords("ip-notice")).toBe("Sent to the security team for review");
+    expect(flagged[0]).toEqual({
+      ip: "203.0.113.9",
+      strikes: 5,
+      firstStrikeAt: NOW,
+      lastStrikeAt: NOW,
+    });
+    expect("standing" in (flagged[0] as object)).toBe(false);
   });
 });
 
@@ -197,8 +167,8 @@ function registryRequest(path: string, body?: unknown): Request {
   });
 }
 
-describe("gate watch — the registry record", () => {
-  it("writes every attempt — a wrong name strikes and records; a right name records without a strike", async () => {
+describe("gate record — the registry record", () => {
+  it("writes every attempt — a stranger's wrong name strikes and records; a right name records without a strike", async () => {
     const { registry } = createRegistry();
     const post = async (body: unknown) =>
       (await (await registry.fetch(registryRequest("/door-attempt", body))).json()) as {
@@ -207,13 +177,13 @@ describe("gate watch — the registry record", () => {
       };
 
     await expect(
-      post({ ip: IP, nameTried: "Zeus", outcome: "wrong", door: null }),
+      post({ ip: STRANGER, nameTried: "Zeus", outcome: "wrong", door: null }),
     ).resolves.toEqual({ recorded: true, strikes: 1 });
     await expect(
-      post({ ip: IP, nameTried: "Ma'at", outcome: "opened", door: "operator" }),
+      post({ ip: STRANGER, nameTried: "Hathor", outcome: "opened", door: "violet" }),
     ).resolves.toEqual({ recorded: true, strikes: 1 });
     await expect(
-      post({ ip: IP, nameTried: "Montu", outcome: "wrong", door: null }),
+      post({ ip: STRANGER, nameTried: "Montu", outcome: "wrong", door: null }),
     ).resolves.toEqual({ recorded: true, strikes: 2 });
 
     const read = (await (
@@ -222,16 +192,16 @@ describe("gate watch — the registry record", () => {
     expect(read.attempts).toHaveLength(3);
     // Newest first: the last wrong name leads.
     expect(read.attempts[0]).toMatchObject({
-      ip: IP,
+      ip: STRANGER,
       nameTried: "Montu",
       outcome: "wrong",
       door: null,
       strikesAfter: 2,
     });
     expect(read.attempts[1]).toMatchObject({
-      nameTried: "Ma'at",
+      nameTried: "Hathor",
       outcome: "opened",
-      door: "operator",
+      door: "violet",
       strikesAfter: 1,
     });
     // The registry stamps its own time on every record.
@@ -241,15 +211,92 @@ describe("gate watch — the registry record", () => {
     }
   });
 
-  it("the flagged endpoint walks the ladder as the count climbs", async () => {
+  it("THE RESET (owner order 2026-12-14 ~17:13 CST): an operator opening recognizes the address, releases its strikes, and its later wrong names are logged but never counted", async () => {
+    const { registry, values } = createRegistry();
+    const post = async (body: unknown) =>
+      (await (await registry.fetch(registryRequest("/door-attempt", body))).json()) as {
+        recorded: boolean;
+        strikes: number;
+      };
+
+    // The owner's own story of 2026-12-14, replayed: three
+    // wrong names from his address stand counted...
+    for (const strikes of [1, 2, 3]) {
+      await expect(
+        post({ ip: IP, nameTried: "Chukwu", outcome: "wrong", door: null }),
+      ).resolves.toEqual({ recorded: true, strikes });
+    }
+    // ...until the door opens for the operator from that
+    // address. Recognition is immediate: the strike record
+    // is released in the same transaction.
+    await expect(
+      post({ ip: IP, nameTried: "Chukwu", outcome: "opened", door: "operator" }),
+    ).resolves.toEqual({ recorded: true, strikes: 0 });
+    expect(values.get("door-strikes")).toEqual({});
+    const ownerIps = values.get("owner-ips") as Record<string, { ip: string }>;
+    expect(ownerIps[IP]?.ip).toBe(IP);
+
+    // From then on his wrong names are written into the
+    // record like every attempt — and counted NEVER.
+    await expect(
+      post({ ip: IP, nameTried: "Zeus", outcome: "wrong", door: null }),
+    ).resolves.toEqual({ recorded: true, strikes: 0 });
+    expect(values.get("door-strikes")).toEqual({});
+    const read = (await (
+      await registry.fetch(registryRequest("/door-attempts"))
+    ).json()) as { attempts: GateNameAttempt[] };
+    expect(read.attempts).toHaveLength(5);
+    expect(read.attempts[0]).toMatchObject({ nameTried: "Zeus", outcome: "wrong", strikesAfter: 0 });
+
+    // And the flagged list never carries his address.
+    const flagged = (await (
+      await registry.fetch(registryRequest("/door-flagged"))
+    ).json()) as { flagged: Array<{ ip: string }> };
+    expect(flagged.flagged).toEqual([]);
+  });
+
+  it("the log itself seeds recognition: an address the stored log already shows opening the operator door is never counted (owner order 2026-12-14 ~17:13 CST)", async () => {
+    const { registry, values } = createRegistry();
+    // A store written by the old build: the log holds an
+    // operator opening from IP, and a strike record stands
+    // against it (written before the entry-name fix).
+    values.set("gate-name-attempts", [
+      {
+        ts: "2026-12-10T12:00:00.000Z",
+        ip: IP,
+        nameTried: "Ma'at",
+        outcome: "opened",
+        door: "operator",
+        strikesAfter: 0,
+      },
+    ]);
+    values.set("door-strikes", {
+      [IP]: { strikes: 3, firstStrikeAt: NOW, lastStrikeAt: NOW, restrictedAt: null },
+    });
+    const status = (await (
+      await registry.fetch(registryRequest("/door-status", { ip: IP }))
+    ).json()) as { strikes: number; restricted: boolean; owner: boolean };
+    expect(status).toEqual({ strikes: 0, restricted: false, owner: true });
+    // The status read itself healed the store: the strike
+    // record is gone, the address stands recognized.
+    expect(values.get("door-strikes")).toEqual({});
+    expect(values.has("owner-ips")).toBe(true);
+  });
+
+  it("the flagged endpoint lists a stranger at the review mark — and carries no standing", async () => {
     const { registry } = createRegistry();
     const flagged = async () =>
       (await (await registry.fetch(registryRequest("/door-flagged"))).json()) as {
-        flagged: Array<{ ip: string; strikes: number; standing: string }>;
+        flagged: Array<{ ip: string; strikes: number }>;
       };
     const wrong = () =>
       registry.fetch(
-        registryRequest("/door-attempt", { ip: IP, nameTried: "Zeus", outcome: "wrong", door: null }),
+        registryRequest("/door-attempt", {
+          ip: STRANGER,
+          nameTried: "Zeus",
+          outcome: "wrong",
+          door: null,
+        }),
       );
 
     await wrong();
@@ -258,11 +305,12 @@ describe("gate watch — the registry record", () => {
     await wrong();
     const atThree = await flagged();
     expect(atThree.flagged).toHaveLength(1);
-    expect(atThree.flagged[0]).toMatchObject({ ip: IP, strikes: 3, standing: "warned" });
-    await wrong();
-    await wrong();
-    const atFive = await flagged();
-    expect(atFive.flagged[0]).toMatchObject({ ip: IP, strikes: 5, standing: "ip-notice" });
+    expect(atThree.flagged[0]).toEqual({
+      ip: STRANGER,
+      strikes: 3,
+      firstStrikeAt: expect.any(String),
+      lastStrikeAt: expect.any(String),
+    });
   });
 
   it("refuses claims the record will not carry — and records nothing for them", async () => {

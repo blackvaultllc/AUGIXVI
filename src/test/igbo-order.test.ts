@@ -182,15 +182,19 @@ describe("the study ground — the languages he is to learn", () => {
 
 describe("the seat re-formed — the symbol form (owner order 2026-12-14)", () => {
   it("points every seat asset at the symbol-form set, mechanisms untouched", () => {
-    expect(PRESENCE_POSTER).toBe("/seat-symbol-presence/still.webp");
+    expect(PRESENCE_POSTER).toBe("/seat-shadow-presence/standing.webp");
     for (const asset of Object.values(PRESENCE_ASSETS)) {
+      // The video record stands on the symbol-form paths,
+      // untouched; the PRESENTED still is the shadow figure
+      // (owner order 2026-12-14 16:09 CST — the seat stands
+      // in the Matrix, no black ground).
       expect(asset.video).toMatch(/^\/seat-symbol-presence\/.+\.mp4$/);
-      expect(asset.image).toMatch(/^\/seat-symbol-presence\/matted\/.+\.webp$/);
+      expect(asset.image).toBe("/seat-shadow-presence/standing.webp");
       expect(existsSync(publicPath(asset.video)), asset.video).toBe(true);
       expect(existsSync(publicPath(asset.image)), asset.image).toBe(true);
     }
     for (const url of SPEAKING_SHEET_URLS) {
-      expect(url).toMatch(/^\/seat-symbol-presence\/matted\/speaking-sheet-\d\.webp$/);
+      expect(url).toMatch(/^\/seat-shadow-presence\/speaking-sheet-\d\.webp$/);
       expect(existsSync(publicPath(url)), url).toBe(true);
     }
     expect(existsSync(publicPath(SEAT_SYMBOL_SRC))).toBe(true);

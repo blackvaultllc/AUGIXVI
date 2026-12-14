@@ -377,11 +377,16 @@ describe("also of this house — Hathor, Ptah, Thoth, Agamoss (2026-12-09)", () 
     expect(agamossText).toMatch(/OFFENSE by emergency standards ONLY/);
   });
 
-  it("carries Montu's Protocol X doctrine in his record", () => {
+  it("carries the Protocol X doctrine in Montu's record — the chain now runs through Amadioha", () => {
     const montu = HOUSE_GODS.find((g) => g.id === "montu");
     expect(montu?.doctrineLine).toMatch(/Protocol X/);
     expect(montu?.doctrineLine).toMatch(/never used unless dire emergency/);
-    expect(montu?.doctrineLine).toMatch(/Agamoss tells Montu/);
+    // The Captain settled the seat above the security on
+    // 2026-12-14 (~17:17 CST): Amadioha, the deity of
+    // thunder, stands over it — the chain names him, and
+    // Montu holds no post in it.
+    expect(montu?.doctrineLine).toMatch(/Agamoss tells Amadioha/);
+    expect(montu?.doctrineLine).toMatch(/Amadioha, the deity of thunder, stands over the security/);
     expect(montu?.doctrineLine).toMatch(/Ma'at judges in balance/);
   });
 });

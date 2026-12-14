@@ -133,6 +133,77 @@
   color: #d9f6ff;
   text-transform: uppercase;
 }
+/* THE COMBAT SWITCH (owner order 2026-12-14 ~16:26 CST):
+   beside the mode pill — gold at rest, deep red standing
+   when combat is on, in the house colors. */
+.office-deck__combat-switch {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 72%);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  color: #ffd94d;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.office-deck__combat-switch.is-on {
+  border-color: rgb(255 84 64 / 80%);
+  background: rgb(90 16 20 / 78%);
+  color: #ffd9d4;
+}
+/* The combat panels carry a deep red edge so the swapped
+   layout reads as the combat protocol at a glance. */
+.office-deck__panel--combat {
+  border-color: rgb(255 84 64 / 40%);
+}
+/* THE YOUTUBE BOX + THE ANALYTICS BOX (owner orders
+   2026-12-14 ~16:27 CST): the player screen at the
+   stage-box width, its form under it; the analytics trace
+   canvas over the helix. */
+.office-deck__youtube-screen {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgb(255 217 77 / 30%);
+  background: #000;
+}
+.office-deck__youtube-screen--empty {
+  display: flex;
+  align-items: center;
+  padding: 0.8rem;
+}
+.office-deck__youtube-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.office-deck__youtube-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgb(255 217 77 / 40%);
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 85%);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.office-deck__youtube-history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.office-deck__youtube-history .office-deck__note {
+  flex-basis: 100%;
+}
+.office-deck__analytics-trace {
+  display: block;
+  border: 1px solid rgb(255 217 77 / 25%);
+  background: rgb(0 0 0 / 60%);
+}
 .office-deck__clockbox {
   text-align: right;
 }
@@ -1193,6 +1264,50 @@
   }
   .office-deck__radar-side .office-deck__sensors {
     margin-top: 0;
+  }
+  /* THE DEFENSE RECORD'S OPENABLE SECTIONS (owner order
+     2026-12-14 ~16:35 CST — the task manager of task
+     managers): the face carries the totals and the live
+     line only; each elaboration stands behind its toggle,
+     a full-width row at readable size, opening in place
+     under the face. */
+  .office-deck__defense-section {
+    margin-top: 6px;
+    border-top: 1px solid rgb(255 217 77 / 18%);
+    padding-top: 6px;
+  }
+  .office-deck__defense-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .office-deck__defense-toggle-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #ffd94d;
+    white-space: nowrap;
+  }
+  .office-deck__defense-toggle-sub {
+    flex: 1;
+    font-size: 0.72rem;
+    color: rgb(245 231 189 / 70%);
+  }
+  .office-deck__defense-toggle-mark {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ffd94d;
+  }
+  .office-deck__defense-open {
+    padding: 4px 0 2px;
   }
   /* THE DEFENSE RECORD'S BARS: drawn from the record's
      own entries — a date, its bar, its count. */

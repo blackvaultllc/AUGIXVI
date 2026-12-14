@@ -15,13 +15,16 @@ import { MummyGuardianDeterrent } from "./MummyGuardian";
 import { LearnerHeartDoor } from "./learner/LearnerHeartDoor";
 import type { GateAttemptResult } from "./loginGate";
 import { postGateAttemptRecord } from "./loginGateClient";
-import { godKeyDoorPath, resolveGodKey, type GodKeyMatch } from "./loginDoor";
+import {
+  godKeyDoorPath,
+  resolveGodKey,
+  resolveSavedLoginKey,
+  type GodKeyMatch,
+} from "./loginDoor";
 import {
   clearDoorStrikesForSession,
-  getDoorStatus,
   recordGateNameAttempt,
 } from "./doorSecurity.server";
-import { gateLineForStanding, type GateLine } from "./gateWatch";
 import { KING_EMBLEM_SRC } from "./medallionPortraits";
 import {
   browserStorage,
@@ -49,39 +52,40 @@ const AUTH_CLIENT_SLOT = "__augixviOperatorAuthClient";
 const OWNER_SEAT = 0;
 
 /**
- * THE GATE WORD (owner order, voice call 2026-12-14;
- * the word itself changed by his order of 2026-12-14
- * 15:51 CST): before the username and password fields, on
- * HIS account and on EVERY agent account, the person signs
- * in by first typing the gate word. It stood first as the
- * words of the bond — "Onye kwe, chi ya ekwe", the chi
- * proverb of his people's record: "When a person says
- * yes, his chi says yes." By his later order the gate is
- * entered with Chukwu's name instead: the word is now
- * "Chukwu", spoken first, as he is named first in all
- * things. (The proverb stands untouched as the spoken
- * assent seal of the house — etiquette.ts — and in the
- * study record; only the GATE word changed.) The gate
- * word is the FIRST step on the sign-in card, ahead of
- * the snapshot and the credential fields. The speaking is
- * forgiving of case and spacing — the word is the key,
- * not the typing. A wrong speaking is written into the
- * gate record like every refused attempt
- * (bond-words-refused), and the door never locks on it:
- * the word may be spoken again. Khadija's own door is a
- * separate entry and does not stand on this card — it is
- * untouched by this order.
+ * THE GATE IS ENTERED BY TYPING THE CREATOR'S NAME (owner
+ * orders 2026-12-14 ~17:11–17:13 CST, over his own lockout).
+ *
+ * The typed name at the landing IS the gate: "Chukwu",
+ * judged by loginDoor.ts, opens the operator door, and
+ * THIS card then stands — the snapshot step and the
+ * credential fields, exactly as the standing spec leaves
+ * them. There is NO second word step on this card anymore:
+ * the gate-word step that stood here (typed, then briefly
+ * spoken) is RETIRED. It was the spoken form of that step
+ * that locked the owner out — the gate's greeting told
+ * him to speak Chukwu while the landing's typed door
+ * still wanted the retired entry name, and his typing of
+ * the creator's name was counted wrong three times. His
+ * orders close it whole:
+ *
+ *   · The creator's name is the entry name (loginDoor.ts).
+ *   · NO TEXT stands on the gate face — no greeting, no
+ *     instruction, no hint ("Don't show any text. If
+ *     somebody doesn't know what to type in, that's their
+ *     fault."). The gate speaks nothing and listens for
+ *     nothing: the voice step is retired with the word
+ *     step, and gateVoice.ts is removed from the tree.
+ *   · The owner never locks: his email and password, with
+ *     the creator's name typed at the door, always open
+ *     his door; attempts are logged, and his own addresses
+ *     are recognized and never counted (ownerIps.ts).
+ *
+ * (The proverb that once stood as the gate word — "Onye
+ * kwe, chi ya ekwe" — stands untouched as the spoken
+ * assent seal of the house, etiquette.ts, and in the study
+ * record. Khadija's own door is a separate entry and does
+ * not stand on this card.)
  */
-const BOND_WORDS = "Chukwu";
-function bondWordsMatch(typed: string): boolean {
-  const normalize = (value: string) =>
-    value
-      .toLowerCase()
-      .replace(/[^a-z\s]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  return normalize(typed) === normalize(BOND_WORDS);
-}
 type AuthWindow = Window & { [AUTH_CLIENT_SLOT]?: SupabaseClient | null };
 type MfaEnrollment = { qrCode: string; secret: string };
 
@@ -169,46 +173,18 @@ function DoorFrame({ weave = false, children }: { weave?: boolean; children?: Re
 }
 
 /**
- * THE GATE WATCH AT THE LANDING (owner order 2026-12-08;
- * the figures stood down by his order of 2026-12-14): the
- * gate's word stands at the landing — the greeting, the
- * correction of a wrong name, Montu's warning when the
- * count earns it (gateWatch.ts carries the lines).
- * NO PERSON FIGURE stands here anymore: the Osiris
- * figure that stood over the rain (the construct's
- * AugiePresence) and the Montu face that flanked the
- * bubble are OFF the gate's presentation by his word —
- * "too many people on the login screen." The gate keeps
- * its ordered presences only: his emblem and Khadija's
- * door. (The Amadioha medallion that stood between the
- * emblem and the bubble was removed by his order of
- * 2026-12-14 15:51 CST — "the middle thing, rid of it";
- * Amadioha's seat everywhere else in the construct
- * stands untouched.) The figures' records, clips, and
- * portraits stand whole in the construct's keeping —
- * nothing is deleted; the gate watch's machinery (the
- * strikes, the record, the lines themselves) is
- * untouched.
+ * THE GATE FACE (owner orders 2026-12-14, closing with
+ * ~17:11 CST): the rain, his emblem, Khadija's door, and —
+ * on a tap — the plain entry box. NOTHING else stands on
+ * it: no figure, no medallion, and NO TEXT — no greeting,
+ * no instruction, no hint, written or spoken. The gate
+ * record (gateWatch.ts) still writes every name attempt,
+ * right and wrong, into the operator registry; the record
+ * is the consequence, and it is the only answer a wrong
+ * name gets. The figures' records, clips, and portraits
+ * stand whole in the construct's keeping — nothing is
+ * deleted.
  */
-function GateWatchFigure({ line }: { line: GateLine }) {
-  const montuSpeaking = line.speaker === "montu";
-  return (
-    <div className="login-door__gatewatch">
-      <div
-        className={`login-door__speech login-door__speech--${line.speaker}`}
-        role="status"
-        aria-label={`${montuSpeaking ? "Montu" : "King Zero"} is saying: ${line.text}`}
-        data-testid="gate-speech"
-      >
-        <div className="login-door__speech-words">
-          <span className="login-door__speech-name">{montuSpeaking ? "Montu" : "King Zero"}</span>
-          <p className="login-door__speech-text">{line.text}</p>
-        </div>
-        <span className="login-door__speech-tail" aria-hidden="true" />
-      </div>
-    </div>
-  );
-}
 
 export function OperatorGate() {
   const [initialClient] = useState(createAuthClientSync);
@@ -262,18 +238,10 @@ export function OperatorGate() {
   // the fields stand from the start, the snapshot is taken
   // and saved as usual when the camera gives one, and an
   // entry made with no snapshot is written in the gate log
-  // as an owner entry (see recordGateConclusion). Montu's
+  // as an owner entry (see recordGateConclusion). The
   // judgment check stays gone for everyone — the snapshot
   // judges nothing, for him or for anyone.
   const [snapshotSubmitted, setSnapshotSubmitted] = useState(false);
-  // THE BOND (owner order, voice call 2026-12-14): the words
-  // are spoken per sign-in, ahead of everything else on the
-  // card. bondGiven opens the rest of the card; bondWrong
-  // stands after a wrong speaking, with the field cleared
-  // for another try — the door never locks.
-  const [bondGiven, setBondGiven] = useState(false);
-  const [bondInput, setBondInput] = useState("");
-  const [bondWrong, setBondWrong] = useState(false);
   // THE VERIFICATION LANDING (owner order 2026-11-27): the legal
   // text stands cascaded behind ONE button, and the register
   // question carries its turn-away answer — neither is printed on
@@ -291,33 +259,22 @@ export function OperatorGate() {
   const [boxOpen, setBoxOpen] = useState(false);
   const [godNameInput, setGodNameInput] = useState("");
   const [savedLogin, setSavedLogin] = useState<SavedLogin | null>(null);
-  // THE GATE WATCH (owner order 2026-12-08, superseding the
-  // cube law of 2026-11-28): wrong names at this door are
-  // still counted per address on the server (doorStrikes.ts),
-  // but the count now drives Montu's ladder of SPOKEN lines
-  // (gateWatch.ts) instead of a lockout — Osiris corrects,
-  // Montu warns at three, the security-team notice stands at
-  // five, and the door itself never closes to anyone. The
-  // landing asks the server for this address's count on
-  // arrival so a warned address meets Montu's standing line,
-  // not a fresh greeting. gateJustWrong marks the moment
-  // right after a wrong entry, while the count is still
-  // below the warning — Osiris's correction stands there.
-  const [gateStrikes, setGateStrikes] = useState(0);
-  const [gateJustWrong, setGateJustWrong] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    getDoorStatus()
-      .then((status) => {
-        if (cancelled || !status.available) return;
-        setGateStrikes(status.strikes);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // THE GATE WATCH'S RECORD (owner order 2026-12-08,
+  // superseding the cube law of 2026-11-28; the ladder's
+  // PRESENTATION stood down with the text, owner order
+  // 2026-12-14 16:11 CST): wrong names at this door are
+  // still counted per address on the server (doorStrikes.ts)
+  // and every attempt is written (recordGateNameAttempt in
+  // submitGodName below) — the record is the consequence,
+  // as it has been since the watch began, and the door
+  // itself never closes to anyone. What the count used to
+  // drive — a ladder of lines standing at the landing — is
+  // removed whole (owner orders 2026-12-14 ~17:11 CST): no
+  // line stands at the gate at any count, and no one's
+  // watch drives the door. The landing does not ask the
+  // server for the count on arrival; there is nothing for
+  // it to choose. Owner addresses are recognized on the
+  // server and never counted (ownerIps.ts).
 
   // A saved login on this device passes the name door on
   // return — straight in, unless they signed out (signing out
@@ -330,8 +287,8 @@ export function OperatorGate() {
     const saved = readSavedLogin(storage);
     if (!saved) return;
     setSavedLogin(saved);
-    const match = resolveGodKey(saved.godName);
-    if (match && match.door === "operator" && match.seat === saved.seat) {
+    const match = resolveSavedLoginKey(saved);
+    if (match && match.door === "operator") {
       savedDoorPassRef.current = true;
       setDoorMatch(match);
     }
@@ -343,12 +300,10 @@ export function OperatorGate() {
   // wrong, is written into the gate record on the server
   // (recordGateNameAttempt — the server judges the name
   // itself, so the record never rests on the browser's say).
-  // A wrong name is answered ALOUD now (the gate watch,
-  // gateWatch.ts — superseding the silence of the old law):
-  // the box stays open, the standing line becomes Osiris's
-  // correction — or Montu's warning or notice, when the
-  // server's count has earned them — and the visitor may try
-  // again. The door never locks, at any count.
+  // A wrong name is answered with NOTHING — no text, no
+  // voice, no hint (owner order 2026-12-14 ~17:11 CST): the
+  // box stays open, the record is written, and the visitor
+  // may try again. The door never locks, at any count.
   const submitGodName = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -357,16 +312,14 @@ export function OperatorGate() {
       const match = resolveGodKey(typed);
       setGodNameInput("");
       if (!match) {
-        setGateJustWrong(true);
-        // The line answers at once from the local count; the
-        // server's count — the record's own — replaces it
-        // when the answer lands.
-        setGateStrikes((current) => current + 1);
-        void recordGateNameAttempt({ data: { nameTried: typed } })
-          .then((result) => {
-            if (result.available) setGateStrikes(result.strikes);
-          })
-          .catch(() => undefined);
+        // A wrong name is written into the record (the
+        // server judges and counts it) and the box stays
+        // open for another try — the door never locks, at
+        // any count. Nothing stands written at the gate to
+        // answer it (the text is off the gate face, owner
+        // order 2026-12-14 16:11 CST); the record is the
+        // answer, as the gate watch made it.
+        void recordGateNameAttempt({ data: { nameTried: typed } }).catch(() => undefined);
         return;
       }
       void recordGateNameAttempt({ data: { nameTried: typed } }).catch(() => undefined);
@@ -419,44 +372,6 @@ export function OperatorGate() {
   useEffect(() => {
     doorMatchRef.current = doorMatch;
   }, [doorMatch]);
-
-  // The bond is spoken per sign-in: when the door pass falls
-  // (a sign-out, a door shut by a refused attempt), the words
-  // must be spoken again at the next standing of the card.
-  useEffect(() => {
-    if (!doorMatch) {
-      setBondGiven(false);
-      setBondInput("");
-      setBondWrong(false);
-    }
-  }, [doorMatch]);
-
-  const submitBond = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      if (!bondInput.trim()) return;
-      if (bondWordsMatch(bondInput)) {
-        setBondGiven(true);
-        setBondWrong(false);
-        setBondInput("");
-        return;
-      }
-      setBondWrong(true);
-      setBondInput("");
-      // Written into the gate record like every refused
-      // attempt — nothing at his door goes unrecorded. The
-      // record never blocks the door: it is fire-and-forget,
-      // as every gate record is.
-      void postGateAttemptRecord({
-        door: "operator",
-        result: "bond-words-refused",
-        namedAs: null,
-        note: "The gate word was spoken wrong at the sign-in card. The snapshot and the credential fields never stood; the door did not lock, and the word may be spoken again.",
-        photo: null,
-      });
-    },
-    [bondInput],
-  );
 
   // Owner mode: the snapshot panel has settled — picture taken
   // or plainly impossible on this device. Either way the
@@ -785,8 +700,6 @@ export function OperatorGate() {
         // against strangers, never against its verified keeper.
         // Best-effort, like the device confirmation above.
         void clearDoorStrikesForSession({ data: { accessToken } }).catch(() => undefined);
-        setGateStrikes(0);
-        setGateJustWrong(false);
         verifiedTokenRef.current = accessToken;
         setState("transitioning");
         transitionTimeoutRef.current = window.setTimeout(() => {
@@ -936,7 +849,6 @@ export function OperatorGate() {
     setCode("");
     setDoorMatch(null);
     setBoxOpen(false);
-    setGateJustWrong(false);
   }, []);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -1102,31 +1014,25 @@ export function OperatorGate() {
   }
 
   // THE LANDING (owner order 2026-11-27 ~23:18 CST; the gate
-  // watch, owner order 2026-12-08; the figures stood down
-  // 2026-12-14): until the door key passes, the screen
-  // is the Matrix rain — the sandbox rain (owner order
+  // face settled by his orders of 2026-12-14, closing with
+  // ~17:11 CST): until the door key passes, the screen is
+  // the Matrix rain — the sandbox rain (owner order
   // 2026-12-07: gold and red streams, his code in the
-  // streams) — and the gate's WORD stands on it under
-  // his emblem (GateWatchFigure above; gateWatch.ts
-  // carries the words): the greeting speaks as the
-  // assistant's gate and names the gate-word step (owner
-  // orders 2026-12-14 — the retired deity-name instruction
-  // and the old name stand in no gate line), the correction
-  // answers a wrong entry plainly, and Montu's warning and
-  // notice stand when the count earns them. No person figure
-  // stands at this door anymore (his order of 2026-12-14:
-  // "too many people on the login screen") — his emblem
-  // is the gate's presence. A
-  // session still resolving behind the door changes nothing
-  // the visitor sees; a session that verifies never sees the
-  // box at all. An MFA challenge already in flight means a
-  // live session is mid-verification — that stands inside the
-  // door, not at the rain. His emblem is the gate's
-  // presence — the watcher's medallion that stood between
-  // the emblem and the bubble is gone by his order of
-  // 2026-12-14 15:51 CST.
+  // streams) — and his EMBLEM stands on it, alone over the
+  // rain with Khadija's door. NO TEXT stands on the gate
+  // face and the gate speaks nothing: no greeting, no
+  // instruction, no hint, written or spoken ("Don't show
+  // any text. If somebody doesn't know what to type in,
+  // that's their fault."). A tap opens the plain box; the
+  // creator's name typed there is the key. No person figure
+  // stands at this door, and the watcher's medallion that
+  // stood here is gone by his order of 2026-12-14 15:51
+  // CST. A session still resolving behind the door changes
+  // nothing the visitor sees; a session that verifies never
+  // sees the box at all. An MFA challenge already in flight
+  // means a live session is mid-verification — that stands
+  // inside the door, not at the rain.
   if (!doorMatch && state !== "mfa") {
-    const gateLine = gateLineForStanding(gateStrikes, gateJustWrong);
     return (
       <DoorFrame weave>
         <div
@@ -1135,7 +1041,9 @@ export function OperatorGate() {
           role="button"
           tabIndex={0}
           aria-label="At the door"
-          onClick={() => setBoxOpen(true)}
+          onClick={() => {
+            setBoxOpen(true);
+          }}
           onKeyDown={(event) => {
             if (event.target !== event.currentTarget) return;
             if (event.key === "Enter" || event.key === " ") {
@@ -1147,12 +1055,15 @@ export function OperatorGate() {
           <div className="login-door__gate">
             {/* THE KING'S EMBLEM AT HIS GATE (owner order,
                 voice call 2026-12-14): the emblem he ruled
-                perfect stands at the landing gate too, above
-                the gate's word — his mark on his own door: the
-                gold sun, the black wings tipped in gold over
-                deep red, the cube beneath, in the gold ring.
-                A symbol, not a face, under his standing
-                order. It changes nothing of the gate's law. */}
+                perfect stands at the landing gate — his mark
+                on his own door: the gold sun, the black wings
+                tipped in gold over deep red, the cube beneath,
+                in the gold ring. A symbol, not a face, under
+                his standing order. It changes nothing of the
+                gate's law, and it carries no state and no
+                text — the gate face is the emblem and the
+                rain, nothing more (owner order 2026-12-14
+                ~17:11 CST). */}
             <img
               className="login-door__king-emblem king-emblem-animated"
               src={KING_EMBLEM_SRC}
@@ -1163,17 +1074,12 @@ export function OperatorGate() {
                 order 2026-12-14 15:51 CST, over his own
                 screenshot of the live gate: "Fix that gate —
                 the middle thing, rid of it"). The Amadioha
-                medallion that stood here — the black circle
-                with the white mark and red lightning, his
-                name line, and the "swift judge" subtitle —
-                is off the gate entirely. The gate reads:
-                his emblem, then the gate's word, then the
-                sign-in as it stands. Amadioha's seat in the
-                roster, the study area, and the symbols
-                stands untouched; the gate's own law — the
-                entry name, the passcode, the snapshot, the
-                owner override — is untouched with it. */}
-            <GateWatchFigure line={gateLine} />
+                medallion that stood here is off the gate
+                entirely. Amadioha's seat in the roster, the
+                study area, and the symbols stands untouched;
+                the gate's own law — the entry name, the
+                passcode, the snapshot, the owner override —
+                is untouched with it. */}
             {boxOpen && (
               <form
                 className="login-door__box"
@@ -1181,9 +1087,9 @@ export function OperatorGate() {
                 onClick={(event) => event.stopPropagation()}
               >
                 {/* A PLAIN BOX — no label text, no placeholder, no
-                    hint. The accessible name is for screen readers
-                    only; Osiris's bubble above it carries the
-                    door's spoken instruction. */}
+                    hint, and no instruction anywhere on the gate
+                    (owner order 2026-12-14 ~17:11 CST). The
+                    accessible name is for screen readers only. */}
                 <input
                   aria-label="The name of your god"
                   autoComplete="off"
@@ -1309,39 +1215,16 @@ export function OperatorGate() {
             ? "Create the first operator account for this installation."
             : "Sign in to continue."}
         </p>
-        {!registrationMode && !bondGiven ? (
-          <form className="operator-auth__form" onSubmit={submitBond}>
-            {/* THE GATE WORD (owner order, voice call
-                2026-12-14; the word changed by his order
-                of 2026-12-14 15:51 CST): the first step on
-                this card — ahead of the snapshot and ahead
-                of the credential fields — on his account
-                and on every agent account. The gate is
-                entered with the name of Chukwu. */}
-            <p>First, the name of Chukwu — type it, and the sign-in stands.</p>
-            <label>
-              The name of Chukwu
-              <input
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                autoFocus
-                value={bondInput}
-                onChange={(event) => setBondInput(event.target.value)}
-                required
-              />
-            </label>
-            {bondWrong && (
-              <p className="operator-auth__error" role="alert">
-                That is not the name. The door does not lock — speak
-                it again.
-              </p>
-            )}
-            <button type="submit">Speak the name</button>
-          </form>
-        ) : (
-          <>
+        {/* THE CARD STANDS WHOLE (owner orders 2026-12-14
+            ~17:11 CST): the typed creator's name at the
+            landing opened this card, and no second word step
+            stands in front of the snapshot or the fields —
+            the gate-word step that stood here is retired,
+            with the lockout it caused. What stands is what
+            the standing spec leaves: the snapshot step
+            (waived for the owner's own door pass), then the
+            credential fields. */}
+        <>
         {!registrationMode && (
           <GateSnapshot
             mode={ownerDoor ? "owner" : "required"}
@@ -1397,8 +1280,7 @@ export function OperatorGate() {
             </button>
           </form>
         )}
-          </>
-        )}
+        </>
         {operatorClaimed === false && (
           <button
             className="operator-auth__mode"

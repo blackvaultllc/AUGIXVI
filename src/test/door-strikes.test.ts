@@ -18,8 +18,12 @@ import { handleDoorRestriction, isDoorPageRequest } from "@/avatar/doorRestricti
  * are counted per address — and the count is ALL a strike
  * does now. The cube law that restricted the address at the
  * third strike is retired: nothing restricts, nothing blacks
- * out, at any count; the count drives Montu's spoken ladder
- * and the Captain's flagged list (gateWatch.ts). These tests
+ * out, at any count; and since the owner's orders of
+ * 2026-12-14 ~17:11 CST the ladder that stood on the count
+ * is removed too — the count stands for the Captain's
+ * flagged review list (gateWatch.ts) and nothing else, and
+ * an owner address is never counted at all (ownerIps.ts).
+ * These tests
  * pin the count in the plain module, in the registry
  * endpoints that hold the record (the Durable Object online,
  * the local file on the core — the same class), and at the
@@ -120,18 +124,20 @@ describe("door strikes — the law", () => {
 
   it("only registered god names are keys — every other name is a wrong name", () => {
     // The seated keys resolve — the operator door to the
-    // gate's entry name Ma'at (his word, 2026-12-09)…
-    expect(resolveGodKey("Ma'at")?.door).toBe("operator");
+    // gate's entry name Chukwu, the creator's name (his
+    // word, 2026-12-14 ~17:11 CST)…
+    expect(resolveGodKey("Chukwu")?.door).toBe("operator");
     expect(resolveGodKey("Hathor")?.door).toBe("violet");
     expect(resolveGodKey("Augie the Flower")?.door).toBe("learner");
-    // …and nothing else does: gods registered to nobody (Montu
-    // stands in the structure but no seat carries him as a
-    // key), Anubis (he stands in the back with Ma'at, not at
-    // the front door), Osiris himself (he watches the gate; his
-    // name opens nothing there since 2026-12-09), other
-    // pantheons, near-misses, and the Captain's own names — all
-    // open nothing, so all count as wrong names.
-    for (const name of ["Montu", "Anubis", "Osiris", "Zeus", "Ra", "Anubis2", "Zero", "Domenick", "Horus", ""]) {
+    // …and nothing else does: gods registered to nobody (no
+    // seat carries Montu as a key, and he holds no post at
+    // this gate), Anubis (he stands in the back with Ma'at,
+    // not at the front door), Osiris himself (his name opens
+    // nothing here), the RETIRED entry name Ma'at (typed, it
+    // opens nothing since 2026-12-14), other pantheons,
+    // near-misses, and the Captain's own names — all open
+    // nothing, so all count as wrong names.
+    for (const name of ["Montu", "Anubis", "Osiris", "Ma'at", "Zeus", "Ra", "Anubis2", "Zero", "Domenick", "Horus", ""]) {
       expect(resolveGodKey(name), name).toBeNull();
     }
   });
@@ -190,13 +196,13 @@ describe("door strikes — the registry record", () => {
         await registry.fetch(registryRequest("/door-strike", { ip: IP }))
       ).json()) as { strikes: number; restricted: boolean };
 
-    await expect(status()).resolves.toEqual({ strikes: 0, restricted: false });
+    await expect(status()).resolves.toEqual({ strikes: 0, restricted: false, owner: false });
     await expect(strike()).resolves.toEqual({ strikes: 1, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 2, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 3, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 4, restricted: false });
     await expect(strike()).resolves.toEqual({ strikes: 5, restricted: false });
-    await expect(status()).resolves.toEqual({ strikes: 5, restricted: false });
+    await expect(status()).resolves.toEqual({ strikes: 5, restricted: false, owner: false });
   });
 
   it("the restrictions list stays empty under the new law, and the Captain's release clears the count", async () => {
@@ -217,7 +223,7 @@ describe("door strikes — the registry record", () => {
     const status = (await (
       await registry.fetch(registryRequest("/door-status", { ip: IP }))
     ).json()) as { strikes: number; restricted: boolean };
-    expect(status).toEqual({ strikes: 0, restricted: false });
+    expect(status).toEqual({ strikes: 0, restricted: false, owner: false });
   });
 
   it("refuses an address it cannot name, and records nothing for it", async () => {
