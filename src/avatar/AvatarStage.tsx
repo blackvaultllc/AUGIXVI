@@ -335,6 +335,7 @@ import { DnaDossierWindow } from "./DnaDossierWindow";
 import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
 import { LifeChessWindow } from "./LifeChessWindow";
 import { BodyRepairLibraryWindow } from "./BodyRepairLibraryWindow";
+import { StudyAreaWindow } from "./StudyAreaWindow";
 import { DevicesWindow } from "./DevicesWindow";
 import { RemoteCodesWindow } from "./RemoteCodesWindow";
 import { CamerasWindow } from "./CamerasWindow";
@@ -1601,6 +1602,10 @@ export function AvatarStage({
   // from Records & safety and from "life chess" / "play chess".
   const [lifeChessOpen, setLifeChessOpen] = useState(false);
   const [bodyRepairOpen, setBodyRepairOpen] = useState(false);
+  // THE STUDY AREA (owner order 2026-12-14): his master area —
+  // the peoples' knowledge, the alphabets, the true symbols,
+  // and the tests — beside the dossier in his office.
+  const [studyAreaOpen, setStudyAreaOpen] = useState(false);
   // THE EGYPTIAN CALENDAR WINDOW: the old reckoning — the civil
   // date in its seasons and the seasonal hours, computed in
   // egyptianCalendar.ts (owner order 2026-12-08). Opens from
@@ -4041,6 +4046,13 @@ export function AvatarStage({
         );
         return;
       }
+      if (room === "study-area") {
+        setStudyAreaOpen(true);
+        say(
+          "The Study Area is open — your library: everything your people believed in, the practice, and what they stood against, as original core fact. What is proven stands as fact; what is theory is named theory, never dressed as fact. The alphabet and the true symbols stand there with their proper use, and every subject carries its test — your answers checked against the record, the score shown to you.",
+        );
+        return;
+      }
       if (room === "listening") {
         setListeningOpen(true);
         say(
@@ -6277,6 +6289,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Sparkles, label: "The Reflection", open: () => setReflectionOpen(true) },
         { icon: Crown, label: "Life Chess", open: () => setLifeChessOpen(true) },
         { icon: Activity, label: "Body Repair Library", open: () => setBodyRepairOpen(true) },
+        { icon: BookOpen, label: "Study Area", open: () => setStudyAreaOpen(true) },
         { icon: Clapperboard, label: "Captain's Log", open: () => setCaptainsLogOpen(true) },
         { icon: BarChart3, label: "Office Analytics", open: () => setAnalyticsOpen(true) },
       ],
@@ -6706,6 +6719,11 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                     icon={Activity}
                     label="Body Repair Library"
                     onClick={() => setBodyRepairOpen(true)}
+                  />
+                  <CommandAction
+                    icon={BookOpen}
+                    label="Study Area"
+                    onClick={() => setStudyAreaOpen(true)}
                   />
                   <CommandAction
                     icon={Sun}
@@ -8059,6 +8077,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {bodyRepairOpen && (
         <BodyRepairLibraryWindow state={bodyRepair} onClose={() => setBodyRepairOpen(false)} />
       )}
+      {studyAreaOpen && <StudyAreaWindow onClose={() => setStudyAreaOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
       {listeningOpen && <ListeningWindow onClose={() => setListeningOpen(false)} />}
