@@ -111,22 +111,29 @@ describe("the login's full cover — the surfaces", () => {
     }
   });
 
-  it("THE GATE WATCHER (owner order, voice call 2026-12-14): Amadioha's symbol stands watch at the landing gate", () => {
+  it("THE GATE WATCHER MEDALLION — REMOVED (owner order 2026-12-14 15:51 CST): the middle thing stands at the gate no more", () => {
     const originalWindow = globalThis.window;
     Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
     try {
       const html = renderToString(<OperatorGate />);
-      // His depiction at the gate is his SYMBOL — the
-      // white ram and the thunderbolt — with his name and
-      // his domain from the record. No face stands for
-      // him, and the gate's entry name and mechanics are
-      // untouched by his standing here.
+      // His emblem stands at the gate, and the gate's
+      // word stands under it — both untouched.
       expect(html).toContain('data-testid="gate-king-emblem"');
-    expect(html).toContain("/owner-presence/king-emblem.webp");
-    expect(html).toContain('data-testid="gate-amadioha"');
-      expect(html).toContain('data-igbo-symbol="amadioha"');
-      expect(html).toContain("AMADIOHA");
-      expect(html).toContain("Thunder and lightning — the swift judge");
+      expect(html).toContain("/owner-presence/king-emblem.webp");
+      expect(html).toContain("The assistant watches this gate, under the name of Chukwu");
+      // The medallion — the black circle with the white
+      // mark and red lightning, the AMADIOHA name line,
+      // and the "swift judge" subtitle — is gone from
+      // the gate entirely, by his order over his own
+      // screenshot of the live gate: "Fix that gate —
+      // the middle thing, rid of it." This pin supersedes
+      // the gate-watcher pin of the same morning.
+      // Amadioha's seat everywhere else in the construct
+      // stands untouched; this pins the GATE only.
+      expect(html).not.toContain('data-testid="gate-amadioha"');
+      expect(html).not.toContain('data-igbo-symbol="amadioha"');
+      expect(html).not.toContain("AMADIOHA");
+      expect(html).not.toContain("Thunder and lightning — the swift judge");
     } finally {
       Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
     }

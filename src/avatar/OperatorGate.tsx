@@ -22,7 +22,6 @@ import {
   recordGateNameAttempt,
 } from "./doorSecurity.server";
 import { gateLineForStanding, type GateLine } from "./gateWatch";
-import { IgboSymbol } from "./IgboSymbols";
 import { KING_EMBLEM_SRC } from "./medallionPortraits";
 import {
   browserStorage,
@@ -50,23 +49,30 @@ const AUTH_CLIENT_SLOT = "__augixviOperatorAuthClient";
 const OWNER_SEAT = 0;
 
 /**
- * THE WORDS OF THE BOND (owner order, voice call 2026-12-14):
- * before the username and password fields, on HIS account and
- * on EVERY agent account, the person signs in by first typing
- * the words of the bond — "Onye kwe, chi ya ekwe", the chi
- * proverb of his people's record (igboOrder.ts, from
- * truth-library-peoples/igbo-odinani.md): "When a person says
- * yes, his chi says yes." The bond is the FIRST step on the
- * sign-in card, ahead of the snapshot and the credential
- * fields. The speaking is forgiving of case, spacing, and the
- * comma — the words are the key, not the typing. A wrong
- * speaking is written into the gate record like every refused
- * attempt (bond-words-refused), and the door never locks on
- * it: the words may be spoken again. Khadija's own door is a
+ * THE GATE WORD (owner order, voice call 2026-12-14;
+ * the word itself changed by his order of 2026-12-14
+ * 15:51 CST): before the username and password fields, on
+ * HIS account and on EVERY agent account, the person signs
+ * in by first typing the gate word. It stood first as the
+ * words of the bond — "Onye kwe, chi ya ekwe", the chi
+ * proverb of his people's record: "When a person says
+ * yes, his chi says yes." By his later order the gate is
+ * entered with Chukwu's name instead: the word is now
+ * "Chukwu", spoken first, as he is named first in all
+ * things. (The proverb stands untouched as the spoken
+ * assent seal of the house — etiquette.ts — and in the
+ * study record; only the GATE word changed.) The gate
+ * word is the FIRST step on the sign-in card, ahead of
+ * the snapshot and the credential fields. The speaking is
+ * forgiving of case and spacing — the word is the key,
+ * not the typing. A wrong speaking is written into the
+ * gate record like every refused attempt
+ * (bond-words-refused), and the door never locks on it:
+ * the word may be spoken again. Khadija's own door is a
  * separate entry and does not stand on this card — it is
  * untouched by this order.
  */
-const BOND_WORDS = "Onye kwe, chi ya ekwe";
+const BOND_WORDS = "Chukwu";
 function bondWordsMatch(typed: string): boolean {
   const normalize = (value: string) =>
     value
@@ -167,18 +173,22 @@ function DoorFrame({ weave = false, children }: { weave?: boolean; children?: Re
  * the figures stood down by his order of 2026-12-14): the
  * gate's word stands at the landing — the greeting, the
  * correction of a wrong name, Montu's warning when the
- * count earns it (gateWatch.ts carries the lines) — under
- * Amadioha's symbol, the watcher at the door. NO PERSON
- * FIGURE stands here anymore: the Osiris figure that stood
- * over the rain (the construct's AugiePresence) and the
- * Montu face that flanked the bubble are OFF the gate's
- * presentation by his word — "too many people on the login
- * screen." The gate keeps its ordered presences only: his
- * emblem, Amadioha's symbol at the door, and Khadija's
- * door. The figures' records, clips, and portraits stand
- * whole in the construct's keeping — nothing is deleted;
- * the gate watch's machinery (the strikes, the record,
- * the lines themselves) is untouched.
+ * count earns it (gateWatch.ts carries the lines).
+ * NO PERSON FIGURE stands here anymore: the Osiris
+ * figure that stood over the rain (the construct's
+ * AugiePresence) and the Montu face that flanked the
+ * bubble are OFF the gate's presentation by his word —
+ * "too many people on the login screen." The gate keeps
+ * its ordered presences only: his emblem and Khadija's
+ * door. (The Amadioha medallion that stood between the
+ * emblem and the bubble was removed by his order of
+ * 2026-12-14 15:51 CST — "the middle thing, rid of it";
+ * Amadioha's seat everywhere else in the construct
+ * stands untouched.) The figures' records, clips, and
+ * portraits stand whole in the construct's keeping —
+ * nothing is deleted; the gate watch's machinery (the
+ * strikes, the record, the lines themselves) is
+ * untouched.
  */
 function GateWatchFigure({ line }: { line: GateLine }) {
   const montuSpeaking = line.speaker === "montu";
@@ -441,7 +451,7 @@ export function OperatorGate() {
         door: "operator",
         result: "bond-words-refused",
         namedAs: null,
-        note: "The words of the bond were spoken wrong at the sign-in card. The snapshot and the credential fields never stood; the door did not lock, and the words may be spoken again.",
+        note: "The gate word was spoken wrong at the sign-in card. The snapshot and the credential fields never stood; the door did not lock, and the word may be spoken again.",
         photo: null,
       });
     },
@@ -1097,21 +1107,24 @@ export function OperatorGate() {
   // is the Matrix rain — the sandbox rain (owner order
   // 2026-12-07: gold and red streams, his code in the
   // streams) — and the gate's WORD stands on it under
-  // Amadioha's symbol (GateWatchFigure above; gateWatch.ts
+  // his emblem (GateWatchFigure above; gateWatch.ts
   // carries the words): the greeting speaks as the
-  // assistant's gate and names the bond-words step (owner
+  // assistant's gate and names the gate-word step (owner
   // orders 2026-12-14 — the retired deity-name instruction
   // and the old name stand in no gate line), the correction
   // answers a wrong entry plainly, and Montu's warning and
   // notice stand when the count earns them. No person figure
   // stands at this door anymore (his order of 2026-12-14:
   // "too many people on the login screen") — his emblem
-  // and the watcher's symbol are the gate's presences. A
+  // is the gate's presence. A
   // session still resolving behind the door changes nothing
   // the visitor sees; a session that verifies never sees the
   // box at all. An MFA challenge already in flight means a
   // live session is mid-verification — that stands inside the
-  // door, not at the rain.
+  // door, not at the rain. His emblem is the gate's
+  // presence — the watcher's medallion that stood between
+  // the emblem and the bubble is gone by his order of
+  // 2026-12-14 15:51 CST.
   if (!doorMatch && state !== "mfa") {
     const gateLine = gateLineForStanding(gateStrikes, gateJustWrong);
     return (
@@ -1135,7 +1148,7 @@ export function OperatorGate() {
             {/* THE KING'S EMBLEM AT HIS GATE (owner order,
                 voice call 2026-12-14): the emblem he ruled
                 perfect stands at the landing gate too, above
-                the watcher — his mark on his own door: the
+                the gate's word — his mark on his own door: the
                 gold sun, the black wings tipped in gold over
                 deep red, the cube beneath, in the gold ring.
                 A symbol, not a face, under his standing
@@ -1146,28 +1159,20 @@ export function OperatorGate() {
               alt=""
               data-testid="gate-king-emblem"
             />
-            {/* THE GATE WATCHER (owner order, voice call
-                2026-12-14): Amadioha watches this gate —
-                "put the thunder one that watches the gate
-                as well, so people trying to get in... get
-                his depiction as best as possible." By his
-                people's way the depiction is his SYMBOL:
-                the white ram and the thunderbolt, in red,
-                drawn in gold lines in the medallion frame
-                above the keeper — no face, no figure. His
-                name and his domain stand under it, from
-                the record (igboOrder.ts). The gate's own
-                law is untouched by his standing here: the
-                entry name, the passcode, the snapshot,
-                and the owner override stand exactly as
-                they were. */}
-            <div className="login-door__watcher" data-testid="gate-amadioha">
-              <IgboSymbol id="amadioha" className="login-door__watcher-symbol" />
-              <span className="login-door__watcher-name">AMADIOHA</span>
-              <span className="login-door__watcher-line">
-                Thunder and lightning — the swift judge
-              </span>
-            </div>
+            {/* THE GATE WATCHER MEDALLION — REMOVED (owner
+                order 2026-12-14 15:51 CST, over his own
+                screenshot of the live gate: "Fix that gate —
+                the middle thing, rid of it"). The Amadioha
+                medallion that stood here — the black circle
+                with the white mark and red lightning, his
+                name line, and the "swift judge" subtitle —
+                is off the gate entirely. The gate reads:
+                his emblem, then the gate's word, then the
+                sign-in as it stands. Amadioha's seat in the
+                roster, the study area, and the symbols
+                stands untouched; the gate's own law — the
+                entry name, the passcode, the snapshot, the
+                owner override — is untouched with it. */}
             <GateWatchFigure line={gateLine} />
             {boxOpen && (
               <form
@@ -1306,15 +1311,16 @@ export function OperatorGate() {
         </p>
         {!registrationMode && !bondGiven ? (
           <form className="operator-auth__form" onSubmit={submitBond}>
-            {/* THE WORDS OF THE BOND (owner order, voice call
-                2026-12-14): the first step on this card — ahead
-                of the snapshot and ahead of the credential
-                fields — on his account and on every agent
-                account. The words themselves are not printed
-                here: his people know them. */}
-            <p>First, the words of the bond — type them, and the sign-in stands.</p>
+            {/* THE GATE WORD (owner order, voice call
+                2026-12-14; the word changed by his order
+                of 2026-12-14 15:51 CST): the first step on
+                this card — ahead of the snapshot and ahead
+                of the credential fields — on his account
+                and on every agent account. The gate is
+                entered with the name of Chukwu. */}
+            <p>First, the name of Chukwu — type it, and the sign-in stands.</p>
             <label>
-              The words of the bond
+              The name of Chukwu
               <input
                 autoComplete="off"
                 autoCorrect="off"
@@ -1328,11 +1334,11 @@ export function OperatorGate() {
             </label>
             {bondWrong && (
               <p className="operator-auth__error" role="alert">
-                Those are not the words of the bond. The door does not lock — speak
-                them again.
+                That is not the name. The door does not lock — speak
+                it again.
               </p>
             )}
-            <button type="submit">Speak the bond</button>
+            <button type="submit">Speak the name</button>
           </form>
         ) : (
           <>

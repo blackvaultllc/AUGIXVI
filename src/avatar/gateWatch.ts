@@ -65,20 +65,23 @@ export interface GateLine {
  * THE GATE GREETING — the first words a visitor meets: who
  * watches the gate, and how to sign in. (Owner orders
  * 2026-12-14: the card speaks as the ASSISTANT'S gate and
- * names the bond-words step — the words of the bond typed
- * before name and password, on his account and every agent
- * account. The retired deity-name instruction stands in
- * neither line: it contradicted the bond-first order and
+ * names the gate-word step — the gate word typed before
+ * name and password, on his account and every agent
+ * account. The word stood first as the words of the bond;
+ * by his order of 2026-12-14 15:51 CST the gate is entered
+ * with the name of Chukwu, and the bubble instructs that
+ * word. The retired deity-name instruction stands in
+ * neither line: it contradicted the gate-word order and
  * the framing law — the seat is his personal assistant,
  * never a deity. The constant keeps its historical export
  * name; the words are the assistant's.)
  */
 export const OSIRIS_GATE_GREETING =
-  "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the words of the bond first — Onye kwe, chi ya ekwe — then your name and your password.";
+  "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the name of Chukwu first, then your name and your password.";
 
 /** THE GATE CORRECTION — a wrong entry, answered plainly (strikes one and two). */
 export const OSIRIS_GATE_CORRECTION =
-  "That opens nothing here. Speak the words of the bond — Onye kwe, chi ya ekwe — then your name and your password, and the gate will open.";
+  "That opens nothing here. Speak the name of Chukwu first, then your name and your password, and the gate will open.";
 
 /**
  * MONTU'S WARNING — spoken at the third wrong name, and

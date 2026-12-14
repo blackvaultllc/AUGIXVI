@@ -46,7 +46,10 @@ describe("gate watch — the ladder and the lines", () => {
     expect(line.speaker).toBe("osiris");
     expect(line.text).toBe(OSIRIS_GATE_GREETING);
     expect(OSIRIS_GATE_GREETING).toBe(
-      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the words of the bond first — Onye kwe, chi ya ekwe — then your name and your password.",
+      // The gate word is Chukwu's name by his order of
+      // 2026-12-14 15:51 CST (it stood first as the words
+      // of the bond); the bubble instructs that word.
+      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the name of Chukwu first, then your name and your password.",
     );
   });
 

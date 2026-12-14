@@ -125,10 +125,13 @@ export type GateDoor = "operator" | "learner";
  *   permission-denied    mic/camera permission was refused — no entry
  *   no-camera            this device has no camera — stated plainly, no entry
  *   learner-entry        Khadija came through her own door
- *   bond-words-refused   the words of the bond were spoken wrong
+ *   bond-words-refused   the gate word was spoken wrong
  *                        at the sign-in card (owner order
- *                        2026-12-14): the bond stands first, ahead
- *                        of the credential fields, for every
+ *                        2026-12-14; the word itself is
+ *                        Chukwu's name by his order of
+ *                        2026-12-14 15:51 CST): the gate
+ *                        word stands first, ahead of the
+ *                        credential fields, for every
  *                        account — a wrong speaking is recorded
  *                        like every refused attempt, and the
  *                        door never locks on it
@@ -223,7 +226,7 @@ export function gateAttemptResultWords(result: GateAttemptResult): string {
     case "learner-entry":
       return "Khadija came through her door";
     case "bond-words-refused":
-      return "The words of the bond were spoken wrong — no entry";
+      return "The gate word was spoken wrong — no entry";
   }
 }
 
