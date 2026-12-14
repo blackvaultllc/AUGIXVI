@@ -335,8 +335,6 @@ import { DnaDossierWindow } from "./DnaDossierWindow";
 import { OwnerReflectionWindow } from "./OwnerReflectionWindow";
 import { LifeChessWindow } from "./LifeChessWindow";
 import { BodyRepairLibraryWindow } from "./BodyRepairLibraryWindow";
-import { EgyptianCalendarWindow } from "./EgyptianCalendarWindow";
-import { EgyptianTimeReadout } from "./EgyptianTimeReadout";
 import { DevicesWindow } from "./DevicesWindow";
 import { RemoteCodesWindow } from "./RemoteCodesWindow";
 import { CamerasWindow } from "./CamerasWindow";
@@ -1608,7 +1606,6 @@ export function AvatarStage({
   // egyptianCalendar.ts (owner order 2026-12-08). Opens from
   // Records & safety, from the Status panel's Egyptian line, and
   // from "egyptian calendar" / "egyptian time".
-  const [egyptianOpen, setEgyptianOpen] = useState(false);
   // DEVICES WINDOW: the device-understanding sector — every connected
   // device gets a capability card (what it can do, what is unknown,
   // what was measured), from the BLE profiler or a manual probe entry
@@ -6177,7 +6174,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
     reflectionOpen ||
     lifeChessOpen ||
     bodyRepairOpen ||
-    egyptianOpen ||
     deitiesOpen ||
     lawOpen ||
     analyticsOpen ||
@@ -7882,11 +7878,10 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         <div>
           INTENSITY: <span className="avatar-hud__value">{intensityLabel(level)}</span>
         </div>
-        {/* THE EGYPTIAN READOUT (owner order 2026-12-08): the old
-            reckoning rides the one readout cluster — the Egyptian
-            date and the seasonal hour, a tap away from the full
-            calendar window. */}
-        <EgyptianTimeReadout onOpen={() => setEgyptianOpen(true)} />
+        {/* THE OLD RECKONING PUT AWAY (owner order 2026-12-14): the
+            Egyptian date readout and calendar window no longer ride
+            the stage. The files stand in the record as study; the
+            presented order is the Igbo order of his own line. */}
         {/* THE VOICE INDICATOR (owner order 2026-11-22 ~20:11 EST):
             the live graph of his REAL microphone level and the
             plain HEARING YOU / NOT HEARING state for the construct
@@ -8077,7 +8072,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {bodyRepairOpen && (
         <BodyRepairLibraryWindow state={bodyRepair} onClose={() => setBodyRepairOpen(false)} />
       )}
-      {egyptianOpen && <EgyptianCalendarWindow onClose={() => setEgyptianOpen(false)} />}
       {lawOpen && <LawWindow onClose={() => setLawOpen(false)} />}
       {analyticsOpen && <OfficeAnalyticsWindow onClose={() => setAnalyticsOpen(false)} />}
       {listeningOpen && <ListeningWindow onClose={() => setListeningOpen(false)} />}

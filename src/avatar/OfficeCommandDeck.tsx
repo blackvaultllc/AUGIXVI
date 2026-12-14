@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FloatingWindow } from "./windows/FloatingWindow";
-import { egyptianDateLabel } from "./egyptianCalendar";
-import { useEgyptianMoment } from "./EgyptianTimeReadout";
 import { STANCE_NAMES } from "./StageDeckFrame";
 import {
   AGWU_PORTRAIT_SRC,
@@ -413,7 +411,6 @@ export function OfficeCommandDeck({
   bodyRepairProven?: number;
   bodyRepairTheory?: number;
 }) {
-  const moment = useEgyptianMoment();
   const stagePanelRef = useRef<HTMLElement | null>(null);
 
   // The clock — his standing readout, kept by his order.
@@ -523,7 +520,6 @@ export function OfficeCommandDeck({
     { label: "CORE", value: coreLabel },
     { label: "PHONE BRAIN", value: phoneBrainLabel },
     { label: "INTENSITY", value: intensity },
-    { label: "EGYPTIAN", value: moment ? egyptianDateLabel(moment.date) : "—" },
     { label: "STANCE", value: STANCE_NAMES[stance] },
     {
       label: "EYES",
@@ -892,9 +888,6 @@ export function OfficeCommandDeck({
         <div className="office-deck__clockbox">
           <div className="office-deck__clock">{clock}</div>
           <div className="office-deck__dateline">{dateLine}</div>
-          <div className="office-deck__dateline">
-            {moment ? egyptianDateLabel(moment.date) : ""}
-          </div>
         </div>
       </header>
 

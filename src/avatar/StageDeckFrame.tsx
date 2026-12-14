@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { egyptianDateLabel } from "./egyptianCalendar";
-import { useEgyptianMoment } from "./EgyptianTimeReadout";
 import type { OsirisStance } from "./osirisPartner";
 
 /**
@@ -60,7 +58,7 @@ export function StageDeckFrame({
   stance: OsirisStance;
   warnings: string[];
 }) {
-  const moment = useEgyptianMoment();
+  const today = new Date();
   const [history, setHistory] = useState<number[]>(() => Array(CHART_BARS).fill(0));
   const levelRef = useRef(level);
   levelRef.current = level;
@@ -80,8 +78,8 @@ export function StageDeckFrame({
     { label: "PHONE BRAIN", value: phoneBrain },
     { label: "INTENSITY", value: intensity },
     {
-      label: "EGYPTIAN",
-      value: moment ? egyptianDateLabel(moment.date) : "—",
+      label: "DATE",
+      value: today.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
     },
     { label: "STANCE", value: STANCE_NAMES[stance] },
   ];
