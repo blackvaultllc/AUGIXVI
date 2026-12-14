@@ -43,6 +43,7 @@ export type RoomTarget =
   | "owner-reflection"
   | "life-chess"
   | "body-repair-library"
+  | "study-area"
   | "egyptian-calendar"
   | "listening"
   | "devices"
@@ -145,6 +146,18 @@ const LOGS_PATTERNS: readonly RegExp[] = [
 const SANDBOX_PATTERNS: readonly RegExp[] = [
   /^sandbox$/,
   /^(?:open|show)\s+(?:me\s+)?(?:the\s+)?sandbox$/,
+];
+
+/** The Study Area (owner order 2026-12-14): his master area,
+ *  his little library — the peoples' knowledge, the alphabets,
+ *  the true symbols, and the tests. Checked BEFORE the plain
+ *  library patterns so "study library" lands on the study
+ *  area, never the shelves' room; full-string matching keeps
+ *  bare "library" on the library room and "test area" on the
+ *  test area. */
+const STUDY_AREA_PATTERNS: readonly RegExp[] = [
+  /^(?:study\s+area|the\s+study\s+area|my\s+study|the\s+study|master\s+area|my\s+master\s+area|study\s+library|my\s+study\s+area)$/,
+  /^(?:open|show|pull\s+up)\s+(?:me\s+)?(?:the\s+)?(?:study\s+area|study|master\s+area|study\s+library)$/,
 ];
 
 const LIBRARY_PATTERNS: readonly RegExp[] = [
@@ -266,6 +279,7 @@ export function parseRoomCommand(text: string): RoomTarget | null {
   if (CAPTAINS_LOG_PATTERNS.some((p) => p.test(phrase))) return "captains-log";
   if (SANDBOX_PATTERNS.some((p) => p.test(phrase))) return "sandbox";
   if (BODY_REPAIR_PATTERNS.some((p) => p.test(phrase))) return "body-repair-library";
+  if (STUDY_AREA_PATTERNS.some((p) => p.test(phrase))) return "study-area";
   if (LIBRARY_PATTERNS.some((p) => p.test(phrase))) return "library";
   if (DNA_AREA_PATTERNS.some((p) => p.test(phrase))) return "dna-area";
   if (DNA_DOSSIER_PATTERNS.some((p) => p.test(phrase))) return "dna-dossier";

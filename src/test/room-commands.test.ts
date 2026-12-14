@@ -205,4 +205,32 @@ describe("room routing — deterministic and terminal", () => {
   ])("does not route %j to any room", (phrase) => {
     expect(parseRoomCommand(phrase)).toBeNull();
   });
+
+  it.each([
+    "study area",
+    "the study area",
+    "my study",
+    "the study",
+    "master area",
+    "my master area",
+    "study library",
+    "my study area",
+    "open the study area",
+    "open study area",
+    "show me the study",
+    "open the master area",
+    "pull up the study library",
+  ])("routes %j to the study area", (phrase) => {
+    expect(parseRoomCommand(phrase)).toBe("study-area");
+  });
+
+  it.each([
+    // Near-misses: the plain library and the test area keep
+    // their own phrases, and longer sentences fall through.
+    "open the study area and read me a story",
+    "the study is downtown",
+    "study",
+  ])("does not route %j to the study area", (phrase) => {
+    expect(parseRoomCommand(phrase)).not.toBe("study-area");
+  });
 });
