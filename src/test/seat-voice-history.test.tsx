@@ -140,7 +140,8 @@ describe("history, close by", () => {
     // The top-cluster key of 2026-12-08 stands down by his
     // word: one History, small, by the send key in her bar.
     expect(stageSource).not.toContain("stage-top-bar__history");
-    expect(stageSource).toContain("onOpenHistory={() => setHistoryOpen(true)}");
+    expect(stageSource).toContain('label: "Deck controls"');
+    expect(stageSource).toContain("open: () => setHistoryOpen(true)");
     const keyAt = medallionSource.indexOf("osiris-medallion__bar-history");
     expect(keyAt).toBeGreaterThan(-1);
     const key = medallionSource.slice(keyAt - 300, keyAt + 300);

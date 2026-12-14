@@ -1153,7 +1153,7 @@ export function OperatorGate() {
                 A symbol, not a face, under his standing
                 order. It changes nothing of the gate's law. */}
             <img
-              className="login-door__king-emblem"
+              className="login-door__king-emblem king-emblem-animated"
               src={KING_EMBLEM_SRC}
               alt=""
               data-testid="gate-king-emblem"

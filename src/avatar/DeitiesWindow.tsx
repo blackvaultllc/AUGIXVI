@@ -28,7 +28,9 @@
  * window stands inside the signed-in stage like every window
  * in this house, and it renders for the operator surface.
  */
+import { useState } from "react";
 import { FloatingWindow } from "./windows/FloatingWindow";
+import { DeityFocusView } from "./DeityFocusView";
 import { IgboSymbol, hasIgboSymbol } from "./IgboSymbols";
 import { AGAMOSS_PROFILE, CAPTAINS_ORDER_MARKER, RECORD_MARKER, type HallProfile } from "./deities";
 import {
@@ -55,7 +57,13 @@ import {
  * the record of them. Each figure stands inside its own
  * card, in its own area.
  */
-function IgboCard({ figure }: { figure: IgboFigure }) {
+function IgboCard({
+  figure,
+  onStandBefore,
+}: {
+  figure: IgboFigure;
+  onStandBefore: (figure: IgboFigure) => void;
+}) {
   return (
     <article className="window-deities__god window-deities__profile">
       <div className="window-deities__fig">
@@ -95,6 +103,13 @@ function IgboCard({ figure }: { figure: IgboFigure }) {
       <p>{figure.line}</p>
       {figure.lesson ? <p>{figure.lesson}</p> : null}
       <p className="window-deities__source">Source: {figure.source}</p>
+      <button
+        type="button"
+        className="window-btn"
+        onClick={() => onStandBefore(figure)}
+      >
+        Stand before {figure.name}
+      </button>
     </article>
   );
 }
@@ -105,7 +120,13 @@ function IgboCard({ figure }: { figure: IgboFigure }) {
  * his name, form, and post unchanged, standing as
  * Amadioha's help, the surge carried in his profile.
  */
-function AgamossCard({ profile }: { profile: HallProfile }) {
+function AgamossCard({
+  profile,
+  onStandBefore,
+}: {
+  profile: HallProfile;
+  onStandBefore: (profile: HallProfile) => void;
+}) {
   return (
     <article className="window-deities__god window-deities__profile">
       <div className="window-deities__fig">
@@ -140,11 +161,27 @@ function AgamossCard({ profile }: { profile: HallProfile }) {
           ) : null}
         </div>
       ))}
+      <button
+        type="button"
+        className="window-btn"
+        onClick={() => onStandBefore(profile)}
+      >
+        Stand before {profile.name}
+      </button>
     </article>
   );
 }
 
 export function DeitiesWindow({ onClose }: { onClose: () => void }) {
+  // THE FOCUS (owner order, voice call 2026-12-14): a
+  // symbol clicked in the Hall opens at the centre of the
+  // screen like on the deck — its own Matrix behind it,
+  // the record of what it can do standing as information.
+  // The Hall window carries no system openers, so no
+  // working controls stand here; the view says where they
+  // stand (the deck's roster), and nothing fakes an effect.
+  const [focusFigure, setFocusFigure] = useState<IgboFigure | null>(null);
+  const [focusProfile, setFocusProfile] = useState<HallProfile | null>(null);
   const alusiIds = new Set(ALUSI_FIGURES.map((figure) => figure.id));
   const rest = IGBO_ORDER_FIGURES.filter(
     (figure) => figure.id !== CHUKWU_FIGURE.id && !alusiIds.has(figure.id),
@@ -168,7 +205,7 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
             Chukwu — the Highest Power of His Line
           </h3>
           <div className="window-deities__gods">
-            <IgboCard figure={CHUKWU_FIGURE} />
+            <IgboCard figure={CHUKWU_FIGURE} onStandBefore={setFocusFigure} />
           </div>
         </section>
 
@@ -178,7 +215,7 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
           <p>{ALUSI_INTRO}</p>
           <div className="window-deities__gods">
             {ALUSI_FIGURES.map((figure) => (
-              <IgboCard key={figure.id} figure={figure} />
+              <IgboCard key={figure.id} figure={figure} onStandBefore={setFocusFigure} />
             ))}
           </div>
         </section>
@@ -190,7 +227,7 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
           </h3>
           <div className="window-deities__gods">
             {rest.map((figure) => (
-              <IgboCard key={figure.id} figure={figure} />
+              <IgboCard key={figure.id} figure={figure} onStandBefore={setFocusFigure} />
             ))}
           </div>
         </section>
@@ -201,7 +238,7 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
             Agamoss — the King's Own Serpent, Amadioha's Help
           </h3>
           <div className="window-deities__gods">
-            <AgamossCard profile={AGAMOSS_PROFILE} />
+            <AgamossCard profile={AGAMOSS_PROFILE} onStandBefore={setFocusProfile} />
           </div>
         </section>
 
@@ -242,6 +279,37 @@ export function DeitiesWindow({ onClose }: { onClose: () => void }) {
           <p className="window-deities__source">Source: {STUDY_GROUND_SOURCES}</p>
         </section>
       </div>
+      {focusFigure && (
+        <DeityFocusView
+          name={focusFigure.name}
+          job={focusFigure.domain}
+          detail={focusFigure.line}
+          symbolId={focusFigure.id}
+          infoLines={[
+            ...(focusFigure.id === "chukwu"
+              ? ["No controls stand under the Source — he is named, not operated."]
+              : []),
+            ...(focusFigure.lesson ? [focusFigure.lesson] : []),
+            `Source: ${focusFigure.source}`,
+            "Working controls for the order stand on the deck, in the roster — a symbol opened there carries its real controls with it. Here in the Hall, what it can do stands as information, and nothing fakes an effect.",
+          ]}
+          onClose={() => setFocusFigure(null)}
+          closeLabel="Return to the Hall"
+        />
+      )}
+      {focusProfile && (
+        <DeityFocusView
+          name={focusProfile.name}
+          job={focusProfile.subtitle}
+          detail={focusProfile.blocks.flatMap((block) => block.paragraphs).join(" ")}
+          emblemSrc={focusProfile.portrait}
+          infoLines={[
+            "Working controls for the order stand on the deck, in the roster — a symbol opened there carries its real controls with it. Here in the Hall, what it can do stands as information, and nothing fakes an effect.",
+          ]}
+          onClose={() => setFocusProfile(null)}
+          closeLabel="Return to the Hall"
+        />
+      )}
     </FloatingWindow>
   );
 }

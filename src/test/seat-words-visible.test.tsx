@@ -130,7 +130,8 @@ describe("the keys stand in the bar row — History small, beside send", () => {
   });
 
   it("the stage opens the same history from the bar key — and the top cluster carries none", () => {
-    expect(stageSource).toContain("onOpenHistory={() => setHistoryOpen(true)}");
+    expect(stageSource).toContain('label: "Deck controls"');
+    expect(stageSource).toContain("open: () => setHistoryOpen(true)");
     expect(stageSource).not.toContain("stage-top-bar__history");
   });
 

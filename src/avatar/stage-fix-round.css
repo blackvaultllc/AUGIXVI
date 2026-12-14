@@ -4858,3 +4858,15 @@
   align-items: center;
   gap: 0.55rem;
 }
+
+/* THE EMBLEM IN THE SEAT'S FACE (owner order, voice call
+   2026-12-14): inside the deck, the medallion's face
+   carries the King's emblem — it fills the face's measure,
+   round in its gold ring, animated by the shared
+   king-emblem dress (styles.css). No face in the middle. */
+.avatar-stage .osiris-medallion__emblem {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

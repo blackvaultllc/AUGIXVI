@@ -167,12 +167,23 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  /* CONTAINMENT (owner live correction, voice call
+     2026-12-14: "words are coming out of the box"): the
+     heading and its right-hand note WRAP inside the panel.
+     The note was nowrap and spilled past the panel's edge
+     in the narrow rails — measured 111px out on the
+     Cleaner heading, 39px on the Body Repair heading. A
+     heading that does not fit drops its note to a second
+     line inside the box. Nothing renders outside. */
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .office-deck__heading-right {
   font-size: 0.6rem;
   letter-spacing: 0.2em;
   color: rgb(127 179 200 / 90%);
-  white-space: nowrap;
+  white-space: normal;
+  min-width: 0;
 }
 .office-deck__subheading {
   margin: 14px 0 8px;
@@ -398,6 +409,18 @@
   gap: 10px;
   padding: 7px 2px;
   border-bottom: 1px solid rgb(34 211 238 / 12%);
+  /* CONTAINMENT (verified defect catalogue, 2026-12-14):
+     roster names and roles truncated mid-word on his
+     screen, and the King's THE CENTER state collided
+     with his description line. The row WRAPS: the state
+     drops under the name block when the rail is narrow,
+     and the name/role block wraps inside itself. Every
+     word stands whole in its box. */
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.office-deck__god-main {
+  overflow-wrap: break-word;
 }
 .office-deck__god:last-child {
   border-bottom: none;
@@ -609,24 +632,32 @@
 }
 
 /* ---- THE RADAR ---- */
+/* THE RADAR'S COLOURS (owner amendment, voice call
+   2026-12-14 ~11:40 CST): a RED sweep going around on a
+   really dark ground — his second named direction, taken
+   because it holds against the deck's black, gold and
+   red: gold rings on near-black, the sweep red, the
+   blips red and pulsing slow. The numbers beside the
+   disc are untouched — real data, as ordered. */
 .office-deck__radar {
   position: relative;
   width: 168px;
   height: 168px;
   margin: 2px auto 10px;
-  border: 1px solid rgb(34 211 238 / 45%);
+  border: 1px solid rgb(255 190 10 / 42%);
   border-radius: 50%;
   background:
-    radial-gradient(circle, transparent 0 32%, rgb(34 211 238 / 14%) 32.5%, transparent 33.5%),
-    radial-gradient(circle, transparent 0 65%, rgb(34 211 238 / 14%) 65.5%, transparent 66.5%),
-    rgb(2 10 18 / 90%);
+    radial-gradient(circle, rgb(255 190 10 / 55%) 0 1.5%, transparent 2.5%),
+    radial-gradient(circle, transparent 0 32%, rgb(255 190 10 / 14%) 32.5%, transparent 33.5%),
+    radial-gradient(circle, transparent 0 65%, rgb(255 190 10 / 14%) 65.5%, transparent 66.5%),
+    rgb(10 3 3 / 94%);
   overflow: hidden;
 }
 .office-deck__radar-sweep {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, rgb(34 211 238 / 38%), transparent 70deg);
+  background: conic-gradient(from 0deg, rgb(255 45 45 / 48%), rgb(255 45 45 / 10%) 55deg, transparent 78deg);
   animation: office-deck-sweep 5s linear infinite;
 }
 @keyframes office-deck-sweep {
@@ -647,6 +678,11 @@
   border-radius: 50%;
   background: #ff4d4d;
   box-shadow: 0 0 10px rgb(255 77 77 / 85%);
+  animation: office-deck-blip-pulse 2.4s ease-in-out infinite;
+}
+@keyframes office-deck-blip-pulse {
+  0%, 100% { box-shadow: 0 0 6px rgb(255 77 77 / 55%); }
+  50% { box-shadow: 0 0 14px rgb(255 77 77 / 95%); }
 }
 /* THE RADAR'S NUMBERS (owner order, voice call 2026-12-14):
    the purpose line, the measured numbers in their cells,
@@ -973,13 +1009,75 @@
   .office-deck__instruments {
     flex: none;
     min-height: 256px;
-    align-items: stretch;
+    /* CONSOLIDATION (owner live order, voice call
+       2026-12-14: "we're wasting data" — no empty boxes,
+       no dead gaps): the band's panels take their OWN
+       height. Stretched to the tallest (the radar, with
+       its numbers), the Instruments and His Ground
+       panels stood with hundreds of pixels of empty
+       blue under their readouts — measured empty tails
+       of 314px at 1920 wide and 766px at 1280. Aligned
+       to the start, each panel closes up on its own
+       content; unused ground belongs to the page. */
+    align-items: start;
     width: 100%;
+  }
+  /* THE BAND AT NARROWER DESKTOP WIDTHS (2026-12-14):
+     below 1500px, three panels at a third each squeezed
+     the radar into a tall tower (measured 1025px) with
+     the other two standing empty beside it. The band
+     goes to two columns — Instruments and His Ground
+     side by side, the Radar on its own full row beneath,
+     disc beside numbers as at full width. */
+  @media (max-width: 1500px) {
+    .office-deck__instruments {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .office-deck__instruments > .office-deck__panel:last-child {
+      grid-column: 1 / -1;
+    }
   }
   .office-deck__radar-flex {
     display: flex;
     gap: 14px;
     align-items: flex-start;
+  }
+  /* THE DOCK CLEARS THE COMMAND BAR (verified defect
+     catalogue, 2026-12-14): the fixed return dock at
+     bottom-right covered the deck's LOCK THE DECK button
+     (only "LOCK T…" stood visible). On the desktop deck
+     it rides above the command bar and the footline —
+     still one tap from anywhere, covering no command. */
+  .office-deck__dock {
+    bottom: 92px;
+  }
+  /* THE STAGE'S FURNITURE STANDS INSIDE THE FRAME
+     (verified defect catalogue, 2026-12-14): the stage's
+     top bar, its HUD clusters, and its toast are fixed to
+     the VIEWPORT — inside the deck they escaped the seat
+     frame and covered the deck's own header (the MODE
+     pill and the date), its panel headings, and its
+     commands as the page scrolled. In the deck the frame
+     is their ground: absolute to the frame, they stand
+     with the seat and cover nothing of the deck's. The
+     standalone stage is untouched. */
+  .office-deck-page.avatar-stage .stage-top-bar,
+  .office-deck-page.avatar-stage .avatar-hud,
+  .office-deck-page.avatar-stage .maat-sent-pop {
+    position: absolute;
+  }
+  /* THE EMBLEM AT THE CENTRE, AT ITS MEASURE (owner
+     order, voice call 2026-12-14): inside the deck the
+     seat's face carries his emblem — and at the deck's
+     measure it stands LARGE at the centre of the frame,
+     not a small disc: the middle of the construct is the
+     symbol, animated, the wings swaying and the sun
+     glowing (the shared king-emblem dress), stronger
+     while the seat speaks. The bar stands beneath it;
+     the seat speaks from here. */
+  .office-deck-page.avatar-stage .osiris-medallion__emblem {
+    width: min(272px, 52vh);
+    height: min(272px, 52vh);
   }
   .office-deck__radar-flex .office-deck__radar {
     flex: none;
@@ -1933,4 +2031,55 @@ button.office-deck__god--center.office-deck__god--button {
     font-size: 0.8rem;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* ---- INTERACTION, CONTROLLED (owner amendment, voice
+   call 2026-12-14 ~11:40 CST): more of the deck answers
+   the hand — hover and press states that visibly respond,
+   numbers that settle in when their value changes — and
+   CONTROLLED is the binding word: steady, purposeful
+   motion, nothing jittering, nothing moving without a
+   reason; reduced motion stills the polish. */
+.office-deck__seat-door,
+.office-deck__cmdbar > button,
+.office-deck__god,
+.office-deck__opt,
+.office-deck__winrow {
+  transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+.office-deck__seat-door:hover,
+.office-deck__cmdbar > button:hover,
+.office-deck__god:hover,
+.office-deck__opt:hover,
+.office-deck__winrow:hover {
+  border-color: rgb(255 190 10 / 55%);
+  box-shadow: 0 0 0 1px rgb(255 190 10 / 18%), 0 2px 10px rgb(0 0 0 / 35%);
+}
+.office-deck__seat-door:active,
+.office-deck__cmdbar > button:active,
+.office-deck__god:active,
+.office-deck__opt:active {
+  transform: scale(0.98);
+}
+.office-deck__radar-num strong,
+.office-deck__radar-stat strong {
+  animation: office-deck-stat-in 320ms ease;
+}
+@keyframes office-deck-stat-in {
+  from { opacity: 0.25; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .office-deck__radar-blip { animation: none; }
+  .office-deck__radar-num strong,
+  .office-deck__radar-stat strong { animation: none; }
+  .office-deck__seat-door,
+  .office-deck__cmdbar > button,
+  .office-deck__god,
+  .office-deck__opt,
+  .office-deck__winrow { transition: none; }
+  .office-deck__seat-door:active,
+  .office-deck__cmdbar > button:active,
+  .office-deck__god:active,
+  .office-deck__opt:active { transform: none; }
 }

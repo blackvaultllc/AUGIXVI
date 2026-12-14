@@ -14,6 +14,7 @@ import {
 } from "./medallionPortraits";
 import { IGBO_ORDER_FIGURES, type IgboFigure } from "./igboOrder";
 import { IgboSymbol, hasIgboSymbol } from "./IgboSymbols";
+import { DeityFocusView, type DeityFocusAction } from "./DeityFocusView";
 import { AGAMOSS_PROFILE } from "./deities";
 import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
@@ -157,7 +158,6 @@ const SENSE_TEXT: Record<DeckSenseState, string> = {
   off: "OFF",
 };
 
-const CHART_BARS = 28;
 const TIMELINE_SAMPLES = 36;
 
 type TimelineSample = {
@@ -208,7 +208,7 @@ const ROSTER: Array<{
     id: "king-zero",
     sigil: "KZ",
     name: "King Zero",
-    role: "King of the system — the center of this deck, in balance with the order",
+    role: "King of the system — the center of this deck",
     state: "The Center",
     center: true,
   },
@@ -324,7 +324,6 @@ export function OfficeCommandDeck({
   stance,
   fps,
   particles,
-  level,
   sensors,
   warnings,
   aiOffline,
@@ -333,16 +332,12 @@ export function OfficeCommandDeck({
   camPerm,
   micPerm,
   brainAddress,
-  conversationOn,
   onOpenDevice,
   onOpenAgamoss,
   onOpenRoster,
   onOpenSentinel,
   onOpenEventLog,
   onOpenSettings,
-  onTalkOnly,
-  onToggleConversation,
-  onOpenHistory,
   onDirectGod,
   kingAvatarState,
   kingVoiceListening,
@@ -381,16 +376,12 @@ export function OfficeCommandDeck({
   camPerm: "granted" | "denied" | "prompt" | "unknown";
   micPerm: "granted" | "denied" | "prompt" | "unknown";
   brainAddress: string;
-  conversationOn: boolean;
   onOpenDevice: () => void;
   onOpenAgamoss: () => void;
   onOpenRoster: () => void;
   onOpenSentinel: () => void;
   onOpenEventLog: () => void;
   onOpenSettings: () => void;
-  onTalkOnly: () => void;
-  onToggleConversation: () => void;
-  onOpenHistory: () => void;
   /** Direct a god from their view — the stage's own roads. */
   onDirectGod?: (id: string, name: string) => void;
   /** The King's presence signals — the stage's own state,
@@ -446,20 +437,15 @@ export function OfficeCommandDeck({
     year: "numeric",
   });
 
-  // The voice chart: the stage's measured level, sampled five
-  // times a second — the voice's own recent past, as bars.
-  const levelRef = useRef(level);
-  levelRef.current = level;
-  const [bars, setBars] = useState<number[]>(() => Array(CHART_BARS).fill(0));
-  useEffect(() => {
-    const id = setInterval(() => {
-      setBars((current) => [
-        ...current.slice(1),
-        Math.max(0, Math.min(1, levelRef.current)),
-      ]);
-    }, 200);
-    return () => clearInterval(id);
-  }, []);
+  // THE VOICE CHART STANDS DOWN (owner orders, voice call
+  // 2026-12-14: one voice place, not three): the chart and
+  // the VOICE LEVEL meter that stood in these instruments
+  // duplicated the seat's bar — the bar is the one voice
+  // place, carrying the heard line and the speaking state.
+  // The stage still hands its measured level down (the
+  // `level` prop stands in the type as the stage's own
+  // reading); the deck no longer draws a second voice
+  // readout from it.
 
   // The status timeline: the core link, the cloud legs, and
   // the phone brain, sampled every two seconds — their real
@@ -630,28 +616,6 @@ export function OfficeCommandDeck({
 
   const instrumentsBody = (
     <>
-      <div className="office-deck__chart" role="img" aria-label="Voice level, recent">
-        {bars.map((v, i) => (
-          <span
-            key={i}
-            className="office-deck__chart-bar"
-            style={{ height: `${Math.max(4, Math.round(v * 100))}%` }}
-          />
-        ))}
-      </div>
-      <p className="office-deck__chart-label">VOICE — THE LAST SECONDS</p>
-      <div className="office-deck__meter">
-        <span className="office-deck__meter-label">VOICE LEVEL</span>
-        <span className="office-deck__track">
-          <span
-            className="office-deck__fill"
-            style={{ width: `${Math.round(Math.max(0, Math.min(1, level)) * 100)}%` }}
-          />
-        </span>
-        <span className="office-deck__meter-value">
-          {Math.round(Math.max(0, Math.min(1, level)) * 100)}%
-        </span>
-      </div>
       <div className="office-deck__meter">
         <span className="office-deck__meter-label">FRAME RATE</span>
         <span className="office-deck__track">
@@ -825,15 +789,15 @@ export function OfficeCommandDeck({
       <div className="office-deck__radar-nums">
         <div className="office-deck__radar-num">
           <span>Contacts</span>
-          <strong>{warnings.length}</strong>
+          <strong key={warnings.length}>{warnings.length}</strong>
         </div>
         <div className="office-deck__radar-num">
           <span>Sensors live</span>
-          <strong>{sensorsLive} of 3</strong>
+          <strong key={sensorsLive}>{sensorsLive} of 3</strong>
         </div>
         <div className="office-deck__radar-num">
           <span>Core link</span>
-          <strong>{coreNodeState}</strong>
+          <strong key={coreNodeState}>{coreNodeState}</strong>
         </div>
         <div className="office-deck__radar-num">
           <span>Sweep</span>
@@ -867,7 +831,7 @@ export function OfficeCommandDeck({
           ))}
         </ul>
       ) : (
-        <p className="office-deck__calm">IN BALANCE — no standing flags on this stage.</p>
+        <p className="office-deck__calm">ALL QUIET — no standing flags on this stage.</p>
       )}
       <div className="office-deck__sensors">
         <span className={`office-deck__sensor${sensors?.camera ? " is-on" : ""}`}>CAM</span>
@@ -958,6 +922,48 @@ export function OfficeCommandDeck({
       {radarBody}
     </>
   );
+
+  /* THE FOCUS ACTIONS (owner order, voice call 2026-12-14):
+     a symbol's working controls, mapped ONLY from the
+     system's real ability inventory — the deck's own
+     openers, nothing invented. An ability with no real
+     function behind it stands in the view as information
+     (the record lines), never as a button. Chukwu and the
+     presences carry no controls at all: the Source is
+     named, not operated, and the presences are presences. */
+  const focusActionsFor = (id: string): DeityFocusAction[] => {
+    const act = (label: string, sub: string, fn?: () => void): DeityFocusAction[] =>
+      fn ? [{ label, sub, onClick: () => { setCenterGodId(null); fn(); } }] : [];
+    switch (id) {
+      case "ala":
+        return act("Open the Study Library", "Keeper of omenala — the law of the land stands in his study", onOpenBodyRepair);
+      case "amadioha":
+        return [
+          ...act("Open Agamoss Security", "The watch at the gate — thunder over the door", onOpenAgamoss),
+          ...act("Open the Event Log", "The swift judgment — the door's own record", onOpenEventLog),
+        ];
+      case "anyanwu":
+        return act("Open Display & Link", "The sun sees across the land — the display and its links", () => setDisplayOpen(true));
+      case "ikenga":
+        return act("Open This Device", "Personal power at work — what this machine carries", onOpenDevice);
+      case "agamoss":
+        return act("Open Agamoss Security", "His own post — the capability map and the watch", onOpenAgamoss);
+      case "king-zero":
+        return [
+          ...act("This Device", "What Augie understands", onOpenDevice),
+          ...act("Display & Link", "The display and its links", () => setDisplayOpen(true)),
+          ...act("Agamoss Security", "The watch at the gate", onOpenAgamoss),
+          ...act("Construct Roster", "The order, standing in its window", onOpenRoster),
+          ...act("Sentinel Unit", "The sentinel's post", onOpenSentinel),
+          ...act("Event Log", "The door's record", onOpenEventLog),
+          ...act("Notifications", "His box", onOpenNotifications),
+          ...act("Settings", "The construct's settings", onOpenSettings),
+        ];
+      default:
+        return [];
+    }
+  };
+  const DIRECTABLE = new Set(["ala", "amadioha", "anyanwu", "idemili", "agwu", "ikenga", "agamoss", "king-zero"]);
 
   return (
     <div className="office-deck-page">
@@ -1111,7 +1117,7 @@ export function OfficeCommandDeck({
                 <span className="office-deck__sigil">CI</span>
                 <span>
                   Cleaner Intelligence
-                  <span className="office-deck__opt-sub">K30&rsquo;s desk, in its window</span>
+                  <span className="office-deck__opt-sub">His cleaner desk, in its window</span>
                 </span>
               </button>
               {onOpenBodyRepair && (
@@ -1147,14 +1153,54 @@ export function OfficeCommandDeck({
               desktop console only. */}
           {tilesBlock}
           {!locked && (
-          <section className="office-deck__panel office-deck__panel--cleaner" aria-label="Cleaner intelligence — the findings the cleaner feeds to K30">
+          <section className="office-deck__panel office-deck__panel--cleaner" aria-label="Cleaner intelligence — the findings the cleaner feeds to his desk">
             <h2 className="office-deck__heading">
               Cleaner Intelligence{" "}
-              <span className="office-deck__heading-right">K30&rsquo;S DESK · CONSENTED FINDINGS ONLY</span>
+              <span className="office-deck__heading-right">HIS CLEANER DESK · CONSENTED FINDINGS ONLY</span>
             </h2>
             {cleanerBody}
           </section>
           )}
+          <section className="office-deck__panel" aria-label="Cleaner Link Monitor — the device cleaner link program">
+            <h2 className="office-deck__heading">
+              Cleaner Link Monitor <span className="office-deck__heading-right">THE LINK PROGRAM</span>
+            </h2>
+            <p className="office-deck__note">
+              His monitoring seat for the device cleaner links — the consent based scans
+              that go out from the IEM site. Every number here is real, or it does not stand.
+            </p>
+            <div className="office-deck__radar-stats" role="group" aria-label="Cleaner link numbers">
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Invites sent</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Links opened</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Scans run</span>
+                <strong>0</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Harmful findings</span>
+                <strong key={cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "down"}>{cleanerIntelRead ? (cleanerFindings?.length ?? 0) : "STORE DID NOT ANSWER"}</strong>
+              </div>
+              <div className="office-deck__radar-stat">
+                <span className="office-deck__radar-stat-label">Client decisions</span>
+                <strong>0</strong>
+              </div>
+            </div>
+            <p className="office-deck__note">
+              THE LINK FLOW DOES NOT STAND YET — the desk and the consent store stand in
+              the IEM office, and no invites have been sent, so the flow counts stand at
+              zero, honestly. When the flow stands, every number here reads from the
+              Cleaner Results store itself. The harmful count reads the consented
+              findings this copy holds — the same store the Cleaner Intelligence panel
+              above reads.
+            </p>
+          </section>
+
           {!locked && (
           <section className="office-deck__panel office-deck__panel--library" aria-label="Body Repair Library — his study library of the body">
             <h2 className="office-deck__heading">
@@ -1226,136 +1272,6 @@ export function OfficeCommandDeck({
                 the seat again — since his ruling of
                 2026-12-14 the seat is the center's standing
                 default, the deck's one figure. */}
-            {centerView && centerGodId && (
-              <div
-                className="office-deck__godview"
-                role="dialog"
-                aria-label={`${centerView.name} — their post in the system`}
-              >
-                {/* THE WAY BACK (owner ruling 2026-12-11
-                    ~11:27 CST): from any god's screen, HIS
-                    OWN SEAT is the return to default — the
-                    King Zero mini at the view's left IS the
-                    control, plain and labeled with his seat
-                    name: the whole seat is one button, named
-                    for K30, and pressing it lands the center
-                    on the King again. No guessing. */}
-                <button
-                  type="button"
-                  className="office-deck__godview-king"
-                  onClick={() => setCenterGodId(null)}
-                  aria-label="Return to the King — his seat, K30"
-                >
-                  <img src={CHUKWU_SYMBOL_SRC} alt="" draggable={false} />
-                  <span className="office-deck__godview-king-name">KING ZERO</span>
-                  <span className="office-deck__godview-king-line">The King stands with you</span>
-                  <span className="office-deck__godview-return">Return to the King · K30</span>
-                </button>
-                <div className="office-deck__godview-main">
-                  {centerGodId === "agamoss" ? (
-                    /* AGAMOSS MOVES (owner order 2026-12-14):
-                       in his own area the serpent is not a
-                       clip — he slithers, live, on a fixed
-                       stage inside this view: the living
-                       serpent drawn from his approved
-                       black-and-white design, cybernetic
-                       plating and circuit traces over it,
-                       sensor eyes lit. The stage is a fixed
-                       frame; his motion is transform-only
-                       inside it, so nothing on the deck
-                       shifts while he travels his post. */
-                    <div className="office-deck__godview-serpent">
-                      <AgamossSerpent />
-                    </div>
-                  ) : hasIgboSymbol(centerGodId) ? (
-                    /* SYMBOLS, NOT PICTURES (owner order
-                       2026-12-14): in their own view the
-                       Alusi and Ikenga stand by their
-                       emblems, drawn in gold in the frame —
-                       never the generated faces, which stand
-                       in the record unrendered. */
-                    <IgboSymbol
-                      id={centerGodId}
-                      className="office-deck__godview-portrait office-deck__godview-symbol"
-                    />
-                  ) : centerView.anim ? (
-                    centerView.anim.endsWith(".mp4") ? (
-                      <video
-                        className="office-deck__godview-portrait"
-                        src={centerView.anim}
-                        muted
-                        loop
-                        playsInline
-                        autoPlay
-                        aria-label={`${centerView.name} — animated, from their own portrait`}
-                      />
-                    ) : (
-                      <img
-                        className="office-deck__godview-portrait"
-                        src={centerView.anim}
-                        alt=""
-                        draggable={false}
-                      />
-                    )
-                  ) : (
-                    centerView.portrait && (
-                      <img
-                        className="office-deck__godview-portrait"
-                        src={centerView.portrait}
-                        alt=""
-                        draggable={false}
-                      />
-                    )
-                  )}
-                  <h3 className="office-deck__godview-name">{centerView.name}</h3>
-                  <p className="office-deck__godview-job">{centerView.job}</p>
-                  <p className="office-deck__godview-detail">{centerView.detail}</p>
-                  <div className="office-deck__rows">
-                    <div className="office-deck__row">
-                      <span className="office-deck__row-label">AT WORK</span>
-                      <span className="office-deck__row-value">{centerView.state}</span>
-                      <span className="office-deck__row-note">
-                        Their standing post — the construct holds no live task feed for them, and the deck does not invent one.
-                      </span>
-                    </div>
-                    <div className="office-deck__row">
-                      <span className="office-deck__row-label">NEEDS</span>
-                      <span className="office-deck__row-value">NOTHING ON RECORD</span>
-                      <span className="office-deck__row-note">
-                        No standing ask from them stands in the record. His word reaches them
-                        from the bar.
-                      </span>
-                    </div>
-                  </div>
-                  {centerView.abilities && centerView.abilities.length > 0 && (
-                    <>
-                      <h4 className="office-deck__subheading">Abilities standing under them</h4>
-                      <ul className="office-deck__ability-list">
-                        {centerView.abilities.map((ability) => (
-                          <li key={ability}>{ability}</li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="office-deck__opt office-deck__opt--inline"
-                    onClick={() => {
-                      onDirectGod?.(centerGodId, centerView.name);
-                      setCenterGodId(null);
-                    }}
-                  >
-                    <span className="office-deck__sigil">→</span>
-                    <span>
-                      Direct {centerView.name}
-                      <span className="office-deck__opt-sub">
-                        Through the bar — the house&rsquo;s own road
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
             {/* THE SEAT'S BOX (owner order, voice call
                 2026-12-14): the description that stood
                 under the seat — "The speaking seat stands
@@ -1371,25 +1287,17 @@ export function OfficeCommandDeck({
                 seat figure itself stands as approved: the
                 hooded robe, the staff, the symbol. */}
             {!locked && (
-            <div className="office-deck__seat-box" role="group" aria-label="The seat's box — talk controls and the deck's doors">
-              <button type="button" className="office-deck__seat-door" onClick={onTalkOnly}>
-                Talk Only
-              </button>
-              <button
-                type="button"
-                className="office-deck__seat-door"
-                aria-pressed={conversationOn}
-                onClick={onToggleConversation}
-              >
-                Conversation {conversationOn ? "· On" : "· Off"}
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenHistory}>
-                History
-              </button>
-              <span className="office-deck__seat-box-sep" aria-hidden="true" />
-              <button type="button" className="office-deck__seat-door" onClick={onOpenDevice}>
-                This Device
-              </button>
+            <div className="office-deck__seat-box" role="group" aria-label="The seat's box — the deck's doors">
+              {/* THE MODE CONTROLS STAND DOWN FROM THE DECK
+                  FACE (owner order, voice call 2026-12-14
+                  ~10:31): Talk only, Conversation, History,
+                  and This device no longer stand here or in
+                  the command bar — they stand in ONE proper
+                  place, the stage's menu (its Deck controls
+                  group), where he goes and looks at them
+                  when he wants them. The doors stay: they
+                  are the deck's windows, each opening in
+                  its own box. */}
               <button type="button" className="office-deck__seat-door" onClick={() => setDisplayOpen(true)}>
                 Display &amp; Link
               </button>
@@ -1413,6 +1321,41 @@ export function OfficeCommandDeck({
               </button>
             </div>
             )}
+          </section>
+
+          {/* CONSOLIDATION (owner live order, voice call
+              2026-12-14: no dead ground on the deck): the
+              centre column carried the seat and its box and
+              then ~540px of void beneath them, while the
+              right rail stacked three panels deep. His
+              Notifications and the Grid-Down readiness —
+              real panels with real content — take the
+              centre ground under the seat's box. The right
+              rail keeps the full roster, standing tall as
+              the order stands. */}
+          <section className="office-deck__panel" aria-label="Notifications — his box">
+            <h2 className="office-deck__heading">
+              Notifications <span className="office-deck__heading-right">HIS BOX</span>
+            </h2>
+            <p className="office-deck__note">
+              His notifications stand in their own window — the house&rsquo;s announcements and
+              alerts, as they are written. Nothing is summarized into this panel that the window
+              does not hold.
+            </p>
+            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
+              <span className="office-deck__sigil">NT</span>
+              <span>
+                Open the Box
+                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
+              </span>
+            </button>
+          </section>
+
+          <section className="office-deck__panel" aria-label="Grid-down readiness">
+            <h2 className="office-deck__heading">
+              Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
+            </h2>
+            {readinessBlock}
           </section>
 
           {/* THE LOCK NOTE STANDS DOWN (owner order
@@ -1449,7 +1392,11 @@ export function OfficeCommandDeck({
                       <IgboSymbol id={god.id} className="office-deck__god-img office-deck__god-symbol" />
                     ) : god.id && DECK_GOD_PORTRAITS[god.id] ? (
                       <img
-                        className="office-deck__god-img"
+                        className={
+                          god.id === "king-zero"
+                            ? `office-deck__god-img king-emblem-animated${kingSpeaking ? " is-speaking" : ""}`
+                            : "office-deck__god-img"
+                        }
                         src={DECK_GOD_PORTRAITS[god.id]}
                         alt=""
                         draggable={false}
@@ -1500,30 +1447,9 @@ export function OfficeCommandDeck({
             </div>
           </section>
 
-          <section className="office-deck__panel" aria-label="Notifications — his box">
-            <h2 className="office-deck__heading">
-              Notifications <span className="office-deck__heading-right">HIS BOX</span>
-            </h2>
-            <p className="office-deck__note">
-              His notifications stand in their own window — the house&rsquo;s announcements and
-              alerts, as they are written. Nothing is summarized into this panel that the window
-              does not hold.
-            </p>
-            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
-              <span className="office-deck__sigil">NT</span>
-              <span>
-                Open the Box
-                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
-              </span>
-            </button>
-          </section>
 
-          <section className="office-deck__panel" aria-label="Grid-down readiness">
-            <h2 className="office-deck__heading">
-              Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
-            </h2>
-            {readinessBlock}
-          </section>
+
+
         </div>
         )}
       </div>
@@ -1574,20 +1500,11 @@ export function OfficeCommandDeck({
 
       {!locked && (
       <div className="office-deck__cmdbar" role="group" aria-label="Deck commands">
-        <button type="button" className="office-deck__cmd" onClick={onTalkOnly}>
-          Talk Only
-        </button>
-        <button
-          type="button"
-          className="office-deck__cmd"
-          aria-pressed={conversationOn}
-          onClick={onToggleConversation}
-        >
-          Conversation {conversationOn ? "· On" : "· Off"}
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={onOpenHistory}>
-          History
-        </button>
+        {/* Talk only, Conversation, and History stood here
+            until his order of 2026-12-14 ~10:31 — they stand
+            in the stage's menu now, in its Deck controls
+            group. The Event Log and the Lock are the deck's
+            own commands and stay. */}
         <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
           Event Log
         </button>
@@ -1602,6 +1519,77 @@ export function OfficeCommandDeck({
       <div className="office-deck__footline">
         King Zero Command Deck · Real readings from the construct only · Nothing simulated
       </div>
+      )}
+
+      {/* THE FOCUS VIEW (owner order, voice call 2026-12-14):
+          a symbol clicked in the roster opens PRIMARILY IN
+          THE MIDDLE OF THE SCREEN — the symbol large at the
+          center, its own Matrix running behind it, what it
+          can do as working controls where a real function
+          stands behind the name, and the rest as information
+          in the record. The King stands at its left, smaller,
+          his emblem animated — the way back, as he stands
+          everywhere. */}
+      {centerView && centerGodId && (
+        <DeityFocusView
+          name={centerView.name}
+          job={centerView.job}
+          detail={centerView.detail}
+          symbolId={centerGodId}
+          emblemSrc={centerGodId === "king-zero" ? KING_EMBLEM_SRC : null}
+          emblemAlt={centerGodId === "king-zero" ? "King Zero — his emblem, the symbol only" : undefined}
+          visual={
+            centerGodId === "agamoss" ? (
+              <div className="deity-focus__serpent">
+                <AgamossSerpent />
+              </div>
+            ) : undefined
+          }
+          stateRows={
+            <div className="office-deck__rows">
+              <div className="office-deck__row">
+                <span className="office-deck__row-label">AT WORK</span>
+                <span className="office-deck__row-value">{centerView.state}</span>
+                <span className="office-deck__row-note">
+                  Their standing post — the construct holds no live task feed for them, and the deck does not invent one.
+                </span>
+              </div>
+              <div className="office-deck__row">
+                <span className="office-deck__row-label">NEEDS</span>
+                <span className="office-deck__row-value">NOTHING ON RECORD</span>
+                <span className="office-deck__row-note">
+                  No standing ask from them stands in the record. His word reaches them from the bar.
+                </span>
+              </div>
+            </div>
+          }
+          infoLines={
+            centerGodId === "chukwu"
+              ? [
+                  "No controls stand under the Source — he is named, not operated.",
+                  ...(centerView.abilities ?? []),
+                ]
+              : (centerView.abilities ?? [])
+          }
+          actions={focusActionsFor(centerGodId)}
+          direct={
+            DIRECTABLE.has(centerGodId)
+              ? {
+                  label: `Direct ${centerView.name}`,
+                  sub: "Through the bar — the house's own road",
+                  onClick: () => {
+                    onDirectGod?.(centerGodId, centerView.name);
+                    setCenterGodId(null);
+                  },
+                }
+              : null
+          }
+          kingEmblemSrc={KING_EMBLEM_SRC}
+          kingSpeaking={kingSpeaking}
+          onReturnKing={centerGodId !== "king-zero" ? () => setCenterGodId(null) : undefined}
+          onClose={() => setCenterGodId(null)}
+          closeLabel="Return to the Seat"
+        />
       )}
 
       {/* THE MINI-OSIRIS DOCK (his fix #1): he stays with the

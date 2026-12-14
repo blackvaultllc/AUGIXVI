@@ -35,9 +35,10 @@
  * no longer rendered. Nothing is deleted.
  */
 
-export type IgboSymbolId = "ala" | "amadioha" | "anyanwu" | "idemili" | "agwu" | "ikenga";
+export type IgboSymbolId = "chukwu" | "ala" | "amadioha" | "anyanwu" | "idemili" | "agwu" | "ikenga";
 
 export const IGBO_SYMBOL_IDS: ReadonlySet<string> = new Set([
+  "chukwu",
   "ala",
   "amadioha",
   "anyanwu",
@@ -54,6 +55,29 @@ const GOLD = "#d9a92c";
 const GOLD_LIGHT = "#f5d67b";
 const RAM_WHITE = "#f3ead2";
 const THUNDER_RED = "#ff2d2d";
+
+function ChukwuEmblem() {
+  return (
+    <>
+      {/* NZU — the white chalk of prayer (owner order, voice
+          call 2026-12-14: CHUKWU HAS NO PICTURE, anywhere,
+          ever — name and symbol only). The record carries
+          him by the kola and the chalk; his emblem is the
+          chalk itself: four strokes drawn down, the lines
+          of peace, purity, welcome, and protection, over
+          the shallow chalk arc. Drawn lines, not a picture —
+          the generated radiant image that stood for him
+          stands down on every surface; its file stays in
+          the record, unrendered. */}
+      <path d="M32 16v36" stroke={RAM_WHITE} strokeWidth={4.4} strokeLinecap="round" fill="none" />
+      <path d="M44 12v44" stroke={RAM_WHITE} strokeWidth={4.4} strokeLinecap="round" fill="none" />
+      <path d="M56 12v44" stroke={RAM_WHITE} strokeWidth={4.4} strokeLinecap="round" fill="none" />
+      <path d="M68 16v36" stroke={RAM_WHITE} strokeWidth={4.4} strokeLinecap="round" fill="none" />
+      <path d="M18 70q32 13 64 0" stroke={RAM_WHITE} strokeWidth={3.6} strokeLinecap="round" fill="none" opacity={0.85} />
+      <circle cx="50" cy="90" r="3" fill={GOLD} stroke="none" />
+    </>
+  );
+}
 
 function AlaEmblem() {
   return (
@@ -186,6 +210,7 @@ function IkengaEmblem() {
 }
 
 const EMBLEMS: Record<IgboSymbolId, () => React.ReactNode> = {
+  chukwu: ChukwuEmblem,
   ala: AlaEmblem,
   amadioha: AmadiohaEmblem,
   anyanwu: AnyanwuEmblem,
@@ -195,6 +220,7 @@ const EMBLEMS: Record<IgboSymbolId, () => React.ReactNode> = {
 };
 
 const EMBLEM_NAMES: Record<IgboSymbolId, string> = {
+  chukwu: "Chukwu — symbol: the chalk lines, nzu; he has no picture",
   ala: "Ala — symbol: the crescent moon and the python",
   amadioha: "Amadioha — symbol: the white ram and the thunderbolt",
   anyanwu: "Anyanwu — symbol: the sun",

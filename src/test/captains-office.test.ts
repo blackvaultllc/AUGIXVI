@@ -41,7 +41,7 @@ describe("the knock — derived from real standing records only", () => {
     const knocks = officeKnocks(reading({ active: true, sectorAlertsWaiting: 1 }));
     expect(knocks).toHaveLength(1);
     expect(knocks[0]?.god).toBe("montu");
-    expect(knocks[0]?.godName).toBe("Montu");
+    expect(knocks[0]?.godName).toBe("Amadioha");
     expect(knocks[0]?.reason).toContain("Sector Watch");
     expect(knocks[0]?.reason).toContain("one security event");
   });
@@ -82,13 +82,13 @@ describe("the knock arrives as a notification (owner refinement 2026-11-27)", ()
     expect(knock).toBeDefined();
     const line = officeKnockNotification(knock!);
     expect(line).toBe(
-      "Montu would like to speak with you — emergency: Sector Watch: one security event is waiting, not yet acknowledged.",
+      "Amadioha would like to speak with you — emergency: Sector Watch: one security event is waiting, not yet acknowledged.",
     );
   });
 
   it("a Sound Watch knock carries its own reason, same form", () => {
     const knock = officeKnocks(reading({ active: true, soundAlertsWaiting: 2 }))[0];
-    expect(officeKnockNotification(knock!)).toContain("Montu would like to speak with you");
+    expect(officeKnockNotification(knock!)).toContain("Amadioha would like to speak with you");
     expect(officeKnockNotification(knock!)).toContain("Sound Watch");
   });
 });

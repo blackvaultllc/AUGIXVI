@@ -104,6 +104,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { AugiePresence } from "./AugiePresence";
+import { KING_EMBLEM_SRC } from "./medallionPortraits";
 import type { EarState } from "./localEar";
 import { registerPanel } from "./presentation";
 import { CommandsDocument } from "./CommandBox";
@@ -167,6 +168,7 @@ export function OsirisSeatMedallion({
   onMenuControls,
   menuTools,
   toolsOpen,
+  centerEmblem = false,
   onToolsOpenChange,
   heardLive,
   onOpenHistory,
@@ -265,6 +267,20 @@ export function OsirisSeatMedallion({
    *  opened through the registered ledger control alone. */
   toolsOpen?: boolean;
   onToolsOpenChange?: (open: boolean) => void;
+  /** THE EMBLEM AT THE CENTRE OF THE DECK (owner order,
+   *  voice call 2026-12-14 — his own words: "the middle
+   *  symbol is not the one that's supposed to be yet"):
+   *  when this seat stands inside the Office Command
+   *  Deck, the middle carries HIS emblem — the gold sun,
+   *  the black wings tipped in gold with deep red beneath,
+   *  the cube beneath, in the gold ring, ANIMATED — and
+   *  no face stands in the middle. The seat still speaks
+   *  from here: the bar below is untouched, and the
+   *  emblem's glow strengthens while the seat speaks (the
+   *  is-speaking dress). On the standalone stage the
+   *  speaking presence stands as it always has — this
+   *  prop is the deck's standing only. */
+  centerEmblem?: boolean;
   /** NO LINE PROP STANDS HERE ANYMORE (owner order, voice
    *  call 2026-12-09 ~13:05 CST — the voice-first law): her
    *  latest response is never handed to this seat as text.
@@ -706,7 +722,7 @@ export function OsirisSeatMedallion({
   // (unit tests, other hosts) it renders in place, unchanged.
   const menuStack = (
     <div className="osiris-medallion__menu-stack" ref={menuStackRef}>
-      <div className="osiris-medallion__menu" role="menu" aria-label="Osiris's keys">
+      <div className="osiris-medallion__menu" role="menu" aria-label="The Seat's keys">
         <button
           type="button"
           className="osiris-medallion__key"
@@ -985,8 +1001,8 @@ export function OsirisSeatMedallion({
         className="osiris-medallion__face"
         role="button"
         tabIndex={0}
-        aria-label="Talk to Osiris — turn the chat to him"
-        title="Osiris — tap to turn the chat to him"
+        aria-label="Talk to the Seat — turn the chat to the Seat"
+        title="The Seat — tap to turn the chat to the Seat"
         onClick={tapFace}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -995,14 +1011,23 @@ export function OsirisSeatMedallion({
           }
         }}
       >
-        <AugiePresence
-          ready={ready}
-          avatarState={avatarState}
-          voiceListening={voiceListening}
-          acting={acting}
-          captioned={false}
-          bridge={bridge}
-        />
+        {centerEmblem ? (
+          <img
+            className={`osiris-medallion__emblem king-emblem-animated${speaking ? " is-speaking" : ""}`}
+            src={KING_EMBLEM_SRC}
+            alt="King Zero — his emblem: the gold sun, the black wings, the cube, in the gold ring"
+            draggable={false}
+          />
+        ) : (
+          <AugiePresence
+            ready={ready}
+            avatarState={avatarState}
+            voiceListening={voiceListening}
+            acting={acting}
+            captioned={false}
+            bridge={bridge}
+          />
+        )}
       </div>
       {/* NO NAME PLATE STANDS IN HIS SEAT (his version's
           treatment, restored 2026-12-09): the stage plate

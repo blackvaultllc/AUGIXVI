@@ -74,16 +74,12 @@ function renderDeck(overrides: Partial<DeckProps> = {}) {
     earsState: "live",
     camPerm: "granted",
     micPerm: "granted",
-    conversationOn: true,
     onOpenDevice: () => {},
     onOpenAgamoss: () => {},
     onOpenRoster: () => {},
     onOpenSentinel: () => {},
     onOpenEventLog: () => {},
     onOpenSettings: () => {},
-    onTalkOnly: () => {},
-    onToggleConversation: () => {},
-    onOpenHistory: () => {},
     onOpenNotifications: () => {},
     kingAvatarState: "IDLE",
     kingVoiceListening: false,
@@ -133,19 +129,26 @@ describe("the deck — his landing", () => {
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
     expect(screen.getByText("The Speaking Seat · The Symbol Form")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
-    // THE SEAT'S BOX (owner order, voice call 2026-12-14):
+    // THE SEAT'S BOX (owner orders, voice call 2026-12-14):
     // the description that stood under the seat is moved
     // out of the way — it stands nowhere on this page —
-    // and the seat's panel carries his talk controls and
-    // the deck's doors instead, each one tap opening its
-    // window from the seat's own box.
+    // and the seat's panel carries the deck's doors, each
+    // one tap opening its window from the seat's own box.
+    // The mode controls (Talk Only, Conversation, History,
+    // This Device) stood here and in the command bar until
+    // his order of ~10:31 the same day: they stand in ONE
+    // proper place now, the stage's menu — not on the
+    // deck's face, and not in this box.
     expect(screen.queryByText(/The speaking seat stands re-formed by his word/)).toBeNull();
     const seatBox = screen.getByRole("group", { name: /The seat's box/ });
     expect(seatBox).toBeTruthy();
-    for (const label of ["Talk Only", "History", "This Device", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
-      expect(seatBox.querySelectorAll("button").length).toBeGreaterThan(0);
+    for (const label of ["Display & Link", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
       expect(seatBox.textContent).toContain(label);
     }
+    for (const gone of ["Talk Only", "History", "This Device"]) {
+      expect(seatBox.textContent).not.toContain(gone);
+    }
+    expect(seatBox.textContent).not.toMatch(/Conversation/);
     // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
     // pill names the current mode from the stance.
     expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
@@ -201,7 +204,7 @@ describe("the deck — his landing", () => {
 
   it("reads the radar IN BALANCE when clear, and stands a handed warning as a flag", () => {
     const { unmount } = renderDeck();
-    expect(screen.getByText(/IN BALANCE — no standing flags/)).toBeTruthy();
+    expect(screen.getByText(/ALL QUIET — no standing flags/)).toBeTruthy();
     unmount();
     renderDeck({ warnings: ["CORE: NOT CONFIGURED — the home core is not linked from this copy."] });
     expect(screen.getByText(/CORE: NOT CONFIGURED/)).toBeTruthy();
@@ -228,18 +231,20 @@ describe("god switching — the King's center, visited", () => {
     expect(screen.queryByRole("button", { name: /Return to the King/ })).toBeNull();
   });
 
-  it("clicking a god opens their view — the King smaller at its left — and Return lands on the King", () => {
-    renderDeck();
+  it("clicking a god opens the FOCUS view — the symbol at the centre, the King smaller at its left — and Return lands on the seat (owner order 2026-12-14)", () => {
+    const { container } = renderDeck();
     fireEvent.click(screen.getByRole("button", { name: /keeper of morality and law/ }));
-    // THE WAY BACK (ruling 2026-12-11 ~11:27 CST): his own
-    // seat is the return control — one button, labeled
-    // with his seat name K30.
-    const wayBack = screen.getByRole("button", { name: /Return to the King — his seat, K30/ });
+    // THE FOCUS (owner order, voice call 2026-12-14): the
+    // symbol opens in the middle of the screen, its own
+    // Matrix behind it — and the way back is the King at
+    // its left, his emblem standing there.
+    const wayBack = screen.getByRole("button", { name: /Return to the King — his seat/ });
     expect(wayBack).toBeTruthy();
     expect(screen.getByText("The King stands with you")).toBeTruthy();
     expect(screen.getByText("NOTHING ON RECORD")).toBeTruthy();
+    expect(container.querySelector(".deity-focus")).toBeTruthy();
     fireEvent.click(wayBack);
-    expect(screen.queryByRole("button", { name: /Return to the King/ })).toBeNull();
+    expect(container.querySelector(".deity-focus")).toBeNull();
   });
 
   it("Agamoss's view carries his form as the King ruled it", () => {
@@ -289,7 +294,7 @@ describe("the King Zero speaker binding", () => {
     const directive = kingZeroSpeakerDirective();
     expect(directive).toContain("King Zero");
     expect(directive).toContain("Triple Zero");
-    expect(directive).toContain("in balance with");
+    expect(directive).toContain("stand as one of the order");
     expect(directive).toContain("God stands first above all");
     expect(directive).toContain('"I am Osiris"');
     expect(directive).toContain("never as King Zero");
@@ -373,19 +378,21 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
 
   it("every god on the roster carries their mark — SYMBOLS, not pictures, for the Alusi (owner order 2026-12-14) — and a Notifications door stands", () => {
     const { container } = renderDeck();
-    // The King's symbol, Chukwu's symbol, and Agamoss's
-    // own image still render as pictures — three. The
+    // The King's emblem and Agamoss's own image render
+    // as pictures — two. Chukwu carries a DRAWN symbol
+    // now (owner order 2026-12-14: NO PICTURE for him,
+    // anywhere, ever — the chalk lines, nzu), and the
     // Alusi and Ikenga (Ala, Amadioha, Anyanwu, Idemili,
-    // Agwu, Ikenga) carry their drawn EMBLEMS — six gold
-    // line symbols in the same frames; their generated
+    // Agwu, Ikenga) carry their drawn EMBLEMS — seven
+    // drawn symbols in the same frames; the generated
     // face portraits stand in the record, unrendered.
     // The presences (the chi, the ndichie) carry neither
     // — no faces are invented for them.
     const imgs = container.querySelectorAll("img.office-deck__god-img");
-    expect(imgs.length).toBe(3);
+    expect(imgs.length).toBe(2);
     const emblems = container.querySelectorAll(".office-deck__god-symbol");
-    expect(emblems.length).toBe(6);
-    for (const id of ["ala", "amadioha", "anyanwu", "idemili", "agwu", "ikenga"]) {
+    expect(emblems.length).toBe(7);
+    for (const id of ["chukwu", "ala", "amadioha", "anyanwu", "idemili", "agwu", "ikenga"]) {
       expect(container.querySelector(`[data-igbo-symbol="${id}"]`)).toBeTruthy();
     }
     expect(screen.getAllByRole("button", { name: /Notifications/ }).length).toBeGreaterThan(0);
@@ -665,7 +672,7 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     const panel = container.querySelector('[aria-label="Radar — the security sweep picture"]');
     expect(panel?.querySelector(".office-deck__radar")).toBeTruthy();
     expect(panel?.querySelector(".office-deck__radar-flex")).toBeTruthy();
-    expect(panel?.textContent).toContain("IN BALANCE — no standing flags on this stage.");
+    expect(panel?.textContent).toContain("ALL QUIET — no standing flags on this stage.");
     // THE RADAR CARRIES NUMBERS (his word, the same call):
     // the purpose is stated on the panel, and the numbers
     // are the panel's real readings — the contacts are the

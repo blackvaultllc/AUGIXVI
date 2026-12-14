@@ -95,6 +95,16 @@ const IDLE_SNAPSHOT: HearingSnapshot = { state: "idle", supported: true, lastErr
  * No speaker named — the seat's holder, Osiris, a man's
  * voice: HIS.
  */
+/** The seat's bound neural voice (edgeTts.server's
+ *  binding for the seat). The say-road readout presents
+ *  the seat's picks by the seat's standing name — the
+ *  Reformation's presentation (owner order, voice call
+ *  2026-12-14): the endpoint's personal name ("Ryan")
+ *  no longer stands beside the seat. The mechanism — the
+ *  voice itself — is untouched; only its presented label
+ *  follows the order. */
+const SEAT_SAY_VOICE = "en-GB-RyanNeural";
+
 export function seatVoicePossessive(speakerGodId?: string | null): "His" | "Her" {
   if (speakerGodId === "maat") return "Her";
   const spec = godVoiceSpec(speakerGodId ?? "osiris");
@@ -302,7 +312,7 @@ export function VoiceStatusCluster({
               }
             >
               {route.kind === "say"
-                ? `Say road · ${route.label} (neural)`
+                ? `Say road · ${route.voice === SEAT_SAY_VOICE ? "The Seat" : route.label} (neural)`
                 : route.name
                   ? `Phone engine · ${route.name} · ${speechVoiceTierWord(route.tier ?? 1)}`
                   : `engine default · ${route.offered} offered`}

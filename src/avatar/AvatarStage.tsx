@@ -36,6 +36,7 @@ import {
   Ear,
   Expand,
   Eye,
+  EyeOff,
   FlaskConical,
   Gamepad2,
   GraduationCap,
@@ -43,10 +44,12 @@ import {
   Hammer,
   Hexagon,
   History,
+  MessageSquare,
   Hourglass,
   Image as ImageIcon,
   LandPlot,
   Map as MapIcon,
+  MonitorSmartphone,
   Network,
   Laptop,
   LayoutGrid,
@@ -438,7 +441,6 @@ import { createVoiceProvider, type VoiceProvider } from "./voice";
 import { StageCameraSession } from "./stageCamera";
 import { describeStageFrame } from "./stageVision.server";
 import { stageStatusLabel } from "./voiceHearing";
-import { VoiceIndicator } from "./VoiceIndicator";
 import { VoiceStatusCluster } from "./VoiceStatusCluster";
 import { StageDeckFrame } from "./StageDeckFrame";
 import { VoiceCalibrationPanel } from "./VoiceCalibrationPanel";
@@ -6231,6 +6233,27 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // (quickMenuSections, next below).
   const quickMenuGroups: { label: string; rows: { icon: LucideIcon; label: string; open: () => void }[] }[] = [
     {
+      // THE DECK CONTROLS (owner order, voice call
+      // 2026-12-14 ~10:31): the mode controls that stood
+      // scattered on the deck's face — in the seat's box
+      // AND in the bottom command row AND among the
+      // doors — stand HERE, in one proper place, where he
+      // goes and looks at them when he wants them. The
+      // menu is one button, closed by default, covering
+      // nothing while closed.
+      label: "Deck controls",
+      rows: [
+        { icon: EyeOff, label: "Talk only", open: enterTalkOnly },
+        {
+          icon: MessageSquare,
+          label: conversationOn ? "Conversation — on (tap to end)" : "Conversation — off (tap to start)",
+          open: () => setConversationMode(!conversationOn),
+        },
+        { icon: History, label: "History", open: () => setHistoryOpen(true) },
+        { icon: MonitorSmartphone, label: "This device", open: () => setDevicesOpen(true) },
+      ],
+    },
+    {
       label: "Worlds & building",
       rows: [
         { icon: Hammer, label: "Environment Builder", open: () => setBuilderOpen((open) => !open) },
@@ -7624,15 +7647,13 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onOpenMenu={() => chatWindowControlsRef.current?.toggleMenu()}
               onMinimizeWindow={() => chatControlsRef.current?.minimize()}
               heardLive={heardLive}
-              onOpenHistory={() => setHistoryOpen(true)}
-              initiativeMuted={initiativeMuted}
+                      initiativeMuted={initiativeMuted}
               onToggleInitiative={toggleInitiative}
               voiceClusterVisible={effectiveClusterVisible}
               onToggleVoiceCluster={effectiveToggleCluster}
               focusSoundOn={focusSoundOn}
               onToggleFocusSound={toggleFocusSound}
-              conversationOn={conversationOn}
-              onToggleConversation={() => setConversationMode(!conversationOnRef.current)}
+                      onToggleConversation={() => setConversationMode(!conversationOnRef.current)}
               cameraOn={stageCamOn}
               onToggleCamera={() => void toggleStageCamera()}
               cameraVideoRef={cameraVideoRef}
@@ -7669,6 +7690,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMenuControls={(controls) => {
                 osirisMenuControlsRef.current = controls;
               }}
+              centerEmblem={deckLanding}
               toolsOpen={osirisToolsOpen}
               onToolsOpenChange={setOsirisToolsOpen}
               menuTools={
@@ -7862,9 +7884,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             {aiOffline ? " · OFFLINE" : silent ? " · SILENT" : ""}
           </span>
         </div>
-        <div>
-          INTENSITY: <span className="avatar-hud__value">{intensityLabel(level)}</span>
-        </div>
         {/* THE OLD RECKONING PUT AWAY (owner order 2026-12-14): the
             Egyptian date readout and calendar window no longer ride
             the stage. The files stand in the record as study; the
@@ -7877,10 +7896,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             through (earRef — created in the mount effect below,
             which re-renders the stage as it lands), so the graph
             can only move on his measured voice. */}
-        <VoiceIndicator
-          ear={earRef.current}
-          addressee={ADDRESSEE_NAMES[addressee]}
-        />
       </div>
       <div className="avatar-hud avatar-hud--tl">
         <div className="avatar-hud__db-status">CORE: {coreStatusLabel(coreStatus)}</div>
@@ -8187,8 +8202,8 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           type="button"
           className="stage-top-bar__button stage-top-bar__tools"
           aria-expanded={osirisToolsOpen}
-          aria-label="Osiris's tools — his keys, message tools, abilities, and Ledger"
-          title="Osiris's tools"
+          aria-label="The Seat's tools — its keys, message tools, abilities, and Ledger"
+          title="The Seat's tools"
           onClick={() => setOsirisToolsOpen((open) => !open)}
         >
           <Menu aria-hidden="true" size={16} />
@@ -8585,7 +8600,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       earsState={deckEarsState}
       camPerm={camPerm}
       micPerm={micPerm}
-      conversationOn={conversationOn}
       onOpenDevice={() => setDevicesOpen(true)}
       onOpenAgamoss={() => setAgamossMapOpen(true)}
       onOpenRoster={() => setDeitiesOpen(true)}
@@ -8595,9 +8609,6 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         setQuickMenuOpen(true);
         setQuickMenuGroup("Settings");
       }}
-      onTalkOnly={enterTalkOnly}
-      onToggleConversation={() => setConversationMode(!conversationOn)}
-      onOpenHistory={() => setHistoryOpen(true)}
       onDirectGod={directGodFromDeck}
       onOpenNotifications={() => setInboxOpen(true)}
       kingAvatarState={state}

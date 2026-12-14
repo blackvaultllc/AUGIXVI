@@ -17,7 +17,7 @@ import {
 describe("the default addressee", () => {
   it("is Anubis, the resident commander", () => {
     expect(DEFAULT_ADDRESSEE).toBe("anubis");
-    expect(ADDRESSEE_NAMES).toEqual({ anubis: "Anubis", montu: "Montu", osiris: "Osiris" });
+    expect(ADDRESSEE_NAMES).toEqual({ anubis: "Agamoss", montu: "Amadioha", osiris: "The Seat" });
   });
 });
 
@@ -75,9 +75,9 @@ describe("a passing mention never switches", () => {
 
 describe("the speaker directive — the prompt's edge of the routing", () => {
   it("names the one speaking, per addressee", () => {
-    expect(speakerDirective("anubis")).toContain("You are speaking as Anubis");
-    expect(speakerDirective("montu")).toContain("You are speaking as Montu");
-    expect(speakerDirective("osiris")).toContain("You are speaking as Osiris");
+    expect(speakerDirective("anubis")).toContain("You are speaking as Agamoss");
+    expect(speakerDirective("montu")).toContain("You are speaking as Amadioha");
+    expect(speakerDirective("osiris")).toContain("You are speaking as The Seat");
   });
 
   it("the structure is stated in the speaker's own first person", () => {

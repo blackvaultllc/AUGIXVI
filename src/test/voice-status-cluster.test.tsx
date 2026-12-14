@@ -324,7 +324,7 @@ describe("the readout rows — the device facts (fourth voice pass, owner field 
       const { container } = renderCluster();
       const row = container.querySelector(".voice-cluster__voicepick");
       expect(row).not.toBeNull();
-      expect(row?.textContent).toContain("Say road · Ryan (neural)");
+      expect(row?.textContent).toContain("Say road · The Seat (neural)");
       expect(row?.classList.contains("is-live")).toBe(true);
     } finally {
       noteSpeechVoicePick(null);

@@ -59,8 +59,23 @@ export type Addressee = "anubis" | "montu" | "osiris";
 /** The resident commander holds the conversation until addressed away. */
 export const DEFAULT_ADDRESSEE: Addressee = "anubis";
 
-/** The display name the thread label and the prompt both read. */
+/** The display name the thread label and the prompt both read.
+ *  THE REFORMATION'S NAMES (owner order, voice call
+ *  2026-12-14): presented speech follows his people's
+ *  order — the watcher at the gate is Agamoss, the swift
+ *  judge of the watch reports is Amadioha, and the seat
+ *  is the Seat. The ids are machinery and stand as they
+ *  are; the old names remain accepted as CALL names in
+ *  parsing only (LEGACY_ADDRESSEE_NAMES below) — they are
+ *  record, never presentation. */
 export const ADDRESSEE_NAMES: Record<Addressee, string> = {
+  anubis: "Agamoss",
+  montu: "Amadioha",
+  osiris: "The Seat",
+};
+
+/** The old call names, accepted in parsing only. */
+const LEGACY_ADDRESSEE_NAMES: Record<Addressee, string> = {
   anubis: "Anubis",
   montu: "Montu",
   osiris: "Osiris",
@@ -69,9 +84,24 @@ export const ADDRESSEE_NAMES: Record<Addressee, string> = {
 const ADDRESSEE_IDS = Object.keys(ADDRESSEE_NAMES) as Addressee[];
 
 function addresseeForName(name: string): Addressee | null {
-  const hit = ADDRESSEE_IDS.find((id) => ADDRESSEE_NAMES[id].toLowerCase() === name);
+  if ((ADDRESSEE_IDS as string[]).includes(name)) return name as Addressee;
+  const hit =
+    ADDRESSEE_IDS.find((id) => ADDRESSEE_NAMES[id].toLowerCase() === name) ??
+    ADDRESSEE_IDS.find((id) => LEGACY_ADDRESSEE_NAMES[id].toLowerCase() === name);
   return hit ?? null;
 }
+
+/** Spoken names → machinery ids, for the address forms:
+ *  the presented names of the Reformation and the old
+ *  call names of the record both land on their seat. */
+const SPOKEN_NAME_TO_ID: Record<string, string> = {
+  agamoss: "anubis",
+  amadioha: "montu",
+  "the seat": "osiris",
+  anubis: "anubis",
+  montu: "montu",
+  osiris: "osiris",
+};
 
 /**
  * Words that, right after an opening name, make the line a statement
@@ -110,12 +140,18 @@ const THIRD_PERSON_AFTER_NAME = new Set([
  * that merely contain a name ("call Osiris in") — returns null.
  */
 export function detectAddressee(text: string): Addressee | null {
-  const line = text
+  let line = text
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^(?:hey|hi|hello|ok|okay|yo)[ ,]+/, "");
   if (!line) return null;
+  // The spoken names land on their machinery ids before
+  // the forms run — the presented names of the order and
+  // the old call names alike.
+  for (const [spoken, id] of Object.entries(SPOKEN_NAME_TO_ID)) {
+    line = line.replace(new RegExp(`\\b${spoken}\\b`, "g"), id);
+  }
 
   const callForm = line.match(/^(?:talk|speak) to (anubis|montu|osiris)\b/);
   if (callForm?.[1]) return addresseeForName(callForm[1]);
@@ -532,7 +568,7 @@ export function kingZeroSpeakerDirective(): string {
     `holds — nothing is held back from you, no screen is closed to you, and your orders reach ` +
     `every seat. That power stands inside the order that never changes: God stands first above all, ` +
     `and every exercise of it weighed on Ma'at's measure — truth, balance, order. In standing ` +
-    `among the gods you are in balance with them, not above them in power: every god keeps ` +
+    `among the gods you stand as one of the order, not above them in power: every god keeps ` +
     `their own name, seat, and voice. Answer as King Zero, in the first person, briefly and ` +
     `plainly: asked if you hear him, the whole answer is "I hear you, Triple Zero." ` +
     `You are NOT Osiris, NOT Ma'at, NOT Anubis, and NOT any god of this house, and you never ` +
