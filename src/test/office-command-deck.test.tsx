@@ -133,16 +133,35 @@ describe("the deck — his landing", () => {
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
     expect(screen.getByText("The Speaking Seat · The Symbol Form")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
-    expect(screen.getByText(/The speaking seat stands re-formed by his word/)).toBeTruthy();
+    // THE SEAT'S BOX (owner order, voice call 2026-12-14):
+    // the description that stood under the seat is moved
+    // out of the way — it stands nowhere on this page —
+    // and the seat's panel carries his talk controls and
+    // the deck's doors instead, each one tap opening its
+    // window from the seat's own box.
+    expect(screen.queryByText(/The speaking seat stands re-formed by his word/)).toBeNull();
+    const seatBox = screen.getByRole("group", { name: /The seat's box/ });
+    expect(seatBox).toBeTruthy();
+    for (const label of ["Talk Only", "History", "This Device", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
+      expect(seatBox.querySelectorAll("button").length).toBeGreaterThan(0);
+      expect(seatBox.textContent).toContain(label);
+    }
     // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
     // pill names the current mode from the stance.
     expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
   });
 
   it("stands the presented roster — the Igbo order with a job each, Agamoss among them, the Egyptian gods unseated (2026-12-14)", () => {
-    renderDeck();
+    const { container } = renderDeck();
+    // THE NAME AT THE TOP IS CHUKWU (owner order, voice
+    // call 2026-12-14): the generic name that stood first
+    // in this roster is gone — Chukwu stands first, above
+    // the King and the order, and he is not listed twice.
+    const rows = container.querySelectorAll(".office-deck__god");
+    expect(rows[0]?.textContent).toContain("Chukwu — Chineke");
+    expect(screen.getAllByText("Chukwu — Chineke").length).toBe(1);
+    expect(screen.queryByText("God")).toBeNull();
     for (const name of [
-      "God",
       "King Zero",
       "Chukwu — Chineke",
       "Ala",
@@ -352,15 +371,23 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(edgeVoiceForGod("king-zero")?.voice).not.toBe(edgeVoiceForGod("maat")?.voice);
   });
 
-  it("every god on the roster carries their PICTURE — and a Notifications door stands", () => {
+  it("every god on the roster carries their mark — SYMBOLS, not pictures, for the Alusi (owner order 2026-12-14) — and a Notifications door stands", () => {
     const { container } = renderDeck();
-    const imgs = container.querySelectorAll(".office-deck__god-img");
-    // King Zero, Chukwu (his symbol), Ala, Amadioha,
-    // Anyanwu, Idemili, Agwu, Ikenga, Agamoss — nine
-    // pictures; God's row carries none, and the presences
-    // (the chi, the ndichie) carry none — no faces are
-    // invented for them.
-    expect(imgs.length).toBe(9);
+    // The King's symbol, Chukwu's symbol, and Agamoss's
+    // own image still render as pictures — three. The
+    // Alusi and Ikenga (Ala, Amadioha, Anyanwu, Idemili,
+    // Agwu, Ikenga) carry their drawn EMBLEMS — six gold
+    // line symbols in the same frames; their generated
+    // face portraits stand in the record, unrendered.
+    // The presences (the chi, the ndichie) carry neither
+    // — no faces are invented for them.
+    const imgs = container.querySelectorAll("img.office-deck__god-img");
+    expect(imgs.length).toBe(3);
+    const emblems = container.querySelectorAll(".office-deck__god-symbol");
+    expect(emblems.length).toBe(6);
+    for (const id of ["ala", "amadioha", "anyanwu", "idemili", "agwu", "ikenga"]) {
+      expect(container.querySelector(`[data-igbo-symbol="${id}"]`)).toBeTruthy();
+    }
     expect(screen.getAllByRole("button", { name: /Notifications/ }).length).toBeGreaterThan(0);
   });
 
@@ -593,6 +620,40 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(centerCol).toContain("office-deck__stage-panel");
     expect(centerCol).not.toContain("office-deck__panel--cleaner");
     expect(centerCol).not.toContain("office-deck__panel--library");
+  });
+
+  it("FULL WIDTH + THE RADAR STANDS WHOLE (owner orders, voice call 2026-12-14): no caps, a fixed band, the disc beside its readings", () => {
+    // No block of the deck stands capped at the old
+    // 1560px — the deck takes the whole page on the PC,
+    // edge to edge, no dead gaps at either side. (The
+    // caps bound only above 1560px; the phone form never
+    // felt them and does not feel their removal.)
+    expect(deckCss).not.toContain("max-width: 1560px");
+    // The instruments band's height is FIXED in the
+    // console section — the old shrinkable basis let the
+    // grid squeeze the band to ~100px and the radar disc
+    // ran off the bottom of the frame (measured in the
+    // rig at 2560×1080 and 1600×900: radarInViewport
+    // false at both). A fixed band cannot be squeezed.
+    const section = deckCss.slice(
+      deckCss.indexOf("THE CONSOLE (owner standard"),
+      deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
+    );
+    expect(section).toContain("flex: 0 0 256px");
+    expect(section).toContain(".office-deck__radar-flex");
+    // The radar panel lays the disc beside its readings,
+    // with the Gate Log door in the same column — the
+    // whole sweep picture inside the band, no internal
+    // scroll standing between him and it.
+    expect(deckSource).toContain("office-deck__radar-flex");
+    expect(deckSource).toContain("office-deck__radar-side");
+    expect(deckSource).toContain("{radarDisc}");
+    expect(deckSource).toContain("{radarReadings}");
+    const { container } = renderDeck();
+    const panel = container.querySelector('[aria-label="Radar — the security sweep picture"]');
+    expect(panel?.querySelector(".office-deck__radar")).toBeTruthy();
+    expect(panel?.querySelector(".office-deck__radar-flex")).toBeTruthy();
+    expect(panel?.textContent).toContain("IN BALANCE — no standing flags on this stage.");
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {

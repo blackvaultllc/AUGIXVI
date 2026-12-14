@@ -23,6 +23,7 @@ import {
 } from "./doorSecurity.server";
 import { gateLineForStanding, type GateLine } from "./gateWatch";
 import { AugiePresence } from "./AugiePresence";
+import { IgboSymbol } from "./IgboSymbols";
 import { MONTU_BINDING } from "./medallionPortraits";
 import {
   browserStorage,
@@ -1069,6 +1070,28 @@ export function OperatorGate() {
           }}
         >
           <div className="login-door__gate">
+            {/* THE GATE WATCHER (owner order, voice call
+                2026-12-14): Amadioha watches this gate —
+                "put the thunder one that watches the gate
+                as well, so people trying to get in... get
+                his depiction as best as possible." By his
+                people's way the depiction is his SYMBOL:
+                the white ram and the thunderbolt, in red,
+                drawn in gold lines in the medallion frame
+                above the keeper — no face, no figure. His
+                name and his domain stand under it, from
+                the record (igboOrder.ts). The gate's own
+                law is untouched by his standing here: the
+                entry name, the passcode, the snapshot,
+                and the owner override stand exactly as
+                they were. */}
+            <div className="login-door__watcher" data-testid="gate-amadioha">
+              <IgboSymbol id="amadioha" className="login-door__watcher-symbol" />
+              <span className="login-door__watcher-name">AMADIOHA</span>
+              <span className="login-door__watcher-line">
+                Thunder and lightning — the swift judge
+              </span>
+            </div>
             <GateWatchFigure line={gateLine} />
             {boxOpen && (
               <form

@@ -29,6 +29,7 @@
  * in this house, and it renders for the operator surface.
  */
 import { FloatingWindow } from "./windows/FloatingWindow";
+import { IgboSymbol, hasIgboSymbol } from "./IgboSymbols";
 import { AGAMOSS_PROFILE, CAPTAINS_ORDER_MARKER, RECORD_MARKER, type HallProfile } from "./deities";
 import {
   ALUSI_FIGURES,
@@ -58,7 +59,18 @@ function IgboCard({ figure }: { figure: IgboFigure }) {
   return (
     <article className="window-deities__god window-deities__profile">
       <div className="window-deities__fig">
-        {figure.portrait ? (
+        {hasIgboSymbol(figure.id) ? (
+          /* SYMBOLS, NOT PICTURES (owner order, voice call
+             2026-12-14): the Alusi and Ikenga stand by the
+             emblems the record gives them — drawn gold lines
+             in the medallion frame. Their generated face
+             portraits stand in the record (igboOrder.ts
+             still binds them; the files stand whole on
+             disk), unrendered. Chukwu below keeps his own
+             standing: the radiant symbol asset, never a
+             face. */
+          <IgboSymbol id={figure.id} className="window-deities__portrait" />
+        ) : figure.portrait ? (
           <img
             className="window-deities__portrait"
             src={figure.portrait}

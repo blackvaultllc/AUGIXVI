@@ -12,6 +12,7 @@ import {
   SEAT_SYMBOL_SRC,
 } from "./medallionPortraits";
 import { IGBO_ORDER_FIGURES, type IgboFigure } from "./igboOrder";
+import { IgboSymbol, hasIgboSymbol } from "./IgboSymbols";
 import { AGAMOSS_PROFILE } from "./deities";
 import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
@@ -34,7 +35,16 @@ const MODE_NAMES: Record<OsirisStance, string> = {
 /** The deck's pictures of the gods — the set he approved
  *  on the sandbox, carried into the construct by his
  *  ENGAGE COMMAND (2026-12-11): every god carries their
- *  PICTURE on the deck, not a name abbreviation. */
+ *  PICTURE on the deck, not a name abbreviation.
+ *
+ *  SYMBOLS, NOT PICTURES (owner order, voice call
+ *  2026-12-14): the Alusi and Ikenga no longer render
+ *  these face portraits anywhere on the deck — their
+ *  emblems (IgboSymbols.tsx) stand in the roster and in
+ *  their views. This record stands as the record: the
+ *  files stand whole on disk, and the King's symbol,
+ *  Chukwu's symbol, and Agamoss's own image still render
+ *  from it, as they are not faces of the Alusi. */
 const DECK_GOD_PORTRAITS: Record<string, string> = {
   "king-zero": CHUKWU_SYMBOL_SRC, // his picture is only a symbol now (owner order 2026-12-14); the K30 still stands in the record
   chukwu: CHUKWU_SYMBOL_SRC,
@@ -177,7 +187,22 @@ const ROSTER: Array<{
   state: string;
   center?: boolean;
 }> = [
-  { id: null, sigil: "GOD", name: "God", role: "First, above all", state: "Above All" },
+  /* THE NAME AT THE TOP IS CHUKWU (owner order, voice call
+     2026-12-14): "change the name of God on top because we
+     know what the true name is... when you put him above
+     the order that should be on top — that is God to my
+     people." The generic name that stood first is gone;
+     Chukwu stands at the top of the roster, above the King
+     and above the order, by name and symbol only — he is
+     not listed twice. His row is a door like the others':
+     it opens his view, the symbol and the record of him. */
+  {
+    id: "chukwu",
+    sigil: "CH",
+    name: "Chukwu — Chineke",
+    role: "The supreme God — the creator source above the whole order; by name and symbol only",
+    state: "Above the Order",
+  },
   {
     id: "king-zero",
     sigil: "KZ",
@@ -185,13 +210,6 @@ const ROSTER: Array<{
     role: "King of the system — the center of this deck, in balance with the order",
     state: "The Center",
     center: true,
-  },
-  {
-    id: "chukwu",
-    sigil: "CH",
-    name: "Chukwu — Chineke",
-    role: "The Great Chi — the creator source; the highest power of his line, by name and symbol only",
-    state: "Above the Order",
   },
   { id: "ala", sigil: "AL", name: "Ala", role: "The earth — keeper of morality and law; nso Ala is hers to cleanse", state: "Seated" },
   { id: "amadioha", sigil: "AM", name: "Amadioha", role: "Thunder and lightning — the swift judge invoked in oaths", state: "Seated" },
@@ -750,21 +768,34 @@ export function OfficeCommandDeck({
     </>
   );
 
-  const radarBody = (
+  // THE RADAR, IN TWO PARTS (owner order, voice call
+  // 2026-12-14): the disc and its readings stand as
+  // separate bodies so the deck's radar panel can lay
+  // them side by side — the disc whole on the left, the
+  // flags and sensor states beside it — inside the band's
+  // fixed height. In the phone's state window they stack
+  // as they always did (radarBody below). The readings
+  // are the stage's own: a blip stands for each standing
+  // warning the stage hands down, and no blip stands for
+  // anything else.
+  const radarDisc = (
+    <div className="office-deck__radar" aria-hidden="true">
+      <span className="office-deck__radar-sweep" />
+      {warnings.map((warning, i) => (
+        <span
+          key={warning}
+          className="office-deck__radar-blip"
+          style={{
+            left: `${50 + 34 * Math.cos((i * 2.39996) % (Math.PI * 2))}%`,
+            top: `${50 + 34 * Math.sin((i * 2.39996) % (Math.PI * 2))}%`,
+          }}
+        />
+      ))}
+    </div>
+  );
+
+  const radarReadings = (
     <>
-      <div className="office-deck__radar" aria-hidden="true">
-        <span className="office-deck__radar-sweep" />
-        {warnings.map((warning, i) => (
-          <span
-            key={warning}
-            className="office-deck__radar-blip"
-            style={{
-              left: `${50 + 34 * Math.cos((i * 2.39996) % (Math.PI * 2))}%`,
-              top: `${50 + 34 * Math.sin((i * 2.39996) % (Math.PI * 2))}%`,
-            }}
-          />
-        ))}
-      </div>
       {warnings.length ? (
         <ul className="office-deck__warning-list">
           {warnings.map((warning) => (
@@ -784,6 +815,13 @@ export function OfficeCommandDeck({
           {aiOffline ? "BRAIN DOWN" : "BRAIN LIVE"}
         </span>
       </div>
+    </>
+  );
+
+  const radarBody = (
+    <>
+      {radarDisc}
+      {radarReadings}
     </>
   );
 
@@ -1167,6 +1205,17 @@ export function OfficeCommandDeck({
                     <div className="office-deck__godview-serpent">
                       <AgamossSerpent />
                     </div>
+                  ) : hasIgboSymbol(centerGodId) ? (
+                    /* SYMBOLS, NOT PICTURES (owner order
+                       2026-12-14): in their own view the
+                       Alusi and Ikenga stand by their
+                       emblems, drawn in gold in the frame —
+                       never the generated faces, which stand
+                       in the record unrendered. */
+                    <IgboSymbol
+                      id={centerGodId}
+                      className="office-deck__godview-portrait office-deck__godview-symbol"
+                    />
                   ) : centerView.anim ? (
                     centerView.anim.endsWith(".mp4") ? (
                       <video
@@ -1245,15 +1294,63 @@ export function OfficeCommandDeck({
                 </div>
               </div>
             )}
-            <p className="office-deck__seat-post">
-              The speaking seat stands re-formed by his word — the symbol form in black,
-              gold, and deep red, carrying the name and symbol of Chukwu, the source of his
-              own line. No face is given to Chukwu himself: he is the unseen source, named
-              first. The seat's voice and its bar stand as they are — the say road, the
-              voices, and the speech sync are mechanisms, and they did not change. The seat
-              is the deck's one figure, at its center; the King speaks with his own voice
-              when he is called, by his own road.
-            </p>
+            {/* THE SEAT'S BOX (owner order, voice call
+                2026-12-14): the description that stood
+                under the seat — "The speaking seat stands
+                re-formed by his word. The symbol form in
+                black and gold..." — is MOVED OUT OF THE WAY
+                at his word. This box carries his talk
+                controls and the deck's doors instead: one
+                tap opens each window from here, the same
+                doors the rails carry, standing with the
+                seat. The seat's own chat bar stands in the
+                frame above, on the stage's own road —
+                untouched, as the say road always is. The
+                seat figure itself stands as approved: the
+                hooded robe, the staff, the symbol. */}
+            {!locked && (
+            <div className="office-deck__seat-box" role="group" aria-label="The seat's box — talk controls and the deck's doors">
+              <button type="button" className="office-deck__seat-door" onClick={onTalkOnly}>
+                Talk Only
+              </button>
+              <button
+                type="button"
+                className="office-deck__seat-door"
+                aria-pressed={conversationOn}
+                onClick={onToggleConversation}
+              >
+                Conversation {conversationOn ? "· On" : "· Off"}
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenHistory}>
+                History
+              </button>
+              <span className="office-deck__seat-box-sep" aria-hidden="true" />
+              <button type="button" className="office-deck__seat-door" onClick={onOpenDevice}>
+                This Device
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={() => setDisplayOpen(true)}>
+                Display &amp; Link
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenAgamoss}>
+                Agamoss Security
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenRoster}>
+                Construct Roster
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenSentinel}>
+                Sentinel Unit
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenEventLog}>
+                Event Log
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenNotifications}>
+                Notifications
+              </button>
+              <button type="button" className="office-deck__seat-door" onClick={onOpenSettings}>
+                Settings
+              </button>
+            </div>
+            )}
           </section>
 
           {/* THE LOCK NOTE STANDS DOWN (owner order
@@ -1281,7 +1378,14 @@ export function OfficeCommandDeck({
               {ROSTER.map((god) => {
                 const inner = (
                   <>
-                    {god.id && DECK_GOD_PORTRAITS[god.id] ? (
+                    {hasIgboSymbol(god.id) ? (
+                      /* SYMBOLS, NOT PICTURES (owner order
+                         2026-12-14): the Alusi and Ikenga
+                         carry their emblems in the roster —
+                         the generated face portraits stand
+                         in the record, unrendered. */
+                      <IgboSymbol id={god.id} className="office-deck__god-img office-deck__god-symbol" />
+                    ) : god.id && DECK_GOD_PORTRAITS[god.id] ? (
                       <img
                         className="office-deck__god-img"
                         src={DECK_GOD_PORTRAITS[god.id]}
@@ -1305,10 +1409,13 @@ export function OfficeCommandDeck({
                   </>
                 );
                 const className = `office-deck__god${god.center ? " office-deck__god--center" : ""}`;
-                // God stands above the switching — his row is
-                // the record's, not a door. Every other row is
-                // a door: the King returns the center to
-                // himself; a god opens their view in it.
+                // Every row is a door: the King returns the
+                // center to himself; a figure of the order —
+                // Chukwu at the top included — opens their
+                // view in it. (The null row stood for the
+                // generic name that stood first until his
+                // order of 2026-12-14 named Chukwu at the
+                // top; no row carries it now.)
                 if (god.id === null) {
                   return (
                     <div key={god.name} className={className}>
@@ -1379,14 +1486,25 @@ export function OfficeCommandDeck({
           <h2 className="office-deck__heading">
             Radar <span className="office-deck__heading-right">THE SWEEP PICTURE</span>
           </h2>
-          {radarBody}
-          <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenEventLog}>
-            <span className="office-deck__sigil">EV</span>
-            <span>
-              Open the Gate Log
-              <span className="office-deck__opt-sub">Gate attempts &amp; the door&rsquo;s record</span>
-            </span>
-          </button>
+          {/* THE RADAR STANDS WHOLE (owner order, voice
+              call 2026-12-14): the disc on the left, its
+              readings and the Gate Log door beside it —
+              the whole panel inside the band's fixed
+              height, seen at a glance, no scroll standing
+              between him and the sweep picture. */}
+          <div className="office-deck__radar-flex">
+            {radarDisc}
+            <div className="office-deck__radar-side">
+              {radarReadings}
+              <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenEventLog}>
+                <span className="office-deck__sigil">EV</span>
+                <span>
+                  Open the Gate Log
+                  <span className="office-deck__opt-sub">Gate attempts &amp; the door&rsquo;s record</span>
+                </span>
+              </button>
+            </div>
+          </div>
         </section>
       </div>
       )}

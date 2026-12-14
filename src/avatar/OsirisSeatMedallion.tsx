@@ -654,8 +654,14 @@ export function OsirisSeatMedallion({
                 {voiceListening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
               </button>
             )}
+            {/* THE BAR IS THE SEAT'S (owner order, voice
+                call 2026-12-14): the field's label names
+                the Seat — the symbol form that stands
+                here — not the old seat-holder. The
+                placeholder already reads so; the label
+                and the send key now read so too. */}
             <label className="sr-only" htmlFor="maat-bar-input">
-              Message for Osiris
+              Message the Seat
             </label>
             {hearing ? (
               heardField
@@ -676,8 +682,8 @@ export function OsirisSeatMedallion({
               type="submit"
               className="osiris-medallion__bar-send"
               disabled={!draft.trim()}
-              aria-label="Send the message to Osiris"
-              title="Send to Osiris"
+              aria-label="Send the message to the Seat"
+              title="Send to the Seat"
             >
               <Send aria-hidden="true" />
             </button>

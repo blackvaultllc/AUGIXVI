@@ -55,12 +55,19 @@
 }
 
 /* ---- THE TOP BAR ---- */
+/* FULL WIDTH (owner order, voice call 2026-12-14): the deck
+   takes the WHOLE page on the PC — no dead gaps at the left
+   or the right. Every block below stood capped at 1560px
+   and centered until this order; the caps are off, and the
+   rails, the center, and the instruments band spread edge
+   to edge like a command center. The caps bound only above
+   1560px, so the phone form is untouched by their removal. */
 .office-deck__topbar {
   display: flex;
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  max-width: 1560px;
+  max-width: none;
   margin: 0 auto 14px;
 }
 .office-deck__brand {
@@ -129,7 +136,7 @@
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr) 320px;
   gap: 14px;
-  max-width: 1560px;
+  max-width: none;
   margin: 0 auto;
   align-items: start;
 }
@@ -289,6 +296,55 @@
   color: rgb(245 231 189 / 85%);
   text-transform: uppercase;
 }
+/* THE SEAT'S BOX (owner order, voice call 2026-12-14):
+   the strip that stands in the seat's panel where the
+   description stood — his talk controls, then the deck's
+   doors, each one tap opening its window. It wraps inside
+   the panel and never pushes the frame. */
+.office-deck__seat-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  justify-content: center;
+}
+.office-deck__seat-door {
+  padding: 8px 12px;
+  border: 1px solid rgb(34 211 238 / 40%);
+  border-radius: 9px;
+  background: rgb(6 24 42 / 80%);
+  color: #d9f6ff;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.office-deck__seat-door:hover {
+  border-color: rgb(34 211 238 / 70%);
+}
+.office-deck__seat-door[aria-pressed="true"] {
+  border-color: rgb(212 175 55 / 70%);
+  color: #ffd94d;
+}
+.office-deck__seat-box-sep {
+  flex-basis: 100%;
+  height: 0;
+}
+/* THE SYMBOL FRAMES (owner order 2026-12-14): the drawn
+   emblems of the order stand in the same medallion frames
+   the portraits stood in — black ground, the gold lines
+   inside. */
+.office-deck__god-symbol {
+  background: #04070c;
+  padding: 3px;
+  box-sizing: border-box;
+}
+.office-deck__godview-symbol {
+  background: #04070c;
+  padding: 10px;
+  box-sizing: border-box;
+}
 .office-deck__seat-post {
   margin: 10px auto 0;
   max-width: 44rem;
@@ -424,7 +480,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  max-width: 1560px;
+  max-width: none;
   margin: 14px auto 0;
   align-items: start;
 }
@@ -639,7 +695,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  max-width: 1560px;
+  max-width: none;
   margin: 14px auto 0;
 }
 .office-deck__cmd {
@@ -664,7 +720,7 @@
   color: #ffd94d;
 }
 .office-deck__footline {
-  max-width: 1560px;
+  max-width: none;
   margin: 12px auto 0;
   text-align: center;
   font-size: 0.62rem;
@@ -796,13 +852,81 @@
   .office-deck__seat-post {
     flex: none;
   }
+  .office-deck__seat-box {
+    flex: none;
+  }
+  /* THE CHAT BAR STANDS IN THE SEAT'S BOX (owner order,
+     voice call 2026-12-14; screen evidence the same
+     morning): the stage's talk bar is viewport-fixed in
+     its own law, so on the desktop deck it escaped the
+     frame and floated at the bottom center of the SCREEN
+     — across the deck's own command row, TALK ONLY /
+     CONVERSATION / HISTORY / EVENT LOG / LOCK THE DECK
+     partly hidden behind it, against the console law
+     that nothing overlaps. The phone form has carried
+     the containment since its overlap fix (the bar
+     stands absolute, anchored inside the frame); the
+     desktop deck takes the same containment now — the
+     bar stands in the seat's frame, with the seat, and
+     the deck's command row stands clear below the grid.
+     The bar's road — the say road it serves — is a
+     mechanism and is untouched; only its standing place
+     on this page changes. */
+  .office-deck-page .avatar-stage .osiris-medallion__bar {
+    position: absolute;
+    /* The standing geometry, stated whole in this rule:
+       the bar keeps the seat's own measure — set at the
+       foot of its anchor (top: auto, bottom: 14px, the
+       seat's standing values), centered by the seat's own
+       left/transform, which stand as they are. Only the
+       anchor changes: the frame, not the viewport. */
+    top: auto;
+    bottom: 14px;
+    width: min(640px, calc(100% - 1rem));
+  }
+  /* The rails spread with the page (full width, owner
+     order 2026-12-14): a wider stance than the capped
+     deck carried — the center keeps the rest. */
+  .office-deck__grid {
+    grid-template-columns: 320px minmax(0, 1fr) 340px;
+  }
   /* The instruments row: a fixed band under the grid —
-     its panels scroll inside themselves, never the page. */
+     its panels scroll inside themselves, never the page.
+     THE RADAR STANDS WHOLE (owner order, voice call
+     2026-12-14): the band's height is FIXED, not a basis
+     the grid may squeeze — measured in the rig, the old
+     0 1 250px band collapsed to ~100px under the grid's
+     weight, the radar disc (170px) ran off the bottom of
+     the frame, and the panel's only scroll was internal
+     and invisible: he went down to his radar and could
+     not see it. The band now holds 256px at every size,
+     and the radar panel lays its disc and readings side
+     by side inside it (below), so the whole sweep
+     picture stands in the frame at a glance. */
   .office-deck__instruments {
-    flex: 0 1 250px;
+    flex: 0 0 256px;
     min-height: 0;
     align-items: stretch;
     width: 100%;
+  }
+  .office-deck__radar-flex {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .office-deck__radar-flex .office-deck__radar {
+    flex: none;
+    margin: 2px 0 8px;
+  }
+  .office-deck__radar-side {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .office-deck__radar-side .office-deck__sensors {
+    margin-top: 0;
   }
   .office-deck__instruments .office-deck__panel {
     min-height: 0;

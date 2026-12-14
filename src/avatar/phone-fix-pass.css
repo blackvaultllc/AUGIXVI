@@ -177,6 +177,43 @@
   gap: 1rem;
   padding: 1rem;
 }
+/* THE GATE WATCHER (owner order, voice call 2026-12-14):
+   Amadioha's emblem stands over the gate — the white ram
+   and the thunderbolt drawn in gold lines on black, in a
+   round frame ringed gold with his red standing in its
+   glow. His name and domain under it. A symbol, by his
+   people's way — no face stands at this gate for him. */
+.login-door__watcher {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+.login-door__watcher-symbol {
+  width: 5.25rem;
+  height: 5.25rem;
+  border-radius: 50%;
+  border: 2px solid oklch(0.78 0.14 82 / 70%);
+  background: #04070c;
+  box-shadow:
+    0 0.8rem 2.5rem oklch(0.03 0.01 60 / 60%),
+    0 0 2.6rem rgb(255 45 45 / 22%);
+  padding: 0.55rem;
+  box-sizing: border-box;
+}
+.login-door__watcher-name {
+  font: 700 0.82rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.34em;
+  color: #ffe98a;
+  text-indent: 0.34em;
+}
+.login-door__watcher-line {
+  font: 600 0.62rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: oklch(0.82 0.03 200 / 85%);
+}
 .login-door__gatewatch {
   display: flex;
   flex-direction: column;

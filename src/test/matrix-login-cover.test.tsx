@@ -110,4 +110,23 @@ describe("the login's full cover — the surfaces", () => {
       Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
     }
   });
+
+  it("THE GATE WATCHER (owner order, voice call 2026-12-14): Amadioha's symbol stands watch at the landing gate", () => {
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", { configurable: true, value: undefined });
+    try {
+      const html = renderToString(<OperatorGate />);
+      // His depiction at the gate is his SYMBOL — the
+      // white ram and the thunderbolt — with his name and
+      // his domain from the record. No face stands for
+      // him, and the gate's entry name and mechanics are
+      // untouched by his standing here.
+      expect(html).toContain('data-testid="gate-amadioha"');
+      expect(html).toContain('data-igbo-symbol="amadioha"');
+      expect(html).toContain("AMADIOHA");
+      expect(html).toContain("Thunder and lightning — the swift judge");
+    } finally {
+      Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
+    }
+  });
 });
