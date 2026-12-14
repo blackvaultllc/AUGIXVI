@@ -46,11 +46,29 @@ export type ConnectionSlot = {
    */
   consumer: string | null;
   waitsFor?: string;
+  /**
+   * The provider's own key page (owner order, voice call
+   * 2026-12-14 — the ONE CLICK key replacement): where a new
+   * key is made at the provider itself, when a key expires
+   * or must be replaced. The panel puts a one click link on
+   * the slot straight to this page: he clicks, lands on the
+   * right account page, makes the new key, and comes back.
+   */
+  keyPageUrl?: string;
+  /**
+   * For an account whose key does NOT stand in this panel's
+   * store or in the site's own secrets: where it truly
+   * stands, in plain words. The panel shows that standing
+   * (and no entry field) for such a slot — the state is
+   * never dressed as this panel's own.
+   */
+  holdsElsewhere?: string;
 };
 
 export const CONNECTION_CATEGORIES = [
   "Brains & voices",
   "Data from the web",
+  "The system's own accounts",
   "Open slots — yours to name the job",
 ] as const;
 
@@ -62,6 +80,7 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     label: "Groq — fast brain",
     purpose: "The first brain in the failover pipe. Answers chat when it is connected.",
     envName: "GROQ_API_KEY",
+    keyPageUrl: "https://console.groq.com/keys",
     kind: "api-key",
     consumer: "The brain pipe (cloud/brainPipe.server.ts)",
   },
@@ -71,6 +90,7 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     label: "Gemini — second brain",
     purpose: "The second brain in the failover pipe, when Groq cannot answer.",
     envName: "GEMINI_API_KEY",
+    keyPageUrl: "https://aistudio.google.com/app/apikey",
     kind: "api-key",
     consumer: "The brain pipe (cloud/brainPipe.server.ts)",
   },
@@ -80,6 +100,7 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     label: "OpenRouter — third brain",
     purpose: "The third brain in the failover pipe — many models behind one key.",
     envName: "OPENROUTER_API_KEY",
+    keyPageUrl: "https://openrouter.ai/keys",
     kind: "api-key",
     consumer: "The brain pipe (cloud/brainPipe.server.ts)",
   },
@@ -89,6 +110,7 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     label: "Mistral — fourth brain",
     purpose: "The fourth brain in the failover pipe, when OpenRouter cannot answer.",
     envName: "MISTRAL_API_KEY",
+    keyPageUrl: "https://console.mistral.ai/api-keys/",
     kind: "api-key",
     consumer: "The brain pipe (cloud/brainPipe.server.ts)",
   },
@@ -98,6 +120,7 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     label: "NVIDIA — fifth brain",
     purpose: "The fifth brain in the failover pipe, when Mistral cannot answer.",
     envName: "NVIDIA_API_KEY",
+    keyPageUrl: "https://ngc.nvidia.com/setup/api-key",
     kind: "api-key",
     consumer: "The brain pipe (cloud/brainPipe.server.ts)",
   },
@@ -159,6 +182,20 @@ export const CONNECTION_SLOTS: readonly ConnectionSlot[] = [
     kind: "api-key",
     consumer: null,
     waitsFor: "a news reader — the slot stores the key safely until one is built",
+  },
+  /* --------------------- the system's own accounts --------------------- */
+  {
+    id: "cloudflare",
+    category: "The system's own accounts",
+    label: "Cloudflare — the deploy account",
+    purpose:
+      "The account and the token that build and ship this site — the deploy road. If the token ever expires or must be replaced, the new one is made at Cloudflare itself, on its own token page.",
+    envName: "CLOUDFLARE_API_TOKEN",
+    kind: "api-key",
+    consumer: "The deploy road (Cloudflare Workers)",
+    keyPageUrl: "https://dash.cloudflare.com/profile/api-tokens",
+    holdsElsewhere:
+      "the construct's deploy connection — the token is verified every time this site deploys, and it never stands in this panel's store or in the site's own secrets",
   },
   /* --------------------------- open slots ----------------------------- */
   {

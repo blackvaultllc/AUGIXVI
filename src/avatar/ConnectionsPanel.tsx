@@ -16,7 +16,7 @@
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { FloatingWindow } from "./windows/FloatingWindow";
 import { CategorySection } from "./CategorySection";
 import { getSupabaseClientConfig } from "./operatorAuth.server";
@@ -131,6 +131,9 @@ export function ConnectionsPanel({ onClose }: { onClose: () => void }) {
         <p className="window-hint">
           Open slots for APIs and data from other websites. You fill a slot yourself; the value
           goes to the server and is never shown back — a slot only ever reads Connected or Open.
+          Every provider slot carries a one click link straight to that provider&rsquo;s own key
+          page — for the day a key expires or must be replaced: click, make the new key there,
+          and come back.
         </p>
         {state.kind === "loading" && <p className="window-hint">Reading the slots…</p>}
         {state.kind === "denied" && (
@@ -155,26 +158,58 @@ export function ConnectionsPanel({ onClose }: { onClose: () => void }) {
                     const slotState = state.view.slots.find((entry) => entry.slotId === slot.id);
                     const connected = slotState?.connected ?? false;
                     const fromEnvironment = slotState?.source === "environment";
+                    // HELD ELSEWHERE (the deploy account): the
+                    // key stands, but not in this panel's store
+                    // or the site's secrets — the slot shows
+                    // that standing in its own words, lit, and
+                    // offers no entry field for it.
+                    const elsewhere = slot.holdsElsewhere;
                     return (
                       <div key={slot.id} className="connections-panel__slot">
                         <div className="connections-panel__slot-head">
                           <span
-                            className={`connections-panel__light connections-panel__light--${connected ? "on" : "off"}`}
+                            className={`connections-panel__light connections-panel__light--${connected || elsewhere ? "on" : "off"}`}
                             role="img"
-                            aria-label={connected ? "connected" : "open"}
+                            aria-label={elsewhere ? "standing" : connected ? "connected" : "open"}
                           />
                           <span className="connections-panel__slot-name">{slot.label}</span>
                         </div>
                         <p className="connections-panel__purpose">{slot.purpose}</p>
                         <p className="connections-panel__state">
-                          {slotStateLine(slot, connected)}
-                          {connected && fromEnvironment
+                          {elsewhere
+                            ? `Standing — held in ${elsewhere}.`
+                            : slotStateLine(slot, connected)}
+                          {!elsewhere && connected && fromEnvironment
                             ? " It lives in the environment (a Worker secret or the machine's own settings)."
-                            : connected
+                            : !elsewhere && connected
                               ? " It lives in this server's store."
                               : ""}
                         </p>
-                        {state.view.storageAvailable && !fromEnvironment && (
+                        {/* THE ONE CLICK KEY REPLACEMENT (owner
+                            order, voice call 2026-12-14): straight
+                            to the provider's own key page, in a
+                            new tab — he makes the new key on the
+                            right account page and comes back. The
+                            key itself is never shown here, in
+                            whole or in part: only whether one
+                            stands. */}
+                        {slot.keyPageUrl && (
+                          <p className="connections-panel__keylink">
+                            <a
+                              className="window-btn"
+                              href={slot.keyPageUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <ExternalLink aria-hidden="true" /> Get or replace the key at{" "}
+                              {slot.label.split(" — ")[0]}
+                            </a>
+                            <span className="connections-panel__keylink-note">
+                              Opens the provider&rsquo;s own key page in a new tab.
+                            </span>
+                          </p>
+                        )}
+                        {state.view.storageAvailable && !fromEnvironment && !elsewhere && (
                           <div className="connections-panel__entry">
                             <input
                               type="password"

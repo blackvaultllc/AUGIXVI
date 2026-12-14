@@ -3868,6 +3868,25 @@
   color: #ffd75e;
   font-size: 0.8rem;
 }
+/* THE ONE CLICK KEY REPLACEMENT (owner order, voice call
+   2026-12-14): the link row on a provider slot — the button
+   straight to the provider's own key page, and its plain
+   note. The window-btn dress is the panel's own; the row
+   only lays it out. */
+.connections-panel__keylink {
+  margin: 0.15rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.connections-panel__keylink a {
+  text-decoration: none;
+}
+.connections-panel__keylink-note {
+  color: #9fc0ee;
+  font-size: 0.8rem;
+}
 
 /* Investigative lab */
 .window-lab {
