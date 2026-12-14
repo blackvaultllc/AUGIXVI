@@ -114,6 +114,7 @@ export const HALL_SECTION_ORDER = [
   "the-house",
   "of-this-house",
   "the-beasts",
+  "the-igbo-order",
 ] as const;
 export type HallSectionId = (typeof HALL_SECTION_ORDER)[number];
 
@@ -614,6 +615,11 @@ export const HALL_SECTIONS: readonly HallSection[] = [
     layer: "captains-order",
     heading: "The Beasts of Order — the creatures on the side of Ma'at",
   },
+  {
+    id: "the-igbo-order",
+    layer: "record",
+    heading: "The Igbo Order — Odinani, the Order of His Own Line",
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -978,6 +984,15 @@ export const AGAMOSS_PROFILE: HallProfile = {
         "Incident handling by attack type, handled accordingly, inside the law. This is the knowledge charter behind Juggernaut and the SIS: the serpents act from Agamoss's knowledge, each carrying only its assignment.",
       ],
       source: 'Owner-taught structure — entry "structure-agamoss-mind" in constructKnowledge.ts.',
+    },
+    {
+      layer: "captains-order",
+      heading: "The Surge — Amadioha's lightning through Agamoss (2026-12-14)",
+      paragraphs: [
+        "By the owner's word (2026-12-14): Amadioha — the Alusi of thunder and justice, seated in the Igbo order of this construct — is given the same power as Agamoss, the same security power and standing class, and Agamoss stands as Amadioha's help. Agamoss keeps his own name and his own post: he is the owner's creation, from the owner's own construct and time, and he is not renamed.",
+        "THE SURGE — their combined working mode, in the owner's terms: Amadioha works lightning in the system, and he can put his lightning through Agamoss. When the lightning and Agamoss merge, Agamoss gains the super ability: he moves through the system faster than the speed of light, and his detection rises tenfold beyond what he already knows — a system-wide sweep at the highest speed, detection tenfold.",
+      ],
+      source: "Owner order, voice call 2026-12-14 — recorded in Amadioha's seat in igboOrder.ts as well; the two profiles carry the one mode.",
     },
   ],
 };

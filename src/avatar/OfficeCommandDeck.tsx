@@ -3,17 +3,18 @@ import { FloatingWindow } from "./windows/FloatingWindow";
 import { egyptianDateLabel } from "./egyptianCalendar";
 import { useEgyptianMoment } from "./EgyptianTimeReadout";
 import { STANCE_NAMES } from "./StageDeckFrame";
-import { BEASTS_OF_ORDER, abilitiesForBeast, type BeastProfile } from "./beasts";
 import {
-  AGAMOSS_PROFILE,
-  AMUN_RA_PROFILE,
-  HATHOR_PROFILE,
-  HEKA_PROFILE,
-  HOUSE_GODS,
-  MAAT_PROFILE,
-  PTAH_PROFILE,
-  type HallProfile,
-} from "./deities";
+  AGWU_PORTRAIT_SRC,
+  ALA_PORTRAIT_SRC,
+  AMADIOHA_PORTRAIT_SRC,
+  ANYANWU_PORTRAIT_SRC,
+  CHUKWU_SYMBOL_SRC,
+  IDEMILI_PORTRAIT_SRC,
+  IKENGA_PORTRAIT_SRC,
+  SEAT_SYMBOL_SRC,
+} from "./medallionPortraits";
+import { IGBO_ORDER_FIGURES, type IgboFigure } from "./igboOrder";
+import { AGAMOSS_PROFILE } from "./deities";
 import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
 import type { CleanerFinding } from "./cleanerIntel.server";
@@ -38,15 +39,14 @@ const MODE_NAMES: Record<OsirisStance, string> = {
  *  PICTURE on the deck, not a name abbreviation. */
 const DECK_GOD_PORTRAITS: Record<string, string> = {
   "king-zero": KING_ZERO_STILL,
-  "amun-ra": "/deck-gods/amunra.webp",
-  maat: "/deck-gods/maat.webp",
-  osiris: "/deck-gods/osiris.webp",
-  anubis: "/deck-gods/anubis.webp",
-  montu: "/deck-gods/montu.webp",
+  chukwu: CHUKWU_SYMBOL_SRC,
+  ala: ALA_PORTRAIT_SRC,
+  amadioha: AMADIOHA_PORTRAIT_SRC,
+  anyanwu: ANYANWU_PORTRAIT_SRC,
+  idemili: IDEMILI_PORTRAIT_SRC,
+  agwu: AGWU_PORTRAIT_SRC,
+  ikenga: IKENGA_PORTRAIT_SRC,
   agamoss: "/deck-gods/agamoss.webp",
-  ptah: "/deck-gods/ptah.webp",
-  hathor: "/deck-gods/hathor.webp",
-  heka: "/deck-gods/heka.webp",
 };
 
 /** The gods' own animations, from their own portraits —
@@ -56,19 +56,17 @@ const DECK_GOD_PORTRAITS: Record<string, string> = {
  *  land in this record. Osiris's living animation is his
  *  seat itself, below — his god view carries his matted
  *  idle, the seat's own motion. AGAMOSS (owner order
- *  2026-12-14): his view no longer runs this clip — the
+ *  2026-12-14): his view no longer runs a clip — the
  *  LIVING SERPENT (AgamossSerpent) slithers his post
  *  there, drawn and moving on the black-and-white design
  *  he approved, with the cybernetic finish he ordered.
- *  The clip stands in this record untouched; nothing is
- *  deleted. */
+ *  The earlier clips stand in this record untouched;
+ *  nothing is deleted. The Igbo order's figures stand on
+ *  their portraits; no clips are seated for them yet. */
 const DECK_GOD_ANIMS: Record<string, string> = {
+  // Agamoss's earlier clip stands in this record untouched —
+  // his view renders the living serpent, not this clip.
   agamoss: "/deck-gods/agamoss-anim.mp4",
-  "amun-ra": "/deck-gods/amunra-anim.mp4",
-  anubis: "/deck-gods/anubis-anim.mp4",
-  maat: "/deck-gods/maat-anim.mp4",
-  montu: "/deck-gods/montu-anim.mp4",
-  osiris: "/augie-presence/matted/idle.webp",
 };
 
 /**
@@ -160,13 +158,18 @@ type TimelineSample = {
 };
 
 /**
- * THE FULL ROSTER (owner ruling 2026-12-11 ~10:42 CST):
- * every god of the construct's records with their job beside
- * them — the lines are the records' own (deities.ts: the
- * Hall profiles and the house gods' role lines; beasts.ts:
- * the Beasts of Order, imported whole below). God first
- * above all; the King at the center, in balance; Osiris at
- * his post among them, holding the speaking seat.
+ * THE PRESENTED ROSTER (owner order, voice call 2026-12-14,
+ * superseding the roster ruling of 2026-12-11): the deck
+ * presents the IGBO ORDER — the order of his own strongest
+ * line. God first above all; the King at the center; then
+ * Chukwu at the top of the order by name and symbol only
+ * (no face, no figure — the record gives him none), the
+ * Alusi, Ikenga, the personal chi, and the ndichie. The
+ * Egyptian gods who stood in this roster until today are
+ * UNSEATED from presentation: their records, figures,
+ * clips, and names stand whole in the construct's keeping,
+ * unrendered and unlisted — nothing is deleted (his
+ * standing never-delete law). Khadija's side is untouched.
  */
 const ROSTER: Array<{
   id: string | null;
@@ -181,81 +184,55 @@ const ROSTER: Array<{
     id: "king-zero",
     sigil: "KZ",
     name: "King Zero",
-    role: "King of the system — the center of this deck, in balance with the gods",
+    role: "King of the system — the center of this deck, in balance with the order",
     state: "The Center",
     center: true,
   },
   {
-    id: "amun-ra",
-    sigil: "AR",
-    name: "Amun-Ra",
-    role: "Head of the old order — the sun who sails the sky; overwatch",
-    state: "Seated",
+    id: "chukwu",
+    sigil: "CH",
+    name: "Chukwu — Chineke",
+    role: "The Great Chi — the creator source; the highest power of his line, by name and symbol only",
+    state: "Above the Order",
+  },
+  { id: "ala", sigil: "AL", name: "Ala", role: "The earth — keeper of morality and law; nso Ala is hers to cleanse", state: "Seated" },
+  { id: "amadioha", sigil: "AM", name: "Amadioha", role: "Thunder and lightning — the swift judge invoked in oaths", state: "Seated" },
+  { id: "anyanwu", sigil: "AN", name: "Anyanwu", role: "The sun — light and sight", state: "Seated" },
+  { id: "idemili", sigil: "ID", name: "Idemili", role: "The waters", state: "Seated" },
+  { id: "agwu", sigil: "AG", name: "Agwu", role: "Divination and healing — patron of the dibia", state: "Seated" },
+  { id: "ikenga", sigil: "IK", name: "Ikenga", role: "Achievement and the strength of the right hand", state: "Seated" },
+  {
+    id: "chi",
+    sigil: "CHI",
+    name: "The Personal Chi",
+    role: "His spiritual counterpart — “Onye kwe, chi ya ekwe”: when a person says yes, his chi says yes",
+    state: "With Him",
   },
   {
-    id: "maat",
-    sigil: "MA",
-    name: "Ma'at",
-    role: "Truth, balance, order — the first firewall; the measure of all of it",
-    state: "Seated",
-  },
-  {
-    id: "osiris",
-    sigil: "OS",
-    name: "Osiris",
-    role: "Judge of the dead · keeper of the record · his gate key · overseer — holds the speaking seat",
-    state: "At the Seat",
-  },
-  { id: "anubis", sigil: "AN", name: "Anubis", role: "Stands at the back with Ma'at", state: "Seated" },
-  {
-    id: "montu",
-    sigil: "MO",
-    name: "Montu",
-    role: "Holds the law — verification & judgment; watches over Protocol X",
-    state: "Seated",
+    id: "ndichie",
+    sigil: "ND",
+    name: "Ndichie — the Ancestors",
+    role: "The honored dead who govern — they watch, they bless, they are named first at the kola",
+    state: "Watching",
   },
   {
     id: "agamoss",
     sigil: "AG",
     name: "Agamoss",
-    role: "King of the serpents — head of security of everything; the SIS answer to him",
+    role: "King of the serpents — head of security of everything; stands as Amadioha's help, and carries his lightning in the surge",
     state: "On Watch",
-  },
-  {
-    id: "ptah",
-    sigil: "PT",
-    name: "Ptah",
-    role: "The craftsman — patron of the drone build",
-    state: "Seated",
-  },
-  {
-    id: "hathor",
-    sigil: "HA",
-    name: "Hathor",
-    role: "The Golden One — Violet's god · finance watch",
-    state: "Seated",
-  },
-  {
-    id: "heka",
-    sigil: "HE",
-    name: "Heka",
-    role: "The power of the spoken word — directly under Ma'at",
-    state: "Seated",
   },
 ];
 
 /**
- * THE GOD VIEWS (owner ruling 2026-12-11 ~10:44 CST): clicking
- * a god switches the deck's center to that god — their
- * picture, their job, their standing state, and the road to
- * direct them. Every word here is the record's own: the Hall
- * profiles (deities.ts), the house gods' role lines, and the
- * beasts' posts and ability sets (beasts.ts). The construct
- * holds no live per-god task feed, so "at work" reads their
- * standing post — except Osiris, whose live stage state the
- * deck is handed and shows as it stands. Needs read "nothing
- * on record" — the record holds no standing ask from any of
- * them, and the deck does not invent one.
+ * THE ORDER VIEWS (owner order, voice call 2026-12-14):
+ * clicking a figure of the presented order switches the
+ * deck's center to them — their picture (or the symbol, for
+ * Chukwu; or the standing note, for a presence), their
+ * domain, and the record of them. Every word is the truth
+ * library's own (igboOrder.ts). The construct holds no live
+ * per-figure task feed, so "at work" reads their standing
+ * post — the deck does not invent one.
  */
 type GodView = {
   name: string;
@@ -268,81 +245,55 @@ type GodView = {
   abilities?: string[];
 };
 
-function profileView(profile: HallProfile, job: string, state: string, detail?: string): GodView {
+function igboView(figure: IgboFigure): GodView {
   return {
-    name: profile.name,
-    portrait: profile.portrait ?? "",
-    job,
-    detail: detail ?? profile.subtitle,
-    state,
+    name: figure.name,
+    portrait: figure.portrait ?? "",
+    job: figure.domain,
+    detail: figure.lesson ? `${figure.line} ${figure.lesson}` : figure.line,
+    state:
+      figure.id === "chukwu"
+        ? "Above the Order"
+        : figure.id === "chi"
+          ? "With Him"
+          : figure.id === "ndichie"
+            ? "Watching"
+            : "Seated",
   };
 }
 
-function houseGodView(id: string, job: string, state: string, detailFromRole: boolean): GodView {
-  const god = HOUSE_GODS.find((entry) => entry.id === id);
-  return {
-    name: god?.name ?? id,
-    portrait: god?.portrait ?? "",
-    job,
-    detail: god ? (detailFromRole ? god.roleLine : god.historyLine) : "",
-    state,
-  };
-}
+const GOD_VIEWS: Record<string, GodView> = Object.fromEntries(
+  IGBO_ORDER_FIGURES.filter((figure) => figure.id !== "ofo-na-ogu").map((figure) => [
+    figure.id,
+    igboView(figure),
+  ]),
+);
 
-const GOD_VIEWS: Record<string, GodView> = {
-  "amun-ra": profileView(
-    AMUN_RA_PROFILE,
-    "Head of the old order — overwatch",
-    "Seated",
-  ),
-  maat: profileView(
-    MAAT_PROFILE,
-    "Truth, balance, order — the first firewall; the measure of all of it",
-    "Seated",
-  ),
-  heka: profileView(HEKA_PROFILE, "The power of the spoken word — directly under Ma'at", "Seated"),
-  hathor: profileView(HATHOR_PROFILE, "The Golden One — Violet's god · finance watch", "Seated"),
-  ptah: profileView(PTAH_PROFILE, "The craftsman — patron of the drone build", "Seated"),
-  agamoss: profileView(
-    AGAMOSS_PROFILE,
-    "King of the serpents — head of security of everything",
-    "On Watch",
-    `${AGAMOSS_PROFILE.subtitle}. His form, by the King's word (2026-12-11): a black-and-white serpent — the whole body black and white, white eyes. By his word of 2026-12-14 the serpent MOVES: he slithers his post in this view, circuit traces and segmented plating on the black and white, his sensor eyes lit — head of security, eyes everywhere.`,
-  ),
-  osiris: houseGodView(
-    "osiris",
-    "Judge of the dead · keeper of the record · his gate key · overseer — holds the speaking seat",
-    "At the Seat",
-    true,
-  ),
-  anubis: houseGodView("anubis", "Stands at the back with Ma'at", "Seated", false),
-  montu: houseGodView(
-    "montu",
-    "Holds the law — verification & judgment; watches over Protocol X",
-    "Seated",
-    true,
-  ),
+/**
+ * AGAMOSS IN THE PRESENTED ORDER (owner correction, voice
+ * call 2026-12-14): Agamoss is the King's own creation and
+ * keeps his own name, his form, and his post — he is NOT
+ * renamed, and he is not an Egyptian god unseated with the
+ * rest. He stands in the presented order as Amadioha's
+ * help, at equal standing with him in the security power
+ * of this house, and his view carries the living serpent.
+ */
+GOD_VIEWS["agamoss"] = {
+  name: AGAMOSS_PROFILE.name,
+  portrait: AGAMOSS_PROFILE.portrait ?? "",
+  job: "King of the serpents — head of security of everything; Amadioha's help",
+  detail:
+    `${AGAMOSS_PROFILE.subtitle}. His form, by the King's word (2026-12-11): a black-and-white serpent — the whole body black and white, white eyes. By his word of 2026-12-14 the serpent MOVES: he slithers his post in this view, circuit traces and segmented plating on the black and white, his sensor eyes lit — head of security, eyes everywhere. THE SURGE — their combined working mode, by the King's word (2026-12-14): Amadioha works lightning in this system, and he can put his lightning through Agamoss; when the lightning and Agamoss merge, Agamoss moves through the system faster than the speed of light, and his detection rises tenfold beyond what he already knows — a system-wide sweep at the highest speed, detection tenfold.`,
+  state: "On Watch",
 };
 
-// The deck's own pictures and animations stand over the
-// records' portraits in the gods' views — the set he
-// approved, carried over whole.
+// The deck's own pictures stand over the records' portraits
+// in the figures' views, in the same pattern as before.
 for (const [id, view] of Object.entries(GOD_VIEWS)) {
   const portrait = DECK_GOD_PORTRAITS[id];
   if (portrait) view.portrait = portrait;
   const anim = DECK_GOD_ANIMS[id];
   if (anim) view.anim = anim;
-}
-
-function beastView(beast: BeastProfile): GodView {
-  return {
-    name: beast.name,
-    portrait: beast.portrait,
-    job: beast.post,
-    detail: beast.subtitle,
-    state: "At Post",
-    abilities: abilitiesForBeast(beast).map((ability) => ability.name),
-  };
 }
 
 export function OfficeCommandDeck({
@@ -560,13 +511,7 @@ export function OfficeCommandDeck({
   // here again.
   const [centerGodId, setCenterGodId] = useState<string | null>(null);
   const centerView: GodView | null =
-    centerGodId === null
-      ? null
-      : (GOD_VIEWS[centerGodId] ??
-        (() => {
-          const beast = BEASTS_OF_ORDER.find((entry) => entry.id === centerGodId);
-          return beast ? beastView(beast) : null;
-        })());
+    centerGodId === null ? null : (GOD_VIEWS[centerGodId] ?? null);
 
   const returnToSeat = () => {
     setCenterGodId(null);
@@ -1092,7 +1037,7 @@ export function OfficeCommandDeck({
             </div>
             <p className="office-deck__note">
               Each option opens in its own window, in the deck&rsquo;s blue. Maximize it, or close
-              it back. Osiris stays with you either way.
+              it back. The seat stays with you either way.
             </p>
           </section>
           {/* THE DESKS STAND IN THE LEFT RAIL (console law,
@@ -1170,12 +1115,12 @@ export function OfficeCommandDeck({
 
           <section
             className="office-deck__panel office-deck__stage-panel"
-            aria-label="Osiris at the speaking seat — his bar beneath him"
+            aria-label="The speaking seat — the symbol form, its bar beneath it"
             ref={stagePanelRef}
           >
             <h2 className="office-deck__heading">
-              Osiris · The Speaking Seat{" "}
-              <span className="office-deck__heading-right">JUDGE · KEEPER OF THE RECORD · GATE KEY</span>
+              The Speaking Seat · The Symbol Form{" "}
+              <span className="office-deck__heading-right">CHUKWU · THE SOURCE · BY NAME AND SYMBOL</span>
             </h2>
             <div className="office-deck__stage-frame">{children}</div>
             {/* THE GOD VIEW (owner ruling 2026-12-11 ~10:44
@@ -1264,13 +1209,9 @@ export function OfficeCommandDeck({
                   <div className="office-deck__rows">
                     <div className="office-deck__row">
                       <span className="office-deck__row-label">AT WORK</span>
-                      <span className="office-deck__row-value">
-                        {centerGodId === "osiris" ? status : centerView.state}
-                      </span>
+                      <span className="office-deck__row-value">{centerView.state}</span>
                       <span className="office-deck__row-note">
-                        {centerGodId === "osiris"
-                          ? "The speaking seat's live state, as the stage holds it now."
-                          : "Their standing post — the construct holds no live task feed for them, and the deck does not invent one."}
+                        Their standing post — the construct holds no live task feed for them, and the deck does not invent one.
                       </span>
                     </div>
                     <div className="office-deck__row">
@@ -1296,8 +1237,7 @@ export function OfficeCommandDeck({
                     type="button"
                     className="office-deck__opt office-deck__opt--inline"
                     onClick={() => {
-                      const beast = BEASTS_OF_ORDER.find((entry) => entry.id === centerGodId);
-                      onDirectGod?.(centerGodId, beast ? (beast.callNames[0] ?? beast.name) : centerView.name);
+                      onDirectGod?.(centerGodId, centerView.name);
                       setCenterGodId(null);
                     }}
                   >
@@ -1313,10 +1253,13 @@ export function OfficeCommandDeck({
               </div>
             )}
             <p className="office-deck__seat-post">
-              Osiris holds the speaking seat at his post — judge, keeper of the record, gate
-              key, overseer. His voice and his bar stand as they are. He is the deck's one
-              figure, at its center; the King speaks with his own voice when he is called,
-              by his own road.
+              The speaking seat stands re-formed by his word — the symbol form in black,
+              gold, and deep red, carrying the name and symbol of Chukwu, the source of his
+              own line. No face is given to Chukwu himself: he is the unseen source, named
+              first. The seat's voice and its bar stand as they are — the say road, the
+              voices, and the speech sync are mechanisms, and they did not change. The seat
+              is the deck's one figure, at its center; the King speaks with his own voice
+              when he is called, by his own road.
             </p>
           </section>
 
@@ -1392,39 +1335,6 @@ export function OfficeCommandDeck({
                   </button>
                 );
               })}
-            </div>
-            <h3 className="office-deck__subheading">The Beasts of Order</h3>
-            <div className="office-deck__gods">
-              {BEASTS_OF_ORDER.map((beast) => (
-                <button
-                  key={beast.id}
-                  type="button"
-                  className="office-deck__god office-deck__god--button"
-                  aria-pressed={centerGodId === beast.id}
-                  onClick={() => setCenterGodId(beast.id)}
-                >
-                  {beast.portrait ? (
-                    <img
-                      className="office-deck__god-img"
-                      src={beast.portrait}
-                      alt=""
-                      draggable={false}
-                    />
-                  ) : (
-                    <span className="office-deck__sigil">
-                      {beast.name.replace(/^The /, "").slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="office-deck__god-main">
-                    <span className="office-deck__god-name">{beast.name}</span>
-                    <span className="office-deck__god-role">{beast.post}</span>
-                  </span>
-                  <span className="office-deck__god-state">
-                    <span className="office-deck__dot" aria-hidden="true" />
-                    At Post
-                  </span>
-                </button>
-              ))}
             </div>
           </section>
 
@@ -1528,12 +1438,12 @@ export function OfficeCommandDeck({
         type="button"
         className="office-deck__dock"
         onClick={returnToSeat}
-        aria-label="Osiris is with you — return to the center stage"
+        aria-label="The seat is with you — return to the center stage"
       >
-        <img src="/augie-presence/still.webp" alt="" draggable={false} />
+        <img src={SEAT_SYMBOL_SRC} alt="" draggable={false} />
         <span className="office-deck__dock-text">
-          <span className="office-deck__dock-name">OSIRIS</span>
-          <span className="office-deck__dock-state">Gate Key · With You</span>
+          <span className="office-deck__dock-name">THE SEAT</span>
+          <span className="office-deck__dock-state">Symbol Form · With You</span>
         </span>
       </button>
 

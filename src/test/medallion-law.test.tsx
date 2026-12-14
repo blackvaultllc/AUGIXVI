@@ -252,7 +252,7 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     expect(menuRule).toContain("flex-direction: row");
     // The message option stands in the same menu.
     expect(
-      screen.getByRole("menuitem", { name: "Message Osiris" }),
+      screen.getByRole("menuitem", { name: "Message the Seat" }),
     ).toBeInTheDocument();
     // The four keys, same functions as they always had — each
     // one fires its act and folds the menu away behind it.
@@ -311,8 +311,8 @@ describe("Osiris's pop-up — bare, his keys in his three-lines menu", () => {
     ).toBe("Osiris");
     // The menu's message key turns his eyes to the bar.
     fireEvent.click(screen.getByRole("button", { name: "Osiris's tools — his keys, message tools, abilities, and Ledger" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Message Osiris" }));
-    const input = screen.getByPlaceholderText("Message Osiris");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Message the Seat" }));
+    const input = screen.getByPlaceholderText("Message the Seat");
     expect(document.activeElement).toBe(input);
     // He types in the bar and the line goes to Osiris; the
     // field clears, ready for the next one, and the bar stays.
@@ -473,15 +473,15 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     return { ...utils, props };
   }
 
-  it("the bar says just Message Osiris — no 'directly' anywhere", () => {
+  it("the bar says just Message the Seat — no 'directly' anywhere", () => {
     const { container } = renderOsiris();
-    expect(screen.getByPlaceholderText("Message Osiris")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("Message Osiris directly");
+    expect(screen.getByPlaceholderText("Message the Seat")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("Message the Seat directly");
   });
 
   it("hitting / in the bar shows his commands, and Enter completes one", () => {
     renderOsiris();
-    const input = screen.getByPlaceholderText("Message Osiris");
+    const input = screen.getByPlaceholderText("Message the Seat");
     fireEvent.change(input, { target: { value: "/fl" } });
     const list = screen.getByRole("listbox", { name: "Slash commands" });
     expect(list).toBeInTheDocument();
@@ -500,7 +500,7 @@ describe("the bar is the only door (owner order 2026-12-06 ~18:23 CST)", () => {
     const controls = (props.onBarControls as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0];
     expect(controls).not.toBeNull();
     // The rail's sparkle: submit sends the bar's draft to Osiris.
-    const input = screen.getByPlaceholderText("Message Osiris");
+    const input = screen.getByPlaceholderText("Message the Seat");
     fireEvent.change(input, { target: { value: "Stand watch." } });
     act(() => controls.submit());
     expect(props.onDirectMessage).toHaveBeenCalledWith("Stand watch.");

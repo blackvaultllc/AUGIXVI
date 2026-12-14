@@ -6276,7 +6276,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Bell, label: "Notifications", open: () => setInboxOpen(true) },
         { icon: Shield, label: "Personal Vault", open: () => openVault() },
         { icon: CircleDot, label: "Dark Hole", open: () => setDarkHoleOpen(true) },
-        { icon: Sun, label: "The Eight and the Gods", open: () => setDeitiesOpen(true) },
+        { icon: Sun, label: "The Igbo Order", open: () => setDeitiesOpen(true) },
         { icon: ArrowLeftRight, label: "Grid-Down Exchange", open: () => setExchangeOpen(true) },
         { icon: Scale, label: "Law Desk", open: () => setLawOpen(true) },
         { icon: Scale, label: "Stop Safety", open: () => setStopSafetyOpen(true) },
@@ -6726,7 +6726,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
                   />
                   <CommandAction
                     icon={Sun}
-                    label="The Eight and the Gods"
+                    label="The Igbo Order"
                     onClick={() => setDeitiesOpen(true)}
                   />
                   <CommandAction

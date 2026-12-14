@@ -188,18 +188,20 @@ describe("the wording law — Amun-Ra speaks as Amun-Ra", () => {
     expect(answer).toContain("Head of the old order");
   });
 
-  it("the window presents him at the head, before Above the Numbering", () => {
+  it("his profile stands in the record — the window no longer presents him (unseated 2026-12-14, never deleted)", () => {
     const source = readFileSync(
       join(process.cwd(), "src", "avatar", "DeitiesWindow.tsx"),
       "utf8",
     );
-    const oldOrderAt = source.indexOf("The Old Order — As History Keeps It");
-    const aboveAt = source.indexOf("Above the Numbering — Ma'at, Heka");
-    expect(oldOrderAt).toBeGreaterThan(-1);
-    expect(aboveAt).toBeGreaterThan(oldOrderAt);
-    expect(source).toContain("AMUN_RA_PROFILE");
-    expect(source).toContain("OLD_ORDER_GOD_FIRST_LINE");
-    expect(source).toContain("APPROVAL_CHAIN_BLOCKS");
+    // The presented order is the Igbo order now; the Egyptian
+    // presentation is unseated from this window. His profile,
+    // his call, and his record stand whole in deities.ts —
+    // kept, unrendered.
+    expect(source).not.toContain("AMUN_RA_PROFILE");
+    expect(source).not.toContain("The Old Order — As History Keeps It");
+    expect(source).toContain("CHUKWU_FIGURE");
+    expect(AMUN_RA_PROFILE.name).toBe("Amun-Ra");
+    expect(amunRaCallTarget("call Amun-Ra")).toBe(AMUN_RA_PROFILE);
   });
 });
 

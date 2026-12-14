@@ -14,11 +14,11 @@
  * this size; CSS gives it the face's box.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  "/augie-presence/matted/speaking-sheet-0.webp",
-  "/augie-presence/matted/speaking-sheet-1.webp",
-  "/augie-presence/matted/speaking-sheet-2.webp",
-  "/augie-presence/matted/speaking-sheet-3.webp",
-  "/augie-presence/matted/speaking-sheet-4.webp",
+  "/seat-symbol-presence/matted/speaking-sheet-0.webp",
+  "/seat-symbol-presence/matted/speaking-sheet-1.webp",
+  "/seat-symbol-presence/matted/speaking-sheet-2.webp",
+  "/seat-symbol-presence/matted/speaking-sheet-3.webp",
+  "/seat-symbol-presence/matted/speaking-sheet-4.webp",
 ];
 
 export const SPEAKING_FRAME_WIDTH = 384;

@@ -222,11 +222,14 @@ describe("the window and the stage wiring", () => {
     "utf8",
   );
 
-  it("renders the beasts with their abilities in the Hall window", () => {
-    expect(windowSource).toContain("BEASTS_OF_ORDER");
-    expect(windowSource).toContain("abilitiesForBeast");
-    expect(windowSource).toContain("PROTOCOL_X_GATE_LINE");
-    expect(windowSource).toContain("The Beasts of Order");
+  it("the beasts stand in the record — the Hall window no longer renders them (unseated 2026-12-14, never deleted)", () => {
+    // The presented order is the Igbo order; the beasts'
+    // data, abilities, and Protocol X gate stand whole in
+    // beasts.ts, kept and unrendered in this window.
+    expect(windowSource).not.toContain("BEASTS_OF_ORDER");
+    expect(windowSource).toContain("IGBO_ORDER_FIGURES");
+    expect(BEASTS_OF_ORDER.length).toBeGreaterThan(0);
+    expect(abilitiesForBeast(BEASTS_OF_ORDER[0]!)).toBeTruthy();
   });
 
   it("wires the call into the stage's command path, beside the god summon", () => {

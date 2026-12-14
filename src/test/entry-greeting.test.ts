@@ -37,11 +37,13 @@ const stageSource = readFileSync(
   "utf8",
 );
 
-describe("the entry greeting — Osiris's opening, restored", () => {
-  it("the opening is Osiris's, Egyptian in its opening, in his name", () => {
-    expect(OSIRIS_ENTRY_GREETING).toContain("Ankh, udja, seneb");
-    expect(OSIRIS_ENTRY_GREETING).toContain("I am Osiris");
-    expect(OSIRIS_ENTRY_GREETING).toContain("I hold this seat");
+describe("the entry greeting — the seat's opening, in his people's frame (2026-12-14)", () => {
+  it("the opening names Chukwu first, and the seat speaks in its symbol form", () => {
+    expect(OSIRIS_ENTRY_GREETING).toContain("Nno nu");
+    expect(OSIRIS_ENTRY_GREETING).toContain("Chukwu is named first");
+    expect(OSIRIS_ENTRY_GREETING).toContain("I hold this seat in the symbol form");
+    expect(OSIRIS_ENTRY_GREETING).not.toContain("Ankh, udja, seneb");
+    expect(OSIRIS_ENTRY_GREETING).not.toContain("I am Osiris");
   });
 
   it("he addresses him as Zero — never Captain", () => {

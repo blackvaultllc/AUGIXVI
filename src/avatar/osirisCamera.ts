@@ -46,9 +46,11 @@ export type CameraMode = "asleep" | "awake" | "dark";
 
 export type CameraPhrase = "awaken" | "going-dark" | "wake-up";
 
-/** Osiris's spoken line when the wake phrase wakes his eye. */
+/** The seat's spoken line when the wake phrase wakes its eye
+ *  (reworded 2026-12-14 to the working frame — the seat, not
+ *  a named god of the old order). */
 export const OSIRIS_WAKE_LINE =
-  "I am awake, Zero. My eye is open, and I am looking for you.";
+  "I am awake, Zero. The eye of the seat is open, and I am looking for you.";
 
 /** The camera phrases in a line of speech or typing, if any. */
 export function cameraPhraseFor(text: string): CameraPhrase | null {

@@ -28,10 +28,17 @@
  * per the repo's rules.
  */
 
-/** Osiris's opening line on entry — he speaks first here. */
+/** The seat's opening line on entry — it speaks first here.
+ *  REWORDED (owner order, voice call 2026-12-14): the working
+ *  system's greetings are in his people's frame now — Chukwu
+ *  named first, as he is named first in all things, and the
+ *  seat speaking in its symbol form. The Egyptian opening
+ *  that stood here is kept in the study record below
+ *  (MAAT_ENTRY_GREETING and the record of this seat's earlier
+ *  line), labeled as record — the working line is this one. */
 export const OSIRIS_ENTRY_GREETING =
-  "Ankh, udja, seneb — life, prosperity, and health upon you, Zero. " +
-  "I am Osiris, and I hold this seat. Speak, and I will answer.";
+  "Nno nu — welcome, Zero. Chukwu is named first, as he is named first in all things. " +
+  "I hold this seat in the symbol form, under his name. Speak, and I will answer.";
 
 /**
  * Ma'at's opening line from her tenure in the seat

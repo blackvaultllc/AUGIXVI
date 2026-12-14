@@ -217,6 +217,44 @@ export const THOTH_PORTRAIT_SRC = "/thoth-presence/face.webp";
 export const AGAMOSS_PORTRAIT_SRC = "/agamoss-presence/face.webp";
 
 /**
+ * THE IGBO ORDER — their faces and the Source's symbol
+ * (owner order, voice call 2026-12-14): the order of his own
+ * strongest line stands in the construct with the same visual
+ * standing as the Hall figures — medallion portraits in the
+ * house standard, gold and black with deep red on black,
+ * made for this construct. Depictions for learning — never
+ * ancient originals, and never idols.
+ *
+ * CHUKWU HAS NO FACE. In the record he has no temples, no
+ * images, and no priesthood of his own: he is the unseen
+ * source. His asset here is a SYMBOL only — a radiant source
+ * of light in a gold medallion, no face, no figure — and it
+ * is never presented as his portrait.
+ */
+export const CHUKWU_SYMBOL_SRC = "/chukwu-presence/symbol.webp";
+export const ALA_PORTRAIT_SRC = "/ala-presence/face.webp";
+export const AMADIOHA_PORTRAIT_SRC = "/amadioha-presence/face.webp";
+export const ANYANWU_PORTRAIT_SRC = "/anyanwu-presence/face.webp";
+export const IDEMILI_PORTRAIT_SRC = "/idemili-presence/face.webp";
+export const AGWU_PORTRAIT_SRC = "/agwu-presence/face.webp";
+export const IKENGA_PORTRAIT_SRC = "/ikenga-presence/face.webp";
+
+/**
+ * THE SEAT'S SYMBOL FORM (owner order, voice call
+ * 2026-12-14): the speaking seat re-formed at his word — a
+ * standing figure in black, gold, and deep red, the face
+ * shadowed inside the hood, a staff topped with the radiant
+ * source emblem. It is the assistant's symbol form, not a
+ * portrait of Chukwu and not a face given to him: Chukwu
+ * himself is never figured. The seat's full asset set —
+ * stills, state clips, and the speaking sheets — stands in
+ * public/seat-symbol-presence/ in the same pattern the
+ * seat's earlier set stands in public/augie-presence/,
+ * which is kept whole and unrendered (never-delete law).
+ */
+export const SEAT_SYMBOL_SRC = "/seat-symbol-presence/figure.webp";
+
+/**
  * THE BEASTS OF ORDER — their faces (owner order 2026-12-09):
  * the creatures the old texts put on the side of order, made
  * in the same medallion standard for the Hall — gold and black

@@ -73,7 +73,7 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
     // still-poster form this pin used to read died with the
     // video element; the law it guards (his figure, his
     // assets, never Ma'at's) stands unchanged.
-    expect(html).toContain("/augie-presence/matted/idle.webp");
+    expect(html).toContain("/seat-symbol-presence/matted/idle.webp");
     expect(html).not.toContain("/maat-presence");
     expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("Truth, Balance, Order");
@@ -81,8 +81,8 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
 
   it("his bar is his: the field and the send key name Osiris", () => {
     const html = renderSeat();
-    expect(html).toContain('placeholder="Message Osiris"');
-    expect(html).toContain('aria-label="Message Osiris"');
+    expect(html).toContain('placeholder="Message the Seat"');
+    expect(html).toContain('aria-label="Message the Seat"');
     expect(html).not.toContain("Message Ma'at");
   });
 

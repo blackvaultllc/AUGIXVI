@@ -46,7 +46,7 @@ describe("gate watch — the ladder and the lines", () => {
     expect(line.speaker).toBe("osiris");
     expect(line.text).toBe(OSIRIS_GATE_GREETING);
     expect(OSIRIS_GATE_GREETING).toBe(
-      "I am Osiris, and I watch this gate. To sign in, enter the name of your deity.",
+      "The seat watches this gate, under the name of Chukwu, who is named first in all things. To sign in, enter the name of your deity.",
     );
   });
 
@@ -66,7 +66,7 @@ describe("gate watch — the ladder and the lines", () => {
     const line = gateLineForStanding(GATE_WARN_STRIKES, true);
     expect(line.speaker).toBe("montu");
     expect(line.text).toBe(montuGateWarning(3));
-    expect(line.text).toContain("Montu speaks");
+    expect(line.text).toContain("The gate speaks");
     expect(line.text).toContain("3 wrong names from this address");
     expect(line.text).toContain("every name tried here is written down");
     // The warning does not reset because a page reloaded.

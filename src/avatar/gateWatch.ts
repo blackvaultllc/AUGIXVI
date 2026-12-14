@@ -69,7 +69,7 @@ export interface GateLine {
  * asked in silence.
  */
 export const OSIRIS_GATE_GREETING =
-  "I am Osiris, and I watch this gate. To sign in, enter the name of your deity.";
+  "The seat watches this gate, under the name of Chukwu, who is named first in all things. To sign in, enter the name of your deity.";
 
 /** OSIRIS'S CORRECTION — a wrong name, answered plainly (strikes one and two). */
 export const OSIRIS_GATE_CORRECTION =
@@ -82,7 +82,7 @@ export const OSIRIS_GATE_CORRECTION =
  */
 export function montuGateWarning(strikes: number): string {
   return (
-    `Montu speaks: I keep the law at this gate. ${strikes} wrong names from this address ` +
+    `The gate speaks: the law is kept at this gate, under the name of Chukwu. ${strikes} wrong names from this address ` +
     "now stand in the gate record — every name tried here is written down, with the time " +
     "and the address it came from."
   );
@@ -98,7 +98,7 @@ export function montuGateWarning(strikes: number): string {
  */
 export function montuGateIpNotice(strikes: number): string {
   return (
-    `Montu speaks: ${strikes} wrong names. This address will be sent to the security team, ` +
+    `The gate speaks: ${strikes} wrong names. This address will be sent to the security team, ` +
     "to check whether it is valid to log into this construct. Every attempt from it stands " +
     "in the gate record — the name tried, the time, and the address."
   );

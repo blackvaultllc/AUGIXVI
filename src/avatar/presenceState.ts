@@ -90,7 +90,7 @@ export function presenceKindFor(signals: PresenceSignals): AugiePresenceKind {
   return "idle";
 }
 
-export const PRESENCE_POSTER = "/augie-presence/still.webp";
+export const PRESENCE_POSTER = "/seat-symbol-presence/still.webp";
 
 /**
  * EYE LOCK (owner's ruling, 2026-12-11): the talking face's eyes —
@@ -157,17 +157,29 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * of the painted iris anchor, and with the paint gone there is
  * nothing honest to move — dropped, not rebuilt.
  */
+/**
+ * THE SEAT RE-FORMED (owner order, voice call 2026-12-14):
+ * the seat's presented figure is the SYMBOL FORM — black,
+ * gold, and deep red, the face shadowed in the hood, the
+ * source emblem on its staff — and every state below reads
+ * from public/seat-symbol-presence/. The say road, the
+ * voices, the speech sync, and every mechanism that reads
+ * this table stand exactly as they were; only the presented
+ * figure changed. The earlier set in public/augie-presence/
+ * stands in the construct's keeping, whole and unrendered —
+ * unseated, never deleted (his standing never-delete law).
+ */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "connecting" },
-  idle: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "idle" },
-  working: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "working" },
-  speaking: { video: "/augie-presence/speaking.mp4", image: "/augie-presence/matted/speaking.webp", label: "speaking" },
-  making: { video: "/augie-presence/making.mp4", image: "/augie-presence/matted/making.webp", label: "making something" },
-  waiting: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "waiting" },
-  milestone: { video: "/augie-presence/milestone.mp4", image: "/augie-presence/matted/milestone.webp", label: "done" },
+  connecting: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-symbol-presence/matted/idle.webp", label: "connecting" },
+  idle: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-symbol-presence/matted/idle.webp", label: "idle" },
+  working: { video: "/seat-symbol-presence/working.mp4", image: "/seat-symbol-presence/matted/working.webp", label: "working" },
+  speaking: { video: "/seat-symbol-presence/speaking.mp4", image: "/seat-symbol-presence/matted/speaking.webp", label: "speaking" },
+  making: { video: "/seat-symbol-presence/making.mp4", image: "/seat-symbol-presence/matted/making.webp", label: "making something" },
+  waiting: { video: "/seat-symbol-presence/working.mp4", image: "/seat-symbol-presence/matted/working.webp", label: "waiting" },
+  milestone: { video: "/seat-symbol-presence/milestone.mp4", image: "/seat-symbol-presence/matted/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

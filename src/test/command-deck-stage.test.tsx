@@ -108,7 +108,7 @@ describe("the matted figure — his ground changed, his picture untouched", () =
   it("every presence kind names a matted image, and the file stands on disk", () => {
     for (const kind of Object.keys(PRESENCE_ASSETS) as Array<keyof typeof PRESENCE_ASSETS>) {
       const image = PRESENCE_ASSETS[kind].image;
-      expect(image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
+      expect(image).toMatch(/^\/seat-symbol-presence\/matted\/.+\.webp$/);
       expect(existsSync(resolve(root, `public${image}`)), image).toBe(true);
       // The original clip stands untouched beside it.
       expect(existsSync(resolve(root, `public${PRESENCE_ASSETS[kind].video}`))).toBe(true);

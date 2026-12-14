@@ -55,7 +55,7 @@ describe("presence state mapping", () => {
   it("speaking always shows the talking face — the owner's rule, whoever produced the line", () => {
     expect(presenceKindFor({ ...base, avatarState: "SPEAKING" })).toBe("speaking");
     expect(presenceKindFor({ ...base, avatarState: "SPEAKING", acting: true })).toBe("speaking");
-    expect(PRESENCE_ASSETS.speaking.video).toBe("/augie-presence/speaking.mp4");
+    expect(PRESENCE_ASSETS.speaking.video).toBe("/seat-symbol-presence/speaking.mp4");
   });
 
   it("making while Augie visibly acts without speaking (world flight, presenting)", () => {
@@ -78,13 +78,13 @@ describe("presence state mapping", () => {
 
   it("every kind resolves to a presence asset, with the brief's pairings", () => {
     for (const kind of Object.keys(PRESENCE_ASSETS) as Array<keyof typeof PRESENCE_ASSETS>) {
-      expect(PRESENCE_ASSETS[kind].video).toMatch(/^\/augie-presence\/.+\.mp4$/);
+      expect(PRESENCE_ASSETS[kind].video).toMatch(/^\/seat-symbol-presence\/.+\.mp4$/);
       expect(PRESENCE_ASSETS[kind].label.length).toBeGreaterThan(0);
     }
     // Owner's brief: idle doubles as connecting, working doubles as waiting.
     expect(PRESENCE_ASSETS.connecting.video).toBe(PRESENCE_ASSETS.idle.video);
     expect(PRESENCE_ASSETS.waiting.video).toBe(PRESENCE_ASSETS.working.video);
-    expect(PRESENCE_POSTER).toBe("/augie-presence/still.webp");
+    expect(PRESENCE_POSTER).toBe("/seat-symbol-presence/still.webp");
   });
 });
 
@@ -110,7 +110,7 @@ describe("AugiePresence component", () => {
     );
     const { root, img } = face(container);
     expect(root.getAttribute("data-presence")).toBe("connecting");
-    expect(img.getAttribute("src")).toBe("/augie-presence/matted/idle.webp");
+    expect(img.getAttribute("src")).toBe("/seat-symbol-presence/matted/idle.webp");
     // No media element stands in the face at all — the
     // matted image animates by its own nature, so no
     // autoplay road can refuse it (the law the old video
@@ -135,11 +135,11 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("working");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/working.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/working.webp");
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
 
     // The talking face stands for the whole line — well past
     // the old flash window, no milestone ever stands over it.
@@ -182,7 +182,7 @@ describe("AugiePresence component", () => {
     // lips move again.
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
   });
 
   it("a completion with no speech still flashes the milestone — and the flash falls on time", () => {
@@ -196,7 +196,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/milestone.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/milestone.webp");
 
     act(() => {
       vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
@@ -216,7 +216,7 @@ describe("AugiePresence component", () => {
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
   });
 
   it("the standing face needs no play road at all — an animated image cannot be refused (the matted medium carries the old autoplay law)", () => {
@@ -230,7 +230,7 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
     );
     expect(container.querySelector("video")).toBeNull();
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/idle.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/idle.webp");
   });
 
   it("no milestone flash when speech did not come out of a thinking cycle — straight to the talking face", () => {
@@ -239,7 +239,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
   });
 
   it("makes while Augie acts without speaking", () => {
@@ -247,7 +247,7 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={true} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("making");
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/making.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/making.webp");
   });
 
   it("waits while listening", () => {
@@ -268,7 +268,7 @@ describe("AugiePresence component", () => {
     // The speaking face is the clip itself — the regenerated
     // talking clip whose own mouth moves — and nothing is
     // drawn or laid over it.
-    expect(face(container).img.getAttribute("src")).toBe("/augie-presence/matted/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
     expect(container.querySelector(".augie-presence__mouth")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(10_000);
@@ -380,7 +380,7 @@ describe("the speech sync — the matted frames ride the line, not their own loo
     // until the first sheet frame draws (in this headless
     // room the sheets never load, so it stands throughout).
     expect(container.querySelector(".augie-presence__image")?.getAttribute("src")).toBe(
-      "/augie-presence/matted/speaking.webp",
+      "/seat-symbol-presence/matted/speaking.webp",
     );
     expect(container.querySelector("video")).toBeNull();
   });

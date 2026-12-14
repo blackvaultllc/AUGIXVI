@@ -131,36 +131,41 @@ describe("the deck — his landing", () => {
     // top-center name. The plate that carried it is gone.
     expect(screen.getAllByText("K30").length).toBe(1);
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
-    expect(screen.getByText("Osiris · The Speaking Seat")).toBeTruthy();
+    expect(screen.getByText("The Speaking Seat · The Symbol Form")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
-    expect(screen.getByText(/Osiris holds the speaking seat at his post/)).toBeTruthy();
+    expect(screen.getByText(/The speaking seat stands re-formed by his word/)).toBeTruthy();
     // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
     // pill names the current mode from the stance.
     expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
   });
 
-  it("stands the FULL roster — every god with a job, Agamoss among them, and the beasts", () => {
+  it("stands the presented roster — the Igbo order with a job each, Agamoss among them, the Egyptian gods unseated (2026-12-14)", () => {
     renderDeck();
     for (const name of [
       "God",
       "King Zero",
-      "Amun-Ra",
-      "Ma'at",
-      "Osiris",
-      "Anubis",
-      "Montu",
+      "Chukwu — Chineke",
+      "Ala",
+      "Amadioha",
+      "Anyanwu",
+      "Idemili",
+      "Agwu",
+      "Ikenga",
+      "The Personal Chi",
+      "Ndichie — the Ancestors",
       "Agamoss",
-      "Ptah",
-      "Hathor",
-      "Heka",
     ]) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/head of security of everything/)).toBeTruthy();
-    expect(screen.getByText("The Beasts of Order")).toBeTruthy();
-    for (const beast of ["Ammit", "Mehen", "The Uraeus", "The Sphinx", "Taweret", "Bes", "The Serpopards"]) {
-      expect(screen.getByText(beast)).toBeTruthy();
+    // The Egyptian presentation is unseated from this roster:
+    // their names do not stand here. Their records stand
+    // whole in the construct's keeping — unrendered, never
+    // deleted.
+    for (const unseated of ["Amun-Ra", "Ma'at", "Osiris", "Anubis", "Montu", "Ptah", "Hathor", "Heka"]) {
+      expect(screen.queryByText(unseated)).toBeNull();
     }
+    expect(screen.queryByText("The Beasts of Order")).toBeNull();
   });
 
   it("carries the handed values in its tiles — and NO filler tiles", () => {
@@ -206,7 +211,7 @@ describe("god switching — the King's center, visited", () => {
 
   it("clicking a god opens their view — the King smaller at its left — and Return lands on the King", () => {
     renderDeck();
-    fireEvent.click(screen.getByRole("button", { name: /Judge of the dead/ }));
+    fireEvent.click(screen.getByRole("button", { name: /keeper of morality and law/ }));
     // THE WAY BACK (ruling 2026-12-11 ~11:27 CST): his own
     // seat is the return control — one button, labeled
     // with his seat name K30.
@@ -225,10 +230,11 @@ describe("god switching — the King's center, visited", () => {
     expect(screen.getByText(/white eyes/)).toBeTruthy();
   });
 
-  it("a beast's view carries the abilities standing under them", () => {
+  it("a figure's view carries the record standing under them", () => {
     renderDeck();
-    fireEvent.click(screen.getByRole("button", { name: /Ammit/ }));
-    expect(screen.getByText("Abilities standing under them")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /strength of the right hand/ }));
+    expect(screen.getByText(/carved as a horned figure/)).toBeTruthy();
+    expect(screen.getByText("NOTHING ON RECORD")).toBeTruthy();
   });
 });
 
@@ -322,7 +328,10 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     // The seat's own record stands exactly as it was —
     // Osiris's assets are his, on his paths.
     for (const asset of Object.values(PRESENCE_ASSETS)) {
-      expect(asset.image.startsWith("/augie-presence/matted/")).toBe(true);
+      // The seat re-formed (2026-12-14): the seat's presented
+      // assets are the symbol form's, on their own paths; the
+      // earlier set stands whole on disk, unrendered.
+      expect(asset.image.startsWith("/seat-symbol-presence/matted/")).toBe(true);
     }
     // The mode faces retired with the generated set: at
     // rest, one idle face stands in every mode.
@@ -346,11 +355,12 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
   it("every god on the roster carries their PICTURE — and a Notifications door stands", () => {
     const { container } = renderDeck();
     const imgs = container.querySelectorAll(".office-deck__god-img");
-    // King Zero, Amun-Ra, Ma'at, Osiris, Anubis, Montu,
-    // Agamoss, Ptah, Hathor, Heka — ten pictures; God's
-    // row carries none (no portrait of Him stands in any
-    // record), and the beasts carry their record portraits.
-    expect(imgs.length).toBeGreaterThanOrEqual(10);
+    // King Zero, Chukwu (his symbol), Ala, Amadioha,
+    // Anyanwu, Idemili, Agwu, Ikenga, Agamoss — nine
+    // pictures; God's row carries none, and the presences
+    // (the chi, the ndichie) carry none — no faces are
+    // invented for them.
+    expect(imgs.length).toBe(9);
     expect(screen.getAllByRole("button", { name: /Notifications/ }).length).toBeGreaterThan(0);
   });
 

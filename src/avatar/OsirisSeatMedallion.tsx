@@ -40,7 +40,7 @@
  * stillness); only his clips move.
  *
  * THE SEAT'S FURNITURE STANDS WHOLE: this medallion is the
- * standing seat furniture — the bar (Message Osiris), the
+ * standing seat furniture — the bar (Message the Seat), the
  * record key, the bar row's small keys (mic, field, Eyes,
  * History, send), the three-lines menu stack with its
  * keys, message tools, ability switches, conversation
@@ -616,7 +616,7 @@ export function OsirisSeatMedallion({
           <form
             className="osiris-medallion__bar-form"
             onSubmit={sendDirect}
-            aria-label="Message Osiris"
+            aria-label="Message the Seat"
           >
             {/* THE RECORD KEY (owner order 2026-12-08): the
                 record-and-send flow stands HERE, at the bar's
@@ -664,7 +664,7 @@ export function OsirisSeatMedallion({
                 id="maat-bar-input"
                 ref={barInputRef}
                 className="osiris-medallion__bar-input"
-                placeholder="Message Osiris"
+                placeholder="Message the Seat"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={onBarKeyDown}
@@ -762,8 +762,8 @@ export function OsirisSeatMedallion({
           type="button"
           className="osiris-medallion__key osiris-medallion__key--message"
           role="menuitem"
-          aria-label="Message Osiris"
-          title="Message Osiris — his bar stands at the bottom of the screen"
+          aria-label="Message the Seat"
+          title="Message the Seat — his bar stands at the bottom of the screen"
           onClick={() => {
             setMenuOpen(false);
             // A folded bar comes back first, then his eyes

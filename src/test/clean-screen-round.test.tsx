@@ -178,10 +178,10 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(osirisSource).toContain("Reset the chat window to its home form");
     expect(osirisSource).toContain("Open the chat window's menu");
     expect(osirisSource).toContain("Minimize the chat window");
-    expect(osirisSource).toContain("Message Osiris");
+    expect(osirisSource).toContain("Message the Seat");
     // No "directly" (owner order 2026-12-06 ~18:23 CST): it is
     // just his message box.
-    expect(osirisSource).not.toContain("Message Osiris directly");
+    expect(osirisSource).not.toContain("Message the Seat directly");
   });
 
   it("the window's home is the bottom-left corner again", () => {

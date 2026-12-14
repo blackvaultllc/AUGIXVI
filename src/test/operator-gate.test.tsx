@@ -146,11 +146,11 @@ describe("operator sign-in gate", () => {
       expect(html).toContain("login-wall");
       expect(html).toContain("sandbox-rain");
       expect(html).toContain("gate-osiris");
-      expect(html).toContain("I am Osiris, and I watch this gate.");
+      expect(html).toContain("The seat watches this gate, under the name of Chukwu");
       expect(html).toContain("enter the name of your deity");
       expect(html).not.toContain("Operator sign-in");
       expect(html).not.toContain("Checking operator session");
-      expect(html).not.toContain("Montu speaks");
+      expect(html).not.toContain("The gate speaks");
     } finally {
       Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
     }
@@ -165,7 +165,7 @@ describe("operator sign-in gate", () => {
     expect(container.querySelector("[data-weave='true']")).not.toBeNull();
     expect(await screen.findByTestId("gate-osiris")).toBeInTheDocument();
     expect(screen.getByTestId("gate-speech")).toHaveTextContent(
-      "I am Osiris, and I watch this gate. To sign in, enter the name of your deity.",
+      "The seat watches this gate, under the name of Chukwu, who is named first in all things. To sign in, enter the name of your deity.",
     );
     expect(screen.queryByRole("heading")).toBeNull();
 
@@ -689,7 +689,7 @@ describe("operator sign-in gate", () => {
     // Montu speaks: the warning names the count and the
     // record. His face stands in the bubble. And there is NO
     // lockout — no cube, the wall stands, the box stands.
-    expect(await screen.findByText(/Montu speaks/)).toBeInTheDocument();
+    expect(await screen.findByText(/The gate speaks/)).toBeInTheDocument();
     expect(screen.getByTestId("gate-speech")).toHaveTextContent("3 wrong names from this address");
     expect(screen.getByTestId("gate-montu")).toBeInTheDocument();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
@@ -747,7 +747,7 @@ describe("operator sign-in gate", () => {
     mocks.doorStatus.mockResolvedValue({ available: true, strikes: 3, restricted: false });
     render(<OperatorGate />);
 
-    expect(await screen.findByText(/Montu speaks/)).toBeInTheDocument();
+    expect(await screen.findByText(/The gate speaks/)).toBeInTheDocument();
     expect(screen.getByTestId("login-wall")).toBeInTheDocument();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
     // The box still opens for them — the door never closes.

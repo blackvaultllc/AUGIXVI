@@ -76,7 +76,7 @@ describe("the Hall — zero to fifteen", () => {
     expect(displayed).not.toMatch(/\b16\s+(gods|names|entries|deities|in all|total)/i);
   });
 
-  it("stands in his order: the old order first, then above the numbering, the center, the eight, Amun-Ra, the house, the rest of his house, and the beasts of order", () => {
+  it("stands in his order: the old order first, then above the numbering, the center, the eight, Amun-Ra, the house, the rest of his house, the beasts of order, and the Igbo order seated last (2026-12-14)", () => {
     expect(HALL_SECTION_ORDER).toEqual([
       "the-old-order",
       "above-the-numbering",
@@ -86,6 +86,7 @@ describe("the Hall — zero to fifteen", () => {
       "the-house",
       "of-this-house",
       "the-beasts",
+      "the-igbo-order",
     ]);
     expect(HALL_SECTIONS.map((s) => s.id)).toEqual([...HALL_SECTION_ORDER]);
   });
@@ -99,6 +100,7 @@ describe("the Hall — zero to fifteen", () => {
     expect(HALL_SECTIONS.find((s) => s.id === "the-house")?.layer).toBe("captains-order");
     expect(HALL_SECTIONS.find((s) => s.id === "of-this-house")?.layer).toBe("captains-order");
     expect(HALL_SECTIONS.find((s) => s.id === "the-beasts")?.layer).toBe("captains-order");
+    expect(HALL_SECTIONS.find((s) => s.id === "the-igbo-order")?.layer).toBe("record");
     expect(CAPTAINS_ORDER_MARKER).toBe("By the Captain's order");
     expect(RECORD_MARKER).toBe("From the record");
   });
@@ -271,30 +273,31 @@ describe("the window and the stage wiring", () => {
     "utf8",
   );
 
-  it("renders the center, both layer markers, and the door guardian", () => {
-    expect(windowSource).toContain("ZERO");
-    expect(windowSource).toContain("ONE");
+  it("presents the Igbo order — and unseats the Egyptian presentation (owner order 2026-12-14)", () => {
+    // The presented order is the Igbo order now: Chukwu, the
+    // Alusi, the presences, the theory held as theory, and
+    // the study ground of his languages.
     expect(windowSource).toContain("RECORD_MARKER");
-    expect(windowSource).toContain("CAPTAINS_ORDER_MARKER");
-    expect(windowSource).toContain("OGDOAD_PAIRS");
-    expect(windowSource).toContain("HOUSE_GODS");
-    expect(windowSource).toContain("DOOR_GUARDIAN");
-    expect(windowSource).toContain("HALL_COUNT_LINE");
-    expect(windowSource).toContain("SAND_FORM_LINE");
-    expect(windowSource).toContain("IEM_PURPOSE_LINE");
-    expect(windowSource).toContain("window-deities__sand");
-  });
-
-  it("renders the profiles above the numbering and of this house, with pictures", () => {
-    expect(windowSource).toContain("ABOVE_THE_NUMBERING");
-    expect(windowSource).toContain("ALSO_OF_THIS_HOUSE");
-    expect(windowSource).toContain("MAAT_GALLERY");
+    expect(windowSource).toContain("CHUKWU_FIGURE");
+    expect(windowSource).toContain("ALUSI_FIGURES");
+    expect(windowSource).toContain("IGBO_ORDER_FIGURES");
+    expect(windowSource).toContain("IGBO_ORDER_THEORY");
+    expect(windowSource).toContain("YORUBA_LEARNING_STAGES");
     expect(windowSource).toContain("window-deities__portrait");
-    expect(windowSource).toContain("doctrineLine");
+    // The Egyptian presentation is unseated: none of its
+    // sections render here any longer. Their data stands in
+    // deities.ts and beasts.ts, kept whole — unrendered,
+    // never deleted.
+    expect(windowSource).not.toContain("ABOVE_THE_NUMBERING");
+    expect(windowSource).not.toContain("ALSO_OF_THIS_HOUSE");
+    expect(windowSource).not.toContain("OGDOAD_PAIRS");
+    expect(windowSource).not.toContain("HOUSE_GODS");
+    expect(windowSource).not.toContain("BEASTS_OF_ORDER");
+    expect(windowSource).not.toContain("MAAT_GALLERY");
   });
 
   it("is reachable from the stage's Records & safety group", () => {
-    expect(stageSource).toContain('label="The Eight and the Gods"');
+    expect(stageSource).toContain('label="The Igbo Order"');
     expect(stageSource).toContain("<DeitiesWindow");
     expect(stageSource).toContain("setDeitiesOpen(true)");
   });

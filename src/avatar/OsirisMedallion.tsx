@@ -418,7 +418,7 @@ export function OsirisMedallion({
           <form
             className="osiris-medallion__bar-form"
             onSubmit={sendDirect}
-            aria-label="Message Osiris"
+            aria-label="Message the Seat"
           >
             <label className="sr-only" htmlFor="osiris-bar-input">
               Message for Osiris
@@ -427,7 +427,7 @@ export function OsirisMedallion({
               id="osiris-bar-input"
               ref={barInputRef}
               className="osiris-medallion__bar-input"
-              placeholder="Message Osiris"
+              placeholder="Message the Seat"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onBarKeyDown}
@@ -523,8 +523,8 @@ export function OsirisMedallion({
           type="button"
           className="osiris-medallion__key osiris-medallion__key--message"
           role="menuitem"
-          aria-label="Message Osiris"
-          title="Message Osiris — his bar stands at the bottom of the screen"
+          aria-label="Message the Seat"
+          title="Message the Seat — his bar stands at the bottom of the screen"
           onClick={() => {
             setMenuOpen(false);
             // A folded bar comes back first, then his eyes
