@@ -2,14 +2,28 @@
    THE OFFICE COMMAND DECK — THE LANDING (owner orders
    2026-12-11 ~10:35–10:42 CST): the deck he approved in the
    sandbox, stood in the construct as the signed-in landing.
-   A REGULAR PAGE WITH ROOM — normal flow, readable sizes, the
-   page scrolls; nothing is squeezed into one screen. The
-   dress is the sandbox's own: deep blue panels with cyan
-   edges and light-blue ink, gold reserved for the King's
-   center, the plate, and the dock. The center box holds the
-   LIVING STAGE — the stage root stands embedded in the frame
+   The dress is the sandbox's own: deep blue panels with cyan
+   edges and light-blue ink, gold reserved for the seat's
+   frame and the dock. The center box holds the LIVING
+   STAGE — the stage root stands embedded in the frame
    (absolute, filling it), its rain, seat, bar, and furniture
    exactly as the stage renders them.
+
+   THE CONSOLE LAW (owner standard 2026-12-14 ~06:48 CST,
+   superseding the flowing page this file once described):
+   this page is a COMMAND CENTER console, not a flowing web
+   page. The frame is locked to the viewport — the header,
+   the side rails, the seat at the center, and the talk bar
+   are PINNED and do not move, reflow, or scroll under any
+   scroll input. Scrolling exists ONLY inside a panel or a
+   window whose content exceeds it (the roster list, a
+   window body, a rail panel) — never the frame, never the
+   whole page. The desktop dress stands in the CONSOLE
+   section below; the phone form keeps its one-screen law
+   in its own sections. AND THE ONE FIGURE (his ruling of
+   the same morning, ~06:46 CST): the K30 timed presence
+   no longer renders on this page on either form — the
+   speaking seat is the deck's only figure.
 
    HIS THREE FIXES live here:
    (1) the mini-Osiris dock — ONE border, `outline: none` in
@@ -27,8 +41,11 @@
   position: fixed;
   inset: 0;
   height: 100dvh;
-  overflow-y: auto;
-  overflow-x: hidden;
+  /* THE CONSOLE LAW: the frame itself never scrolls, on
+     any form — scrolling lives inside panels and windows
+     only (the desktop console section and the phone
+     sections carry the rest of the law). */
+  overflow: hidden;
   z-index: 1;
   background: #02060d;
   color: #d9f6ff;
@@ -709,6 +726,98 @@
   text-transform: uppercase;
 }
 
+/* ============================================================
+   THE CONSOLE (owner standard 2026-12-14 ~06:48 CST): at
+   desktop width the deck is a locked console frame. The
+   page is a flex column of fixed furniture — header, the
+   grid, the instruments row, the command bar, the footline
+   — standing in a 100dvh frame that never scrolls. Inside
+   the grid the three rails are pinned columns: nothing in
+   them moves; a panel whose content exceeds the rail
+   scrolls INSIDE ITSELF and nowhere else. The center
+   column carries the seat alone (the desks moved to the
+   left rail with this pass — see OfficeCommandDeck.tsx),
+   and the seat's frame flexes to the column: the seat, and
+   the talk bar anchored to his frame's foot, stand in
+   their places at every window size. The phone form keeps
+   its own law in the phone sections below; every rule here
+   stands inside the desktop measure only.
+   ============================================================ */
+@media (min-width: 861px) {
+  .office-deck-page {
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+  }
+  .office-deck__topbar {
+    flex: none;
+    width: 100%;
+  }
+  .office-deck__grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch;
+    width: 100%;
+  }
+  .office-deck__col {
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* The rails' panels: the lead panel of each rail takes
+     the rail's remaining height; every panel scrolls
+     inside itself when its content exceeds it. */
+  .office-deck__col--left .office-deck__panel,
+  .office-deck__col--right .office-deck__panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .office-deck__col--left .office-deck__panel:first-child,
+  .office-deck__col--right .office-deck__panel:first-child {
+    flex: 1 1 auto;
+  }
+  .office-deck__col--left .office-deck__tiles {
+    flex: none;
+  }
+  /* The center: the seat's panel takes the column whole;
+     its frame flexes inside it, so the seat and his bar
+     stand fixed while nothing around them scrolls. */
+  .office-deck__stage-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .office-deck__stage-frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .office-deck__seat-post {
+    flex: none;
+  }
+  /* The instruments row: a fixed band under the grid —
+     its panels scroll inside themselves, never the page. */
+  .office-deck__instruments {
+    flex: 0 1 250px;
+    min-height: 0;
+    align-items: stretch;
+    width: 100%;
+  }
+  .office-deck__instruments .office-deck__panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .office-deck__cmdbar {
+    flex: none;
+    width: 100%;
+  }
+  .office-deck__footline {
+    flex: none;
+    width: 100%;
+  }
+}
+
 /* ---- FIX #3: THE BLUE WINDOW DRESS — every window opened
    over the deck wears the sandbox Agamoss window's dress. ---- */
 .office-deck-page .avatar-stage .floating-window {
@@ -1065,42 +1174,31 @@ button.office-deck__god--center.office-deck__god--button {
 }
 
 /* ============================================================
-   THE KING IN THE MAIN POSITION (owner order 2026-12-12
-   ~01:37 CST, refined the same night): "Get rid of the
-   top one" — then, on reflection: "use the top figure for
-   the bottom." On the LOCKED phone deck there is ONE
-   figure, and it is the KING. The top strip comes off,
-   Osiris's big figure comes out of the deck's center, and
-   K30's presence stands where the seat figure stood —
-   whole in the rain, centered, the large share of the
-   screen, his plate (K30 and the time, transparent, no
-   outline) standing with him. Osiris stands where he
-   already stands at the bottom — the dock, GATE KEY ·
-   WITH YOU — and his seat opens from the dock as it does
-   now. His bar, his icon row, the say road, the speaking
-   seat's mechanics and Osiris's own stage are untouched:
-   this section rules only what the locked phone deck
-   shows in its center. The desktop form and the unlocked
-   phone deck stand exactly as they were.
+   THE LOCKED PHONE DECK (owner order 2026-12-12 ~01:37 CST;
+   the figure corrected 2026-12-14 ~06:46 CST): on the
+   locked phone deck there is ONE figure, and since his
+   reversal of 2026-12-14 it is the SEAT — Osiris at his
+   post, whole in his frame: his figure, his icon row, his
+   talk bar at the frame's foot, the passphrase typed in
+   the bar to open the deck. The center column is a grid
+   so the seat's panel takes the screen's one cell whole.
+   (The K30 timed presence that stood in this cell over
+   the seat until 2026-12-14 no longer renders on this
+   page at all — see the ONE FIGURE section below.)
    ============================================================ */
 @media (max-width: 860px) {
   /* The center column becomes a grid on the locked deck
-     so the King's ground and the seat's frame share ONE
-     cell — the exact ground the seat figure stood in.
-     (Row 2 once held the lock note beneath the frame;
-     the note is gone by the owner's order of 2026-12-12,
-     and the row stands empty.) */
+     so the seat's panel takes ONE cell — the whole screen
+     the lock allows. (Row 2 once held the lock note
+     beneath the frame; the note is gone by the owner's
+     order of 2026-12-12, and the row stands empty.) */
   .office-deck__grid--locked .office-deck__col--center {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-columns: minmax(0, 1fr);
     /* The column takes the screen's width by its own
-       word (2026-12-12): while the lock note stood in
-       row 2, its long sentence was what sized this
-       shrink-wrapped column — with the note gone by the
-       owner's order, the 1fr track fell to zero and the
-       whole cell went with it. The width stands explicit
-       now; row 2 stands empty at zero, as it should. */
+       word (2026-12-12): the width stands explicit; row 2
+       stands empty at zero, as it should. */
     width: 100%;
   }
   .office-deck__grid--locked .office-deck__stage-panel {
@@ -1108,164 +1206,97 @@ button.office-deck__god--center.office-deck__god--button {
     grid-column: 1;
     z-index: 1;
   }
-  /* The King's ground stands in the frame's cell, over
-     the panel — and it is seen, not touched: every tap
-     falls through his ground to the stage beneath, so the
-     icon row, the talk bar and the ear key take his touch
-     exactly as they do now. */
-  .office-deck__grid--locked .office-deck__presence-zone {
-    grid-row: 1;
-    grid-column: 1;
-    z-index: 2;
-    margin-bottom: 0;
-    pointer-events: none;
-  }
-  .office-deck__grid--locked .office-deck__zone {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
-    /* No ground of its own in the main position: the
-       stage's rain beneath is his rain here. */
-    background: transparent;
-  }
-  .office-deck__grid--locked .office-deck__zone::after {
-    display: none;
-  }
-  /* ONE RAIN on this screen — the stage's own. The strip's
-     canvas stands down; the King stands in the seat's
-     rain, in the main position. */
-  .office-deck__grid--locked .king-rain {
-    display: none;
-  }
-  /* The King at the main position's measure — the large
-     share the seat figure held: the stage's own cap, at
-     the screen's measure. His plate stands beneath him,
-     as it stood in his strip. */
-  .office-deck__grid--locked .king-zero-presence {
-    width: min(300px, 36vh);
-  }
-  /* Osiris's big figure comes out of the deck's center:
-     his medallion's place in the embedded stage stands
-     down on this surface only. Nothing of his is removed
-     — the seat, its voice, its bar and its mechanics
-     stand untouched, and his own stage never sees this
-     rule (it is scoped to the deck's page and its locked
-     grid). What the locked deck shows in its center is
-     the King. */
-  .office-deck-page
-    .office-deck__grid--locked
-    .avatar-stage
-    .stage-osiris-center {
-    display: none;
-  }
-  /* ANUBIS'S CARD STANDS WHOLE: the photo check is a
-     security surface — when it stands over the locked
-     deck, the King steps aside (his ground goes unseen,
-     his place kept) so the card reads whole, every word
-     and both of its answers; the moment it resolves, he
-     stands in the center again. The card itself, its
-     cadence and its mechanics are untouched. */
-  .office-deck-page:has(.photo-check)
-    .office-deck__grid--locked
-    .office-deck__presence-zone {
-    visibility: hidden;
-  }
 }
 
 /* ============================================================
-   ONE FIGURE ON THE DECK (owner order 2026-12-12 ~09:39 CST,
-   on his screenshot of the unlocked phone deck): "This is
-   not how I wanted at all... as soon as I typed in [the
-   word] here comes both of them back again... Get rid of
-   one keep one there... We only need one AI there."
-   The 2026-12-12 unlocked-menu pass stood the seat panel
-   back up in the phone column — Osiris's bust, his icon
-   row, and his stage furniture under the King — so the
-   unlocked deck carried TWO figures again. THE LAW NOW,
-   on the phone form, in BOTH states of the deck:
-   - ONE figure stands on the deck: the K30 King in his
-     zone, at the measures the standing rules already give
-     him (the main position locked, the smaller top zone
-     unlocked). He is the deck's only presence.
-   - The seat stage as a deck element stands DOWN: his
-     center (the medallion and his face), his icon row
-     (the top bar's keys — tools, bell, status, music,
-     hide, menu), and the voice cluster with its ear key.
-     Nothing of the seat is removed — his stage, his voice,
-     his mechanics stand untouched on his own page and in
-     the desktop deck; the stage root stays mounted here
-     (his windows, his bar, and the unlock itself ride it),
-     and the top bar's CONTAINER stands so the menu panel
-     the deck's Settings row opens keeps its anchor — only
-     its keys leave the deck's screen.
-   - ONE talk bar stands at the foot in both states: the
-     seat's bar, portaled to the stage root and anchored
-     to its foot — the passphrase's door and his talk line,
-     exactly as it was. Locked, the frame keeps its full
-     cell and the bar stands at its foot as it does now.
-     Unlocked, the column re-orders to his word — the King
-     at the top, the options menu in the middle, and the
-     stage's strip at the foot carrying the bar: the stage
-     panel leaves the middle (its 30dvh standing goes),
-     the frame takes the bar's own measure, and its
-     overflow opens so the bar's slash list, growing up
-     from the bar as it does, is never clipped by the
-     strip. The menu column keeps the screen's middle and
-     scrolls inside itself, as the unlocked-menu law
-     already stands.
-   - The explainer note under the options ("Each option
-     opens in its own window...") stands DOWN on the
-     phone deck — his standing order: no instruction text
-     on his screens. The desktop keeps its note; this
-     section stands inside the phone measure only, and
-     the desktop form is untouched by every rule here.
+   ONE FIGURE — THE SEAT (owner order 2026-12-14 ~06:46 CST,
+   reversing his phone ruling of 2026-12-12 ~09:39 CST):
+   "on the phone do the same thing — get rid of the one
+   that says K30 and use the one on the bottom, the one
+   that actually moves and speaks, because that one works;
+   the one on top only reflects the movement of the one on
+   the bottom; two of them makes no sense."
+   THE LAW NOW, on the phone form, in BOTH states:
+   - ONE figure stands on the deck: the speaking seat —
+     his figure, his icon row, his voice cluster, his bar —
+     whole, as he stands on his own page. Nothing of the
+     seat stands down on this page anymore; the rules that
+     hid his center, his icon row's keys, and his cluster
+     for the King's standing are gone with the King.
+   - The K30 timed presence renders nowhere on the deck —
+     its section stands down in the markup itself; the
+     component, its clips, and its plate stand in the
+     construct, undeleted.
+   - LOCKED: the seat's panel takes the screen's one cell
+     (the section above) — the seat whole, his bar at the
+     frame's foot, the passphrase typed in the bar.
+   - UNLOCKED: the seat's panel takes the grid's whole
+     height — his figure stands in the frame's top zone,
+     his bar anchored at the frame's foot — and the
+     options menu stands over the frame's middle band as
+     the deck's sheet: a fixed region between the figure
+     zone and the bar, scrolling inside itself, every row
+     whole and tappable, the windows opening over it and
+     closing back to it as they always have.
+   - The explainer note under the options still stands
+     DOWN on the phone deck — his standing order: no
+     instruction text on his screens. The desktop keeps
+     its note; every rule here stands inside the phone
+     measure only, and the desktop form is untouched.
    ============================================================ */
 @media (max-width: 860px) {
-  /* The seat's figure stands down on the deck — both
-     states. (The locked grid's own rule for this center
-     stands above; this is the same standing, spoken for
-     the whole deck.) */
-  .office-deck-page .avatar-stage .stage-osiris-center {
-    display: none;
-  }
-  /* His icon row stands down with him — the top bar's
-     keys only; the bar's container and the menu panel it
-     anchors stand as they are. */
-  .office-deck-page .avatar-stage .stage-top-bar__button {
-    display: none;
-  }
-  /* The voice cluster and its ear key stand down too —
-     the bar keeps its own mic key; the cluster's road is
-     the seat's, on the seat's own surfaces. */
-  .office-deck-page .avatar-stage .voice-cluster,
-  .office-deck-page .avatar-stage .voice-cluster__show {
-    display: none;
-  }
   /* The explainer note under the options stands down. */
   .office-deck__col--left .office-deck__note {
     display: none;
   }
-  /* THE UNLOCKED COLUMN, RE-ORDERED TO HIS WORD: King,
-     menu, bar. The menu takes the middle the stage panel
-     held; the stage's strip takes the foot. */
-  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
-    order: 2;
-  }
+  /* THE UNLOCKED FRAME: the seat's panel takes the whole
+     height the grid leaves — figure at the top, bar at
+     the foot, the menu sheet standing between them. */
   .office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-panel {
-    order: 3;
-    flex: 0 0 auto;
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
   }
   .office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-frame {
-    flex: none;
-    /* The bar's own measure: his line (50px as it stands)
-       and its 14px lift off the frame's foot, with air. */
-    height: 76px;
-    /* The bar's slash list grows UP from the bar, inside
-       the bar's own box; a clipped frame would cut it off
-       at the strip's edge. The strip's overflow opens —
-       the stage root still fills the strip, and the rain
-       band behind the bar stands as it did in the frame. */
-    overflow: visible;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  /* His figure stands in the frame's top zone on the
+     unlocked deck: the center rides at the zone's heart,
+     the same fraction law the locked deck's 48% follows,
+     taken for a frame that also carries the menu sheet
+     and the bar. His measure stands in the PHONE FORM
+     section below (28cqh of this frame). */
+  .office-deck-page
+    .office-deck__grid:not(.office-deck__grid--locked)
+    .avatar-stage
+    .stage-osiris-center {
+    top: 21%;
+  }
+  /* THE MENU SHEET: the options column stands over the
+     frame's middle band — a fixed region of the screen,
+     from below his figure to above his bar — and scrolls
+     inside itself alone. Its panel's ground goes solid so
+     the rows read whole over the rain. (The sheet's
+     containing block is the page itself, fixed at inset
+     0; the stage's windows and his bar stand above it in
+     their own stacking, as they do everywhere.) */
+  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
+    position: absolute;
+    top: 38dvh;
+    bottom: 188px;
+    left: 10px;
+    right: 10px;
+    z-index: 40;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+  .office-deck__grid:not(.office-deck__grid--locked)
+    .office-deck__col--left
+    .office-deck__panel {
+    background: rgb(4 15 27 / 97%);
   }
 }
 
@@ -1364,44 +1395,6 @@ button.office-deck__god--center.office-deck__god--button {
        phone every pixel of the column is the seat's
        height (the container pass, below). */
     gap: 10px;
-  }
-  .office-deck__presence-zone {
-    /* A definite share, not a flex share: as flex:1 with a
-       min-height:0 the section was crushed to ZERO height
-       whenever the column ran short, while the zone inside
-       kept its own floor and spilled down over the seat
-       panel — the King's figure standing on top of
-       Osiris's seat (owner field report 2026-12-11
-       ~20:34 CST: "there's double, there's overlappage").
-       The zone now takes exactly its share and the seat
-       panel takes the rest; nothing overlaps. */
-    flex: 0 0 auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 4px;
-  }
-  .office-deck__presence-head {
-    display: none;
-  }
-  .office-deck__zone {
-    flex: none;
-    height: 23dvh;
-    min-height: 0;
-  }
-  .king-zero-presence {
-    /* Sized so figure + plate fit the zone's 23dvh share:
-       16dvh of figure and the compact plate below it. */
-    width: min(56%, 220px, 16dvh);
-  }
-  .office-deck__plate {
-    margin-top: 8px;
-  }
-  .office-deck__plate-name {
-    font-size: 17px;
-  }
-  .office-deck__plate-time {
-    font-size: 11px;
   }
   .office-deck__stage-panel {
     /* The panel takes what the screen leaves and the
@@ -1535,11 +1528,12 @@ button.office-deck__god--center.office-deck__god--button {
      no radius, no padding — and the panel's heading and
      seat-post lines, the box's own furniture, stand down
      with it. What stands on the screen is the stage as it
-     stands alone: K30 at the top with his name and the
-     time, Osiris free in the rain at his own measure, the
-     icon row at the stage's top and his bar at the stage's
-     bottom, on the screen itself. The desktop panel keeps
-     its dress untouched. */
+     stands alone: Osiris free in the rain at his own
+     measure — since 2026-12-14 the deck's one figure, on
+     the phone as on the desktop — the icon row at the
+     stage's top and his bar at the stage's bottom, on the
+     screen itself. The desktop panel keeps its dress
+     untouched. */
   .office-deck__stage-panel {
     border: none;
     border-radius: 0;
@@ -1563,19 +1557,6 @@ button.office-deck__god--center.office-deck__god--button {
        root stands absolute inside it), so the containment
        changes nothing else. */
     container-type: size;
-  }
-  /* THE KING'S BUST STANDS WHOLE (same order): inside his
-     circle the bust's lower corners and chest were cut by
-     the circle's own clip (border-radius 50% + overflow
-     hidden) — his eye read it as the strip's edge slicing
-     him. On the phone form the clip comes off: the matted
-     figure stands the way he stands in the sandbox the
-     King approved — the whole bust over the rain, nothing
-     circling him and nothing cutting him, his plate (K30,
-     the time, transparent, no outline) beneath him. */
-  .king-zero-presence {
-    border-radius: 0;
-    overflow: visible;
   }
   /* HIS BAR AT FULL READABLE WIDTH (same order): the bar
      takes the screen's width as the standalone stage gives
@@ -1602,11 +1583,13 @@ button.office-deck__god--center.office-deck__god--button {
      layers (the state bars, the nodes map) ate every tap:
      the rows could be seen and never touched.
      The unlocked phone deck is now THE MENU, as the deck
-     law stands: the header and the King stand at their
-     measures, the seat stands at its share beneath him,
-     and the options column stands alone under them,
-     scrolling by itself — every row whole, every tap
-     landing on the row itself. Everything else stands
+     law stands: the header stands at its measure, and the
+     options column stands alone, scrolling by itself —
+     every row whole, every tap landing on the row itself.
+     (Since 2026-12-14 the seat himself is the deck's
+     figure — the ONE FIGURE section above carries his
+     standing and the menu's sheet; this section keeps the
+     column's discipline.) Everything else stands
      behind the menu's window doors (Deck State, His
      Ground, Cleaner Intelligence, Body Repair) or the
      stage's own windows: the tiles, the cleaner and
@@ -1628,26 +1611,14 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck__col--center {
     display: contents;
   }
-  .office-deck__presence-zone {
-    order: 1;
-    /* The grid's standing align-items:start would shrink
-       this box to its in-flow content — and its content
-       stands absolute — so the box takes the column's
-       full width by its own word. (In the locked grid
-       the zone already fills its cell whole; the same
-       stretch lands on the same measure there.) */
-    align-self: stretch;
-  }
   .office-deck__stage-panel {
-    order: 2;
-    flex: 0 0 30dvh;
     align-self: stretch;
   }
-  /* The menu: the options column takes what the screen
-     leaves and scrolls inside itself — the figure and
-     the header never move, and nothing overlaps: the
-     panel takes its natural height and the column's
-     scroll carries the rest. */
+  /* The menu: since 2026-12-14 the options column stands
+     as the sheet over the frame's middle band (the ONE
+     FIGURE section above) and scrolls inside itself —
+     the figure, the header, and the bar never move, and
+     nothing overlaps. */
   .office-deck__col--left {
     order: 3;
     flex: 1 1 auto;
@@ -1682,19 +1653,21 @@ button.office-deck__god--center.office-deck__god--button {
     flex: 0 0 auto;
   }
   /* The seat's figure at the unlocked frame's measure:
-     the frame here is 30dvh — shorter than the locked
-     cell — so his share of it steps down a breath (52cqh
-     against the standing 60cqh), keeping the same clear
-     rain between his head and the icon row, and his base
-     and the talk bar. Scoped to the unlocked grid only;
-     the locked deck keeps the standing measure. */
+     the frame here is the grid's whole height, and he
+     stands in its top zone (the ONE FIGURE section seats
+     his center at 21%), so his share of the frame steps
+     down (28cqh against the locked deck's 60cqh) —
+     keeping clear rain between his head and the icon
+     row, and his base and the menu sheet below him.
+     Scoped to the unlocked grid only; the locked deck
+     keeps the standing measure. */
   .office-deck-page
     .office-deck__grid:not(.office-deck__grid--locked)
     .avatar-stage
     .stage-osiris-center
     .augie-presence {
-    width: min(300px, 36vh, 52cqh);
-    height: min(300px, 36vh, 52cqh);
+    width: min(300px, 36vh, 28cqh);
+    height: min(300px, 36vh, 28cqh);
   }
 }
 

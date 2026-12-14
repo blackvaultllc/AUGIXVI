@@ -49,6 +49,7 @@ import { parseRoomCommand } from "@/avatar/command/roomCommands";
 
 const root = process.cwd();
 const stageSource = readFileSync(resolve(root, "src/avatar/AvatarStage.tsx"), "utf8");
+const deckSource = readFileSync(resolve(root, "src/avatar/OfficeCommandDeck.tsx"), "utf8");
 const deckCss = readFileSync(resolve(root, "src/avatar/office-command-deck.css"), "utf8");
 
 type DeckProps = ComponentProps<typeof OfficeCommandDeck>;
@@ -114,16 +115,21 @@ describe("the deck — his landing", () => {
     }
   });
 
-  it("seats the living stage at the center, named for the King — never for Osiris", () => {
+  it("seats the living stage at the center — the seat is the deck's only figure (ruling 2026-12-14)", () => {
     const { container } = renderDeck();
     expect(screen.getByTestId("the-seat")).toBeTruthy();
-    expect(screen.getByText("King Zero · The Center")).toBeTruthy();
-    // THE PLATE (his ruling 2026-12-11 ~11:09 CST): K30
-    // and the time — no "THE KING · CENTER CORE" line, no
-    // outline box around it.
-    // K30 stands twice on the deck: the plate under his
-    // circle, and the phone form's top-center name.
-    expect(screen.getAllByText("K30").length).toBe(2);
+    // ONE FIGURE (his ruling 2026-12-14 ~06:46 CST): the
+    // K30 timed presence that stood over the seat is OFF
+    // this page — no presence zone, no circle, no rain
+    // canvas of its own, no plate. The seat stands alone.
+    expect(screen.queryByText("King Zero · The Center")).toBeNull();
+    expect(container.querySelector(".office-deck__presence-zone")).toBeNull();
+    expect(container.querySelector(".king-zero-presence")).toBeNull();
+    expect(container.querySelector(".king-rain")).toBeNull();
+    expect(container.querySelector(".office-deck__plate")).toBeNull();
+    // K30 stands once in the deck's text: the phone form's
+    // top-center name. The plate that carried it is gone.
+    expect(screen.getAllByText("K30").length).toBe(1);
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
     expect(screen.getByText("Osiris · The Speaking Seat")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
@@ -131,10 +137,6 @@ describe("the deck — his landing", () => {
     // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
     // pill names the current mode from the stance.
     expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
-    // THE KING'S FIGURE STANDS IN HIS CIRCLE — his still
-    // beneath his clips, the presence component mounted.
-    expect(container.querySelector(".king-zero-presence")).toBeTruthy();
-    expect(container.querySelector(".king-rain")).toBeTruthy();
   });
 
   it("stands the FULL roster — every god with a job, Agamoss among them, and the beasts", () => {
@@ -327,13 +329,12 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(kingClipFor("idle", "battle", 0)).toBe(K30_CYBER_ASSETS.idle.image);
     expect(kingClipFor("idle", "converse", 0)).toBe(K30_CYBER_ASSETS.idle.image);
     expect(kingClipFor("idle", "normal", 0)).toBe(K30_CYBER_ASSETS.idle.image);
-    // The rendered figure names K30 — never Osiris.
+    // The asset record stands whole in the construct —
+    // and since his ruling of 2026-12-14 the deck renders
+    // NONE of it: the timed presence is unmounted from
+    // this page, its files untouched.
     const { container } = renderDeck();
-    const figure = container.querySelector(".king-zero-presence");
-    expect(figure?.getAttribute("aria-label")).toContain("K30");
-    expect(figure?.getAttribute("aria-label")).not.toContain("Osiris");
-    const img = figure?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe(K30_CYBER_ASSETS.idle.image);
+    expect(container.querySelector(".king-zero-presence")).toBeNull();
   });
 
   it("his voice is his own — a neural voice no other god holds", () => {
@@ -353,10 +354,14 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     expect(screen.getAllByRole("button", { name: /Notifications/ }).length).toBeGreaterThan(0);
   });
 
-  it("LOCKED (the phone form): the presence and the seat stand — the options do not", () => {
-    renderDeck({ locked: true });
-    expect(screen.getByText("King Zero · The Center")).toBeTruthy();
+  it("LOCKED (the phone form): the seat stands alone — the options do not", () => {
+    const { container } = renderDeck({ locked: true });
     expect(screen.getByTestId("the-seat")).toBeTruthy();
+    // The one figure is the seat (ruling 2026-12-14): the
+    // timed presence stands nowhere on the locked deck.
+    expect(screen.queryByText("King Zero · The Center")).toBeNull();
+    expect(container.querySelector(".king-zero-presence")).toBeNull();
+    expect(container.querySelector(".office-deck__presence-zone")).toBeNull();
     // No instruction note stands on the locked screen
     // (owner order 2026-12-12 ~02:14 CST: "I don't need
     // instructions. Nobody needs to see that.").
@@ -497,42 +502,87 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(phoneBlock).toContain(".office-deck__instruments");
   }, 30000);
 
-  it("ONE FIGURE ON THE DECK (owner order 2026-12-12 ~09:39 CST): the seat stage stands down on the phone deck — the King stands alone, the bar at the foot", () => {
-    // His screenshot of the unlocked deck carried TWO
-    // figures again — the King at the top and the seat
-    // stage stood up under him by the unlocked-menu pass.
-    // His word: "Get rid of one keep one there... We only
-    // need one AI there." The phone-only section of the
-    // stylesheet carries the standing: the seat's center,
-    // his icon row's keys, and the voice cluster stand
-    // down in both states; the unlocked column re-orders
-    // to King, menu, bar; the explainer note stands down.
+  it("ONE FIGURE — THE SEAT (owner order 2026-12-14 ~06:46 CST): the timed presence renders nowhere on the deck; the seat stands whole on both forms", () => {
+    // His word, reversing the phone ruling of 2026-12-12:
+    // "get rid of the one that says K30 and use the one on
+    // the bottom, the one that actually moves and speaks."
+    // The markup itself carries the removal — the deck no
+    // longer renders the presence component or its zone,
+    // on any form, in any state. The component and its
+    // files stand in the construct, undeleted.
+    expect(deckSource).not.toContain("<KingZeroPresence");
+    expect(deckSource).not.toContain("office-deck__presence-zone");
+    expect(deckSource).not.toContain("<KingRain");
+    // No rule anywhere in the deck's dress stands the seat
+    // down: his center, his icon row's keys, and his voice
+    // cluster all stand on this page as on his own.
+    expect(deckCss).not.toMatch(/\.stage-osiris-center\s*\{\s*display:\s*none/);
+    expect(deckCss).not.toMatch(/\.stage-top-bar__button\s*\{\s*display:\s*none/);
+    expect(deckCss).not.toMatch(/\.voice-cluster[^{]*\{\s*display:\s*none/);
+    // The phone section carries the standing: the seat's
+    // panel at the grid's whole height, his center in the
+    // top zone, and the menu as the fixed sheet between
+    // the figure zone and the bar.
     const section = deckCss.slice(
-      deckCss.indexOf("ONE FIGURE ON THE DECK"),
+      deckCss.indexOf("ONE FIGURE — THE SEAT"),
       deckCss.indexOf("THE PHONE FORM (owner corrections"),
     );
-    expect(section).toContain(".office-deck-page .avatar-stage .stage-osiris-center");
-    expect(section).toContain(".office-deck-page .avatar-stage .stage-top-bar__button");
-    expect(section).toContain(".office-deck-page .avatar-stage .voice-cluster__show");
-    expect(section).toContain(".office-deck__col--left .office-deck__note");
-    expect(section).toContain(
-      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left",
-    );
-    expect(section).toContain("order: 2");
     expect(section).toContain(
       ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-panel",
     );
-    expect(section).toContain("order: 3");
+    expect(section).toContain("order: 1");
+    expect(section).toContain(".stage-osiris-center");
+    expect(section).toContain("top: 21%");
     expect(section).toContain(
-      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__stage-frame",
+      ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left",
     );
-    expect(section).toContain("height: 76px");
+    expect(section).toContain("position: absolute");
+    expect(section).toContain("top: 38dvh");
+    expect(section).toContain("bottom: 188px");
+    expect(section).toContain(".office-deck__col--left .office-deck__note");
     // The section's rules stand inside the phone measure —
     // the desktop form is untouched by them.
     expect(section.indexOf("@media (max-width: 860px)")).toBeGreaterThan(-1);
     expect(section.indexOf("@media (max-width: 860px)")).toBeLessThan(
-      section.indexOf(".office-deck-page .avatar-stage .stage-osiris-center"),
+      section.indexOf(".office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left"),
     );
+  });
+
+  it("THE CONSOLE (owner standard 2026-12-14 ~06:48 CST): the desktop frame is locked — scrolling lives inside panels only", () => {
+    // The frame never scrolls, on any form.
+    const pageRule = deckCss.slice(deckCss.indexOf(".office-deck-page {"));
+    expect(pageRule.slice(0, pageRule.indexOf("}"))).toContain("overflow: hidden");
+    // The desktop console section carries the rest of the
+    // law: the pinned flex frame, the rails' panels
+    // scrolling inside themselves, the seat's frame
+    // flexing in a center column that carries nothing else.
+    const section = deckCss.slice(
+      deckCss.indexOf("THE CONSOLE (owner standard"),
+      deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
+    );
+    expect(section).toContain("@media (min-width: 861px)");
+    expect(section).toContain(".office-deck__grid");
+    expect(section).toContain("min-height: 0");
+    expect(section).toContain(".office-deck__col--left .office-deck__panel");
+    expect(section).toContain(".office-deck__col--right .office-deck__panel");
+    expect(section).toContain("overflow-y: auto");
+    expect(section).toContain(".office-deck__stage-frame");
+    expect(section).toContain(".office-deck__instruments .office-deck__panel");
+    // The desks stand in the left rail in the markup —
+    // the center column carries the seat alone.
+    const leftCol = deckSource.slice(
+      deckSource.indexOf("office-deck__col--left"),
+      deckSource.indexOf("office-deck__col--center"),
+    );
+    expect(leftCol).toContain("office-deck__panel--cleaner");
+    expect(leftCol).toContain("office-deck__panel--library");
+    const centerCol = deckSource.slice(
+      deckSource.indexOf("office-deck__col--center"),
+      deckSource.indexOf("office-deck__col--right"),
+    );
+    expect(centerCol).toContain("office-deck__stage-panel");
+    expect(centerCol).not.toContain("office-deck__panel--cleaner");
+    expect(centerCol).not.toContain("office-deck__panel--library");
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {
