@@ -306,6 +306,61 @@
   object-fit: cover;
 }
 
+/* ---- THE LIVING LAYER (owner order 2026-12-14 ~14:15 CST):
+   inside the disc — which itself keeps the 2026-12-10 still
+   law, no transform on .augie-presence — the figure layer
+   breathes and sways under AugiePresence's rAF drive, and a
+   small deep-red light stands in the face shadow where the
+   mouth would be: near-dark at rest, lighting and pulsing
+   with the measured voice level while the seat speaks, so
+   the shadow itself speaks. A light, not a drawn mouth.
+   The layer stands only on the seat render (the one that
+   carries the bridge); the panel face keeps its stills. */
+.augie-presence__figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+.augie-presence__mouth-glow {
+  position: absolute;
+  left: 51%;
+  top: 28%;
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 45 45 / 95%) 0%,
+    rgb(176 30 36 / 55%) 38%,
+    rgb(138 31 36 / 20%) 62%,
+    rgb(138 31 36 / 0%) 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.1;
+  transform: translate(-50%, -50%) scale(0.75);
+  pointer-events: none;
+}
+
+/* ---- THE SEAT'S FRAMING (same order): the robe figure's
+   assets are full-body portraits (1120x2240 standing, the
+   speaking frames 384x658), and the disc's standing cover
+   crop (object-position 50% 50%) showed the robe's chest
+   with the hooded head cropped out of the seat. The seat's
+   media anchor high instead — the standing images at
+   50% 14%, the speaking canvas at 50% 0% — the two anchors
+   computed from the assets' own measured face openings to
+   set the shadow's mouth at the one place the mouth light
+   stands (51% / 28% of the disc) in both states. Scoped to
+   the seat medallion: the panel face and the gate keep
+   their standing crops. */
+.avatar-stage .osiris-seat-medallion .augie-presence__image {
+  object-position: 50% 14%;
+}
+.avatar-stage .osiris-seat-medallion .augie-presence__canvas {
+  object-position: 50% 0%;
+}
+
 /* ---- HIS GROUND ON THE STAGE IS THE RAIN ITSELF: the face
    element's standing ground is black (styles.css, the
    2026-11-22 law — never a light frame around him). That law

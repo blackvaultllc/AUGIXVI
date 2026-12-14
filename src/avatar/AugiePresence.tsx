@@ -39,6 +39,25 @@ import { holdRainPriority } from "./rainPriority";
  * him (the shimmer's mean), a glow at rest. The look and
  * breath modules stand in the codebase unrendered from this
  * face, like every superseded layer before them.
+ *
+ * THE LIVING LAYER (owner order 2026-12-14 ~14:15 CST —
+ * "keep the robe and no face as the look — what I need is
+ * the animation: a living, moving body, and when speaking
+ * happens, a small red light within the mouth area of the
+ * shadow that talks"): the still law above stands for the
+ * DISC — the container still carries no transform and the
+ * seat never wanders — and inside it the FIGURE now lives:
+ * on the seat render only (the one that carries the bridge;
+ * the panel face keeps its standing stills), the figure
+ * layer breathes and sways slow under an rAF drive, and a
+ * small deep-red light stands in the face shadow where the
+ * mouth would be — near-dark at rest, lighting and pulsing
+ * with the bridge's measured speechLevel while he speaks,
+ * the same signal the speaking frames ride, so the shadow
+ * itself speaks. No mouth is drawn: a light, not a shape —
+ * the 2026-12-11 rejection was of a drawn mouth layer, and
+ * none stands here either. Under prefers-reduced-motion
+ * the figure stands still and the light rests faint.
  */
 
 /**
@@ -58,6 +77,14 @@ import { holdRainPriority } from "./rainPriority";
  * on the stage in his own box; this is his face in the panel, at
  * the head of the rail, working.
  */
+/** The mouth light's resting ember (the living layer,
+ *  2026-12-14): near-dark in the shadow until the voice
+ *  raises it. */
+const MOUTH_GLOW_REST_OPACITY = 0.1;
+/** The figure's breath beat — the living emblem's own
+ *  period, carried to the body. */
+const FIGURE_BREATH_PERIOD_MS = 6000;
+
 export function AugiePresence({
   ready,
   avatarState,
@@ -284,7 +311,101 @@ export function AugiePresence({
     return holdRainPriority();
   }, [kind, bridge]);
 
+  // THE LIVING LAYER'S DRIVE (owner order 2026-12-14 ~14:15
+  // CST — see the header): the seat render only. One rAF
+  // loop, the KingEmblem pattern: the level settles toward
+  // the bridge's measured speechLevel (quick to rise with
+  // the speech, slower to fall), the figure breathes and
+  // sways on that same clock, and the mouth light's opacity
+  // and scale map from the level. At rest the level is 0 —
+  // the figure keeps its slow breath and the light stands
+  // at its faint ember. Nothing is invented from a timer
+  // alone: no voice, no light.
+  const figureRef = useRef<HTMLDivElement | null>(null);
+  const mouthGlowRef = useRef<HTMLDivElement | null>(null);
+  const kindRef = useRef(kind);
+  kindRef.current = kind;
+  const bridgeRef = useRef(bridge);
+  bridgeRef.current = bridge;
+
+  useEffect(() => {
+    if (!bridge) return;
+    const figure = figureRef.current;
+    const glow = mouthGlowRef.current;
+    if (!figure || !glow) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      // Reduced motion: the figure stands still; the light
+      // rests at its faint ember, speaking or not.
+      glow.style.opacity = String(MOUTH_GLOW_REST_OPACITY);
+      return;
+    }
+    let raf = 0;
+    let level = 0; // the smoothed voice level, 0..1
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(100, now - last);
+      last = now;
+      const target =
+        kindRef.current === "speaking" && bridgeRef.current
+          ? Math.max(0, Math.min(1, bridgeRef.current.speechLevel))
+          : 0;
+      const rate = target > level ? 0.35 : 0.08;
+      level += (target - level) * Math.min(1, rate * (dt / 16.7));
+
+      const breath = Math.sin((now / FIGURE_BREATH_PERIOD_MS) * Math.PI * 2);
+      const sway =
+        Math.sin((now / (FIGURE_BREATH_PERIOD_MS * 1.7)) * Math.PI * 2);
+      // A living body, kept small: a breath's rise, a slow
+      // sway, and a touch more presence while he speaks.
+      // The base scale (1.02) keeps the sway from ever
+      // baring the disc's edge.
+      const scale = 1.02 + breath * 0.006 + level * 0.012;
+      figure.style.transform =
+        `translate(${(sway * 0.45).toFixed(3)}%, ${(breath * 0.35).toFixed(3)}%) ` +
+        `rotate(${(sway * 0.35).toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+
+      const glowScale = 0.75 + level * 0.6;
+      glow.style.opacity = (
+        MOUTH_GLOW_REST_OPACITY +
+        (1 - MOUTH_GLOW_REST_OPACITY) * level
+      ).toFixed(3);
+      glow.style.transform = `translate(-50%, -50%) scale(${glowScale.toFixed(3)})`;
+
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [bridge]);
+
   const seatSpeaking = kind === "speaking" && !!bridge;
+
+  const faceMedia = (
+    <>
+      {(!seatSpeaking || !sheetLive) && (
+        <img
+          className="augie-presence__image"
+          src={asset.image}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+        />
+      )}
+      {seatSpeaking && (
+        <canvas
+          ref={canvasRef}
+          className="augie-presence__canvas"
+          width={SPEAKING_FRAME_WIDTH}
+          height={SPEAKING_FRAME_HEIGHT}
+          data-clip-frame="0"
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
 
   return (
     <div className="osiris-presence">
@@ -300,24 +421,17 @@ export function AugiePresence({
         aria-label={`King Zero — the assistant, ${asset.label}`}
         title={`King Zero — the assistant, ${asset.label}`}
       >
-        {(!seatSpeaking || !sheetLive) && (
-          <img
-            className="augie-presence__image"
-            src={asset.image}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-          />
-        )}
-        {seatSpeaking && (
-          <canvas
-            ref={canvasRef}
-            className="augie-presence__canvas"
-            width={SPEAKING_FRAME_WIDTH}
-            height={SPEAKING_FRAME_HEIGHT}
-            data-clip-frame="0"
-            aria-hidden="true"
-          />
+        {bridge ? (
+          <div className="augie-presence__figure" ref={figureRef}>
+            {faceMedia}
+            <div
+              className="augie-presence__mouth-glow"
+              ref={mouthGlowRef}
+              aria-hidden="true"
+            />
+          </div>
+        ) : (
+          faceMedia
         )}
       </div>
       {captioned && (

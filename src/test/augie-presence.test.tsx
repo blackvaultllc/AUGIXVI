@@ -257,7 +257,7 @@ describe("AugiePresence component", () => {
     expect(face(container).root.getAttribute("data-presence")).toBe("waiting");
   });
 
-  it("NO mouth layer stands in any state — the speaking face is the real talking clip alone (owner field report 2026-12-11 ~02:40 — the overlay rejected outright: 'it's not on the avatar and it's really big and scary')", () => {
+  it("NO drawn mouth layer stands in any state — the rejected 2026-12-10 overlay (owner field report 2026-12-11 ~02:40: 'it's not on the avatar and it's really big and scary') never returns; the seat's red mouth LIGHT of the 2026-12-14 order is a different element, pinned in the living-layer describe below", () => {
     const { container, rerender } = render(
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
     );
@@ -266,8 +266,10 @@ describe("AugiePresence component", () => {
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
     // The speaking face is the clip itself — the regenerated
-    // talking clip whose own mouth moves — and nothing is
-    // drawn or laid over it.
+    // talking clip whose own mouth moves — and no DRAWN mouth
+    // is laid over it. (The light the owner ordered on
+    // 2026-12-14 stands only on the seat render, which
+    // carries the bridge; this render has none.)
     expect(face(container).img.getAttribute("src")).toBe("/seat-symbol-presence/matted/speaking.webp");
     expect(container.querySelector(".augie-presence__mouth")).toBeNull();
     act(() => {
@@ -299,6 +301,88 @@ describe("AugiePresence component", () => {
     // opacity, no shimmer clock.
     const aura = container.querySelector(".augie-presence__aura") as HTMLElement;
     expect(aura.style.opacity).toBe("0.17");
+  });
+});
+
+describe("the living layer — the robe figure lives and a red light speaks in the shadow (owner order 2026-12-14 ~14:15 CST)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("the seat render (with the bridge) carries the living figure layer and the mouth light — and the disc itself keeps the still law", () => {
+    const bridge = new AvatarBridge();
+    const { container } = render(
+      <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} bridge={bridge} />,
+    );
+    expect(container.querySelector(".augie-presence__figure")).not.toBeNull();
+    const glow = container.querySelector(".augie-presence__mouth-glow") as HTMLElement;
+    expect(glow).not.toBeNull();
+    // The light is a light — never the rejected drawn mouth.
+    expect(container.querySelector(".augie-presence__mouth")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(120);
+    });
+    // At rest the light stands at its ember: lit, but faint.
+    expect(Number(glow.style.opacity)).toBeGreaterThan(0);
+    expect(Number(glow.style.opacity)).toBeLessThanOrEqual(0.11);
+    // The figure layer breathes (its transform is written by
+    // the drive) while the DISC itself never takes one — the
+    // seat does not wander; the body inside it lives.
+    const figure = container.querySelector(".augie-presence__figure") as HTMLElement;
+    expect(figure.style.transform).toContain("scale(");
+    const root = container.querySelector(".augie-presence") as HTMLElement;
+    expect(root.style.transform).toBe("");
+  });
+
+  it("the light rises with the measured voice level while he speaks", () => {
+    const bridge = new AvatarBridge();
+    bridge.setSpeechLevel(0.9);
+    const { container } = render(
+      <AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} bridge={bridge} />,
+    );
+    const glow = container.querySelector(".augie-presence__mouth-glow") as HTMLElement;
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(Number(glow.style.opacity)).toBeGreaterThan(0.5);
+  });
+
+  it("a standing voice level with no speech lights nothing — the light answers the speaking state, not the meter alone", () => {
+    const bridge = new AvatarBridge();
+    bridge.setSpeechLevel(0.9);
+    const { container } = render(
+      <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} bridge={bridge} />,
+    );
+    const glow = container.querySelector(".augie-presence__mouth-glow") as HTMLElement;
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(Number(glow.style.opacity)).toBeLessThanOrEqual(0.11);
+  });
+
+  it("the panel render (no bridge) carries no living layer and no light — its standing stills stand", () => {
+    const { container } = render(
+      <AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />,
+    );
+    expect(container.querySelector(".augie-presence__figure")).toBeNull();
+    expect(container.querySelector(".augie-presence__mouth-glow")).toBeNull();
+  });
+
+  it("the seat's framing anchors stand in the stylesheet — the head in the disc, the mouth at the light's place in both states", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
+      "utf8",
+    );
+    expect(css).toContain(".avatar-stage .osiris-seat-medallion .augie-presence__image");
+    expect(css).toContain("object-position: 50% 14%");
+    expect(css).toContain(".avatar-stage .osiris-seat-medallion .augie-presence__canvas");
+    expect(css).toContain("object-position: 50% 0%");
+    expect(css).toContain(".augie-presence__mouth-glow");
+    expect(css).toContain("left: 51%");
+    expect(css).toContain("top: 28%");
   });
 });
 
