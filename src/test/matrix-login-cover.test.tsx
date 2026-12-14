@@ -121,7 +121,9 @@ describe("the login's full cover — the surfaces", () => {
       // his domain from the record. No face stands for
       // him, and the gate's entry name and mechanics are
       // untouched by his standing here.
-      expect(html).toContain('data-testid="gate-amadioha"');
+      expect(html).toContain('data-testid="gate-king-emblem"');
+    expect(html).toContain("/owner-presence/king-emblem.webp");
+    expect(html).toContain('data-testid="gate-amadioha"');
       expect(html).toContain('data-igbo-symbol="amadioha"');
       expect(html).toContain("AMADIOHA");
       expect(html).toContain("Thunder and lightning — the swift judge");

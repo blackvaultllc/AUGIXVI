@@ -7,6 +7,7 @@ import {
   AMADIOHA_PORTRAIT_SRC,
   ANYANWU_PORTRAIT_SRC,
   CHUKWU_SYMBOL_SRC,
+  KING_EMBLEM_SRC,
   IDEMILI_PORTRAIT_SRC,
   IKENGA_PORTRAIT_SRC,
   SEAT_SYMBOL_SRC,
@@ -46,7 +47,7 @@ const MODE_NAMES: Record<OsirisStance, string> = {
  *  Chukwu's symbol, and Agamoss's own image still render
  *  from it, as they are not faces of the Alusi. */
 const DECK_GOD_PORTRAITS: Record<string, string> = {
-  "king-zero": CHUKWU_SYMBOL_SRC, // his picture is only a symbol now (owner order 2026-12-14); the K30 still stands in the record
+  "king-zero": KING_EMBLEM_SRC, // his picture is only a symbol (owner order 2026-12-14) — and the symbol is now his own emblem, the one he ruled perfect (voice call 2026-12-14); the K30 still stands in the record
   chukwu: CHUKWU_SYMBOL_SRC,
   ala: ALA_PORTRAIT_SRC,
   amadioha: AMADIOHA_PORTRAIT_SRC,
@@ -794,8 +795,69 @@ export function OfficeCommandDeck({
     </div>
   );
 
+  // THE RADAR CARRIES NUMBERS (owner order, voice call
+  // 2026-12-14): "a radar just spinning and showing a dot
+  // does nothing for me." The panel states its purpose and
+  // its measurements in numbers — every one of them a real
+  // reading from what the panel already draws on: the
+  // standing warnings are the contacts (their count), the
+  // sensor states are the stage's own (how many stand
+  // live, of the three), the core link state is the stage's
+  // own word for it, the sweep period is the disc's own
+  // CSS measure (office-deck-sweep, 5s), and the time is
+  // the deck's own clock. The warnings carry no range or
+  // bearing, so the disc shows none and the panel says so
+  // — no decorative numbers, nothing invented. Where the
+  // home core is not linked from this copy, the panel
+  // states that plainly and states what joins it when the
+  // bridge is linked.
+  const sensorsLive = sensors
+    ? [sensors.camera, sensors.mic, sensors.hands].filter(Boolean).length
+    : 0;
+  const radarStats = (
+    <div className="office-deck__radar-stats">
+      <p className="office-deck__radar-purpose">
+        THE SWEEP PICTURE, IN NUMBERS — this panel watches the construct&rsquo;s
+        standing warnings and sensor states. Each blip on the disc is one standing
+        warning; the warnings carry no range or bearing, so the disc shows none.
+        What is measured stands here.
+      </p>
+      <div className="office-deck__radar-nums">
+        <div className="office-deck__radar-num">
+          <span>Contacts</span>
+          <strong>{warnings.length}</strong>
+        </div>
+        <div className="office-deck__radar-num">
+          <span>Sensors live</span>
+          <strong>{sensorsLive} of 3</strong>
+        </div>
+        <div className="office-deck__radar-num">
+          <span>Core link</span>
+          <strong>{coreNodeState}</strong>
+        </div>
+        <div className="office-deck__radar-num">
+          <span>Sweep</span>
+          <strong>5.0s per turn</strong>
+        </div>
+        <div className="office-deck__radar-num">
+          <span>As of</span>
+          <strong>{clock}</strong>
+        </div>
+      </div>
+      {coreStatus !== "connected" && (
+        <p className="office-deck__radar-note">
+          THE HOME CORE IS NOT LINKED FROM THIS COPY — when the bridge is linked,
+          the core&rsquo;s own readings join this panel beside these: its event
+          counts and its sensor states, read at the core. Until then this panel
+          measures this copy only — the warnings and sensors above.
+        </p>
+      )}
+    </div>
+  );
+
   const radarReadings = (
     <>
+      {radarStats}
       {warnings.length ? (
         <ul className="office-deck__warning-list">
           {warnings.map((warning) => (
@@ -1488,10 +1550,11 @@ export function OfficeCommandDeck({
           </h2>
           {/* THE RADAR STANDS WHOLE (owner order, voice
               call 2026-12-14): the disc on the left, its
-              readings and the Gate Log door beside it —
-              the whole panel inside the band's fixed
-              height, seen at a glance, no scroll standing
-              between him and the sweep picture. */}
+              readings — purpose, numbers, flags, sensors —
+              and the Gate Log door beside it, the whole
+              panel at its natural height under the full
+              height law: no scroll inside the panel, the
+              page's own scroll carries him down to it. */}
           <div className="office-deck__radar-flex">
             {radarDisc}
             <div className="office-deck__radar-side">

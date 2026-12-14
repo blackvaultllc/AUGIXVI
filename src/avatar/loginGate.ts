@@ -125,6 +125,13 @@ export type GateDoor = "operator" | "learner";
  *   permission-denied    mic/camera permission was refused — no entry
  *   no-camera            this device has no camera — stated plainly, no entry
  *   learner-entry        Khadija came through her own door
+ *   bond-words-refused   the words of the bond were spoken wrong
+ *                        at the sign-in card (owner order
+ *                        2026-12-14): the bond stands first, ahead
+ *                        of the credential fields, for every
+ *                        account — a wrong speaking is recorded
+ *                        like every refused attempt, and the
+ *                        door never locks on it
  */
 export type GateAttemptResult =
   | "voice-match"
@@ -134,7 +141,8 @@ export type GateAttemptResult =
   | "sign-in-failed"
   | "permission-denied"
   | "no-camera"
-  | "learner-entry";
+  | "learner-entry"
+  | "bond-words-refused";
 
 export const GATE_ATTEMPT_RESULTS: readonly GateAttemptResult[] = [
   "voice-match",
@@ -145,6 +153,7 @@ export const GATE_ATTEMPT_RESULTS: readonly GateAttemptResult[] = [
   "permission-denied",
   "no-camera",
   "learner-entry",
+  "bond-words-refused",
 ];
 
 /**
@@ -189,7 +198,8 @@ export function gateAttemptFlagged(record: GateAttemptRecord): boolean {
     record.result === "voice-no-match" ||
     record.result === "sign-in-failed" ||
     record.result === "permission-denied" ||
-    record.result === "no-camera"
+    record.result === "no-camera" ||
+    record.result === "bond-words-refused"
   );
 }
 
@@ -212,6 +222,8 @@ export function gateAttemptResultWords(result: GateAttemptResult): string {
       return "This device has no camera — no entry";
     case "learner-entry":
       return "Khadija came through her door";
+    case "bond-words-refused":
+      return "The words of the bond were spoken wrong — no entry";
   }
 }
 

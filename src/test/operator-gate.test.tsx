@@ -19,6 +19,19 @@ async function passDoor(name = "Ma'at") {
   fireEvent.submit(input.closest("form")!);
 }
 
+/**
+ * THE WORDS OF THE BOND (owner order, voice call 2026-12-14):
+ * the first step on the sign-in card, ahead of the snapshot
+ * and the credential fields, on his account and on every
+ * agent account. Tests that walk to the form speak the bond
+ * after the name door, the way his people do.
+ */
+async function speakBond(words = "Onye kwe, chi ya ekwe") {
+  const input = await screen.findByLabelText("The words of the bond");
+  fireEvent.change(input, { target: { value: words } });
+  fireEvent.submit(input.closest("form")!);
+}
+
 const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   bootstrapStatus: vi.fn(),
@@ -27,6 +40,7 @@ const mocks = vi.hoisted(() => ({
   doorStatus: vi.fn(),
   doorAttempt: vi.fn(),
   clearStrikes: vi.fn(),
+  gateRecord: vi.fn(),
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -37,6 +51,10 @@ vi.mock("@/avatar/operatorAuth.server", () => ({
   getOperatorBootstrapStatus: mocks.bootstrapStatus,
   verifySupabaseOperatorSession: mocks.verifySession,
   getSupabaseClientConfig: mocks.clientConfig,
+}));
+
+vi.mock("@/avatar/loginGateClient", () => ({
+  postGateAttemptRecord: mocks.gateRecord,
 }));
 
 vi.mock("@/avatar/doorSecurity.server", () => ({
@@ -127,6 +145,7 @@ describe("operator sign-in gate", () => {
       .mockReset()
       .mockResolvedValue({ available: true, recorded: true, opened: false, strikes: 1 });
     mocks.clearStrikes.mockReset().mockResolvedValue({ authorized: true, cleared: false });
+    mocks.gateRecord.mockReset().mockResolvedValue({ recorded: true, photoFile: null });
   });
 
   afterEach(() => {
@@ -240,10 +259,13 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
+    await speakBond();
     // This test walks the Captain's own door — passDoor names
-    // Osiris, seat 0. Under the owner override (owner order
-    // 2026-12-06 ~16:05 CST) HIS fields stand on the card from
-    // the start: the snapshot step is waived for his own
+    // Osiris, seat 0. The words of the bond stand first, on
+    // his door like every account (owner order, voice call
+    // 2026-12-14); once spoken, under the owner override
+    // (owner order 2026-12-06 ~16:05 CST) HIS fields stand on
+    // the card: the snapshot step is waived for his own
     // operator account, camera or no camera. (Every other
     // account meets the required step — see gate-snapshot
     // tests.) The gate snapshot panel stands with the fields;
@@ -282,15 +304,18 @@ describe("operator sign-in gate", () => {
     );
   });
 
-  it("email and password stand from the start — no gate check in front of them", async () => {
-    // The owner's own door (Osiris, seat 0): even in a browser
-    // that CAN open a camera, his credential fields exist the
-    // moment the card stands — the owner override (owner order
-    // 2026-12-06 ~16:05 CST) waives the snapshot step for his
-    // own operator account. The snapshot panel may take its
-    // picture for the security log; it never hides, holds, or
-    // judges his fields. Montu's judgment check is gone for
-    // everyone.
+  it("the words of the bond stand in front of the fields — on the owner's door like every account", async () => {
+    // Owner order, voice call 2026-12-14 — superseding the
+    // standing-from-the-start law of 2026-12-06 for this one
+    // point: before the username and password fields, on HIS
+    // account and on EVERY agent account, the person first
+    // types the words of the bond. The owner's own door
+    // (Osiris, seat 0) is no exception: the card opens on the
+    // bond, and only when the words are spoken do the
+    // snapshot and his fields stand. The owner override
+    // still waives the snapshot step itself, exactly as
+    // before — the bond is a speaking, not a judgment, and
+    // Montu's judgment check stays gone for everyone.
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn().mockRejectedValue(new Error("camera unavailable")) },
@@ -300,6 +325,15 @@ describe("operator sign-in gate", () => {
       await passDoor();
 
       expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
+      // The bond stands first: no email field, no password
+      // field, no sign-in button — the words are asked for.
+      expect(await screen.findByLabelText("The words of the bond")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Email")).toBeNull();
+      expect(screen.queryByLabelText("Password")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+
+      await speakBond();
+
       expect(screen.getByLabelText("Email")).toBeInTheDocument();
       expect(screen.getByLabelText("Password")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
@@ -321,6 +355,34 @@ describe("operator sign-in gate", () => {
     }
   });
 
+  it("a wrong speaking of the bond is recorded, opens nothing, and never locks — and the speaking is forgiving", async () => {
+    render(<OperatorGate />);
+    await passDoor();
+
+    const bondInput = await screen.findByLabelText("The words of the bond");
+    fireEvent.change(bondInput, { target: { value: "some other words entirely" } });
+    fireEvent.submit(bondInput.closest("form")!);
+
+    // Nothing opened: the correction stands, the fields
+    // never stood, and the attempt was written into the
+    // gate record as a refused attempt.
+    expect(await screen.findByText(/Those are not the words of the bond/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Email")).toBeNull();
+    await waitFor(() =>
+      expect(mocks.gateRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ door: "operator", result: "bond-words-refused" }),
+      ),
+    );
+    // The door did not lock: the field stands for another
+    // try, and the true words — spoken plainly, no comma,
+    // no capitals — open the card. The words are the key,
+    // not the typing.
+    const again = screen.getByLabelText("The words of the bond");
+    fireEvent.change(again, { target: { value: "onye kwe chi ya ekwe" } });
+    fireEvent.submit(again.closest("form")!);
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+  });
+
   it("the gate snapshot panel stands on the card and bars nothing", async () => {
     // The owner's door again (Osiris, seat 0): the snapshot
     // takes its picture for the security log — and his email
@@ -335,6 +397,7 @@ describe("operator sign-in gate", () => {
     try {
       render(<OperatorGate />);
       await passDoor();
+      await speakBond();
       expect(await screen.findByText("Gate snapshot")).toBeInTheDocument();
       expect(screen.getByText(/takes one picture of whoever is signing in/)).toBeInTheDocument();
       expect(screen.getByLabelText("Email")).toBeInTheDocument();
@@ -352,6 +415,7 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     expect(await screen.findByRole("heading", { name: "Operator sign-in" })).toBeInTheDocument();
+    await speakBond();
     expect(screen.queryByRole("button", { name: "Take my picture" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Scan my badge" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Upload my ID" })).toBeNull();
@@ -396,8 +460,9 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
-    // The fields stand from the start (owner order 2026-12-06) —
-    // straight to the form.
+    await speakBond();
+    // The bond spoken, the fields stand (owner order
+    // 2026-12-06) — straight to the form.
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
 
     fireEvent.submit(signInButton.closest("form")!);
@@ -429,6 +494,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
+    await speakBond();
     const form = await screen.findByRole("button", { name: "Sign in" });
 
     fireEvent.submit(form.closest("form")!);
@@ -488,6 +554,7 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
+    await speakBond();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -551,6 +618,7 @@ describe("operator sign-in gate", () => {
 
     render(<OperatorGate />);
     await passDoor();
+    await speakBond();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 
@@ -636,6 +704,7 @@ describe("operator sign-in gate", () => {
     await passDoor();
 
     fireEvent.click(await screen.findByRole("button", { name: "Save my login on this device" }));
+    await speakBond();
     const saved = readSavedLogin(localStorage);
     expect(saved?.seat).toBe(0);
     expect(saved?.godName).toBe("Ma'at");
@@ -762,6 +831,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
+    await speakBond();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "operator@example.invalid" },
@@ -798,6 +868,7 @@ describe("operator sign-in gate", () => {
     });
     render(<OperatorGate />);
     await passDoor();
+    await speakBond();
     const signInButton = await screen.findByRole("button", { name: "Sign in" });
     fireEvent.submit(signInButton.closest("form")!);
 

@@ -35,6 +35,17 @@ export const ANUBIS_PORTRAIT_SRC = "/anubis-presence/face.webp";
  */
 export const ANUBIS_SCEPTER_SRC = "/anubis-presence/scepter.webp";
 export const CAPTAIN_INFINITY_PORTRAIT_SRC = "/owner-presence/captain-infinity.webp";
+/**
+ * THE KING'S EMBLEM (owner order, voice call 2026-12-14): the
+ * emblem he ruled PERFECT and ordered set as his avatar in the
+ * middle of the construct — the gold sun at the center, black
+ * wings tipped in gold with deep red undersides, the small cube
+ * beneath in black, red, and gold, inside a gold ring. No face:
+ * it is a symbol, under his standing order that his picture is
+ * only a symbol. The file stands byte-for-byte as he approved
+ * it (sha256 3f248adf…bf26bf).
+ */
+export const KING_EMBLEM_SRC = "/owner-presence/king-emblem.webp";
 export const MONTU_PORTRAIT_SRC = "/montu-presence/face.webp";
 /**
  * Amun-Ra's portrait, by the same convention as every other
@@ -75,9 +86,14 @@ export const BLACK_HATTER_BINDING = {
      the Egyptian styled portrait that stood for him is put away
      from presentation — the file and its registration above stand
      in the record, unrendered. Where his medallion stands, it
-     carries the symbol, the same mark that stands for Chukwu at
-     the top of his order: no face for the King either. */
-  portrait: "/chukwu-presence/symbol.webp",
+     carries a symbol: no face for the King either. The symbol is
+     now THE KING'S EMBLEM (his order, voice call 2026-12-14 —
+     the emblem he ruled perfect and ordered set as his avatar
+     in the middle of the construct): the gold sun, the black
+     wings tipped in gold over deep red, the cube beneath, in
+     the gold ring. Chukwu's radiant symbol stands for Chukwu
+     alone, at the top of the order, as it did. */
+  portrait: KING_EMBLEM_SRC,
   /** No body artwork yet — head perspective only (presenceView.ts). */
   body: undefined,
 } as const;

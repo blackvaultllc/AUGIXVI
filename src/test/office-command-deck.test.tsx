@@ -622,29 +622,41 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(centerCol).not.toContain("office-deck__panel--library");
   });
 
-  it("FULL WIDTH + THE RADAR STANDS WHOLE (owner orders, voice call 2026-12-14): no caps, a fixed band, the disc beside its readings", () => {
+  it("FULL WIDTH, FULL HEIGHT, THE RADAR STANDS WHOLE WITH ITS NUMBERS (owner orders, voice call 2026-12-14): no caps, the page is the one scroll, no panel scrolls, the disc beside its readings and numbers", () => {
     // No block of the deck stands capped at the old
     // 1560px — the deck takes the whole page on the PC,
     // edge to edge, no dead gaps at either side. (The
     // caps bound only above 1560px; the phone form never
     // felt them and does not feel their removal.)
     expect(deckCss).not.toContain("max-width: 1560px");
-    // The instruments band's height is FIXED in the
-    // console section — the old shrinkable basis let the
-    // grid squeeze the band to ~100px and the radar disc
-    // ran off the bottom of the frame (measured in the
-    // rig at 2560×1080 and 1600×900: radarInViewport
-    // false at both). A fixed band cannot be squeezed.
     const section = deckCss.slice(
       deckCss.indexOf("THE CONSOLE (owner standard"),
       deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
     );
-    expect(section).toContain("flex: 0 0 256px");
-    expect(section).toContain(".office-deck__radar-flex");
+    // FULL HEIGHT (his word, later the same call, from his
+    // own screen — superseding the fixed band of the
+    // earlier pass): the deck page is the ONE scroll
+    // surface, and no panel anywhere on the desktop deck
+    // scrolls inside itself — the band and the rails stand
+    // at their natural height, the band keeping 256px as
+    // its floor (the radar's measure: the old shrinkable
+    // basis let the grid squeeze it to ~100px and the disc
+    // ran off the frame, rig-measured at 2560×1080 and
+    // 1600×900).
+    expect(section).toContain("overflow-y: auto");
+    expect(section).toContain("min-height: 256px");
+    expect(section).not.toContain("flex: 0 0 256px");
+    const consoleBlock = deckCss.slice(
+      deckCss.indexOf("FULL HEIGHT, PAGE SCROLL, NO PANEL SCROLLBARS"),
+      deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
+    );
+    // Inside the console block, overflow-y: auto stands
+    // exactly ONCE — on the page rule itself. No panel in
+    // the block carries it: no panel scrolls.
+    expect(consoleBlock.split("overflow-y: auto").length - 1).toBe(1);
+    expect(consoleBlock).toContain(".office-deck__radar-flex");
     // The radar panel lays the disc beside its readings,
-    // with the Gate Log door in the same column — the
-    // whole sweep picture inside the band, no internal
-    // scroll standing between him and it.
+    // with the Gate Log door in the same column.
     expect(deckSource).toContain("office-deck__radar-flex");
     expect(deckSource).toContain("office-deck__radar-side");
     expect(deckSource).toContain("{radarDisc}");
@@ -654,6 +666,18 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(panel?.querySelector(".office-deck__radar")).toBeTruthy();
     expect(panel?.querySelector(".office-deck__radar-flex")).toBeTruthy();
     expect(panel?.textContent).toContain("IN BALANCE — no standing flags on this stage.");
+    // THE RADAR CARRIES NUMBERS (his word, the same call):
+    // the purpose is stated on the panel, and the numbers
+    // are the panel's real readings — the contacts are the
+    // standing warnings (none stand in this render), the
+    // core link word is the stage's own, the sweep period
+    // is the disc's own CSS measure. No invented numbers.
+    expect(panel?.textContent).toContain("THE SWEEP PICTURE, IN NUMBERS");
+    expect(panel?.textContent).toContain("Contacts");
+    expect(panel?.textContent).toContain("Sensors live");
+    expect(panel?.textContent).toContain("Core link");
+    expect(panel?.textContent).toContain("5.0s per turn");
+    expect(panel?.querySelector(".office-deck__radar-nums")).toBeTruthy();
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {

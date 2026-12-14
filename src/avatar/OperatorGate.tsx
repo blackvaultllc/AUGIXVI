@@ -24,7 +24,7 @@ import {
 import { gateLineForStanding, type GateLine } from "./gateWatch";
 import { AugiePresence } from "./AugiePresence";
 import { IgboSymbol } from "./IgboSymbols";
-import { MONTU_BINDING } from "./medallionPortraits";
+import { KING_EMBLEM_SRC, MONTU_BINDING } from "./medallionPortraits";
 import {
   browserStorage,
   clearSavedLogin,
@@ -49,6 +49,34 @@ const AUTH_CLIENT_SLOT = "__augixviOperatorAuthClient";
  * whose snapshot step is waived.
  */
 const OWNER_SEAT = 0;
+
+/**
+ * THE WORDS OF THE BOND (owner order, voice call 2026-12-14):
+ * before the username and password fields, on HIS account and
+ * on EVERY agent account, the person signs in by first typing
+ * the words of the bond — "Onye kwe, chi ya ekwe", the chi
+ * proverb of his people's record (igboOrder.ts, from
+ * truth-library-peoples/igbo-odinani.md): "When a person says
+ * yes, his chi says yes." The bond is the FIRST step on the
+ * sign-in card, ahead of the snapshot and the credential
+ * fields. The speaking is forgiving of case, spacing, and the
+ * comma — the words are the key, not the typing. A wrong
+ * speaking is written into the gate record like every refused
+ * attempt (bond-words-refused), and the door never locks on
+ * it: the words may be spoken again. Khadija's own door is a
+ * separate entry and does not stand on this card — it is
+ * untouched by this order.
+ */
+const BOND_WORDS = "Onye kwe, chi ya ekwe";
+function bondWordsMatch(typed: string): boolean {
+  const normalize = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  return normalize(typed) === normalize(BOND_WORDS);
+}
 type AuthWindow = Window & { [AUTH_CLIENT_SLOT]?: SupabaseClient | null };
 type MfaEnrollment = { qrCode: string; secret: string };
 
@@ -243,6 +271,14 @@ export function OperatorGate() {
   // judgment check stays gone for everyone — the snapshot
   // judges nothing, for him or for anyone.
   const [snapshotSubmitted, setSnapshotSubmitted] = useState(false);
+  // THE BOND (owner order, voice call 2026-12-14): the words
+  // are spoken per sign-in, ahead of everything else on the
+  // card. bondGiven opens the rest of the card; bondWrong
+  // stands after a wrong speaking, with the field cleared
+  // for another try — the door never locks.
+  const [bondGiven, setBondGiven] = useState(false);
+  const [bondInput, setBondInput] = useState("");
+  const [bondWrong, setBondWrong] = useState(false);
   // THE VERIFICATION LANDING (owner order 2026-11-27): the legal
   // text stands cascaded behind ONE button, and the register
   // question carries its turn-away answer — neither is printed on
@@ -388,6 +424,44 @@ export function OperatorGate() {
   useEffect(() => {
     doorMatchRef.current = doorMatch;
   }, [doorMatch]);
+
+  // The bond is spoken per sign-in: when the door pass falls
+  // (a sign-out, a door shut by a refused attempt), the words
+  // must be spoken again at the next standing of the card.
+  useEffect(() => {
+    if (!doorMatch) {
+      setBondGiven(false);
+      setBondInput("");
+      setBondWrong(false);
+    }
+  }, [doorMatch]);
+
+  const submitBond = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!bondInput.trim()) return;
+      if (bondWordsMatch(bondInput)) {
+        setBondGiven(true);
+        setBondWrong(false);
+        setBondInput("");
+        return;
+      }
+      setBondWrong(true);
+      setBondInput("");
+      // Written into the gate record like every refused
+      // attempt — nothing at his door goes unrecorded. The
+      // record never blocks the door: it is fire-and-forget,
+      // as every gate record is.
+      void postGateAttemptRecord({
+        door: "operator",
+        result: "bond-words-refused",
+        namedAs: null,
+        note: "The words of the bond were spoken wrong at the sign-in card. The snapshot and the credential fields never stood; the door did not lock, and the words may be spoken again.",
+        photo: null,
+      });
+    },
+    [bondInput],
+  );
 
   // Owner mode: the snapshot panel has settled — picture taken
   // or plainly impossible on this device. Either way the
@@ -1070,6 +1144,20 @@ export function OperatorGate() {
           }}
         >
           <div className="login-door__gate">
+            {/* THE KING'S EMBLEM AT HIS GATE (owner order,
+                voice call 2026-12-14): the emblem he ruled
+                perfect stands at the landing gate too, above
+                the watcher — his mark on his own door: the
+                gold sun, the black wings tipped in gold over
+                deep red, the cube beneath, in the gold ring.
+                A symbol, not a face, under his standing
+                order. It changes nothing of the gate's law. */}
+            <img
+              className="login-door__king-emblem"
+              src={KING_EMBLEM_SRC}
+              alt=""
+              data-testid="gate-king-emblem"
+            />
             {/* THE GATE WATCHER (owner order, voice call
                 2026-12-14): Amadioha watches this gate —
                 "put the thunder one that watches the gate
@@ -1228,6 +1316,38 @@ export function OperatorGate() {
             ? "Create the first operator account for this installation."
             : "Sign in to continue."}
         </p>
+        {!registrationMode && !bondGiven ? (
+          <form className="operator-auth__form" onSubmit={submitBond}>
+            {/* THE WORDS OF THE BOND (owner order, voice call
+                2026-12-14): the first step on this card — ahead
+                of the snapshot and ahead of the credential
+                fields — on his account and on every agent
+                account. The words themselves are not printed
+                here: his people know them. */}
+            <p>First, the words of the bond — type them, and the sign-in stands.</p>
+            <label>
+              The words of the bond
+              <input
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                autoFocus
+                value={bondInput}
+                onChange={(event) => setBondInput(event.target.value)}
+                required
+              />
+            </label>
+            {bondWrong && (
+              <p className="operator-auth__error" role="alert">
+                Those are not the words of the bond. The door does not lock — speak
+                them again.
+              </p>
+            )}
+            <button type="submit">Speak the bond</button>
+          </form>
+        ) : (
+          <>
         {!registrationMode && (
           <GateSnapshot
             mode={ownerDoor ? "owner" : "required"}
@@ -1282,6 +1402,8 @@ export function OperatorGate() {
                   : "Sign in"}
             </button>
           </form>
+        )}
+          </>
         )}
         {operatorClaimed === false && (
           <button

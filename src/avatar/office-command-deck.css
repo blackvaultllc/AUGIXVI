@@ -648,6 +648,57 @@
   background: #ff4d4d;
   box-shadow: 0 0 10px rgb(255 77 77 / 85%);
 }
+/* THE RADAR'S NUMBERS (owner order, voice call 2026-12-14):
+   the purpose line, the measured numbers in their cells,
+   and the not-linked statement — set in the panel beside
+   the disc, in the deck's own dress. Every number in
+   these cells is a real reading (see OfficeCommandDeck:
+   the radar stats block); the dress invents nothing. */
+.office-deck__radar-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.office-deck__radar-purpose {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: rgb(217 246 255 / 78%);
+}
+.office-deck__radar-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.office-deck__radar-num {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid rgb(34 211 238 / 30%);
+  border-radius: 8px;
+  background: rgb(2 10 18 / 60%);
+}
+.office-deck__radar-num span {
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(127 179 200 / 92%);
+}
+.office-deck__radar-num strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffd94d;
+}
+.office-deck__radar-note {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  color: rgb(255 176 32 / 88%);
+}
 .office-deck__warning-list {
   margin: 0;
   padding: 0;
@@ -800,53 +851,69 @@
    stands inside the desktop measure only.
    ============================================================ */
 @media (min-width: 861px) {
+  /* FULL HEIGHT, PAGE SCROLL, NO PANEL SCROLLBARS (owner
+     order, voice call 2026-12-14, from his own screen —
+     superseding the fixed-frame console law for the
+     desktop deck): the earlier pass stretched the deck
+     across the width, but the frame still stood at the
+     viewport's height, the panels still overlapped and
+     scrolled inside themselves, and panels he named —
+     the grid-down notifications, Cleaner Intelligence,
+     and others — could not be seen whole. His word now:
+     stretch it out fully; ALL of his information there
+     and visible; page-level scrolling with the mouse is
+     acceptable; the little scroll bars inside panels are
+     not. So on this form the deck PAGE is the one scroll
+     surface: the frame stands at the screen's height and
+     scrolls as a page; every band, rail, and panel inside
+     it stands at its natural height, nothing clipped,
+     nothing scrolling inside itself, nothing overlapping
+     anything else. The phone form keeps its own law in
+     the phone sections below — untouched by this. */
   .office-deck-page {
     display: flex;
     flex-direction: column;
     padding: 14px;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
   .office-deck__topbar {
     flex: none;
     width: 100%;
   }
   .office-deck__grid {
-    flex: 1 1 auto;
-    min-height: 0;
-    align-items: stretch;
+    flex: none;
+    align-items: start;
     width: 100%;
   }
   .office-deck__col {
     min-height: 0;
-    overflow: hidden;
+    overflow: visible;
   }
-  /* The rails' panels: the lead panel of each rail takes
-     the rail's remaining height; every panel scrolls
-     inside itself when its content exceeds it. */
+  /* The rails' panels stand whole at their natural
+     height — no panel scrolls inside itself. */
   .office-deck__col--left .office-deck__panel,
   .office-deck__col--right .office-deck__panel {
-    flex: 0 1 auto;
+    flex: none;
     min-height: 0;
-    overflow-y: auto;
-  }
-  .office-deck__col--left .office-deck__panel:first-child,
-  .office-deck__col--right .office-deck__panel:first-child {
-    flex: 1 1 auto;
+    overflow: visible;
   }
   .office-deck__col--left .office-deck__tiles {
     flex: none;
   }
-  /* The center: the seat's panel takes the column whole;
-     its frame flexes inside it, so the seat and his bar
-     stand fixed while nothing around them scrolls. */
+  /* The center: the seat's panel stands at the measure
+     below; its frame holds that height so the seat and
+     his bar stand in their places, and the page scrolls
+     past it to everything below. */
   .office-deck__stage-panel {
-    flex: 1 1 auto;
+    flex: none;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
   .office-deck__stage-frame {
-    flex: 1 1 auto;
-    height: auto;
+    flex: none;
+    height: max(430px, 68dvh);
     min-height: 0;
   }
   .office-deck__seat-post {
@@ -890,22 +957,22 @@
   .office-deck__grid {
     grid-template-columns: 320px minmax(0, 1fr) 340px;
   }
-  /* The instruments row: a fixed band under the grid —
-     its panels scroll inside themselves, never the page.
-     THE RADAR STANDS WHOLE (owner order, voice call
-     2026-12-14): the band's height is FIXED, not a basis
-     the grid may squeeze — measured in the rig, the old
+  /* The instruments row under the grid. THE RADAR STANDS
+     WHOLE (owner order, voice call 2026-12-14): the old
      0 1 250px band collapsed to ~100px under the grid's
-     weight, the radar disc (170px) ran off the bottom of
-     the frame, and the panel's only scroll was internal
-     and invisible: he went down to his radar and could
-     not see it. The band now holds 256px at every size,
-     and the radar panel lays its disc and readings side
-     by side inside it (below), so the whole sweep
-     picture stands in the frame at a glance. */
+     weight — the radar disc ran off the bottom of the
+     frame and the panel's only scroll was internal and
+     invisible: he went down to his radar and could not
+     see it. The fixed 256px band of the earlier pass held
+     the disc, and the FULL HEIGHT law above now finishes
+     it: the band stands at its panels' natural height
+     (256px stands as its floor, the radar's measure),
+     nothing inside it scrolls, and the page's own scroll
+     carries him down to it. The radar panel lays its disc
+     and readings side by side (below). */
   .office-deck__instruments {
-    flex: 0 0 256px;
-    min-height: 0;
+    flex: none;
+    min-height: 256px;
     align-items: stretch;
     width: 100%;
   }
@@ -930,7 +997,7 @@
   }
   .office-deck__instruments .office-deck__panel {
     min-height: 0;
-    overflow-y: auto;
+    overflow: visible;
   }
   .office-deck__cmdbar {
     flex: none;

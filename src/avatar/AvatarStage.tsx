@@ -178,7 +178,7 @@ import {
   loadOrDefaultMedallionGeometry,
   saveMedallionGeometry,
 } from "./medallionAnchor";
-import { ANUBIS_BINDING, MONTU_BINDING } from "./medallionPortraits";
+import { ANUBIS_BINDING, KING_EMBLEM_SRC, MONTU_BINDING } from "./medallionPortraits";
 import {
   FRONT_FACE_SIZE,
   GOD_GREETINGS,
@@ -6321,14 +6321,17 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
             <CommandGroup label="Seats — the stage turns to who you call">
               <div className="avatar-command-box__grid">
                 {/* THE SEATS AS THEY STAND (owner order 2026-12-14):
-                    the Owner's seat carries the symbol — his picture
-                    is only a symbol now — and the Egyptian seat
-                    faces (Anubis, Montu) no longer stand in this
-                    menu. The perspective machinery stands in the
-                    record; the presented stage turns to the Owner
-                    and the seat alone. */}
+                    the Owner's seat carries his emblem — his picture
+                    is only a symbol now, and the symbol is the
+                    emblem he ruled perfect (voice call 2026-12-14):
+                    the gold sun, the black wings, the cube, in the
+                    gold ring — and the Egyptian seat faces (Anubis,
+                    Montu) no longer stand in this menu. The
+                    perspective machinery stands in the record; the
+                    presented stage turns to the Owner and the seat
+                    alone. */}
                 <CommandAction
-                  thumb="/chukwu-presence/symbol.webp"
+                  thumb={KING_EMBLEM_SRC}
                   label={
                     perspective === "black-hatter" && conversationView !== "council"
                       ? "Owner · seated"
