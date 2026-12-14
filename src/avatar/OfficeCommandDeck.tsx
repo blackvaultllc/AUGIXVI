@@ -19,6 +19,7 @@ import type { OsirisStance } from "./osirisPartner";
 import type { CleanerFinding } from "./cleanerIntel.server";
 import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
 import type { AvatarBridge, AvatarState } from "./AvatarBridge";
+import { AgamossSerpent } from "./AgamossSerpent";
 
 /** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
  *  the pill names the mode the deck stands in, and changes
@@ -54,7 +55,13 @@ const DECK_GOD_PORTRAITS: Record<string, string> = {
  *  of the rest stand on their portraits until their clips
  *  land in this record. Osiris's living animation is his
  *  seat itself, below — his god view carries his matted
- *  idle, the seat's own motion. */
+ *  idle, the seat's own motion. AGAMOSS (owner order
+ *  2026-12-14): his view no longer runs this clip — the
+ *  LIVING SERPENT (AgamossSerpent) slithers his post
+ *  there, drawn and moving on the black-and-white design
+ *  he approved, with the cybernetic finish he ordered.
+ *  The clip stands in this record untouched; nothing is
+ *  deleted. */
 const DECK_GOD_ANIMS: Record<string, string> = {
   agamoss: "/deck-gods/agamoss-anim.mp4",
   "amun-ra": "/deck-gods/amunra-anim.mp4",
@@ -300,7 +307,7 @@ const GOD_VIEWS: Record<string, GodView> = {
     AGAMOSS_PROFILE,
     "King of the serpents — head of security of everything",
     "On Watch",
-    `${AGAMOSS_PROFILE.subtitle}. His form, by the King's word (2026-12-11): a black-and-white serpent — the whole body black and white, white eyes.`,
+    `${AGAMOSS_PROFILE.subtitle}. His form, by the King's word (2026-12-11): a black-and-white serpent — the whole body black and white, white eyes. By his word of 2026-12-14 the serpent MOVES: he slithers his post in this view, circuit traces and segmented plating on the black and white, his sensor eyes lit — head of security, eyes everywhere.`,
   ),
   osiris: houseGodView(
     "osiris",
@@ -1207,7 +1214,22 @@ export function OfficeCommandDeck({
                   <span className="office-deck__godview-return">Return to the King · K30</span>
                 </button>
                 <div className="office-deck__godview-main">
-                  {centerView.anim ? (
+                  {centerGodId === "agamoss" ? (
+                    /* AGAMOSS MOVES (owner order 2026-12-14):
+                       in his own area the serpent is not a
+                       clip — he slithers, live, on a fixed
+                       stage inside this view: the living
+                       serpent drawn from his approved
+                       black-and-white design, cybernetic
+                       plating and circuit traces over it,
+                       sensor eyes lit. The stage is a fixed
+                       frame; his motion is transform-only
+                       inside it, so nothing on the deck
+                       shifts while he travels his post. */
+                    <div className="office-deck__godview-serpent">
+                      <AgamossSerpent />
+                    </div>
+                  ) : centerView.anim ? (
                     centerView.anim.endsWith(".mp4") ? (
                       <video
                         className="office-deck__godview-portrait"

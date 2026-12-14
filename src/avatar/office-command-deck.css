@@ -931,6 +931,26 @@ button.office-deck__god--center.office-deck__god--button {
   border: 1px solid rgb(34 211 238 / 45%);
   border-radius: 10px;
 }
+/* AGAMOSS'S STAGE (owner order 2026-12-14): the living
+   serpent slithers inside a fixed 4:3 frame in his own
+   view — the frame's size is set here and never by the
+   motion inside it (transform-only), so the deck around
+   it stands exactly as pinned while he travels. */
+.office-deck__godview-serpent {
+  width: min(430px, 100%);
+  aspect-ratio: 4 / 3;
+  border: 1px solid rgb(34 211 238 / 45%);
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 90% at 50% 108%, rgb(14 42 56 / 55%), transparent 62%),
+    linear-gradient(180deg, rgb(2 10 17 / 96%), rgb(3 14 22 / 98%));
+  overflow: hidden;
+}
+.office-deck__godview-serpent svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .office-deck__godview-name {
   margin: 8px 0 2px;
   font-size: 1.15rem;
