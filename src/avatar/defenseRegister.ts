@@ -42,6 +42,25 @@
  */
 import { DEFENSE_REGISTER_SNAPSHOT } from "./defenseRegisterData";
 
+/**
+ * THE IC3 DOCTRINE (owner order 2026-12-14 13:30 CST —
+ * presentation and register only): anything that touches
+ * the walls is collected into this register in the form a
+ * report to the FBI's Internet Crime Complaint Center
+ * (IC3) takes — what happened, when it happened, the
+ * vector it came by, and the evidence that stands. The
+ * register is kept IC3-ready at all times so a report can
+ * go out whole, without reassembly. NO submission is made
+ * by the construct on its own: a report to IC3 goes out
+ * only on the owner's word "engage", per his standing law
+ * of sends.
+ */
+export const IC3_DOCTRINE = {
+  office: "FBI Internet Crime Complaint Center (IC3)",
+  fields: ["what", "when", "vector", "evidence"] as const,
+  sendRule: "A report goes out only on the owner's word — engage.",
+} as const;
+
 /* ---------------- entries ---------------- */
 
 export interface DefenseEntry {

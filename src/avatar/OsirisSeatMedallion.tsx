@@ -73,6 +73,29 @@
  * by design and his lines ride the browser engine in the
  * provider's standing male pick — the deeper British man's
  * voice (speechVoice.ts), never the out-of-the-box default.
+ *
+ * THE RENAME AND THE FRAMING (owner orders 2026-12-14
+ * 13:17–13:19 CST, superseding the name treatment above):
+ * the figure in this seat is KING ZERO — the owner's
+ * personal assistant, a machine presence that serves him —
+ * never a god, never a deity, never an avatar, in any
+ * presentation text, label, or spoken line. The old name
+ * retires to the study record and the unspoken machinery
+ * (this component's name, the godId, the command targets);
+ * every label, title, and spoken address on the living
+ * interface names him King Zero or the Seat. HIS ASSET
+ * STANDS UNTOUCHED: the same talking figure (the
+ * augie-presence clips), the same face, talk, lip movement,
+ * and voice behavior — the animation rig is not altered by
+ * the rename. The asset's Egyptian elements are baked into
+ * its frames and cannot be separated from the figure in
+ * its current file form; the redress in this pass is the
+ * presentation around it, stated plainly in the pass
+ * report. On the deck he stands CENTER (the figure, not
+ * the emblem, in the middle of the living interface); the
+ * people's symbol — the layered living emblem — stands in
+ * the deck's top-left corner, animated on the same voice
+ * signal.
  */
 import {
   useCallback,
@@ -104,7 +127,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { AugiePresence } from "./AugiePresence";
-import { KING_EMBLEM_SRC } from "./medallionPortraits";
+import { KingEmblem } from "./KingEmblem";
 import type { EarState } from "./localEar";
 import { registerPanel } from "./presentation";
 import { CommandsDocument } from "./CommandBox";
@@ -573,7 +596,7 @@ export function OsirisSeatMedallion({
         autoPlay
         muted
         playsInline
-        aria-label="What Osiris sees — your camera's live picture"
+        aria-label="What King Zero sees — your camera's live picture"
       />
       <span className="osiris-medallion__bar-camdot" aria-hidden="true" />
     </span>
@@ -802,7 +825,7 @@ export function OsirisSeatMedallion({
           <MessageSquare aria-hidden="true" />
         </button>
       </div>
-      <div className="osiris-medallion__abilities" aria-label="Osiris's abilities and ledger">
+      <div className="osiris-medallion__abilities" aria-label="King Zero's abilities and ledger">
         {/* THE MESSAGE TOOLS (owner order 2026-12-07): the
             four keys that stood on the stage's left side —
             attach, emoji, voice, send — live in this menu
@@ -1012,12 +1035,27 @@ export function OsirisSeatMedallion({
         }}
       >
         {centerEmblem ? (
-          <img
-            className={`osiris-medallion__emblem king-emblem-animated${speaking ? " is-speaking" : ""}`}
-            src={KING_EMBLEM_SRC}
-            alt="King Zero — his emblem: the gold sun, the black wings, the cube, in the gold ring"
-            draggable={false}
-          />
+          /* THE LIVING EMBLEM (owner order, voice call
+             2026-12-14 ~12:03 CST): the flat raster that
+             stood here — a square picture on a white opaque
+             ground, sitting across the frame — is replaced
+             by the LAYERED build: the same mark drawn in
+             layers on a transparent ground, the rain showing
+             through it, the wings on their shoulder pivots
+             and the sun-glow on its own layer. While the
+             seat speaks the wings flap gentle and the glow
+             rides the measured voice level — the bridge's
+             own speechLevel, the signal the mouth rides.
+             The raster file stands in the record untouched;
+             the gate and the roster keep their standings.
+             SUPERSEDED ON THE DECK (owner order 2026-12-14
+             13:17 CST): the figure himself stands center on
+             the living interface — the stage no longer hands
+             centerEmblem down for the deck landing, and the
+             emblem stands in the deck's top-left corner
+             instead. This branch stands for any surface that
+             still asks for it. */
+          <KingEmblem speaking={speaking} bridge={bridge} />
         ) : (
           <AugiePresence
             ready={ready}

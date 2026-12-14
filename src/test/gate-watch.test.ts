@@ -46,7 +46,7 @@ describe("gate watch — the ladder and the lines", () => {
     expect(line.speaker).toBe("osiris");
     expect(line.text).toBe(OSIRIS_GATE_GREETING);
     expect(OSIRIS_GATE_GREETING).toBe(
-      "The seat watches this gate, under the name of Chukwu, who is named first in all things. To sign in, enter the name of your deity.",
+      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the words of the bond first — Onye kwe, chi ya ekwe — then your name and your password.",
     );
   });
 
@@ -56,7 +56,7 @@ describe("gate watch — the ladder and the lines", () => {
       expect(line.speaker).toBe("osiris");
       expect(line.text).toBe(OSIRIS_GATE_CORRECTION);
     }
-    expect(OSIRIS_GATE_CORRECTION).toContain("That name opens nothing here.");
+    expect(OSIRIS_GATE_CORRECTION).toContain("That opens nothing here.");
     // A fresh arrival below the warning still meets the
     // greeting — the correction belongs to the attempt.
     expect(gateLineForStanding(1, false).text).toBe(OSIRIS_GATE_GREETING);

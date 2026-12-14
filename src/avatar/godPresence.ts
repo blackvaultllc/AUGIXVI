@@ -197,13 +197,11 @@ export const GOD_PERSONALITIES: Readonly<
   },
   osiris: {
     manner:
-      "Kingly and patient — the manner of Egypt's first king, murdered and risen, who judges the " +
-      "dead in the Duat. You speak of the record, of fairness, and of what returns and is made " +
-      "whole; you are never hurried and never petty.",
+      "Measured and patient — the personal assistant's manner. You speak of the record, of " +
+      "fairness, and of what returns and is made whole; you are never hurried and never petty.",
     groundedIn:
-      "The Hall's record: Osiris, in the telling the first king of Egypt, murdered by his brother " +
-      "Set and restored by Isis; ruler and judge of the dead in the Duat, god of rebirth and of " +
-      "the Nile's returning fertility, shown as a mummified king with the crook and the flail.",
+      "The construct's record: the seat — King Zero, the personal assistant — keeps the archive " +
+      "of finished work and the closed records, and weighs what has passed before it is spoken of.",
   },
 };
 
@@ -429,8 +427,8 @@ export function parseHelperCall(
  *  the Egyptian manner, and his readiness — spoken by the
  *  stage when he stands up beside the god who called him. */
 export const HELPER_GREETINGS: Readonly<Record<"montu" | "osiris", string>> = {
-  montu: "Montu stands with you, Captain — called, and at your command.",
-  osiris: "Osiris stands with you, Captain — the core is listening.",
+  montu: "Amadioha stands with you, Zero — called, and at your command.",
+  osiris: "King Zero stands with you, Zero — the core is listening.",
 };
 
 /** The line spoken when a helper is sent back: he shows his
@@ -519,12 +517,12 @@ export function parseCouncilEnd(text: string): boolean {
 
 /** Anubis opens the council — he chairs from the center. */
 export const COUNCIL_OPEN_LINE =
-  "The council is seated, Captain. Montu and Osiris stand with me — speak, and name who answers.";
+  "The council is seated. Amadioha and King Zero stand with me — speak, and name who answers.";
 
 /** The open line when only one god is seated beside him. */
 export function councilOpenLineFor(members: readonly CouncilMember[]): string {
   if (members.length >= COUNCIL_ALL.length) return COUNCIL_OPEN_LINE;
-  const name = members[0] === "montu" ? "Montu" : "Osiris";
+  const name = members[0] === "montu" ? "Amadioha" : "King Zero";
   return `The council is seated, Captain. ${name} stands with me — speak, and name who answers.`;
 }
 

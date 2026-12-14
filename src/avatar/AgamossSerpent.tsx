@@ -12,13 +12,17 @@ import {
  * 2026-12-14). The pose comes from agamossSerpent.ts —
  * pure geometry, one 28-second loop: the serpent patrols
  * his circuit with a traveling wave running head to tail,
- * the front of him risen in the cobra's posture. This
- * component only draws it: black-and-white segmented
- * plating in the design the King approved (2026-12-11 —
- * the whole body black and white, white eyes), with the
- * cybernetic finish he ordered on top of it — circuit
- * traces etched along the plates, diamond scale work on
- * the hood, and sensor eyes that glow as they sweep.
+ * the forebody risen the python's way. THE PYTHON FORM
+ * (owner order 2026-12-14 13:30 CST): Agamoss is eke —
+ * the sacred python, protector of Ala, as his people's
+ * record gives it: a long python body, the python's own
+ * bearing, NO cobra hood, no cartoon. His colors are his
+ * people's only — black, gold, and deep red; NO WHITE
+ * stands on him anywhere (the 2026-12-11 black-and-white
+ * design is superseded by this order). The cybernetic
+ * finish stands: circuit traces etched along the plates,
+ * gold blotches down the back, and sensor eyes — gold —
+ * that glow as they sweep.
  *
  * The drawing is one fixed-size SVG stage: the serpent
  * moves inside it by transform only, so the deck frame
@@ -30,10 +34,12 @@ import {
  */
 
 const DARK_PLATE = "#111116";
-const LIGHT_PLATE = "#eceee9";
+const BRONZE_PLATE = "#4a3510";
 const PLATE_EDGE = "#05050a";
-const TRACE_ON_DARK = "#9aa3ad";
-const TRACE_ON_LIGHT = "#43484f";
+const TRACE_ON_DARK = "#d4af37";
+const TRACE_ON_BRONZE = "#8a1f24";
+const GOLD_BLOTCH = "#d4af37";
+const RED_BLOTCH = "#8a1f24";
 
 type SegmentArt = {
   rx: number;
@@ -49,9 +55,9 @@ function segmentArt(index: number, radius: number): SegmentArt {
   return {
     rx: Math.max(radius * 0.85, 6.5),
     ry: radius,
-    fill: dark ? DARK_PLATE : LIGHT_PLATE,
-    diamond: index % 3 === 0 ? (dark ? LIGHT_PLATE : DARK_PLATE) : null,
-    trace: index % 5 === 2 ? (dark ? TRACE_ON_DARK : TRACE_ON_LIGHT) : null,
+    fill: dark ? DARK_PLATE : BRONZE_PLATE,
+    diamond: index % 3 === 0 ? (dark ? GOLD_BLOTCH : RED_BLOTCH) : null,
+    trace: index % 5 === 2 ? (dark ? TRACE_ON_DARK : TRACE_ON_BRONZE) : null,
   };
 }
 
@@ -152,22 +158,9 @@ export function AgamossSerpent() {
       className="agamoss-serpent"
       viewBox={`0 0 ${SERPENT_VIEW_WIDTH} ${SERPENT_VIEW_HEIGHT}`}
       role="img"
-      aria-label="Agamoss — the black and white serpent, slithering his post"
+      aria-label="Agamoss — the sacred python, black, gold, and deep red, slithering his post"
       preserveAspectRatio="xMidYMid meet"
     >
-      <defs>
-        <pattern
-          id="agamoss-hood-diamonds"
-          width="13"
-          height="13"
-          patternUnits="userSpaceOnUse"
-        >
-          <rect width="13" height="13" fill="#101014" />
-          <polygon points="6.5,0.8 12.2,6.5 6.5,12.2 0.8,6.5" fill="#dfe3dc" opacity="0.92" />
-          <polygon points="6.5,4 9,6.5 6.5,9 4,6.5" fill="#101014" />
-        </pattern>
-      </defs>
-
       {/* The ground he patrols — a soft shadow bed, fixed in the frame. */}
       <ellipse cx="160" cy="192" rx="126" ry="24" fill="#000000" opacity="0.38" />
       <ellipse cx="160" cy="188" rx="96" ry="17" fill="#000000" opacity="0.3" />
@@ -237,31 +230,32 @@ export function AgamossSerpent() {
         );
       })}
 
-      {/* The head — hood spread, sensor eyes lit, tongue tasting the air. */}
+      {/* The head — the PYTHON's head (owner order
+          2026-12-14 13:30 CST): long and blunt-snouted,
+          distinct from the neck, no hood and nothing
+          flared — gold blotches on black, the heat pits
+          along the lip, sensor eyes gold and lit, tongue
+          tasting the air. */}
       <g ref={headRef}>
-        <ellipse
-          cx="-8"
-          cy="0"
-          rx="19"
-          ry="14.5"
-          fill="url(#agamoss-hood-diamonds)"
-          stroke={PLATE_EDGE}
-          strokeWidth="1"
-        />
-        <ellipse cx="-2" cy="0" rx="10" ry="8.6" fill="#1a1a20" stroke={PLATE_EDGE} strokeWidth="0.7" />
         <path
-          d="M -11 -6.2 Q 2 -8.6 12 -4.6 Q 17.5 0 12 4.6 Q 2 8.6 -11 6.2 Q -14.5 0 -11 -6.2 Z"
-          fill="#121218"
-          stroke="#2e2e35"
+          d="M -13 -5.4 Q -4 -7.6 6 -6.4 Q 15 -5 17.5 0 Q 15 5 6 6.4 Q -4 7.6 -13 5.4 Q -16.5 0 -13 -5.4 Z"
+          fill="#12100c"
+          stroke={PLATE_EDGE}
           strokeWidth="0.8"
         />
+        <polygon points="-8,-4.4 -4.6,-5.2 -3.4,-2.6 -6.4,-1.8" fill={GOLD_BLOTCH} opacity="0.85" />
+        <polygon points="1,-5.6 4.6,-5.2 5.4,-2.4 2.2,-2" fill={GOLD_BLOTCH} opacity="0.85" />
+        <polygon points="-7,2 -4,1.6 -3,4.2 -6,4.8" fill={RED_BLOTCH} opacity="0.8" />
         <path
           d="M -6 -3.4 Q 0 -5 6 -3.4 M -6 3.4 Q 0 5 6 3.4"
-          stroke="#d8dcd4"
+          stroke="#d4af37"
           strokeWidth="0.7"
           fill="none"
           opacity="0.5"
         />
+        {[-7.5, -2.5, 2.5, 7.5].map((px, k) => (
+          <circle key={k} cx={px} cy={k % 2 === 0 ? 5.1 : -5.1} r="0.55" fill="#05050a" opacity="0.8" />
+        ))}
         <g ref={tongueRef} opacity="0">
           <g
             stroke="#b0202c"
@@ -281,10 +275,10 @@ export function AgamossSerpent() {
               cx="5.5"
               cy={ey}
               r="5.4"
-              fill="#ffffff"
+              fill="#ffd94d"
               opacity="0.2"
             />
-            <circle cx="5.5" cy={ey} r="2.5" fill="#ffffff" />
+            <circle cx="5.5" cy={ey} r="2.5" fill="#ffd94d" />
             <ellipse cx="5.5" cy={ey} rx="0.65" ry="1.8" fill="#0a0a0c" />
           </g>
         ))}

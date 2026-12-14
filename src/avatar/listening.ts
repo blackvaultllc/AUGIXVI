@@ -39,7 +39,13 @@ export interface ListeningRecap {
   message?: string;
 }
 
-export const WAKE_WORDS = ["osiris", "usir"] as const;
+/** The wake forms. The seat's name is KING ZERO (owner order
+ *  2026-12-14 13:17 CST: the figure is renamed, and spoken
+ *  address names him King Zero) — "king zero" stands first.
+ *  The retired forms remain in the machinery only, as
+ *  unspoken fallback, so a habit of years still wakes him;
+ *  they stand in no presentation, title, or spoken line. */
+export const WAKE_WORDS = ["king zero", "osiris", "usir"] as const;
 
 export function containsWakeWord(text: string): boolean {
   const clean = text.toLowerCase();

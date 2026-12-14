@@ -158,15 +158,19 @@ describe("operator sign-in gate", () => {
     try {
       const html = renderToString(<OperatorGate />);
       // The landing is the Matrix rain (the sandbox Matrix,
-      // owner order 2026-12-07) with OSIRIS AT THE GATE on it
-      // (the gate watch, owner order 2026-12-08): the rain,
-      // its tap surface, his figure, and his greeting render —
-      // and nothing of the secure screen stands here.
+      // owner order 2026-12-07) with the gate's word on it
+      // under AMADIOHA'S SYMBOL (the gate watch, owner order
+      // 2026-12-08; the figures stood down 2026-12-14): the
+      // rain, its tap surface, the watcher's symbol, and the
+      // greeting render — no person figure stands at the
+      // door, and nothing of the secure screen stands here.
       expect(html).toContain("login-wall");
       expect(html).toContain("sandbox-rain");
-      expect(html).toContain("gate-osiris");
-      expect(html).toContain("The seat watches this gate, under the name of Chukwu");
-      expect(html).toContain("enter the name of your deity");
+      expect(html).toContain("gate-amadioha");
+      expect(html).not.toContain("gate-osiris");
+      expect(html).toContain("The assistant watches this gate, under the name of Chukwu");
+      expect(html).toContain("speak the words of the bond first");
+      expect(html).not.toContain("enter the name of your deity");
       expect(html).not.toContain("Operator sign-in");
       expect(html).not.toContain("Checking operator session");
       expect(html).not.toContain("The gate speaks");
@@ -179,12 +183,14 @@ describe("operator sign-in gate", () => {
     const { container } = render(<OperatorGate />);
 
     const wall = await screen.findByTestId("login-wall");
-    // The woven cover stands on the front rain, and Osiris
-    // stands on the landing with his greeting in his bubble.
+    // The woven cover stands on the front rain, and the
+    // gate's word stands on the landing in its bubble under
+    // Amadioha's symbol — no person figure at the door.
     expect(container.querySelector("[data-weave='true']")).not.toBeNull();
-    expect(await screen.findByTestId("gate-osiris")).toBeInTheDocument();
+    expect(screen.queryByTestId("gate-osiris")).toBeNull();
+    expect(await screen.findByTestId("gate-amadioha")).toBeInTheDocument();
     expect(screen.getByTestId("gate-speech")).toHaveTextContent(
-      "The seat watches this gate, under the name of Chukwu, who is named first in all things. To sign in, enter the name of your deity.",
+      "The assistant watches this gate, under the name of Chukwu, who is named first in all things. To sign in, speak the words of the bond first — Onye kwe, chi ya ekwe — then your name and your password.",
     );
     expect(screen.queryByRole("heading")).toBeNull();
 
@@ -197,7 +203,7 @@ describe("operator sign-in gate", () => {
     // silence: Osiris's correction stands in the bubble, the
     // box stays open for another try, and the attempt was
     // written into the gate record with the name tried.
-    expect(await screen.findByText(/That name opens nothing here\./)).toBeInTheDocument();
+    expect(await screen.findByText(/That opens nothing here\./)).toBeInTheDocument();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
     expect(screen.queryByRole("heading")).toBeNull();
     await waitFor(() =>
@@ -736,7 +742,7 @@ describe("operator sign-in gate", () => {
     // stands open, the wall stands, nothing is locked.
     await waitFor(() => expect(mocks.doorAttempt).toHaveBeenCalledOnce());
     expect(mocks.doorAttempt).toHaveBeenCalledWith({ data: { nameTried: "Montu" } });
-    expect(await screen.findByText(/That name opens nothing here\./)).toBeInTheDocument();
+    expect(await screen.findByText(/That opens nothing here\./)).toBeInTheDocument();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();
     expect(await screen.findByTestId("login-wall")).toBeInTheDocument();
   });
@@ -756,11 +762,13 @@ describe("operator sign-in gate", () => {
     fireEvent.submit(input.closest("form")!);
 
     // Montu speaks: the warning names the count and the
-    // record. His face stands in the bubble. And there is NO
-    // lockout — no cube, the wall stands, the box stands.
+    // record. No face stands in the bubble (his figures
+    // stood down from the gate's presentation, 2026-12-14).
+    // And there is NO lockout — no cube, the wall stands,
+    // the box stands.
     expect(await screen.findByText(/The gate speaks/)).toBeInTheDocument();
     expect(screen.getByTestId("gate-speech")).toHaveTextContent("3 wrong names from this address");
-    expect(screen.getByTestId("gate-montu")).toBeInTheDocument();
+    expect(screen.queryByTestId("gate-montu")).toBeNull();
     expect(screen.queryByTestId("cube-strike")).toBeNull();
     expect(screen.getByTestId("login-wall")).toBeInTheDocument();
     expect(screen.getByLabelText("The name of your god")).toBeInTheDocument();

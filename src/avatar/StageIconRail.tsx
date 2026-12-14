@@ -152,8 +152,8 @@ export function StageIconRail({
             type="button"
             className="stage-icon-rail__button"
             onClick={onSend}
-            aria-label="Send the message to Osiris"
-            title="Send — the bar's line to Osiris"
+            aria-label="Send the message to King Zero"
+            title="Send — the bar's line to King Zero"
           >
             <Sparkles aria-hidden="true" size={16} />
           </button>

@@ -81,8 +81,8 @@ describe("the speaker directive — the prompt's edge of the routing", () => {
   });
 
   it("the structure is stated in the speaker's own first person", () => {
-    expect(speakerDirective("anubis")).toContain("Osiris is the core beneath me");
-    expect(speakerDirective("osiris")).toContain("Anubis is the face in command above me");
+    expect(speakerDirective("anubis")).toContain("King Zero is the assistant at the core beneath me");
+    expect(speakerDirective("osiris")).toContain("Agamoss is the face of security beside me");
     expect(speakerDirective("montu")).toContain("the Captain seated us so");
   });
 

@@ -576,7 +576,7 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     );
     expect(section).toContain("order: 1");
     expect(section).toContain(".stage-osiris-center");
-    expect(section).toContain("top: 21%");
+    expect(section).toContain("top: 22%");
     expect(section).toContain(
       ".office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left",
     );
@@ -629,7 +629,7 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(centerCol).not.toContain("office-deck__panel--library");
   });
 
-  it("FULL WIDTH, FULL HEIGHT, THE RADAR STANDS WHOLE WITH ITS NUMBERS (owner orders, voice call 2026-12-14): no caps, the page is the one scroll, no panel scrolls, the disc beside its readings and numbers", () => {
+  it("FULL WIDTH, ONE SCREEN, THE RADAR STANDS WHOLE WITH ITS NUMBERS (owner orders, voice call 2026-12-14; the fixed console finished ~12:03 CST): no caps, no page scroll — panels pinned, scrolling only inside panels, the disc with its readings and numbers", () => {
     // No block of the deck stands capped at the old
     // 1560px — the deck takes the whole page on the PC,
     // edge to edge, no dead gaps at either side. (The
@@ -640,29 +640,23 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
       deckCss.indexOf("THE CONSOLE (owner standard"),
       deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
     );
-    // FULL HEIGHT (his word, later the same call, from his
-    // own screen — superseding the fixed band of the
-    // earlier pass): the deck page is the ONE scroll
-    // surface, and no panel anywhere on the desktop deck
-    // scrolls inside itself — the band and the rails stand
-    // at their natural height, the band keeping 256px as
-    // its floor (the radar's measure: the old shrinkable
-    // basis let the grid squeeze it to ~100px and the disc
-    // ran off the frame, rig-measured at 2560×1080 and
-    // 1600×900).
-    expect(section).toContain("overflow-y: auto");
-    expect(section).toContain("min-height: 256px");
-    expect(section).not.toContain("flex: 0 0 256px");
-    const consoleBlock = deckCss.slice(
-      deckCss.indexOf("FULL HEIGHT, PAGE SCROLL, NO PANEL SCROLLBARS"),
-      deckCss.indexOf("FIX #3: THE BLUE WINDOW DRESS"),
+    // THE FIXED CONSOLE (his word ~12:03 CST, from his own
+    // screen — superseding the same-morning FULL HEIGHT
+    // page-scroll standing): the page itself NEVER scrolls
+    // (overflow: hidden on the page rule); the scroll lives
+    // inside the panels alone (overflow-y: auto stands on
+    // the rails' panels, the roster's list, and the
+    // instruments column's panels — never on the page).
+    expect(section).toContain("overflow: hidden");
+    expect(section).toContain(".office-deck__main");
+    expect(section).toContain(".office-deck__radar-flex");
+    const pageRule = section.slice(
+      section.indexOf(".office-deck-page {"),
+      section.indexOf(".office-deck__topbar {"),
     );
-    // Inside the console block, overflow-y: auto stands
-    // exactly ONCE — on the page rule itself. No panel in
-    // the block carries it: no panel scrolls.
-    expect(consoleBlock.split("overflow-y: auto").length - 1).toBe(1);
-    expect(consoleBlock).toContain(".office-deck__radar-flex");
-    // The radar panel lays the disc beside its readings,
+    expect(pageRule).toContain("overflow: hidden");
+    expect(pageRule).not.toContain("overflow-y: auto");
+    // The radar panel lays the disc with its readings,
     // with the Gate Log door in the same column.
     expect(deckSource).toContain("office-deck__radar-flex");
     expect(deckSource).toContain("office-deck__radar-side");
@@ -685,6 +679,23 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(panel?.textContent).toContain("Core link");
     expect(panel?.textContent).toContain("5.0s per turn");
     expect(panel?.querySelector(".office-deck__radar-nums")).toBeTruthy();
+    // THE DEFENSE RECORD STANDS FIRST IN THE BAND (his
+    // word ~12:03 CST: statistics and charts, hack events
+    // first) — the numbers are the tree's own standing
+    // record (DEFENSE_RECORD: the 2026-12-04 battery, 6
+    // attempts; the 2026-12-05 Pressure Test, 29; 35 in
+    // all, 19 blocked, 16 detected, 0 penetrated), drawn
+    // as bars from those same entries, never invented.
+    const defense = container.querySelector(
+      '[aria-label="Defense record — the hack attempts, in numbers"]',
+    );
+    expect(defense).toBeTruthy();
+    expect(defense?.textContent).toContain("HACK EVENTS FIRST");
+    expect(defense?.textContent).toContain("2026-12-04 — Red-team battery: 6 attempts, 3 blocked, 3 detected, 0 penetrated.");
+    expect(defense?.textContent).toContain("2026-12-05 — Pressure Test: 29 attempts, 16 blocked, 13 detected, 0 penetrated.");
+    expect(defense?.querySelectorAll(".office-deck__bar-row").length).toBe(5);
+    const instruments = container.querySelector(".office-deck__instruments");
+    expect(instruments?.firstElementChild?.getAttribute("aria-label")).toContain("Defense record");
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {

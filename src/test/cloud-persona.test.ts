@@ -39,9 +39,9 @@ describe("the persona the pipe now carries", () => {
     // answers render at Osiris's seat — the persona seats him
     // as the speaker, with Ma'at standing above the house as
     // its standard, never his speaking name.
-    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("You are Osiris");
+    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("You are King Zero");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("never name yourself Ma'at or Anubis");
-    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("keeper and judge of what has passed");
+    expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("the personal assistant at the core of Augie");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("Augie");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("IEM");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("Domenick Arlon Hall");

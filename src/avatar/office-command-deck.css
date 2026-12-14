@@ -88,6 +88,24 @@
   font-size: 1.3rem;
   font-weight: 700;
 }
+/* The corner mark's measure: the layered living emblem at
+   brand-mark size, contained in the 44px corner box (owner
+   order 2026-12-14 13:17 CST — the people's symbol in the
+   top-left corner, legible at corner size). */
+.office-deck__brand-mark .king-emblem-living.king-emblem--corner {
+  width: 38px;
+  height: 38px;
+}
+/* THE FIGURE'S MEASURE IN THE FRAME (owner order 2026-12-14
+   13:17 CST): the seat figure stands CENTER in the frame —
+   sized to the frame itself (the frame is the size
+   container), so the figure and his bar together fit the
+   one screen: the bar stands clear below the figure, never
+   across it, at the short 611 measure as at tall ones. */
+.office-deck__stage-frame .stage-osiris-center .osiris-medallion .augie-presence {
+  width: min(300px, 36vh, calc(100cqh - 112px));
+  height: min(300px, 36vh, calc(100cqh - 112px));
+}
 .office-deck__title {
   margin: 0;
   font-size: 1.25rem;
@@ -129,6 +147,18 @@
   letter-spacing: 0.14em;
   color: rgb(127 179 200 / 90%);
   text-transform: uppercase;
+}
+
+/* ---- THE MAIN ROW'S WRAPPER: transparent everywhere
+   except the desktop console (owner order 2026-12-14
+   ~12:03 CST), where the desktop block stands it as the
+   flex row that carries the grid and the instruments
+   column side by side. On every other form — the phone
+   above all — it is display: contents, so the grid and
+   the instruments stand in the page exactly as they stood
+   before the wrapper existed. ---- */
+.office-deck__main {
+  display: contents;
 }
 
 /* ---- THE GRID: options | center | the system ---- */
@@ -266,6 +296,52 @@
 .office-deck__stage-panel {
   border-color: rgb(212 175 55 / 45%);
   background: rgb(4 10 18 / 85%);
+}
+/* AGAMOSS'S FRONT STRIP (owner order 2026-12-14 13:30
+   CST): his standing strip under the seat's frame — the
+   serpent small on his patrol, his state beside him. It
+   stands on every deck view; it is not a panel and it
+   does not navigate anywhere. */
+.office-deck__agamoss-front {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgb(212 175 55 / 38%);
+  border-radius: 10px;
+  background: rgb(5 6 4 / 92%);
+  overflow: hidden;
+}
+.office-deck__agamoss-serpent {
+  flex: none;
+  width: 62px;
+  height: 40px;
+}
+.office-deck__agamoss-serpent .agamoss-serpent {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.office-deck__agamoss-state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.office-deck__agamoss-name {
+  color: #ffd94d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.office-deck__agamoss-line {
+  color: var(--hatch-widget-muted, #9fb4c0);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .office-deck__stage-frame {
   position: relative;
@@ -885,203 +961,210 @@
    their places at every window size. The phone form keeps
    its own law in the phone sections below; every rule here
    stands inside the desktop measure only.
+
+   THE FIXED CONSOLE, FINISHED (owner order 2026-12-14
+   ~12:03 CST, from his own screen, superseding the
+   same-morning FULL HEIGHT page-scroll standing): his
+   inspection measured the page scrolling three full
+   screens, the centre emblem at ~697×415px (68% of the
+   screen's height) with the talk box across it, the
+   stage's furniture over the deck's header, the return
+   dock over the roster, and hundreds of pixels of empty
+   ground under the Instruments and the Radar. His word:
+   the deck fits ONE screen — panels pinned, scrolling
+   only inside panels, no page-level scroll. So the frame
+   stands at 100dvh and never scrolls; the main row (the
+   grid and the instruments band side by side, the band as
+   a right-hand column) takes the height between the
+   header and the command bar; every panel scrolls inside
+   itself alone; the instruments' ground is filled by the
+   Defense Record standing first in the band; and the
+   stage's furniture stands inside the seat's frame under
+   selectors that name the frame's real place in the page
+   (the earlier block's compound selectors named an
+   element that does not exist — no element carries both
+   the page's class and the stage's — so its containment
+   and its emblem measure never stood at all: that is why
+   the emblem filled its frame and the clusters covered
+   the header).
    ============================================================ */
 @media (min-width: 861px) {
-  /* FULL HEIGHT, PAGE SCROLL, NO PANEL SCROLLBARS (owner
-     order, voice call 2026-12-14, from his own screen —
-     superseding the fixed-frame console law for the
-     desktop deck): the earlier pass stretched the deck
-     across the width, but the frame still stood at the
-     viewport's height, the panels still overlapped and
-     scrolled inside themselves, and panels he named —
-     the grid-down notifications, Cleaner Intelligence,
-     and others — could not be seen whole. His word now:
-     stretch it out fully; ALL of his information there
-     and visible; page-level scrolling with the mouse is
-     acceptable; the little scroll bars inside panels are
-     not. So on this form the deck PAGE is the one scroll
-     surface: the frame stands at the screen's height and
-     scrolls as a page; every band, rail, and panel inside
-     it stands at its natural height, nothing clipped,
-     nothing scrolling inside itself, nothing overlapping
-     anything else. The phone form keeps its own law in
-     the phone sections below — untouched by this. */
   .office-deck-page {
     display: flex;
     flex-direction: column;
-    padding: 14px;
-    overflow-y: auto;
-    overflow-x: hidden;
+    padding: 12px 14px;
+    overflow: hidden;
   }
   .office-deck__topbar {
     flex: none;
     width: 100%;
   }
-  .office-deck__grid {
-    flex: none;
-    align-items: start;
+  /* THE MAIN ROW: the grid and the instruments band side
+     by side, taking every pixel between the header and
+     the command bar — no band stacked under the grid, no
+     page beneath the fold. */
+  .office-deck__main {
+    display: flex;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
+  }
+  .office-deck__grid {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    align-items: stretch;
+    width: 100%;
+    margin: 0;
+    grid-template-columns: 300px minmax(0, 1fr) 320px;
   }
   .office-deck__col {
     min-height: 0;
-    overflow: visible;
+    overflow: hidden;
   }
-  /* The rails' panels stand whole at their natural
-     height — no panel scrolls inside itself. */
+  /* The rails' panels are pinned: each takes at most the
+     height left to it and scrolls INSIDE ITSELF — the
+     only scroll on this form. Nothing is cut mid-word;
+     what does not fit stands one scroll away inside its
+     own panel. */
   .office-deck__col--left .office-deck__panel,
   .office-deck__col--right .office-deck__panel {
-    flex: none;
+    flex: 0 1 auto;
     min-height: 0;
-    overflow: visible;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .office-deck__col--left .office-deck__panel:first-child {
+    flex: 1 1 auto;
   }
   .office-deck__col--left .office-deck__tiles {
     flex: none;
   }
-  /* The center: the seat's panel stands at the measure
-     below; its frame holds that height so the seat and
-     his bar stand in their places, and the page scrolls
-     past it to everything below. */
+  /* The roster panel takes the rail's leftover height and
+     its LIST scrolls inside it — the heading pinned, each
+     row's state standing in its own cell, never riding
+     over the row's words. */
+  .office-deck__col--right .office-deck__panel:first-child {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .office-deck__col--right .office-deck__gods {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  /* The center carries the seat alone: the stage panel
+     flexes to the column's whole height, its frame flexes
+     with it — no void beneath the seat, no panel stacked
+     under it. The frame is a size container, so the
+     living emblem's measure (below) is taken from the
+     frame itself. */
   .office-deck__stage-panel {
-    flex: none;
+    flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
   .office-deck__stage-frame {
-    flex: none;
-    height: max(430px, 68dvh);
+    flex: 1 1 auto;
+    height: auto;
     min-height: 0;
+    container-type: size;
   }
   .office-deck__seat-post {
     flex: none;
   }
   .office-deck__seat-box {
     flex: none;
+    flex-wrap: nowrap;
   }
-  /* THE CHAT BAR STANDS IN THE SEAT'S BOX (owner order,
-     voice call 2026-12-14; screen evidence the same
-     morning): the stage's talk bar is viewport-fixed in
-     its own law, so on the desktop deck it escaped the
-     frame and floated at the bottom center of the SCREEN
-     — across the deck's own command row, TALK ONLY /
-     CONVERSATION / HISTORY / EVENT LOG / LOCK THE DECK
-     partly hidden behind it, against the console law
-     that nothing overlaps. The phone form has carried
-     the containment since its overlap fix (the bar
-     stands absolute, anchored inside the frame); the
-     desktop deck takes the same containment now — the
-     bar stands in the seat's frame, with the seat, and
-     the deck's command row stands clear below the grid.
-     The bar's road — the say road it serves — is a
-     mechanism and is untouched; only its standing place
-     on this page changes. */
+  .office-deck__seat-box .office-deck__seat-door {
+    white-space: nowrap;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.72rem;
+  }
+  /* THE CHAT BAR STANDS IN THE SEAT'S FRAME (owner order,
+     voice call 2026-12-14; the containment the phone form
+     has carried since its overlap fix): the bar stands
+     absolute to the frame at its foot, under the emblem,
+     never across it — the emblem's measure (below) is
+     taken from the frame so the two never meet. The bar's
+     road — the say road it serves — is a mechanism and is
+     untouched; only its standing place on this page
+     changes. */
   .office-deck-page .avatar-stage .osiris-medallion__bar {
     position: absolute;
-    /* The standing geometry, stated whole in this rule:
-       the bar keeps the seat's own measure — set at the
-       foot of its anchor (top: auto, bottom: 14px, the
-       seat's standing values), centered by the seat's own
-       left/transform, which stand as they are. Only the
-       anchor changes: the frame, not the viewport. */
     top: auto;
     bottom: 14px;
     width: min(640px, calc(100% - 1rem));
   }
-  /* The rails spread with the page (full width, owner
-     order 2026-12-14): a wider stance than the capped
-     deck carried — the center keeps the rest. */
-  .office-deck__grid {
-    grid-template-columns: 320px minmax(0, 1fr) 340px;
+  /* THE STAGE'S FURNITURE STANDS INSIDE THE FRAME
+     (verified defect catalogue, 2026-12-14; the selectors
+     corrected 2026-12-14 ~12:03 CST): the stage's top bar,
+     its voice cluster (the EAR OFF / SOUND WAITING box his
+     inspection caught over the deck's header), its show
+     key, and its toast are fixed to the VIEWPORT in their
+     own law — inside the deck the frame is their ground:
+     absolute to the frame, they stand with the seat and
+     cover nothing of the deck's — not the MODE pill, not
+     the date, not the header. The standalone stage is
+     untouched. */
+  .office-deck-page .avatar-stage .stage-top-bar,
+  .office-deck-page .avatar-stage .voice-cluster,
+  .office-deck-page .avatar-stage .voice-cluster__show,
+  .office-deck-page .avatar-stage .maat-sent-pop {
+    position: absolute;
   }
-  /* The instruments row under the grid. THE RADAR STANDS
-     WHOLE (owner order, voice call 2026-12-14): the old
-     0 1 250px band collapsed to ~100px under the grid's
-     weight — the radar disc ran off the bottom of the
-     frame and the panel's only scroll was internal and
-     invisible: he went down to his radar and could not
-     see it. The fixed 256px band of the earlier pass held
-     the disc, and the FULL HEIGHT law above now finishes
-     it: the band stands at its panels' natural height
-     (256px stands as its floor, the radar's measure),
-     nothing inside it scrolls, and the page's own scroll
-     carries him down to it. The radar panel lays its disc
-     and readings side by side (below). */
+  /* THE LIVING EMBLEM AT ITS MEASURE (owner order
+     2026-12-14 ~12:03 CST): contained in its frame — no
+     more than ~34% of the screen's height, and sized
+     against the frame itself so it can never reach the
+     bar at the frame's foot: the seat's center stands at
+     45% of the frame, the bar takes 64px at the foot, so
+     the emblem's height stays under 110% of the frame
+     less that ground (rig-measured at 1920×611: a flat
+     share of the frame left its lower edge 7px across
+     the bar; this measure clears it at every height). */
+  .office-deck__stage-frame .king-emblem-living {
+    width: min(320px, 34dvh, max(72px, calc(110cqh - 134px)));
+    height: min(320px, 34dvh, max(72px, calc(110cqh - 134px)));
+  }
+  /* THE INSTRUMENTS AS A RIGHT-HAND COLUMN (owner order
+     2026-12-14 ~12:03 CST): the band no longer stacks
+     under the grid — it stands beside it, the Defense
+     Record first (hack events first), then Instruments,
+     His Ground, and the Radar, each panel pinned and
+     scrolling inside itself. The empty grounds his
+     inspection measured under the Instruments and the
+     Radar do not exist on this form: the column's height
+     is the screen's, and the panels fill it. */
   .office-deck__instruments {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 340px;
     flex: none;
-    min-height: 256px;
-    /* CONSOLIDATION (owner live order, voice call
-       2026-12-14: "we're wasting data" — no empty boxes,
-       no dead gaps): the band's panels take their OWN
-       height. Stretched to the tallest (the radar, with
-       its numbers), the Instruments and His Ground
-       panels stood with hundreds of pixels of empty
-       blue under their readouts — measured empty tails
-       of 314px at 1920 wide and 766px at 1280. Aligned
-       to the start, each panel closes up on its own
-       content; unused ground belongs to the page. */
-    align-items: start;
-    width: 100%;
+    min-height: 0;
+    margin: 0;
   }
-  /* THE BAND AT NARROWER DESKTOP WIDTHS (2026-12-14):
-     below 1500px, three panels at a third each squeezed
-     the radar into a tall tower (measured 1025px) with
-     the other two standing empty beside it. The band
-     goes to two columns — Instruments and His Ground
-     side by side, the Radar on its own full row beneath,
-     disc beside numbers as at full width. */
-  @media (max-width: 1500px) {
-    .office-deck__instruments {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .office-deck__instruments > .office-deck__panel:last-child {
-      grid-column: 1 / -1;
-    }
+  .office-deck__instruments .office-deck__panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
   .office-deck__radar-flex {
     display: flex;
-    gap: 14px;
-    align-items: flex-start;
-  }
-  /* THE DOCK CLEARS THE COMMAND BAR (verified defect
-     catalogue, 2026-12-14): the fixed return dock at
-     bottom-right covered the deck's LOCK THE DECK button
-     (only "LOCK T…" stood visible). On the desktop deck
-     it rides above the command bar and the footline —
-     still one tap from anywhere, covering no command. */
-  .office-deck__dock {
-    bottom: 92px;
-  }
-  /* THE STAGE'S FURNITURE STANDS INSIDE THE FRAME
-     (verified defect catalogue, 2026-12-14): the stage's
-     top bar, its HUD clusters, and its toast are fixed to
-     the VIEWPORT — inside the deck they escaped the seat
-     frame and covered the deck's own header (the MODE
-     pill and the date), its panel headings, and its
-     commands as the page scrolled. In the deck the frame
-     is their ground: absolute to the frame, they stand
-     with the seat and cover nothing of the deck's. The
-     standalone stage is untouched. */
-  .office-deck-page.avatar-stage .stage-top-bar,
-  .office-deck-page.avatar-stage .avatar-hud,
-  .office-deck-page.avatar-stage .maat-sent-pop {
-    position: absolute;
-  }
-  /* THE EMBLEM AT THE CENTRE, AT ITS MEASURE (owner
-     order, voice call 2026-12-14): inside the deck the
-     seat's face carries his emblem — and at the deck's
-     measure it stands LARGE at the centre of the frame,
-     not a small disc: the middle of the construct is the
-     symbol, animated, the wings swaying and the sun
-     glowing (the shared king-emblem dress), stronger
-     while the seat speaks. The bar stands beneath it;
-     the seat speaks from here. */
-  .office-deck-page.avatar-stage .osiris-medallion__emblem {
-    width: min(272px, 52vh);
-    height: min(272px, 52vh);
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
   }
   .office-deck__radar-flex .office-deck__radar {
     flex: none;
-    margin: 2px 0 8px;
+    margin: 2px auto 6px;
   }
   .office-deck__radar-side {
     flex: 1;
@@ -1093,9 +1176,54 @@
   .office-deck__radar-side .office-deck__sensors {
     margin-top: 0;
   }
-  .office-deck__instruments .office-deck__panel {
-    min-height: 0;
-    overflow: visible;
+  /* THE DEFENSE RECORD'S BARS: drawn from the record's
+     own entries — a date, its bar, its count. */
+  .office-deck__bars {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 4px 0 8px;
+  }
+  .office-deck__bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+  }
+  .office-deck__bar-date {
+    flex: none;
+    width: 86px;
+    letter-spacing: 0.06em;
+    color: rgb(245 231 189 / 75%);
+  }
+  .office-deck__bar-track {
+    flex: 1;
+    height: 8px;
+    background: rgb(255 217 77 / 12%);
+    border: 1px solid rgb(255 217 77 / 25%);
+  }
+  .office-deck__bar-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #b98a12, #ffd94d);
+  }
+  .office-deck__bar-value {
+    flex: none;
+    width: 28px;
+    text-align: right;
+    font-weight: 700;
+    color: #ffd94d;
+  }
+  /* THE DOCK STANDS IN THE PAGE'S OWN FLOW (owner order
+     2026-12-14 ~12:03 CST): no longer fixed over the
+     roster's lower rows — it takes its own place at the
+     foot of the page, right-aligned, one tap from
+     anywhere on the deck and covering nothing. */
+  .office-deck__dock {
+    position: static;
+    flex: none;
+    align-self: flex-end;
+    margin-top: 8px;
   }
   .office-deck__cmdbar {
     flex: none;
@@ -1104,6 +1232,17 @@
   .office-deck__footline {
     flex: none;
     width: 100%;
+  }
+  /* THE MAIN ROW AT NARROWER DESKTOP WIDTHS: the rails
+     and the instruments column narrow together so the
+     seat's frame keeps a working width. */
+  @media (max-width: 1500px) {
+    .office-deck__grid {
+      grid-template-columns: 260px minmax(0, 1fr) 280px;
+    }
+    .office-deck__instruments {
+      width: 300px;
+    }
   }
 }
 
@@ -1581,7 +1720,7 @@ button.office-deck__god--center.office-deck__god--button {
     .office-deck__grid:not(.office-deck__grid--locked)
     .avatar-stage
     .stage-osiris-center {
-    top: 21%;
+    top: 22%;
   }
   /* THE MENU SHEET: the options column stands over the
      frame's middle band — a fixed region of the screen,
@@ -1793,7 +1932,7 @@ button.office-deck__god--center.office-deck__god--button {
      the 60cqh measure, the same clearances stand above
      and below him at any screen height. */
   .office-deck-page .avatar-stage .stage-osiris-center {
-    top: 48%;
+    top: 49%;
   }
   /* The seat-post line stands tighter on the phone so
      the frame keeps its height: same words, smaller
@@ -1866,6 +2005,16 @@ button.office-deck__god--center.office-deck__god--button {
        root stands absolute inside it), so the containment
        changes nothing else. */
     container-type: size;
+  }
+  /* THE LIVING EMBLEM AT THE FIGURE'S MEASURE (owner
+     order 2026-12-14 ~12:03 CST): on the phone the emblem
+     stands where the figure stood, at the figure's own
+     measure — taken from the frame itself (cqh), as his
+     size below is — so it stands inside the frame with
+     the bar beneath it, never across it. */
+  .office-deck__stage-frame .king-emblem-living {
+    width: min(300px, 36vh, 60cqh);
+    height: min(300px, 36vh, 60cqh);
   }
   /* HIS BAR AT FULL READABLE WIDTH (same order): the bar
      takes the screen's width as the standalone stage gives
@@ -1975,6 +2124,18 @@ button.office-deck__god--center.office-deck__god--button {
     .avatar-stage
     .stage-osiris-center
     .augie-presence {
+    width: min(300px, 36vh, 28cqh);
+    height: min(300px, 36vh, 28cqh);
+  }
+  /* The living emblem takes the same step-down in the
+     unlocked grid (owner order 2026-12-14 ~12:03 CST): it
+     stands where the figure stands, so it keeps the
+     figure's clearances — rain between its top and the
+     icon row, its base clear of the menu sheet below. */
+  .office-deck-page
+    .office-deck__grid:not(.office-deck__grid--locked)
+    .avatar-stage
+    .king-emblem-living {
     width: min(300px, 36vh, 28cqh);
     height: min(300px, 36vh, 28cqh);
   }

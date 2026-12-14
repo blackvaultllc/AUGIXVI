@@ -22,9 +22,8 @@ import {
   recordGateNameAttempt,
 } from "./doorSecurity.server";
 import { gateLineForStanding, type GateLine } from "./gateWatch";
-import { AugiePresence } from "./AugiePresence";
 import { IgboSymbol } from "./IgboSymbols";
-import { KING_EMBLEM_SRC, MONTU_BINDING } from "./medallionPortraits";
+import { KING_EMBLEM_SRC } from "./medallionPortraits";
 import {
   browserStorage,
   clearSavedLogin,
@@ -164,49 +163,35 @@ function DoorFrame({ weave = false, children }: { weave?: boolean; children?: Re
 }
 
 /**
- * THE GATE WATCH AT THE LANDING (owner order 2026-12-08):
- * Osiris stands at the gate over the rain — his own living
- * figure, the construct's AugiePresence itself (his idle and
- * speaking clips, the same presence that stands in his panel
- * inside): while his line stands he wears the speaking face;
- * while Montu's line stands he rests at idle and the law
- * speaks. His speech bubble stands under his face with the
- * line: his greeting, his correction, or Montu's word when
- * the count earns it. Montu himself steps in beside the
- * bubble when he speaks — his own face (the portrait bound
- * to his name in medallionPortraits.ts), small at the flank,
- * the law standing next to the keeper. No new faces, no new
- * designs: the construct's own two, at the door.
+ * THE GATE WATCH AT THE LANDING (owner order 2026-12-08;
+ * the figures stood down by his order of 2026-12-14): the
+ * gate's word stands at the landing — the greeting, the
+ * correction of a wrong name, Montu's warning when the
+ * count earns it (gateWatch.ts carries the lines) — under
+ * Amadioha's symbol, the watcher at the door. NO PERSON
+ * FIGURE stands here anymore: the Osiris figure that stood
+ * over the rain (the construct's AugiePresence) and the
+ * Montu face that flanked the bubble are OFF the gate's
+ * presentation by his word — "too many people on the login
+ * screen." The gate keeps its ordered presences only: his
+ * emblem, Amadioha's symbol at the door, and Khadija's
+ * door. The figures' records, clips, and portraits stand
+ * whole in the construct's keeping — nothing is deleted;
+ * the gate watch's machinery (the strikes, the record,
+ * the lines themselves) is untouched.
  */
 function GateWatchFigure({ line }: { line: GateLine }) {
   const montuSpeaking = line.speaker === "montu";
   return (
     <div className="login-door__gatewatch">
-      <div className="login-door__osiris" data-testid="gate-osiris">
-        <AugiePresence
-          ready
-          avatarState={montuSpeaking ? "IDLE" : "SPEAKING"}
-          voiceListening={false}
-          acting={false}
-          captioned={false}
-        />
-      </div>
       <div
         className={`login-door__speech login-door__speech--${line.speaker}`}
         role="status"
-        aria-label={`${montuSpeaking ? "Montu" : "Osiris"} is saying: ${line.text}`}
+        aria-label={`${montuSpeaking ? "Montu" : "King Zero"} is saying: ${line.text}`}
         data-testid="gate-speech"
       >
-        {montuSpeaking && (
-          <img
-            className="login-door__montu-face"
-            src={MONTU_BINDING.portrait}
-            alt=""
-            data-testid="gate-montu"
-          />
-        )}
         <div className="login-door__speech-words">
-          <span className="login-door__speech-name">{montuSpeaking ? "Montu" : "Osiris"}</span>
+          <span className="login-door__speech-name">{montuSpeaking ? "Montu" : "King Zero"}</span>
           <p className="login-door__speech-text">{line.text}</p>
         </div>
         <span className="login-door__speech-tail" aria-hidden="true" />
@@ -1107,18 +1092,21 @@ export function OperatorGate() {
   }
 
   // THE LANDING (owner order 2026-11-27 ~23:18 CST; the gate
-  // watch, owner order 2026-12-08): until the god-name key
-  // passes, the screen is the Matrix rain — the sandbox rain
-  // (owner order 2026-12-07: gold and red streams, his code
-  // in the streams) — and OSIRIS STANDS AT THE GATE on it,
-  // speaking the gate's lines from his bubble (GateWatchFigure
-  // above; gateWatch.ts carries the words). The 2026-11-27
-  // law of the bare, silent rain is superseded by his word:
-  // the keeper is present and he speaks — his greeting tells
-  // the visitor to enter their deity's name, his correction
-  // answers a wrong name plainly, and Montu's warning and
-  // notice stand when the count earns them. No company
-  // information stands here beyond the keeper himself. A
+  // watch, owner order 2026-12-08; the figures stood down
+  // 2026-12-14): until the door key passes, the screen
+  // is the Matrix rain — the sandbox rain (owner order
+  // 2026-12-07: gold and red streams, his code in the
+  // streams) — and the gate's WORD stands on it under
+  // Amadioha's symbol (GateWatchFigure above; gateWatch.ts
+  // carries the words): the greeting speaks as the
+  // assistant's gate and names the bond-words step (owner
+  // orders 2026-12-14 — the retired deity-name instruction
+  // and the old name stand in no gate line), the correction
+  // answers a wrong entry plainly, and Montu's warning and
+  // notice stand when the count earns them. No person figure
+  // stands at this door anymore (his order of 2026-12-14:
+  // "too many people on the login screen") — his emblem
+  // and the watcher's symbol are the gate's presences. A
   // session still resolving behind the door changes nothing
   // the visitor sees; a session that verifies never sees the
   // box at all. An MFA challenge already in flight means a

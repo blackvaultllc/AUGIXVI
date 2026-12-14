@@ -212,7 +212,7 @@ export function ListeningWindow({ onClose }: { onClose: () => void }) {
   return (
     <FloatingWindow fitContentHeight
       id="listening"
-      title="Listening Mode — Silent Until Osiris"
+      title="Listening Mode — Silent Until King Zero"
       onClose={onClose}
       initialWidth={500}
       initialHeight={520}

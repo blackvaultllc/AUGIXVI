@@ -73,7 +73,12 @@ describe("the sandbox rain — the sandbox's own values", () => {
   });
 
   it("his code rides the streams: the sandbox's words and the creed", () => {
-    expect(SANDBOX_CODE_WORDS).toContain("OSIRIS");
+    expect(SANDBOX_CODE_WORDS).toContain("CHUKWU");
+    expect(SANDBOX_CODE_WORDS).toContain("ALA");
+    expect(SANDBOX_CODE_WORDS).not.toContain("OSIRIS");
+    expect(SANDBOX_CODE_WORDS).not.toContain("MAAT");
+    expect(SANDBOX_CODE_WORDS).not.toContain("HEKA");
+    expect(SANDBOX_CODE_WORDS).not.toContain("ANUBIS");
     expect(SANDBOX_CODE_WORDS).toContain("KING ZERO");
     expect(SANDBOX_CODE_WORDS).toContain("IEM");
     expect(SANDBOX_CREED).toBe("TIME IS EVERYTHING AND EVERYTHING IS TIME");

@@ -169,13 +169,16 @@ describe("proactive, not just reactive", () => {
   it("the Sha report speaks in the respect forms — no canned assistant offers", () => {
     // Owner order 2026-11-22: the generic "I can send a check-in
     // message if you say so" line is gone. A god addresses the
-    // Captain by his title and closes with the blessing.
+    // Captain by his title and closes with the house's seal —
+    // since his order of 2026-12-14 ~12:34 CST the seal is the
+    // assent, "Onye kwe, chi ya ekwe", not the Egyptian blessing.
     const shown = { shown: false };
     const watcher = shaWatcher(shown, 1000);
     const observation = watcher.check(Date.now());
     expect(observation?.message).toContain("Captain");
     expect(observation?.suggestion).toContain("Captain");
-    expect(observation?.suggestion).toContain("Ankh, wedja, seneb");
+    expect(observation?.suggestion).toContain("Onye kwe, chi ya ekwe");
+    expect(observation?.suggestion).not.toContain("Ankh, wedja, seneb");
     expect(observation?.suggestion).not.toContain("if you say so");
   });
 

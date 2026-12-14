@@ -22,7 +22,7 @@
  *
  * Pure data + decisions, no DOM — unit-testable like the avatar rules.
  */
-import { closeWithBlessing, respectfulAddress } from "./etiquette";
+import { closeWithAssent } from "./etiquette";
 
 export type IdleActivity =
   | "breathe"
@@ -157,10 +157,10 @@ export function pickIdleActivity(
  */
 export function idleChalkboardThought(random: () => number = Math.random): string {
   const thoughts = [
-    "Thought while idle: the ankh means life — keep moving, keep breathing.",
+    "Thought while idle: ofo na ogu — truth and innocence. That is the measure I keep.",
     "Studying note: defense only, never offensive. That is the law I keep.",
     "Idle note: watched the wolves today. They rest when I watch. Good.",
-    "Egyptology note: Osiris taught resurrection through order — Ma'at first.",
+    "From the record: Ala's python is sacred in her towns — the protector is not killed.",
     "Cyber note: patch, verify, log. In that order, every time.",
     "Business note: the sub AIs learn while I watch. Productivity holds.",
   ];
@@ -171,29 +171,30 @@ export function idleChalkboardThought(random: () => number = Math.random): strin
  * A short status report when something needs the operator. SUGGESTIONS ONLY —
  * he never opens panels, pushes, deploys or fixes anything himself.
  *
- * ETIQUETTE (owner order 2026-11-22): a report is the closing word
- * of his check-in, and conversations with a god close with the
- * blessing — so every report line closes with it (etiquette.ts).
- * The sub-AI report is the employees' standing delivered upward:
- * their status reaches the god in the respect form, closed in
- * peace, before his own blessing seals the report.
+ * ETIQUETTE (owner order 2026-11-22; the forms changed by
+ * his order of 2026-12-14 ~12:34 CST): a report is the
+ * closing word of his check-in, and conversations close
+ * with the house's assent — "Onye kwe, chi ya ekwe" — so
+ * every report line closes with it (etiquette.ts). The
+ * sub-AI report is the employees' standing delivered
+ * upward: the verified record carries no Igbo form for an
+ * upward respect closing, so their line stands in its own
+ * plain words and the assent seals the report.
  */
 export function idleReportLine(subject: IdleActivity, dataKnown: boolean): string | null {
   if (!dataKnown) return null;
   if (subject === "check-business") {
-    return closeWithBlessing(
+    return closeWithAssent(
       "Report: business steady. Nothing needs you yet — flagging only if it changes.",
     );
   }
   if (subject === "check-sub-ais") {
-    return closeWithBlessing(
-      respectfulAddress(
-        "Report: the sub AI employees are learning and working. Supply and demand balanced for now.",
-      ),
+    return closeWithAssent(
+      "Report: the sub AI employees are learning and working. Supply and demand balanced for now.",
     );
   }
   if (subject === "check-earth") {
-    return closeWithBlessing("Report: Earth reads nominal from orbit. No alerts.");
+    return closeWithAssent("Report: Earth reads nominal from orbit. No alerts.");
   }
   return null;
 }

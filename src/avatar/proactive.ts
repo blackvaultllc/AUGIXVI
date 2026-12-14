@@ -5,13 +5,15 @@
  * auto-open panels and does NOT act without the operator's say. He fixes
  * only when told.
  *
- * SPEECH ETIQUETTE (owner order 2026-11-22): no generic assistant
- * offers — the "I can send a check-in message if you say so" family
- * is GONE. A god reports to the Captain as a god speaks: addressed
- * to him by his title, in the respect forms (etiquette.ts), and a
- * report closes with the blessing.
+ * SPEECH ETIQUETTE (owner order 2026-11-22; the forms
+ * changed by his order of 2026-12-14 ~12:34 CST): no
+ * generic assistant offers — the "I can send a check-in
+ * message if you say so" family is GONE. A god reports to
+ * the Captain as a god speaks: addressed to him by his
+ * title, in the respect forms (etiquette.ts), and a report
+ * closes with the house's assent — "Onye kwe, chi ya ekwe".
  */
-import { closeWithBlessing } from "./etiquette";
+import { closeWithAssent } from "./etiquette";
 
 export type ProactiveObservation = {
   id: string;
@@ -50,7 +52,7 @@ export function shaWatcher(
         id: `sha-${nowMs}`,
         atMs: nowMs,
         message: SHA_NOT_SHOWN,
-        suggestion: closeWithBlessing(
+        suggestion: closeWithAssent(
           "On your word, Captain, I will send her a check-in",
         ),
       };

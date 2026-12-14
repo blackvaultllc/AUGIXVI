@@ -437,8 +437,8 @@ export function OsirisMedallion({
               type="submit"
               className="osiris-medallion__bar-send"
               disabled={!draft.trim()}
-              aria-label="Send the message to Osiris"
-              title="Send to Osiris"
+              aria-label="Send the message to King Zero"
+              title="Send to King Zero"
             >
               <Send aria-hidden="true" />
             </button>
@@ -461,7 +461,7 @@ export function OsirisMedallion({
   // (unit tests, other hosts) it renders in place, unchanged.
   const menuStack = (
     <div className="osiris-medallion__menu-stack" ref={menuStackRef}>
-      <div className="osiris-medallion__menu" role="menu" aria-label="Osiris's keys">
+      <div className="osiris-medallion__menu" role="menu" aria-label="King Zero's keys">
         <button
           type="button"
           className="osiris-medallion__key"
@@ -541,7 +541,7 @@ export function OsirisMedallion({
           <MessageSquare aria-hidden="true" />
         </button>
       </div>
-      <div className="osiris-medallion__abilities" aria-label="Osiris's abilities and ledger">
+      <div className="osiris-medallion__abilities" aria-label="King Zero's abilities and ledger">
         {/* THE MESSAGE TOOLS (owner order 2026-12-07): the
             four keys that stood on the stage's left side —
             attach, emoji, voice, send — live in this menu
@@ -612,8 +612,8 @@ export function OsirisMedallion({
         className="osiris-medallion__face"
         role="button"
         tabIndex={0}
-        aria-label="Talk to Osiris — turn the chat to him"
-        title="Osiris — tap to turn the chat to him"
+        aria-label="Talk to King Zero — turn the chat to him"
+        title="King Zero — tap to turn the chat to him"
         onClick={onSelectFace}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {

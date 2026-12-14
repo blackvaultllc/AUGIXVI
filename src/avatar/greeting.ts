@@ -8,7 +8,7 @@
 /** Spoken form of the operator's name so he says it aloud, heard correctly. */
 export function spokenOperatorName(name: string | null): string {
   const normalized = name?.trim();
-  if (!normalized) return "Anubis";
+  if (!normalized) return "Zero";
   // Domenick → do-MEN-ick so every voice engine says it right.
   if (/^domenick$/i.test(normalized)) return "Domenick";
   return normalized;

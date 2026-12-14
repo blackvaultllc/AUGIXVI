@@ -39,7 +39,14 @@ const stageSource = readFileSync(
 
 describe("the entry greeting — the seat's opening, in his people's frame (2026-12-14)", () => {
   it("the opening names Chukwu first, and the seat speaks in its symbol form", () => {
-    expect(OSIRIS_ENTRY_GREETING).toContain("Nno nu");
+    // The greeting word is PLAIN (owner order 2026-12-14
+    // ~12:34 CST): the verified record carries no Igbo
+    // greeting form — "Nno nu" stood here a few hours and
+    // is in neither the truth library nor the study
+    // record, so the slot goes plain English, nothing
+    // invented.
+    expect(OSIRIS_ENTRY_GREETING).toContain("Welcome, Zero.");
+    expect(OSIRIS_ENTRY_GREETING).not.toContain("Nno nu");
     expect(OSIRIS_ENTRY_GREETING).toContain("Chukwu is named first");
     expect(OSIRIS_ENTRY_GREETING).toContain("I hold this seat in the symbol form");
     expect(OSIRIS_ENTRY_GREETING).not.toContain("Ankh, udja, seneb");

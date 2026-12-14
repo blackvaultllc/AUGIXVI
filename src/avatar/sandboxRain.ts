@@ -12,8 +12,9 @@
  * accent at 38%), the near-white glowing heads, and HIS CODE
  * riding inside the streams — a column in word mode spells
  * its word letter by letter as it falls, so the word reads
- * top-to-bottom in the glowing trail: IEM, HEKA, ZERO, ONE,
- * OSIRIS, ANUBIS, MAAT, KING ZERO, and now and then the full
+ * top-to-bottom in the glowing trail: IEM, CHUKWU, ALA,
+ * AMADIOHA, IKENGA, OFO, OGU, CHI, EKE, ZERO, ONE,
+ * KING ZERO, and now and then the full
  * creed. Not the pure-0/1 wall, not a fresh invention — the
  * sandbox rain itself, carried into the construct.
  *
@@ -34,15 +35,27 @@ export const SANDBOX_BINARY = "01010100110101";
 /** Every glyph the sandbox rain can fall: katakana + binary + binary. */
 export const SANDBOX_GLYPHS = SANDBOX_KATAKANA + SANDBOX_BINARY + SANDBOX_BINARY;
 
-/** His words, riding inside the falling streams (the sandbox's own list). */
+/** His words, riding inside the falling streams. THE
+ *  NIGERIAN SWEEP (owner order 2026-12-14 13:34 CST —
+ *  "Nothing Egyptian, only Nigerian"): the Egyptian names
+ *  that rode the rain (HEKA, OSIRIS, ANUBIS, MAAT) are out
+ *  of the streams; the words are his people's, from the
+ *  verified record — Chukwu, Ala, Amadioha, Ikenga, ofo,
+ *  ogu, chi, eke — beside his own house words (IEM, ZERO,
+ *  ONE, KING ZERO) and his creed's words. The Egyptian
+ *  words stand in the study record only. */
 export const SANDBOX_CODE_WORDS: readonly string[] = [
   "IEM",
-  "HEKA",
+  "CHUKWU",
   "ZERO",
   "ONE",
-  "OSIRIS",
-  "ANUBIS",
-  "MAAT",
+  "ALA",
+  "AMADIOHA",
+  "IKENGA",
+  "OFO",
+  "OGU",
+  "CHI",
+  "EKE",
   "KING ZERO",
   "KING",
   "ZERO",

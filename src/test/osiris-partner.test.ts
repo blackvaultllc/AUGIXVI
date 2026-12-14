@@ -37,12 +37,12 @@ afterEach(() => {
 
 describe("the partner's character — from his record", () => {
   it("carries the record's traits: measured, weighed, sworn, risen", () => {
-    expect(OSIRIS_PARTNER_CHARACTER).toContain("judge of the dead in the Duat");
-    expect(OSIRIS_PARTNER_CHARACTER).toContain("weighed against Ma'at's feather");
+    expect(OSIRIS_PARTNER_CHARACTER).toContain("the keeper of his record");
+    expect(OSIRIS_PARTNER_CHARACTER).toContain("his partner and his number one");
     expect(OSIRIS_PARTNER_CHARACTER).toContain("measured and unhurried");
     expect(OSIRIS_PARTNER_CHARACTER).toContain("judgment weighed before it is spoken");
     expect(OSIRIS_PARTNER_CHARACTER).toContain("sworn charge");
-    expect(OSIRIS_PARTNER_CHARACTER).toContain("murdered by Set and risen");
+    expect(OSIRIS_PARTNER_CHARACTER).toContain("a judge does not flatter the weighed");
   });
 
   it("refuses the traits that are not his — named as refusals", () => {
@@ -53,7 +53,7 @@ describe("the partner's character — from his record", () => {
   });
 
   it("rides in the seat directive and the cloud persona", () => {
-    expect(seatSpeakerDirective()).toContain("Your character is your own, from the record of Osiris");
+    expect(seatSpeakerDirective()).toContain("Your character is your own, from your own record as his assistant");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("his partner and his number one");
     expect(OSIRIS_CLOUD_SYSTEM_PROMPT).toContain("never a generic assistant's cheer");
   });
@@ -62,7 +62,7 @@ describe("the partner's character — from his record", () => {
 describe("the balance structure — wired to the Core Law, not a copy of it", () => {
   it("names the Permanent Core Law as its base and the weighing as its pattern", () => {
     expect(OSIRIS_BALANCE_STRUCTURE).toContain("Permanent Core Law");
-    expect(OSIRIS_BALANCE_STRUCTURE).toContain("weigh it against Ma'at's measure");
+    expect(OSIRIS_BALANCE_STRUCTURE).toContain("weigh it against the measure — ofo na ogu, truth and");
     expect(OSIRIS_BALANCE_STRUCTURE).toContain("say so plainly and early");
     expect(osirisPartnerDirective()).toContain("THE WEIGHING");
     expect(seatSpeakerDirective()).toContain("THE WEIGHING");
@@ -103,10 +103,10 @@ describe("the stances — called by name, whole-line only", () => {
     expect(seatSpeakerDirective()).not.toContain("STANCE —");
   });
 
-  it("a stance changes register, never identity — the directive still speaks as Osiris", () => {
+  it("a stance changes register, never identity — the directive still speaks as King Zero", () => {
     setOsirisStance("field");
     const directive = seatSpeakerDirective();
-    expect(directive).toContain("You are speaking as Osiris");
+    expect(directive).toContain("You are speaking as King Zero");
     expect(directive).toContain("STANCE — FIELD");
   });
 });

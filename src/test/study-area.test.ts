@@ -196,7 +196,7 @@ describe("study area — the tests", () => {
 
   it("a question on theory names theory in its own text — never tested as fact", () => {
     const theoryQuestions = STUDY_QUESTIONS.filter((q) => q.theory);
-    expect(theoryQuestions.length).toBe(10);
+    expect(theoryQuestions.length).toBe(18);
     for (const question of theoryQuestions) {
       expect(question.question).toContain("THEORY");
       expect(question.question).toContain("not proven");
@@ -231,5 +231,189 @@ describe("study area — the tests", () => {
       total: questions.length,
       pct: 0,
     });
+  });
+});
+
+describe("study area — the 2026-12-14 reports (field guide, deep origins, visitor guide)", () => {
+  function fullSplit(id: string) {
+    const subject = studySubject(id);
+    expect(subject, `subject ${id}`).toBeDefined();
+    const entries = subject!.entries;
+    return {
+      proven: entries.filter((e) => e.standing === "proven").length,
+      theory: entries.filter((e) => e.standing === "theory").length,
+      held: entries.filter((e) => e.standing === "held").length,
+      traditional: entries.filter((e) => e.standing === "traditional").length,
+      reported: entries.filter((e) => e.standing === "reported").length,
+      notSettled: entries.filter((e) => e.standing === "not-settled").length,
+    };
+  }
+
+  it("seats all nine report subjects on the rail, after the peoples set", () => {
+    expect(STUDY_SUBJECTS.length).toBe(25);
+    expect(studySubject("how-they-speak")!.title).toBe(
+      "How They Speak — Sayings and Greetings",
+    );
+    expect(studySubject("the-land-and-its-creatures")!.title).toBe(
+      "The Land and Its Creatures",
+    );
+    expect(studySubject("places-to-see")!.title).toBe("Places to See");
+    expect(studySubject("deep-origins-morocco")!.title).toBe(
+      "Deep Origins — Morocco and the First Bones",
+    );
+    expect(studySubject("deep-west-african-record")!.title).toBe(
+      "The Deep West African Record",
+    );
+    expect(studySubject("iron-farming-and-igbo-ukwu")!.title).toBe(
+      "Iron, Farming, and Igbo-Ukwu",
+    );
+    expect(studySubject("the-bantu-question")!.title).toBe("The Bantu Question");
+    expect(studySubject("the-eri-tradition")!.title).toBe("The Eri Tradition");
+    expect(studySubject("say-this-not-that")!.title).toBe(
+      "Say This, Not That — Southeast Visitor Guide",
+    );
+    const counts = studyCounts();
+    expect(counts.subjects).toBe(25);
+    expect(counts.held).toBe(3);
+    expect(counts.traditional).toBe(13);
+    expect(counts.reported).toBe(45);
+    expect(counts.notSettled).toBe(13);
+  });
+
+  it("pins each report subject's split to its report's labels", () => {
+    expect(fullSplit("how-they-speak")).toEqual({
+      proven: 14, theory: 1, held: 0, traditional: 3, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("the-land-and-its-creatures")).toEqual({
+      proven: 12, theory: 2, held: 0, traditional: 3, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("places-to-see")).toEqual({
+      proven: 12, theory: 4, held: 0, traditional: 2, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("deep-origins-morocco")).toEqual({
+      proven: 7, theory: 1, held: 0, traditional: 0, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("deep-west-african-record")).toEqual({
+      proven: 6, theory: 1, held: 0, traditional: 0, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("iron-farming-and-igbo-ukwu")).toEqual({
+      proven: 4, theory: 4, held: 0, traditional: 0, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("the-bantu-question")).toEqual({
+      proven: 4, theory: 2, held: 0, traditional: 0, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("the-eri-tradition")).toEqual({
+      proven: 1, theory: 2, held: 0, traditional: 5, reported: 0, notSettled: 0,
+    });
+    expect(fullSplit("say-this-not-that")).toEqual({
+      proven: 16, theory: 0, held: 0, traditional: 0, reported: 15, notSettled: 6,
+    });
+    expect(fullSplit("defense-history")).toEqual({
+      proven: 23, theory: 0, held: 0, traditional: 0, reported: 30, notSettled: 7,
+    });
+  });
+
+  it("the land subject carries traditional remedies as record only — no dosages, no preparations", () => {
+    const land = studySubject("the-land-and-its-creatures")!;
+    for (const entry of land.entries) {
+      expect(entry.body).not.toMatch(/\b\d+\s?(mg|ml|gram|grams|teaspoon|tablespoon)\b/i);
+      expect(entry.body.toLowerCase()).not.toContain("dosage:");
+    }
+    const record = land.entries.find((e) =>
+      e.heading.includes("What Is Traditionally Done"),
+    )!;
+    expect(record.standing).toBe("traditional");
+    expect(record.body).toContain("no dosages and no preparation instructions");
+    const who = land.entries.find((e) => e.heading.startsWith("Snakebite"))!;
+    expect(who.standing).toBe("proven");
+    expect(who.body).toContain("Antivenom is the only specific treatment");
+  });
+
+  it("the Eri tradition stands as traditional knowledge, never proven — and the nine unknowns stand in whole", () => {
+    const eri = studySubject("the-eri-tradition")!;
+    const charter = eri.entries.filter(
+      (e) => e.standing === "traditional",
+    );
+    expect(charter.length).toBe(5);
+    for (const entry of charter) {
+      expect(entry.standing).not.toBe("proven");
+    }
+    const unknown = eri.entries[eri.entries.length - 1]!;
+    expect(unknown.heading).toContain("What Remains Unknown");
+    for (const marker of ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)"]) {
+      expect(unknown.body).toContain(marker);
+    }
+    expect(unknown.body).toContain("Why Nok ended");
+    expect(unknown.body).toContain("No ancient DNA from Igboland");
+  });
+
+  it("the Bantu subject states plainly that Igbo is not a Bantu language", () => {
+    const bantu = studySubject("the-bantu-question")!;
+    const entry = bantu.entries.find((e) =>
+      e.heading.includes("Not a Bantu Language"),
+    )!;
+    expect(entry.standing).toBe("proven");
+    expect(entry.body).toContain("Igboid");
+  });
+
+  it("the visitor guide carries the checkpoint and Biafra-symbol safety wording unsoftened", () => {
+    const guide = studySubject("say-this-not-that")!;
+    for (const entry of guide.entries) {
+      expect(["proven", "reported", "not-settled"]).toContain(entry.standing);
+    }
+    const symbols = guide.entries.find((e) =>
+      e.heading.includes("Biafra Symbols and Your Phone"),
+    )!;
+    expect(symbols.standing).toBe("proven");
+    expect(symbols.body).toContain("negatively disposed");
+    expect(symbols.body).toContain("another word for extortion");
+    expect(symbols.body).toContain("such as content on their phones, it is treated as an offense");
+    const tips = guide.entries.find((e) =>
+      e.heading.includes("The Police Force's Own Tips"),
+    )!;
+    expect(tips.body).toContain("douses suspicion that you are a criminal");
+    expect(tips.body).toContain("Don't dare or challenge an armed security man to a duel");
+    const sitAtHome = guide.entries.find((e) =>
+      e.heading.includes("Moving on Such a Day"),
+    )!;
+    expect(sitAtHome.body).toContain(
+      "Do not assume that reports of a new restriction or its cancellation are reliable.",
+    );
+  });
+
+  it("the defense history carries its flags exactly — CrowdStrike an outage, the 2026 entries secondary and contested", () => {
+    const history = studySubject("defense-history")!;
+    expect(history.entries.length).toBe(60);
+    const crowd = history.entries.find((e) => e.heading.includes("CrowdStrike"))!;
+    expect(crowd.heading).toContain("OUTAGE, NOT AN ATTACK");
+    expect(crowd.standing).toBe("proven");
+    const y2026 = history.entries.find((e) => e.heading.includes("2026"))!;
+    expect(y2026.standing).toBe("not-settled");
+    expect(y2026.body).toContain("secondary roundup reporting only");
+    const lessons = history.entries.filter((e) => e.heading.startsWith("The Twelve Lessons"));
+    expect(lessons.length).toBe(12);
+    for (const question of questionsForSubject("defense-history")) {
+      expect(question.theory).toBeUndefined();
+    }
+  });
+
+  it("every report subject carries at least two test questions, and the visitor subject's are proven-built only", () => {
+    for (const id of [
+      "how-they-speak",
+      "the-land-and-its-creatures",
+      "places-to-see",
+      "deep-origins-morocco",
+      "deep-west-african-record",
+      "iron-farming-and-igbo-ukwu",
+      "the-bantu-question",
+      "the-eri-tradition",
+      "say-this-not-that",
+      "defense-history",
+    ]) {
+      expect(questionsForSubject(id).length, id).toBeGreaterThanOrEqual(2);
+    }
+    for (const question of questionsForSubject("say-this-not-that")) {
+      expect(question.theory).toBeUndefined();
+    }
   });
 });

@@ -15,6 +15,7 @@ import {
 import { IGBO_ORDER_FIGURES, type IgboFigure } from "./igboOrder";
 import { IgboSymbol, hasIgboSymbol } from "./IgboSymbols";
 import { DeityFocusView, type DeityFocusAction } from "./DeityFocusView";
+import { KingEmblem } from "./KingEmblem";
 import { AGAMOSS_PROFILE } from "./deities";
 import type { CoreStatus } from "./coreLink";
 import type { OsirisStance } from "./osirisPartner";
@@ -22,6 +23,7 @@ import type { CleanerFinding } from "./cleanerIntel.server";
 import { KING_ZERO_STILL, type KingPresenceMode } from "./kingZeroPresence";
 import type { AvatarBridge, AvatarState } from "./AvatarBridge";
 import { AgamossSerpent } from "./AgamossSerpent";
+import { DEFENSE_RECORD, defenseRecordLine } from "./commandDeck";
 
 /** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
  *  the pill names the mode the deck stands in, and changes
@@ -819,6 +821,106 @@ export function OfficeCommandDeck({
     </div>
   );
 
+  /* THE DEFENSE RECORD AS NUMBERS (owner order 2026-12-14
+     ~12:03 CST): the totals and the shape of the attempts —
+     over time (each dated battery, its attempts as a bar)
+     and by kind (blocked / detected / penetrated) — drawn
+     from DEFENSE_RECORD alone, the standing record in
+     commandDeck.ts. Where the record holds no series, the
+     panel says so instead of drawing one. */
+  const defenseTotals = DEFENSE_RECORD.reduce(
+    (acc, e) => ({
+      attempts: acc.attempts + e.attempts,
+      blocked: acc.blocked + e.blocked,
+      detected: acc.detected + e.detected,
+      penetrated: acc.penetrated + e.penetrated,
+    }),
+    { attempts: 0, blocked: 0, detected: 0, penetrated: 0 },
+  );
+  const defenseMax = Math.max(1, ...DEFENSE_RECORD.map((e) => e.attempts));
+  const defenseBody = (
+    <div className="office-deck__defense">
+      <div className="office-deck__nums">
+        <div className="office-deck__num">
+          <span className="office-deck__num-label">Attempts</span>
+          <strong>{defenseTotals.attempts}</strong>
+        </div>
+        <div className="office-deck__num">
+          <span className="office-deck__num-label">Blocked</span>
+          <strong>{defenseTotals.blocked}</strong>
+        </div>
+        <div className="office-deck__num">
+          <span className="office-deck__num-label">Detected</span>
+          <strong>{defenseTotals.detected}</strong>
+        </div>
+        <div className="office-deck__num">
+          <span className="office-deck__num-label">Penetrated</span>
+          <strong>{defenseTotals.penetrated}</strong>
+        </div>
+      </div>
+      <p className="office-deck__note">ATTEMPTS OVER TIME — EACH DATED BATTERY ON THE RECORD</p>
+      <div className="office-deck__bars">
+        {DEFENSE_RECORD.map((e) => (
+          <div className="office-deck__bar-row" key={`${e.date}-${e.label}`}>
+            <span className="office-deck__bar-date">{e.date}</span>
+            <span className="office-deck__bar-track">
+              <span
+                className="office-deck__bar-fill"
+                style={{ width: `${Math.round((e.attempts / defenseMax) * 100)}%` }}
+              />
+            </span>
+            <span className="office-deck__bar-value">{e.attempts}</span>
+          </div>
+        ))}
+      </div>
+      <p className="office-deck__note">BY KIND, ACROSS THE RECORD</p>
+      <div className="office-deck__bars">
+        {(
+          [
+            ["Blocked", defenseTotals.blocked],
+            ["Detected", defenseTotals.detected],
+            ["Penetrated", defenseTotals.penetrated],
+          ] as const
+        ).map(([label, value]) => (
+          <div className="office-deck__bar-row" key={label}>
+            <span className="office-deck__bar-date">{label}</span>
+            <span className="office-deck__bar-track">
+              <span
+                className="office-deck__bar-fill"
+                style={{
+                  width: `${defenseTotals.attempts ? Math.round((value / defenseTotals.attempts) * 100) : 0}%`,
+                }}
+              />
+            </span>
+            <span className="office-deck__bar-value">{value}</span>
+          </div>
+        ))}
+      </div>
+      {DEFENSE_RECORD.map((e) => (
+        <p className="office-deck__note" key={`note-${e.date}-${e.label}`}>
+          {defenseRecordLine(e)}
+        </p>
+      ))}
+      <p className="office-deck__note">
+        The gate&rsquo;s own live attempt counts — totals, the last day, the probe paths — stand in
+        the Gate Log, under the Radar panel in this band. No hourly or daily series stands on this
+        record, so none is drawn.
+      </p>
+      {/* THE IC3 DOCTRINE (owner order 2026-12-14 13:30
+          CST — presentation and register only): anything
+          that touches the walls is collected into this
+          register in the form a report to the FBI's IC3
+          takes — what happened, when, the vector, and the
+          evidence — ready to send. NO report is sent from
+          this pass or any other: a send to IC3 goes out
+          only on the owner's word "engage". */}
+      <p className="office-deck__note">
+        THE REGISTER IS KEPT IC3-READY — WHAT, WHEN, VECTOR, EVIDENCE — FOR THE FBI IC3. A REPORT
+        GOES OUT ONLY ON THE OWNER&rsquo;S WORD.
+      </p>
+    </div>
+  );
+
   const radarReadings = (
     <>
       {radarStats}
@@ -914,6 +1016,8 @@ export function OfficeCommandDeck({
   const stateWindowBody = (
     <>
       {tilesBlock}
+      <h3 className="office-deck__subheading">Defense Record — hack events first</h3>
+      {defenseBody}
       <h3 className="office-deck__subheading">Instruments — measured on this stage</h3>
       {instrumentsBody}
       <h3 className="office-deck__subheading">Grid-Down — what stands without the grid</h3>
@@ -976,8 +1080,27 @@ export function OfficeCommandDeck({
           K30
         </div>
         <div className="office-deck__brand">
-          <div className="office-deck__brand-mark" aria-hidden="true">
-            Z
+          {/* THE PEOPLE'S SYMBOL IN THE TOP-LEFT CORNER
+              (owner order 2026-12-14 13:17–13:18 CST): the
+              corner mark is the ANIMATED winged-sun ring form
+              from the layered build — the winged sun at the
+              composed symbol's heart — standing in the brand
+              mark's place: idle wing sway and glow breathing,
+              and while King Zero speaks the wings take the
+              voice and the glow rides the measured level (the
+              stage's bridge, handed down as kingBridge). The
+              full composed cover mark stands static where it
+              already lives (his wallpaper and cover); it is a
+              flat raster and cannot be layered in this pass —
+              stated in the pass report. No white ground: the
+              layered build is transparent and the rain and
+              the deck's black show through it. */}
+          <div className="office-deck__brand-mark">
+            <KingEmblem
+              speaking={kingSpeaking}
+              bridge={kingBridge}
+              className="king-emblem--corner"
+            />
           </div>
           <div>
             <h1 className="office-deck__title">
@@ -997,6 +1120,13 @@ export function OfficeCommandDeck({
         </div>
       </header>
 
+      {/* THE MAIN ROW (the fixed console, owner order
+          2026-12-14 ~12:03 CST): the grid and the instruments
+          band stand side by side in one row that takes the
+          screen's remaining height — the instruments as a
+          right-hand column, so the seat's stage keeps its
+          height instead of the page growing downward. */}
+      <div className="office-deck__main">
       <div className={`office-deck__grid${locked ? " office-deck__grid--locked" : ""}`}>
         {!locked && (
         <div className="office-deck__col office-deck__col--left">
@@ -1262,6 +1392,30 @@ export function OfficeCommandDeck({
               <span className="office-deck__heading-right">CHUKWU · THE SOURCE · BY NAME AND SYMBOL</span>
             </h2>
             <div className="office-deck__stage-frame">{children}</div>
+            {/* AGAMOSS ON THE FRONT SCREEN, ALWAYS (owner
+                order 2026-12-14 13:30 CST): the head of
+                security stands on the front of the program —
+                not in a panel you navigate to. His strip
+                stands under the seat's frame on every deck
+                view: the living python on his patrol, and
+                his state read from the REAL record only —
+                the defense register's standing totals and
+                the stage's standing warnings. Nothing is
+                invented for him: if something strikes, the
+                record and the warnings are where it shows. */}
+            <div className="office-deck__agamoss-front" role="group" aria-label="Agamoss — head of security, on the front screen">
+              <div className="office-deck__agamoss-serpent" aria-hidden="true">
+                <AgamossSerpent />
+              </div>
+              <div className="office-deck__agamoss-state">
+                <span className="office-deck__agamoss-name">AGAMOSS — HEAD OF SECURITY</span>
+                <span className="office-deck__agamoss-line">
+                  ON WATCH — DEFENSE RECORD: {defenseTotals.attempts} ATTEMPTS · {defenseTotals.blocked}{" "}
+                  BLOCKED · {defenseTotals.penetrated} PENETRATED ·{" "}
+                  {warnings.length > 0 ? `${warnings.length} WARNING${warnings.length === 1 ? "" : "S"} STANDING` : "NO WARNINGS STANDING"}
+                </span>
+              </div>
+            </div>
             {/* THE GOD VIEW (owner ruling 2026-12-11 ~10:44
                 CST; re-seated 2026-12-14): a god called from
                 the roster stands in the center, over the
@@ -1323,40 +1477,15 @@ export function OfficeCommandDeck({
             )}
           </section>
 
-          {/* CONSOLIDATION (owner live order, voice call
-              2026-12-14: no dead ground on the deck): the
-              centre column carried the seat and its box and
-              then ~540px of void beneath them, while the
-              right rail stacked three panels deep. His
-              Notifications and the Grid-Down readiness —
-              real panels with real content — take the
-              centre ground under the seat's box. The right
-              rail keeps the full roster, standing tall as
-              the order stands. */}
-          <section className="office-deck__panel" aria-label="Notifications — his box">
-            <h2 className="office-deck__heading">
-              Notifications <span className="office-deck__heading-right">HIS BOX</span>
-            </h2>
-            <p className="office-deck__note">
-              His notifications stand in their own window — the house&rsquo;s announcements and
-              alerts, as they are written. Nothing is summarized into this panel that the window
-              does not hold.
-            </p>
-            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
-              <span className="office-deck__sigil">NT</span>
-              <span>
-                Open the Box
-                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
-              </span>
-            </button>
-          </section>
-
-          <section className="office-deck__panel" aria-label="Grid-down readiness">
-            <h2 className="office-deck__heading">
-              Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
-            </h2>
-            {readinessBlock}
-          </section>
+          {/* THE CENTRE CARRIES THE SEAT ALONE (owner order
+              2026-12-14 ~12:03 CST, superseding the same
+              morning's consolidation placement): under the
+              fixed console the stage panel takes the whole
+              centre column — no void beneath the seat, and
+              no panel stacked under it for the talk bar to
+              crowd. His Notifications and the Grid-Down
+              readiness stand in the right rail under the
+              roster, each in its own pinned panel. */}
 
           {/* THE LOCK NOTE STANDS DOWN (owner order
               2026-12-12 ~02:14 CST): the locked phone
@@ -1447,15 +1576,60 @@ export function OfficeCommandDeck({
             </div>
           </section>
 
+          {/* THE RAIL'S LOWER PANELS (owner order 2026-12-14
+              ~12:03 CST): his Notifications and the Grid-Down
+              readiness stand under the roster in the right
+              rail, each pinned in its own panel with its own
+              scroll — the roster's list scrolls inside its
+              panel above them, so no status line ever rides
+              over another row's words. */}
+          <section className="office-deck__panel" aria-label="Notifications — his box">
+            <h2 className="office-deck__heading">
+              Notifications <span className="office-deck__heading-right">HIS BOX</span>
+            </h2>
+            <p className="office-deck__note">
+              His notifications stand in their own window — the house&rsquo;s announcements and
+              alerts, as they are written. Nothing is summarized into this panel that the window
+              does not hold.
+            </p>
+            <button type="button" className="office-deck__opt office-deck__opt--inline" onClick={onOpenNotifications}>
+              <span className="office-deck__sigil">NT</span>
+              <span>
+                Open the Box
+                <span className="office-deck__opt-sub">Announcements &amp; alerts</span>
+              </span>
+            </button>
+          </section>
 
-
-
+          <section className="office-deck__panel" aria-label="Grid-down readiness">
+            <h2 className="office-deck__heading">
+              Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
+            </h2>
+            {readinessBlock}
+          </section>
         </div>
         )}
       </div>
 
       {!locked && (
       <div className="office-deck__instruments">
+        {/* THE DEFENSE RECORD, FIRST (owner order 2026-12-14
+            ~12:03 CST: "statistics and charts, hack events
+            first"). The numbers are the tree's own standing
+            record (DEFENSE_RECORD in commandDeck.ts — the
+            dated batteries Montu ran against this construct,
+            stated there with their verification standard);
+            the bars are drawn from those same entries, never
+            from an invented series. The gate's live attempt
+            counts stand in the Gate Log itself, one command
+            away in this same band. */}
+        <section className="office-deck__panel office-deck__panel--defense" aria-label="Defense record — the hack attempts, in numbers">
+          <h2 className="office-deck__heading">
+            Defense Record <span className="office-deck__heading-right">HACK EVENTS FIRST</span>
+          </h2>
+          {defenseBody}
+        </section>
+
         <section className="office-deck__panel" aria-label="Instruments — the stage's real values">
           <h2 className="office-deck__heading">
             Instruments <span className="office-deck__heading-right">MEASURED ON THIS STAGE</span>
@@ -1497,6 +1671,7 @@ export function OfficeCommandDeck({
         </section>
       </div>
       )}
+      </div>
 
       {!locked && (
       <div className="office-deck__cmdbar" role="group" aria-label="Deck commands">

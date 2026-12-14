@@ -308,7 +308,7 @@ export function CommandDeckView({ onClose }: { onClose: () => void }) {
             <div className="office-command-deck__column office-command-deck__column--center">
               <section
                 className="office-command-deck__panel office-command-deck__core"
-                aria-label="Osiris — the center core"
+                aria-label="King Zero — the center core"
               >
                 {/* OSIRIS STANDS IN THE BOX, THE SANDBOX MATRIX
                     RAINS INSIDE IT BEHIND HIM (owner order

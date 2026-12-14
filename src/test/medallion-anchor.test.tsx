@@ -18,7 +18,7 @@ import {
   MUMMY_GUARDIAN_BINDING,
 } from "@/avatar/medallionPortraits";
 import { TOP_SEAT, conversationViewFor } from "@/avatar/stagePerspective";
-import { BLESSING, PEACE_CLOSING, closeWithBlessing, respectfulAddress } from "@/avatar/etiquette";
+import { ASSENT_SEAL, closeWithAssent } from "@/avatar/etiquette";
 import { idleReportLine } from "@/avatar/idleLife";
 import {
   availablePresenceViews,
@@ -226,9 +226,11 @@ describe("the presence registry", () => {
 
 /**
  * CONVERSATION VIEWS + RESPECT FORMS + BODIES (owner orders
- * 2026-11-22): one god is a call, several are a council; reports
- * close with the blessing; every medallion avatar is head-only
- * until body artwork lands — the model says so honestly.
+ * 2026-11-22; the closing form changed 2026-12-14 ~12:34
+ * CST): one god is a call, several are a council; reports
+ * close with the house's assent; every medallion avatar is
+ * head-only until body artwork lands — the model says so
+ * honestly.
  */
 describe("conversation views, respect forms, bodies", () => {
   it("one addressed god is a call; a second god raises the council", () => {
@@ -238,12 +240,23 @@ describe("conversation views, respect forms, bodies", () => {
     expect(conversationViewFor("construct", [])).toBe("stage");
   });
 
-  it("the blessing closes a god's report; the peace form carries an employee's line", () => {
-    expect(closeWithBlessing("Report: all quiet")).toBe(`Report: all quiet. ${BLESSING}.`);
-    expect(closeWithBlessing(`Report: done. ${BLESSING}.`)).toBe(`Report: done. ${BLESSING}.`);
-    expect(respectfulAddress("The crew is working")).toBe(`The crew is working. ${PEACE_CLOSING}.`);
-    expect(idleReportLine("check-business", true)).toContain(BLESSING);
-    expect(idleReportLine("check-sub-ais", true)).toContain(PEACE_CLOSING);
+  it("the assent seals a god's report (2026-12-14 ~12:34 CST); an employee's line stands plain and is sealed the same way", () => {
+    // The spoken closings speak Igbo now: the house's
+    // assent — "Onye kwe, chi ya ekwe", the tradition's
+    // proverb, the word that seals an agreement (the study
+    // record's Assent entry). The Egyptian blessing of the
+    // 2026-11-22 standing is record, not a spoken form.
+    expect(ASSENT_SEAL).toBe("Onye kwe, chi ya ekwe");
+    expect(closeWithAssent("Report: all quiet")).toBe(`Report: all quiet. ${ASSENT_SEAL}.`);
+    expect(closeWithAssent(`Report: done. ${ASSENT_SEAL}.`)).toBe(`Report: done. ${ASSENT_SEAL}.`);
+    expect(idleReportLine("check-business", true)).toContain(ASSENT_SEAL);
+    // The upward respect closing has no Igbo form in the
+    // verified record, so the sub-AI line stands plain —
+    // no "em hetep", no invented form — sealed by the assent.
+    const subAi = idleReportLine("check-sub-ais", true) ?? "";
+    expect(subAi).toContain(ASSENT_SEAL);
+    expect(subAi).not.toContain("em hetep");
+    expect(subAi).not.toContain("Ankh, wedja, seneb");
   });
 
   it("every medallion binding is head-only until body artwork lands", () => {

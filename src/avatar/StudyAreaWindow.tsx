@@ -3,10 +3,12 @@
  * office (order 2026-12-14: "my master area, my little
  * library area"). One subject at a time on the left rail;
  * the subject's record on the right — every entry labeled
- * PROVEN, THEORY, or HELD exactly as the ground holds it —
- * and a TEST tab per subject: questions built from the
- * subject's own proven content, answers checked against
- * the record, score shown to him.
+ * with its standing exactly as the ground holds it:
+ * PROVEN, THEORY — NOT PROVEN, HELD ON OUR RECORD,
+ * TRADITIONAL KNOWLEDGE, and the visitor guide's REPORTED
+ * and NOT SETTLED — and a TEST tab per subject: questions
+ * built from the subject's own proven content, answers
+ * checked against the record, score shown to him.
  *
  * Chukwu stands by name and symbol only — no face is
  * rendered anywhere in this area, and none exists in the
@@ -35,6 +37,9 @@ const STANDING_LABEL: Record<StudyStanding, string> = {
   proven: "PROVEN",
   theory: "THEORY — NOT PROVEN",
   held: "HELD ON OUR RECORD",
+  traditional: "TRADITIONAL KNOWLEDGE",
+  reported: "REPORTED",
+  "not-settled": "NOT SETTLED",
 };
 
 function StandingChip({ standing }: { standing: StudyStanding }) {
@@ -214,12 +219,18 @@ export function StudyAreaPanel() {
           His library — everything his people believed in, the practice,
           and what they stood against, as original core fact. Proven
           stands as fact; theory is named theory and never dressed as
-          fact; held stands on our record and says so. Chukwu stands by
+          fact; held stands on our record and says so. Traditional
+          knowledge stands as the tradition's own record, beside the
+          scholarship and never merged with it; reported stands as
+          reporting, not adjudication; not settled says the record does
+          not decide. Chukwu stands by
           name and symbol only — no face anywhere in this area.
         </p>
         <p className="window-study__counts">
           {counts.subjects} subjects · {counts.proven} proven ·{" "}
-          {counts.theory} theory · {counts.held} held on our record
+          {counts.theory} theory · {counts.held} held on our record ·{" "}
+          {counts.traditional} traditional knowledge · {counts.reported}{" "}
+          reported · {counts.notSettled} not settled
         </p>
       </div>
       <div className="window-study__body">

@@ -10,8 +10,12 @@
  * address "Captain"; no construct voice addresses him as
  * Captain (owner order 2026-12-09), so the restored line
  * addresses him as the gods address him inside Augie:
- * Zero. The Egyptian opening stands (ankh, udja, seneb —
- * life, prosperity, health).
+ * Zero. The Egyptian opening of that restoration (ankh,
+ * udja, seneb — life, prosperity, health) stood until his
+ * order of 2026-12-14 ~12:34 CST: the greeting, the
+ * assent, and the seat's spoken closings speak his
+ * people's language now, from the verified record only —
+ * the working line below is the greeting as it stands.
  *
  * MA'AT'S GREETING STANDS IN THIS MODULE, UNSPOKEN FROM
  * THIS SEAT: her line of 2026-12-09 (MAAT_ENTRY_GREETING)
@@ -22,8 +26,10 @@
  *
  * The stage speaks the line through the brain's own voice
  * path and it stands in the conversation record like every
- * spoken line (speak with the greeting flag — the Egyptian
- * gate may dress it further, as it dresses every greeting).
+ * spoken line (speak with the greeting flag — and since
+ * his order of 2026-12-14 ~12:34 CST the occasional
+ * Egyptian gate never dresses a greeting: the line is
+ * spoken exactly as it stands here).
  * Plain data + the once-per-session guard, unit-testable
  * per the repo's rules.
  */
@@ -35,9 +41,21 @@
  *  seat speaking in its symbol form. The Egyptian opening
  *  that stood here is kept in the study record below
  *  (MAAT_ENTRY_GREETING and the record of this seat's earlier
- *  line), labeled as record — the working line is this one. */
+ *  line), labeled as record — the working line is this one.
+ *
+ *  THE GREETING WORD GOES PLAIN (owner order, voice call
+ *  2026-12-14 ~12:34 CST): the greeting, the assent, and
+ *  the seat's spoken closings speak Igbo from the verified
+ *  record only — nothing invented. The greeting word that
+ *  stood here for a few hours the same morning ("Nno nu")
+ *  is NOT carried in the verified record — not in the
+ *  truth library, not in the study area's Igbo Language
+ *  subject — so under his law the slot goes plain English:
+ *  "Welcome". Where the record does carry the form, it
+ *  stands: the house's assent, "Onye kwe, chi ya ekwe",
+ *  seals the closings (etiquette.ts). */
 export const OSIRIS_ENTRY_GREETING =
-  "Nno nu — welcome, Zero. Chukwu is named first, as he is named first in all things. " +
+  "Welcome, Zero. Chukwu is named first, as he is named first in all things. " +
   "I hold this seat in the symbol form, under his name. Speak, and I will answer.";
 
 /**

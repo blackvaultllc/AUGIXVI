@@ -13,7 +13,7 @@ describe("COME BACK = FACE ME", () => {
   it("greets by name, said out loud — 'Yes, Domenick'", () => {
     expect(spokenOperatorName("Domenick")).toBe("Domenick");
     expect(spokenOperatorName("domenick")).toBe("Domenick");
-    expect(spokenOperatorName(null)).toBe("Anubis");
+    expect(spokenOperatorName(null)).toBe("Zero");
     const greeting = greetOperator("Domenick", () => 0);
     expect(greeting.startsWith("Yes, Domenick")).toBe(true);
     for (let i = 0; i < 20; i += 1) {

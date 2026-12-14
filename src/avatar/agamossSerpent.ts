@@ -2,9 +2,14 @@
  * AGAMOSS — THE LIVING SERPENT (owner order 2026-12-14).
  *
  * The King's word: Agamoss must be MOVING — slithering —
- * and more cybernetic, on the black-and-white design he
- * approved on 2026-12-11 (the whole body black and white,
- * white eyes — "a perfect snake"). This module holds the
+ * and more cybernetic. THE PYTHON FORM (owner order
+ * 2026-12-14 13:30 CST, superseding the 2026-12-11
+ * black-and-white design): Agamoss is the sacred python —
+ * eke, the protector of Ala as his people's record gives
+ * it — in his people's colors only: black, gold, and deep
+ * red. NO WHITE stands on him anywhere. The forebody
+ * carries the python's own bearing — raised low and long,
+ * no cobra hood, no cobra's high posture. This module holds the
  * serpent's motion as plain, unit-testable geometry: no
  * rendering, no DOM, only the pose of the serpent at a
  * moment in time. AgamossSerpent.tsx draws what stands
@@ -17,8 +22,9 @@
  * spacing, and a traveling wave runs through the body
  * from head to tail — true serpentine undulation, the
  * wave passing through material points that stay in
- * order. The front of the body rises off the ground in
- * the cobra's posture, hood at the head. Every rhythm in
+ * order. The forebody rises off the ground the python's
+ * way — low, long, and level, the head carried ahead of
+ * the body, no hood. Every rhythm in
  * the pose (patrol, wave, eye glow, tongue flick) is a
  * whole number of cycles inside one 28-second loop, so
  * the motion repeats exactly and never jumps.
@@ -50,9 +56,9 @@ const WAVE_PHASE_STEP = 0.62;
 /** Whole wave cycles per loop — an integer, so the loop closes exactly. */
 const WAVE_CYCLES_PER_LOOP = 6;
 
-/** The cobra rise: segments nearer the head than this lift off the ground. */
+/** The python's forebody lift: segments nearer the head than this rise off the ground — lower and longer than a cobra's rise, the python's bearing. */
 const NECK_SEGMENTS = 12;
-const NECK_LIFT = 36;
+const NECK_LIFT = 18;
 
 /** Eye-glow pulses per loop — an integer, so the loop closes exactly. */
 const GLOW_CYCLES_PER_LOOP = 4;
@@ -88,9 +94,9 @@ function smoothstep(u: number): number {
 }
 
 /**
- * The cobra rise at a segment: the head end stands the
- * full lift, easing to nothing where the neck meets the
- * ground body. Zero from NECK_SEGMENTS back.
+ * The forebody lift at a segment: the head end stands the
+ * full lift, easing to nothing where the forebody meets
+ * the ground body. Zero from NECK_SEGMENTS back.
  */
 export function serpentLiftAt(segmentIndex: number): number {
   if (segmentIndex >= NECK_SEGMENTS) return 0;
@@ -165,8 +171,8 @@ export function serpentPoseAt(timeSeconds: number): SerpentPose {
     const nLen = Math.hypot(nx, ny) || 1;
     // The traveling wave: phase runs down the body and
     // backward through time, so crests travel head→tail.
-    // Amplitude eases down near the head so the neck and
-    // hood hold their bearing while the body drives.
+    // Amplitude eases down near the head so the forebody
+    // holds its bearing while the body drives.
     const amp = WAVE_AMPLITUDE * (i < 6 ? 0.4 + 0.6 * (i / 6) : 1);
     const offset = amp * Math.sin(i * WAVE_PHASE_STEP - waveOmega * t);
     raw.push({

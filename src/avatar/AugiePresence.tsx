@@ -297,8 +297,8 @@ export function AugiePresence({
         className="augie-presence"
         data-presence={kind}
         role="img"
-        aria-label={`Osiris — the construct, ${asset.label}`}
-        title={`Osiris — the construct, ${asset.label}`}
+        aria-label={`King Zero — the assistant, ${asset.label}`}
+        title={`King Zero — the assistant, ${asset.label}`}
       >
         {(!seatSpeaking || !sheetLive) && (
           <img

@@ -20,6 +20,21 @@ describe("Study Area window", () => {
     expect(screen.getByText("Where the Relics Are")).toBeTruthy();
   });
 
+  it("the report subjects render with their own labels — traditional knowledge, reported, not settled", () => {
+    render(<StudyAreaPanel />);
+    fireEvent.click(
+      screen.getByRole("button", { name: /How They Speak/ }),
+    );
+    expect(screen.getAllByText("TRADITIONAL KNOWLEDGE").length).toBeGreaterThan(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Say This, Not That/ }),
+    );
+    expect(screen.getAllByText("REPORTED").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("NOT SETTLED").length).toBeGreaterThan(0);
+    // The checkpoint safety wording stands on the visitor subject's face.
+    expect(screen.getByText(/another word for extortion/)).toBeTruthy();
+  });
+
   it("the alphabet subject shows the letters themselves", () => {
     render(<StudyAreaPanel />);
     fireEvent.click(

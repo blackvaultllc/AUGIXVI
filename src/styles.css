@@ -10630,6 +10630,9 @@
 .window-study__chip--proven { color: var(--avatar-hud-accent, #d4af37); }
 .window-study__chip--theory { color: #aebdd4; }
 .window-study__chip--held { color: #c9a94e; }
+.window-study__chip--traditional { color: #9fc48f; }
+.window-study__chip--reported { color: #d49a6a; }
+.window-study__chip--not-settled { color: #b08fd4; }
 .window-study__note { margin: 0.4rem 0 0; font-size: 0.9rem; opacity: 0.9; }
 .window-study__questions { list-style: none; margin: 0.4rem 0 0; padding: 0; }
 .window-study__question { margin-top: 0.9rem; border-top: 1px solid var(--avatar-hud-line, #d8cdb4); padding-top: 0.7rem; }
@@ -13020,6 +13023,33 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .king-emblem-animated { animation: none; }
+}
+
+/* ============================================================
+   THE LIVING EMBLEM (owner order, voice call 2026-12-14
+   ~12:03 CST): at the deck's centre the raster stands down
+   and the LAYERED build stands in its place — the same
+   mark, drawn in layers (KingEmblem.tsx) on a transparent
+   ground, so the rain of the frame shows through it and no
+   white ground stands anywhere. Its measure is CONTAINED:
+   a medallion inside its window, never the 68%-of-screen
+   square his inspection measured — capped at 34% of the
+   viewport's height (and, in the deck's frame, at 58% of
+   the frame's own height — office-command-deck.css), square
+   in its ring. The
+   motion is driven from the component (the wings at their
+   shoulder pivots, the glow on the measured voice level);
+   this dress carries only the measure and the stilling.
+   ============================================================ */
+.king-emblem-living {
+  width: min(320px, 34dvh);
+  height: min(320px, 34dvh);
+  flex: none;
+}
+.king-emblem-living svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* ============================================================

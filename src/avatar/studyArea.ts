@@ -27,6 +27,16 @@
  * what the ground files did not cover stands out of this
  * area, named in the pass report.
  *
+ * THE 2026-12-14 REPORTS (owner orders 12:59 and 13:03
+ * CST): three further research reports stand in this area
+ * as their own data files on this same pattern — the
+ * field guide (fieldGuide.ts), the deep-origins record
+ * (deepOrigins.ts), and the visitor-sensitivities guide
+ * (visitorGuide.ts) — each entry labeled and sourced
+ * exactly as its report carries it. To refresh any of
+ * that material, edit the entry data in its own file;
+ * this module only seats the subjects on the rail.
+ *
  * Pure data — unit-testable, no DOM. The tests that check
  * a reader stand in studyTests.ts, built FROM these
  * entries' proven content only.
@@ -36,9 +46,19 @@
  * The labels, exactly as the ground holds them: PROVEN stands as fact;
  * THEORY is not proven and is never dressed as fact; HELD is the symbol
  * register's own middle standing — held on our record, stated as such
- * wherever the register weighs a symbol that way.
+ * wherever the register weighs a symbol that way. TRADITIONAL KNOWLEDGE
+ * is what the tradition itself holds, recorded as such, never merged
+ * with the scholarly record. REPORTED and NOT SETTLED are the visitor
+ * guide's own label system, carried exactly as its report carries them:
+ * reporting, not adjudication — and a record that does not decide.
  */
-export type StudyStanding = "proven" | "theory" | "held";
+export type StudyStanding =
+  | "proven"
+  | "theory"
+  | "held"
+  | "traditional"
+  | "reported"
+  | "not-settled";
 
 export interface StudyEntry {
   heading: string;
@@ -64,7 +84,16 @@ export const STUDY_AREA_SOURCE =
   "The Truth Library peoples set (70 proven entries, 16 theory items, held " +
   "separate), the verified register of the true symbols, and the relics " +
   "record of 2026-12-14 — read from the library on disk. Proven stands as " +
-  "fact; theory stands labeled theory, never dressed as fact.";
+  "fact; theory stands labeled theory, never dressed as fact. Beside them, " +
+  "the three research reports of 2026-12-14 stand as their own subjects on " +
+  "the same pattern: the field guide (sayings, the land, places to see), " +
+  "the deep-origins record, and the visitor-sensitivities guide — each " +
+  "carrying its own labels and named sources exactly as its report " +
+  "carries them. Beside the defense register stands the defense-history " +
+  "record of 2026-12-14 — forty-four numbered incidents, 2005–2026, with " +
+  "their attribution labels carried exactly (proven, attributed, " +
+  "contested), the cross-reference tables, and the twelve lessons — so " +
+  "past incidents can be cross-referenced against future ones.";
 
 function proven(
   heading: string,
@@ -1178,6 +1207,21 @@ const DRESS_AND_ADORNMENT: StudySubject = {
 /* THE AREA                                                            */
 /* ------------------------------------------------------------------ */
 
+import {
+  HOW_THEY_SPEAK,
+  THE_LAND_AND_ITS_CREATURES,
+  PLACES_TO_SEE,
+} from "./fieldGuide";
+import {
+  DEEP_ORIGINS_MOROCCO,
+  DEEP_WEST_AFRICAN_RECORD,
+  IRON_FARMING_AND_IGBO_UKWU,
+  THE_BANTU_QUESTION,
+  THE_ERI_TRADITION,
+} from "./deepOrigins";
+import { VISITOR_GUIDE } from "./visitorGuide";
+import { DEFENSE_HISTORY } from "./cyberHistory";
+
 export const STUDY_SUBJECTS: readonly StudySubject[] = [
   ODINANI,
   IGBO_LANGUAGE,
@@ -1194,6 +1238,16 @@ export const STUDY_SUBJECTS: readonly StudySubject[] = [
   HOODOO,
   RELICS,
   CUSTOMS_NOTES,
+  HOW_THEY_SPEAK,
+  THE_LAND_AND_ITS_CREATURES,
+  PLACES_TO_SEE,
+  DEEP_ORIGINS_MOROCCO,
+  DEEP_WEST_AFRICAN_RECORD,
+  IRON_FARMING_AND_IGBO_UKWU,
+  THE_BANTU_QUESTION,
+  THE_ERI_TRADITION,
+  VISITOR_GUIDE,
+  DEFENSE_HISTORY,
 ];
 
 export function studySubject(id: string): StudySubject | undefined {
@@ -1203,21 +1257,34 @@ export function studySubject(id: string): StudySubject | undefined {
 /** The area's counts, held by the data test against the ground:
  *  the peoples set stands at 70 proven + 16 theory across its ten
  *  content files; the alphabet, symbols, relics, and customs
- *  subjects stand on their own named ground beside it. */
+ *  subjects stand on their own named ground beside it, and the
+ *  2026-12-14 report subjects carry their own standings —
+ *  traditional knowledge, and the visitor guide's reported and
+ *  not-settled — counted on their own lines, never folded into
+ *  held. */
 export function studyCounts(): {
   subjects: number;
   proven: number;
   theory: number;
   held: number;
+  traditional: number;
+  reported: number;
+  notSettled: number;
 } {
   let provenCount = 0;
   let theoryCount = 0;
   let heldCount = 0;
+  let traditionalCount = 0;
+  let reportedCount = 0;
+  let notSettledCount = 0;
   for (const subject of STUDY_SUBJECTS) {
     for (const entry of subject.entries) {
       if (entry.standing === "proven") provenCount += 1;
       else if (entry.standing === "theory") theoryCount += 1;
-      else heldCount += 1;
+      else if (entry.standing === "held") heldCount += 1;
+      else if (entry.standing === "traditional") traditionalCount += 1;
+      else if (entry.standing === "reported") reportedCount += 1;
+      else notSettledCount += 1;
     }
   }
   return {
@@ -1225,5 +1292,8 @@ export function studyCounts(): {
     proven: provenCount,
     theory: theoryCount,
     held: heldCount,
+    traditional: traditionalCount,
+    reported: reportedCount,
+    notSettled: notSettledCount,
   };
 }

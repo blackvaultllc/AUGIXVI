@@ -30,21 +30,18 @@ const phoneBrainSource = readFileSync(
 describe("the seat directive — Osiris speaks from his seat", () => {
   it("names him, his office, and his address of the owner", () => {
     const directive = seatSpeakerDirective();
-    expect(directive).toContain("You are speaking as Osiris");
-    expect(directive).toContain("keeper and judge of what has passed");
+    expect(directive).toContain("You are speaking as King Zero");
+    expect(directive).toContain("the personal assistant, the core of this house");
     expect(directive).toContain('"I hear you, Zero."');
     expect(directive).toContain("never as Captain");
     expect(SEAT_SPEAKER_NAME).toBe("Osiris");
   });
 
-  it("bans self-naming as Ma'at or Anubis from his seat", () => {
+  it("bans self-naming as another figure from his seat", () => {
     const directive = seatSpeakerDirective();
-    expect(directive).toContain("You are NOT Ma'at and NOT Anubis");
-    expect(directive).toContain('"I am Ma\'at"');
-    expect(directive).toContain("never name yourself with their names");
-    expect(directive).toContain(
-      "Ma'at stands above this house as truth, balance, and order",
-    );
+    expect(directive).toContain("You are not Agamoss, and from this seat you never name yourself with another's name");
+    expect(directive).toContain("truth is the standard every word is weighed against");
+    expect(directive).toContain("ofo na ogu, truth and");
   });
 
   it("the stage selects the seat directive when no god is explicitly addressed", () => {

@@ -204,14 +204,20 @@ describe("the banned words and the unseated name are out of presentation", () =>
 });
 
 describe("containment and consolidation — the dress holds the gates", () => {
-  it("panel headings wrap inside their box; the band's panels take their own height", () => {
+  it("panel headings wrap inside their box; the band stands as a pinned column", () => {
     const css = read("src/avatar/office-command-deck.css");
     expect(css).toContain("flex-wrap: wrap;\n  min-width: 0;\n}\n.office-deck__heading-right");
-    expect(css).toContain("align-items: start;\n    width: 100%;");
-    // the dock clears the command bar on the desktop deck
-    expect(css).toContain(".office-deck__dock {\n    bottom: 92px;");
-    // the stage's fixed furniture is contained in the seat frame
-    expect(css).toContain(".office-deck-page.avatar-stage .stage-top-bar");
+    // the instruments band stands as a right-hand column
+    // beside the grid (the fixed console, 2026-12-14 ~12:03)
+    expect(css).toContain(".office-deck__instruments {\n    display: flex;\n    flex-direction: column;");
+    // the dock stands in the page's own flow on the desktop
+    // deck — over nothing, covering no roster row
+    expect(css).toContain(".office-deck__dock {\n    position: static;");
+    // the stage's fixed furniture is contained in the seat
+    // frame — under selectors that name the frame's real
+    // place in the page (page, then stage, then furniture)
+    expect(css).toContain(".office-deck-page .avatar-stage .stage-top-bar");
+    expect(css).toContain(".office-deck-page .avatar-stage .voice-cluster");
     // roster rows wrap — no truncated names
     expect(css).toContain(".office-deck__god-main {\n  overflow-wrap: break-word;");
   });

@@ -135,12 +135,12 @@ describe("phone brain runtime (WebLLM faked at the boundary)", () => {
     // The compact prompt holds, and the speaker directive rides it:
     // the small brain speaks as the addressed presence, by name.
     expect(request?.messages[0]?.content).toContain(PHONE_BRAIN_SYSTEM);
-    expect(request?.messages[0]?.content).toContain("You are speaking as Osiris");
+    expect(request?.messages[0]?.content).toContain("You are speaking as The Seat");
     // The capability brief rides every message (owner defect
     // 2026-11-23) — ahead of the directive, which stays last.
     expect(request?.messages[0]?.content).toContain("WHAT YOU CAN ACCESS AND DO");
     expect(request?.messages[0]?.content.indexOf("WHAT YOU CAN ACCESS AND DO")).toBeLessThan(
-      request?.messages[0]?.content.indexOf("You are speaking as Osiris") ?? -1,
+      request?.messages[0]?.content.indexOf("You are speaking as The Seat") ?? -1,
     );
     // Without an addressee: system + the short brief + the SEAT
     // directive (restored 2026-12-09 ~21:15 CST) — the

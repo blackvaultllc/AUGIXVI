@@ -214,7 +214,7 @@ import { OsirisSeatMedallion, type OsirisSeatBarControls } from "./OsirisSeatMed
 // 2026-12-01 ~07:47 EST): the "Change wallpaper" option is
 // removed from Augie entirely. The component stands in the
 // codebase unrendered; no surface anywhere opens it.
-import { closeWithBlessing } from "./etiquette";
+import { closeWithAssent } from "./etiquette";
 import {
   applyNotificationInstruction,
   describeNotificationInstruction,
@@ -2430,9 +2430,9 @@ export function AvatarStage({
   const dismissHelper = useCallback(() => {
     const god = helperGodRef.current;
     if (!god) return;
-    const name = god === "montu" ? MONTU_BINDING.name : "Osiris";
+    const name = god === "montu" ? MONTU_BINDING.name : "King Zero";
     setHelperBowing(true);
-    say(closeWithBlessing(helperLeaveLine(name)));
+    say(closeWithAssent(helperLeaveLine(name)));
     if (helperBowTimerRef.current !== null) window.clearTimeout(helperBowTimerRef.current);
     helperBowTimerRef.current = window.setTimeout(() => {
       helperBowTimerRef.current = null;
@@ -3468,7 +3468,7 @@ export function AvatarStage({
       // the address falls back to the resident commander.
       if (addresseeRef.current === god) applyAddressee(DEFAULT_ADDRESSEE);
       setBowingGod(god);
-      say(closeWithBlessing(`As you command, Captain — ${name} bows and returns to his work`));
+      say(closeWithAssent(`As you command, Captain — ${name} bows and returns to his work`));
       if (bowTimerRef.current !== null) window.clearTimeout(bowTimerRef.current);
       bowTimerRef.current = window.setTimeout(() => {
         bowTimerRef.current = null;
@@ -4073,7 +4073,7 @@ export function AvatarStage({
       if (room === "listening") {
         setListeningOpen(true);
         say(
-          "Listening Mode is open — arm it there and I record silently on this machine until you say Osiris. The indicator stays visible the whole time.",
+          "Listening Mode is open — arm it there and I record silently on this machine until you say King Zero. The indicator stays visible the whole time.",
         );
         return;
       }
@@ -4107,7 +4107,7 @@ export function AvatarStage({
       if (isTransformBackRequest(commandText)) {
         if (rendRef.current?.transformBack()) {
           setResponseSource("transform");
-          say("Landing. Reassembling as Osiris.");
+          say("Landing. Reassembling as King Zero.");
         } else {
           say("I am already myself.");
         }
@@ -7756,7 +7756,17 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
               onMenuControls={(controls) => {
                 osirisMenuControlsRef.current = controls;
               }}
-              centerEmblem={deckLanding}
+              // THE FIGURE STANDS CENTER (owner order
+              // 2026-12-14 13:17 CST): on the deck landing
+              // as on the stage, the seat's center is the
+              // living figure himself — King Zero, the
+              // personal assistant — never the emblem. The
+              // layered living emblem stands in the deck's
+              // top-left corner (OfficeCommandDeck's brand
+              // mark). centerEmblem therefore stands false
+              // here; the medallion's emblem branch remains
+              // for any surface that still asks for it.
+              centerEmblem={false}
               toolsOpen={osirisToolsOpen}
               onToolsOpenChange={setOsirisToolsOpen}
               menuTools={
@@ -7777,7 +7787,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           answers stand under his seat — small, gold, his.
           The same answers ride the command line (yes / no). */}
       {!clearScreen && worldScreen === "live" && presentOffer && (
-        <div className="present-offer" role="group" aria-label="Osiris's offer">
+        <div className="present-offer" role="group" aria-label="King Zero's offer">
           <span className="present-offer__line">Sir, I can pull up the window now.</span>
           <button type="button" className="present-offer__yes" onClick={() => answerPresentOffer(true)}>
             Pull it up

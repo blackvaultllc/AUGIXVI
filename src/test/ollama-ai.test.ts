@@ -113,7 +113,7 @@ describe("Ollama AI speech notifications", () => {
     // names Osiris as the seat's speaker again — the seat is his
     // by default, as it was before Ma'at's tenure.
     expect(request.messages[0]?.content).toContain("You are the intelligence of Augie");
-    expect(request.messages[0]?.content).toContain("Osiris at his seat, by default");
+    expect(request.messages[0]?.content).toContain("King Zero at his seat, by default");
     expect(request.messages[0]?.content).toContain("Domenick Arlon Hall");
     expect(request.messages[0]?.content).toContain("Yes, operator.");
     expect(request.messages[0]?.content).toContain("at most 2 short sentences");

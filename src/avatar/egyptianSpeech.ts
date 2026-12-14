@@ -29,9 +29,18 @@
  *    in a row, with quiet stretches between — a line opens
  *    with a phrase from the bank and its meaning, in the
  *    voice and in the caption alike (both read the same
- *    string). A greeting at a conversation's open may
- *    carry a phrase a little more often; still not always.
- *    The line sets themselves are never rewritten.
+ *    string). The line sets themselves are never rewritten.
+ *
+ *    THE GREETING STANDS OUTSIDE THE GATE (owner order,
+ *    voice call 2026-12-14 ~12:34 CST, superseding the
+ *    greeting dressing of the 2026-11-29 standing): the
+ *    greeting, the assent, and the seat's spoken closings
+ *    speak his people's language — the greeting is spoken
+ *    exactly as it is composed, never dressed with an
+ *    Egyptian phrase. The gate's occasional dressing of
+ *    ordinary lines mid-conversation stands as his
+ *    2026-11-29 order left it: the old tongue, now and
+ *    then, with its meaning — his learning, at his word.
  *
  * ACCURACY LAW: only attested stock — no invented words,
  * no made-up grammar. Constructions stay simple and
@@ -128,7 +137,10 @@ export type EgyptianGateOptions = {
   random?: () => number;
   /** Chance an eligible plain line carries a phrase. */
   chance?: number;
-  /** Chance a conversation-open greeting carries a phrase. */
+  /** Chance a conversation-open greeting carries a phrase.
+   *  RETAINED IN THE RECORD ONLY: since the owner's order
+   *  of 2026-12-14 ~12:34 CST a greeting is never dressed,
+   *  so this chance is no longer applied. */
   greetingChance?: number;
   /** Plain lines that pass before the first phrase can land. */
   warmUp?: number;
@@ -148,58 +160,26 @@ export type EgyptianGate = {
    * Pass one spoken line through the gate. Most lines are
    * returned exactly as they came; occasionally the line
    * opens with an Egyptian phrase and its meaning. Mark a
-   * conversation-open greeting with `greeting: true` — it
-   * may carry a phrase a little more often, never always,
-   * and never right after a line that just carried one.
+   * conversation-open greeting with `greeting: true` — a
+   * greeting is NEVER dressed (owner order 2026-12-14
+   * ~12:34 CST): it is returned exactly as it was composed.
    */
   dress(line: string, opts?: { greeting?: boolean }): string;
 };
 
 export function createEgyptianGate(options: EgyptianGateOptions = {}): EgyptianGate {
-  const random = options.random ?? Math.random;
-  const chance = options.chance ?? EGYPTIAN_GATE_DEFAULTS.chance;
-  const greetingChance = options.greetingChance ?? EGYPTIAN_GATE_DEFAULTS.greetingChance;
-  const warmUp = options.warmUp ?? EGYPTIAN_GATE_DEFAULTS.warmUp;
-  const cooldown = options.cooldown ?? EGYPTIAN_GATE_DEFAULTS.cooldown;
-  // Plain lines spoken since the last dressed line, whether
-  // the last line dressed, and the last phrase used (the
-  // rotation never serves the same phrase twice running).
-  let sinceFire = 0;
-  let lastWasFire = false;
-  let fires = 0;
-  let lastPhrase = -1;
-
+  // THE GATE STANDS CLOSED (owner order 2026-12-14 13:34
+  // CST — the exhaustive sweep: "Nothing Egyptian, only
+  // Nigerian"): no spoken line is dressed with an Egyptian
+  // phrase anymore — not greetings (the 12:34 order) and
+  // not ordinary lines (this order, superseding the
+  // occasional-dressing standing of 2026-11-29). The gate
+  // passes every line through exactly as composed. The
+  // phrase bank and the gate's machinery stand in the
+  // record, unapplied; the options are accepted and unused.
+  void options;
   return {
-    dress(line, opts) {
-      const trimmed = line.trim();
-      if (!trimmed) return line;
-      // A line already opening with a bank phrase is left
-      // exactly as it stands — never dressed twice.
-      if (EGYPTIAN_ROTATION.some((entry) => trimmed.startsWith(`${entry.spoken}.`))) {
-        sinceFire += 1;
-        lastWasFire = false;
-        return line;
-      }
-      const greeting = opts?.greeting === true;
-      // Eligibility: never twice in a row. A plain line must
-      // first warm up (the conversation settles before the
-      // first phrase lands — "it can happen later on"), and
-      // after a phrase lands, a quiet stretch must pass. A
-      // greeting at the open is eligible from the first
-      // line, at its own higher — still modest — chance.
-      const threshold = fires === 0 ? warmUp : cooldown;
-      const eligible = !lastWasFire && (greeting || sinceFire >= threshold);
-      if (eligible && random() < (greeting ? greetingChance : chance)) {
-        let pick = Math.floor(random() * EGYPTIAN_ROTATION.length);
-        if (pick === lastPhrase) pick = (pick + 1) % EGYPTIAN_ROTATION.length;
-        lastPhrase = pick;
-        fires += 1;
-        sinceFire = 0;
-        lastWasFire = true;
-        return withEgyptian(EGYPTIAN_ROTATION[pick]!, line);
-      }
-      sinceFire += 1;
-      lastWasFire = false;
+    dress(line) {
       return line;
     },
   };

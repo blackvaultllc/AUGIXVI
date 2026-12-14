@@ -40,12 +40,12 @@ describe("the message tools inside Osiris's menu", () => {
     expect(screen.getByRole("button", { name: "Attach a picture or file" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add an emoji" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start voice input" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send the message to Osiris" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send the message to King Zero" })).toBeInTheDocument();
   });
 
   it("the sparkle sends through the bar's controls", () => {
     const { props } = renderRail();
-    fireEvent.click(screen.getByRole("button", { name: "Send the message to Osiris" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the message to King Zero" }));
     expect(props.onSend).toHaveBeenCalledTimes(1);
   });
 
