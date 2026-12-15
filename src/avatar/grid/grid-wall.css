@@ -1,0 +1,208 @@
+/* GRID COMMAND WALL (Grid Phase 2) — one instrumented wall:
+   panels in a grid, real data, readable width. Black / gold / red
+   house dress; state chips carry the freshness law's colors. */
+.grid-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+  max-height: calc(100dvh - 120px);
+  color: #f5e7bd;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.85rem;
+}
+.grid-panel {
+  border: 1px solid rgb(255 217 77 / 35%);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 82%);
+  padding: 0.6rem 0.7rem;
+  min-width: 0;
+}
+.grid-panel--wide {
+  grid-column: 1 / -1;
+}
+.grid-panel h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: #f3d27a;
+}
+.grid-panel h4 {
+  margin: 0.6rem 0 0.3rem;
+  font-size: 0.85rem;
+  color: #f3d27a;
+}
+.grid-note {
+  color: #d8c690;
+  line-height: 1.45;
+}
+.grid-dim {
+  color: #a8975f;
+}
+.grid-chip {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border: 1px solid currentColor;
+}
+.grid-chip--fresh {
+  color: #8fe388;
+}
+.grid-chip--degraded {
+  color: #ffd74d;
+}
+.grid-chip--stale {
+  color: #ffb74d;
+}
+.grid-chip--dead {
+  color: #ff5252;
+}
+.grid-sources,
+.grid-agents,
+.grid-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.grid-sources li,
+.grid-agents li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: baseline;
+}
+.grid-source-name {
+  font-weight: 700;
+}
+.grid-source-words,
+.grid-agent-cadence {
+  color: #a8975f;
+}
+.grid-agent-mark {
+  color: #ff5252;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+.grid-agent-dept {
+  color: #f3d27a;
+}
+.grid-agent-runs {
+  flex-basis: 100%;
+  color: #d8c690;
+  line-height: 1.4;
+}
+.grid-suspect {
+  color: #ff5252;
+  font-weight: 700;
+}
+.grid-cam {
+  border-top: 1px solid rgb(255 217 77 / 20%);
+  padding: 0.5rem 0;
+}
+.grid-cam-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.grid-cam-meta {
+  color: #a8975f;
+  font-size: 0.78rem;
+}
+.grid-cam-snap {
+  display: block;
+  max-width: 100%;
+  margin: 0.4rem 0;
+  border: 1px solid rgb(255 217 77 / 35%);
+  border-radius: 0.4rem;
+}
+.grid-cam-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+.grid-ptz {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+.grid-wall button {
+  background: rgb(0 0 0 / 90%);
+  color: #f3d27a;
+  border: 1px solid rgb(255 217 77 / 55%);
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.grid-wall button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.grid-unavailable {
+  color: #ffb74d;
+  font-size: 0.8rem;
+}
+.grid-blockrow {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+.grid-blockrow input {
+  flex: 1;
+  min-width: 180px;
+  background: rgb(0 0 0 / 90%);
+  border: 1px solid rgb(255 217 77 / 40%);
+  border-radius: 0.35rem;
+  color: #f5e7bd;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.grid-stat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-top: 1px solid rgb(255 217 77 / 15%);
+  padding: 0.3rem 0;
+}
+.grid-incident {
+  border-top: 1px solid rgb(255 217 77 / 20%);
+  padding: 0.4rem 0;
+}
+.grid-incident-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+}
+.grid-evidence {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: rgb(0 0 0 / 90%);
+  border: 1px solid rgb(255 217 77 / 25%);
+  border-radius: 0.4rem;
+  padding: 0.5rem;
+  font-size: 0.72rem;
+}
+@media (max-width: 640px) {
+  .grid-wall {
+    grid-template-columns: 1fr;
+    max-height: calc(100dvh - 90px);
+  }
+}

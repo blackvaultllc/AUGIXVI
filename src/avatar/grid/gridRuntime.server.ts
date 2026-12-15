@@ -27,6 +27,15 @@ import { FEED_URLS, parseNhc, parseNwsAlerts, parseSwpcAlerts, parseSwpcKp, pars
 import { correlateEvents } from "./correlate";
 import { alertAllowed, dueEscalations, makeAlert, type AlertRow } from "./alerts";
 import { getGridStore, readProducerFile, entityHash, type GridStore } from "./gridStore.server";
+import { agentNameForEvent } from "./agents";
+
+/** Every chained event the watch writes carries the NAME of the registered agent that acted. */
+function emit(store: GridStore, draft: Parameters<GridStore["appendEvent"]>[0]): Promise<import("./eventChain").GridEvent> {
+  return store.appendEvent({
+    ...draft,
+    payload: { agent: agentNameForEvent(draft.type, draft.sourceId), ...draft.payload },
+  });
+}
 import { readServerEnv } from "../coreBridge.server";
 
 const TICK_MS = 30_000;
@@ -96,7 +105,7 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
       const scored = scoreBleSighting(d, allow);
       if (scored.suspect && nowMs - (lastSuspectEvent.get(d.addrHash) ?? 0) > SUSPECT_EVENT_GAP_MS) {
         lastSuspectEvent.set(d.addrHash, nowMs);
-        await store.appendEvent({
+        await emit(store, {
           ts: new Date(nowMs).toISOString(),
           sourceId: "ble-1",
           type: "ble.suspect",
@@ -122,7 +131,7 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
       return f;
     });
     for (const d of fresh) {
-      await store.appendEvent({
+      await emit(store, {
         ts: new Date(net.atMs).toISOString(),
         sourceId: "net-1",
         type: "net.new_device",
@@ -134,7 +143,7 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
     }
     const rogue = rogueDhcpServers(net.dhcpServers, net.gateway);
     if (rogue.length) {
-      await store.appendEvent({
+      await emit(store, {
         ts: new Date(net.atMs).toISOString(),
         sourceId: "net-1",
         type: "net.rogue_dhcp",
@@ -163,7 +172,7 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
         ownBssids: new Set(wifi.window.ownBssids),
       };
       for (const f of wifiRules(win)) {
-        await store.appendEvent({
+        await emit(store, {
           ts: new Date(wifi.atMs).toISOString(),
           sourceId: "wifi-mon",
           type: f.type,
@@ -354,7 +363,7 @@ export async function bootGridWatch(): Promise<void> {
       );
     }
   });
-  await store.appendEvent({
+  await emit(store, {
     ts: new Date().toISOString(),
     sourceId: "grid-core",
     type: "agent.watch_boot",
@@ -383,7 +392,7 @@ export async function noteCanaryPresentation(presented: string): Promise<string 
     return c;
   });
   if (hit) {
-    await store.appendEvent({
+    await emit(store, {
       ts: new Date().toISOString(),
       sourceId: "grid-core",
       type: "canary.touch",
@@ -403,7 +412,7 @@ export async function auditAgentEvent(type: string, payload: Record<string, unkn
   try {
     const store = await getGridStore();
     if (!store) return;
-    await store.appendEvent({
+    await emit(store, {
       ts: new Date().toISOString(),
       sourceId: "agent",
       type,

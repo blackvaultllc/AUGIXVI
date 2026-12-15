@@ -122,3 +122,68 @@ export async function handleCoreBridgeOllama(
     return json({ error: "home Ollama unreachable" }, 502);
   }
 }
+
+/**
+ * POST /api/core-bridge/grid — the home core's grid record, for
+ * the verified operator only (Grid Phase 2). Same three locks as
+ * every bridge door. The operations are the grid server functions
+ * themselves, called the way the house calls server functions from
+ * server code; on this machine the local store answers, so no
+ * relay recursion is possible.
+ */
+export async function handleCoreBridgeGrid(request: Request): Promise<Response> {
+  const gate = bridgeGate(request);
+  if (gate) return gate;
+  const body = (await readBody(request)) as {
+    accessToken?: unknown;
+    fn?: unknown;
+    payload?: Record<string, unknown>;
+  } | null;
+  const accessToken = body ? readAccessToken(body) : null;
+  if (!accessToken || !body || typeof body.fn !== "string") {
+    return json({ error: "invalid bridge grid request" }, 400);
+  }
+  if (!(await authorize(accessToken))) {
+    return json({ authorized: false, available: false });
+  }
+  const grid = await import("./grid/grid.server");
+  const payload = (body.payload ?? {}) as Record<string, unknown>;
+  switch (body.fn) {
+    case "view":
+      return json(await grid.getGridWall({ data: { accessToken } }));
+    case "ackAlert":
+      return json(await grid.ackGridAlert({ data: { accessToken, id: payload["id"] as number } }));
+    case "updateIncident":
+      return json(
+        await grid.updateGridIncident({
+          data: {
+            accessToken,
+            id: payload["id"] as string,
+            notes: payload["notes"] as string | undefined,
+            falsePositive: payload["falsePositive"] as boolean | undefined,
+          },
+        }),
+      );
+    case "exportEvidence":
+      return json(await grid.exportGridEvidence({ data: { accessToken, id: payload["id"] as string } }));
+    case "issueApproval":
+      return json(await grid.issueGridApproval({ data: { accessToken, action: payload["action"] as string } }));
+    case "runAction":
+      return json(
+        await grid.runGridAction({
+          data: {
+            accessToken,
+            action: payload["action"] as string,
+            target: payload["target"] as string,
+            token: payload["token"] as never,
+          },
+        }),
+      );
+    case "setKillSwitch":
+      return json(
+        await grid.setGridKillSwitch({ data: { accessToken, engaged: payload["engaged"] as boolean } }),
+      );
+    default:
+      return json({ error: "unknown grid operation" }, 400);
+  }
+}

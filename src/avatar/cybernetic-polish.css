@@ -182,6 +182,8 @@
 /* ---- §CP2 — HIS BAR: the typing line's frame defined to
    match the standing surfaces (96%/65% → 97%/80%). ---- */
 .avatar-stage .osiris-medallion__bar {
-  background: rgb(0 0 0 / 97%);
-  border-color: rgb(255 217 77 / 80%);
+  /* Superseded by the transparent-desk order (2026-12-14
+     ~21:43 EST): the band carries no surface at all. */
+  background: transparent;
+  border-color: transparent;
 }

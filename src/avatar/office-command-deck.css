@@ -3200,3 +3200,40 @@ button.office-deck__bar-row--door.is-picked {
     overflow: hidden;
   }
 }
+
+/* ============================================================
+   GRID PASS — THE DESK STAYS TRANSPARENT + THE SEAT YIELDS TO
+   THE COMMAND WALL (owner orders 2026-12-14 ~21:43 EST and the
+   Grid Phase 2 seat-yield order): this sheet loads last, so the
+   transparent desk is asserted here over every earlier dress —
+   the talk band renders no opaque table surface on any deck
+   form; the rain shows through it, and the controls keep their
+   own small backings. While the Grid Command Wall stands open,
+   the seat shrinks to the 96px corner token (the maximized
+   rule's geometry) so the wall's content takes the stage.
+   ============================================================ */
+.office-deck-page .avatar-stage .osiris-medallion__bar,
+.avatar-stage .osiris-medallion__bar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+@media (min-width: 641px) {
+  .office-deck-page:has(.floating-window[aria-label="Grid Command Wall"])
+    .avatar-stage
+    .stage-osiris-center {
+    left: 12px;
+    top: auto;
+    bottom: 12px;
+    transform: none;
+    z-index: 95;
+  }
+  .office-deck-page:has(.floating-window[aria-label="Grid Command Wall"])
+    .avatar-stage
+    .stage-osiris-center
+    .osiris-medallion
+    .augie-presence {
+    width: 96px;
+    height: 96px;
+  }
+}

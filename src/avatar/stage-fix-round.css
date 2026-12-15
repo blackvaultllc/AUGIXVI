@@ -1448,9 +1448,14 @@
   width: min(20rem, calc(100vw - 2rem));
   padding: 0.4rem 0.5rem;
   border-radius: 0.45rem;
-  border: 1px solid rgb(255 217 77 / 65%);
-  background: rgb(0 0 0 / 96%);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 55%);
+  /* THE DESK IS TRANSPARENT (owner order 2026-12-14 ~21:43 EST):
+     no table surface under the talk controls — the matrix rain
+     shows through the seat's lower frame, "like when he is on
+     the keyboard there is no table." The controls keep their
+     own small backings below; the band itself renders nothing. */
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 .avatar-stage .osiris-medallion__bar-form {
   display: flex;

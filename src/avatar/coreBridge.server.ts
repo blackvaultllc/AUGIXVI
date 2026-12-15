@@ -153,3 +153,20 @@ export async function relayAppendCoreRecords(
   const p = payload as { authorized?: unknown; available?: unknown; written?: unknown };
   return p.authorized === true && p.available === true && p.written === true;
 }
+
+/**
+ * GRID RELAY (Grid Phase 2): the grid record lives on the home
+ * core; the operator's deck on the Worker reaches it through this
+ * same double-locked road (bridge token + verified operator
+ * token, both checked on the HOME side by
+ * /api/core-bridge/grid). fn names the grid operation; payload is
+ * its argument object. Null: no bridge, no answer, refused.
+ */
+export async function relayGrid(
+  accessToken: string,
+  fn: string,
+  payload: Record<string, unknown>,
+  fetchFn: typeof fetch = fetch,
+): Promise<unknown | null> {
+  return relayPost("/api/core-bridge/grid", { accessToken, fn, payload }, fetchFn);
+}

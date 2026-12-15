@@ -408,12 +408,18 @@
  * its rays out. Scoped to the seat medallion: the panel
  * and gate faces keep their standing form.
    ============================================================ */
+/* THE GOLD CIRCLE IS GONE (owner order 2026-12-14 ~21:43 EST,
+   from his screenshot of the live deck): the ring that framed
+   the seat — the border, the round clip and the gold glow of
+   the circular-perspective dress above — is REMOVED. The
+   figure stands on the matrix without the ring: no border, no
+   round clip, no gold halo. The soft dark lift stays (it is a
+   shadow, not a ring). This supersedes the circular
+   perspective's ring while keeping its transparent ground. */
 .avatar-stage .stage-osiris-center .osiris-seat-medallion .augie-presence {
-  border: 2px solid oklch(0.78 0.14 82 / 70%);
-  border-radius: 50%;
-  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
   background: transparent;
-  box-shadow:
-    0 1.2rem 3.5rem oklch(0.03 0.01 60 / 65%),
-    0 0 3.5rem oklch(0.78 0.14 82 / 22%);
+  box-shadow: 0 1.2rem 3.5rem oklch(0.03 0.01 60 / 65%);
 }

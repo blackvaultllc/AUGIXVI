@@ -401,3 +401,35 @@ describe("sensor-text law", () => {
     expect(wrapSensorData([{ label: "a", value: "  " }])).toBe("");
   });
 });
+
+import { AUTONOMOUS_AGENTS, agentLiveState, agentNameForEvent } from "@/avatar/grid/agents";
+
+describe("autonomous agent registry", () => {
+  it("every self-running leg is named, departmented, marked AI AGENT, and answers for a source", () => {
+    expect(AUTONOMOUS_AGENTS.length).toBeGreaterThanOrEqual(11);
+    for (const a of AUTONOMOUS_AGENTS) {
+      expect(a.name.length).toBeGreaterThan(0);
+      expect(a.mark).toBe("AI AGENT");
+      expect(a.departmentLabel.length).toBeGreaterThan(0);
+      expect(a.sourceIds.length).toBeGreaterThan(0);
+      expect(a.runs.length).toBeGreaterThan(10);
+    }
+    const names = AUTONOMOUS_AGENTS.map((a) => a.name).join(" ");
+    expect(names).not.toMatch(/wolf|demon/i);
+    expect(names).toContain("Agamoss");
+  });
+  it("audit keying names the agent that acted", () => {
+    expect(agentNameForEvent("ble.suspect", "ble-1")).toBe("Nche");
+    expect(agentNameForEvent("wifi.evil_twin", "wifi-mon")).toBe("Nche Ikuku");
+    expect(agentNameForEvent("net.new_device", "net-1")).toBe("Nche Ụlọ");
+    expect(agentNameForEvent("cam.tamper", "sector-watch")).toBe("Agamoss");
+    expect(agentNameForEvent("agent.brain_call", "agent")).toBe("K30");
+  });
+  it("roster state follows the freshness law; the WiFi leg waits honestly", () => {
+    const nche = AUTONOMOUS_AGENTS.find((a) => a.id === "nche-ble")!;
+    expect(agentLiveState(nche, new Map([["ble-1", "fresh"]])).state).toBe("running");
+    expect(agentLiveState(nche, new Map([["ble-1", "dead"]])).state).toBe("dead");
+    const ikuku = AUTONOMOUS_AGENTS.find((a) => a.id === "nche-ikuku-wifi")!;
+    expect(agentLiveState(ikuku, new Map([["wifi-mon", "dead"]])).state).toBe("waiting");
+  });
+});

@@ -24,6 +24,7 @@ import { evidenceExport, type Incident } from "./correlate";
 import { consumeApproval, issueApproval, APPROVAL_HONEST_WORDS, type ApprovalToken } from "./approvals";
 import { canaryView, type Canary } from "./canary";
 import { severityWords, type AlertRow } from "./alerts";
+import { AUTONOMOUS_AGENTS, agentLiveState, type AgentLiveState } from "./agents";
 import type { HouseDevice, InventoryEntry, KevEntry } from "./network";
 
 type TokenInput = { accessToken: string };
@@ -80,6 +81,7 @@ export interface GridWallView {
   blockedAddresses: Array<{ address: string; enrichment: string }>;
   silencedKeys: string[];
   approvalWords: string;
+  agents: Array<{ id: string; name: string; departmentLabel: string; mark: string; runs: string; cadenceWords: string; state: AgentLiveState; stateWords: string }>;
 }
 
 const UNAVAILABLE: GridWallView = {
@@ -106,6 +108,7 @@ const UNAVAILABLE: GridWallView = {
   blockedAddresses: [],
   silencedKeys: [],
   approvalWords: APPROVAL_HONEST_WORDS,
+  agents: [],
 };
 
 async function enrich(store: GridStore, address: string): Promise<string> {
@@ -207,6 +210,14 @@ async function buildView(store: GridStore): Promise<GridWallView> {
   for (const address of s.blockedAddresses.slice(0, 5)) {
     blockedAddresses.push({ address, enrichment: await enrich(store, address) });
   }
+  const verdictMap = new Map(sources.map((x) => [x.id, x.state as string]));
+  const agents = AUTONOMOUS_AGENTS.map((a) => {
+    const live = agentLiveState(a, verdictMap);
+    return {
+      id: a.id, name: a.name, departmentLabel: a.departmentLabel, mark: a.mark,
+      runs: a.runs, cadenceWords: a.cadenceWords, state: live.state, stateWords: live.words,
+    };
+  });
   const { readServerEnv } = await import("../coreBridge.server");
   const ntfy = readServerEnv("GRID_NTFY_URL");
   return {
@@ -262,7 +273,21 @@ async function buildView(store: GridStore): Promise<GridWallView> {
     blockedAddresses,
     silencedKeys: Object.keys(s.silencedUntil).filter((k) => (s.silencedUntil[k] ?? 0) > nowMs),
     approvalWords: APPROVAL_HONEST_WORDS,
+    agents,
   };
+}
+
+
+/** Relay fallback: on a surface with no local grid store (the Worker), the
+ * operation rides the core bridge to the home core, double-locked there. */
+async function relayOrNull<T>(accessToken: string, fn: string, payload: Record<string, unknown>): Promise<T | null> {
+  try {
+    const { relayGrid } = await import("../coreBridge.server");
+    const out = await relayGrid(accessToken, fn, payload);
+    return (out as T) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export const getGridWall = createServerFn({ method: "POST" })
@@ -273,7 +298,11 @@ export const getGridWall = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<GridWallView> => {
     if (!(await authorized(data.accessToken))) return { ...UNAVAILABLE, authorized: false };
     const store = await getGridStore();
-    if (!store) return UNAVAILABLE;
+    if (!store) {
+      const relayed = await relayOrNull<GridWallView>(data.accessToken, "view", {});
+      if (relayed && relayed.authorized && relayed.available) return relayed;
+      return UNAVAILABLE;
+    }
     return buildView(store);
   });
 
@@ -286,7 +315,7 @@ export const ackGridAlert = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     if (!(await authorized(data.accessToken))) return { ok: false };
     const store = await getGridStore();
-    if (!store) return { ok: false };
+    if (!store) return (await relayOrNull<{ ok: boolean }>(data.accessToken, "ackAlert", { id: data.id })) ?? { ok: false };
     await store.mutate((s) => {
       const row = s.alerts.find((a) => a.id === data.id);
       if (row) row.ackedMs = Date.now();
@@ -303,7 +332,15 @@ export const updateGridIncident = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     if (!(await authorized(data.accessToken))) return { ok: false };
     const store = await getGridStore();
-    if (!store) return { ok: false };
+    if (!store) {
+      return (
+        (await relayOrNull<{ ok: boolean }>(data.accessToken, "updateIncident", {
+          id: data.id,
+          notes: data.notes,
+          falsePositive: data.falsePositive,
+        })) ?? { ok: false }
+      );
+    }
     await store.mutate((s) => {
       const inc = s.incidents.find((i) => i.id === data.id);
       if (!inc) return;
@@ -325,7 +362,14 @@ export const exportGridEvidence = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean; text: string }> => {
     if (!(await authorized(data.accessToken))) return { ok: false, text: "" };
     const store = await getGridStore();
-    if (!store) return { ok: false, text: "" };
+    if (!store) {
+      return (
+        (await relayOrNull<{ ok: boolean; text: string }>(data.accessToken, "exportEvidence", { id: data.id })) ?? {
+          ok: false,
+          text: "",
+        }
+      );
+    }
     const inc = store.snapshot().incidents.find((i) => i.id === data.id);
     if (!inc) return { ok: false, text: "" };
     const events = await store.readEvents(5000);
@@ -341,7 +385,13 @@ export const issueGridApproval = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean; token: ApprovalToken | null }> => {
     if (!(await authorized(data.accessToken))) return { ok: false, token: null };
     const store = await getGridStore();
-    if (!store) return { ok: false, token: null };
+    if (!store) {
+      return (
+        (await relayOrNull<{ ok: boolean; token: ApprovalToken | null }>(data.accessToken, "issueApproval", {
+          action: data.action,
+        })) ?? { ok: false, token: null }
+      );
+    }
     const secret = await store.approvalSecret();
     const token = issueApproval(secret, data.action, Date.now(), store.newNonce(), hmacHex);
     return { ok: true, token };
@@ -359,7 +409,15 @@ export const runGridAction = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean; reason: string }> => {
     if (!(await authorized(data.accessToken))) return { ok: false, reason: "not authorized" };
     const store = await getGridStore();
-    if (!store) return { ok: false, reason: "grid store unavailable on this surface" };
+    if (!store) {
+      return (
+        (await relayOrNull<{ ok: boolean; reason: string }>(data.accessToken, "runAction", {
+          action: data.action,
+          target: data.target,
+          token: data.token,
+        })) ?? { ok: false, reason: "grid store unavailable on this surface and the bridge did not answer" }
+      );
+    }
     const secret = await store.approvalSecret();
     const verdict = await store.mutate((s) =>
       consumeApproval(secret, data.token, data.action, Date.now(), new Set(s.spentNonces), hmacHex),
@@ -393,7 +451,7 @@ export const runGridAction = createServerFn({ method: "POST" })
         severity: 1,
         score: null,
         entity: sha256Hex(data.target).slice(0, 16),
-        payload: { address: data.target, by: "owner approval" },
+        payload: { agent: "Isi Nche", address: data.target, by: "owner approval" },
       });
       detail = `address ${data.target} recorded as blocked by owner decision (enforcement at the house firewall is the owner's road)`;
     } else if (data.action === "run-command") {
@@ -425,7 +483,7 @@ export const runGridAction = createServerFn({ method: "POST" })
       severity: 1,
       score: null,
       entity: null,
-      payload: { action: data.action, target: data.target, detail },
+      payload: { agent: "K30", action: data.action, target: data.target, detail },
     });
     return { ok: true, reason: detail };
   });
@@ -439,7 +497,13 @@ export const setGridKillSwitch = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean; reason: string }> => {
     if (!(await authorized(data.accessToken))) return { ok: false, reason: "not authorized" };
     const store = await getGridStore();
-    if (!store) return { ok: false, reason: "grid store unavailable on this surface" };
+    if (!store) {
+      return (
+        (await relayOrNull<{ ok: boolean; reason: string }>(data.accessToken, "setKillSwitch", {
+          engaged: data.engaged,
+        })) ?? { ok: false, reason: "grid store unavailable on this surface and the bridge did not answer" }
+      );
+    }
     if (!data.engaged) {
       return { ok: false, reason: "resetting the kill switch is a gated action — use the approval road" };
     }
@@ -453,7 +517,7 @@ export const setGridKillSwitch = createServerFn({ method: "POST" })
       severity: 3,
       score: null,
       entity: null,
-      payload: { engaged: true, by: "owner" },
+      payload: { agent: "K30", engaged: true, by: "owner" },
     });
     return { ok: true, reason: "kill switch engaged — external brain/provider access revoked" };
   });

@@ -59,6 +59,7 @@ import {
   Plane,
   Presentation,
   Radio,
+  Radar,
   Save,
   Scale,
   ScanSearch,
@@ -317,6 +318,7 @@ import { PulseWindow } from "./PulseWindow";
 import { SoundWatchWindow } from "./SoundWatchWindow";
 import { AnalyticWindow } from "./AnalyticWindow";
 import { GateLogWindow } from "./GateLogWindow";
+import { GridCommandWall } from "./grid/GridCommandWall";
 import { GamesWindow } from "./GamesWindow";
 import { SignalMapWindow } from "./SignalMapWindow";
 import { IdentifyWindow } from "./IdentifyWindow";
@@ -1569,6 +1571,11 @@ export function AvatarStage({
   // order 2026-11-21 — "Honeypot city"). Opens from Tools → Rooms and
   // from "open gate log" / "honeypot".
   const [gateLogOpen, setGateLogOpen] = useState(false);
+  // GRID COMMAND WALL (Grid Phase 2, owner order 2026-12-14): the
+  // whole grid watch — freshness, agents, cameras, BLE, WiFi,
+  // space weather, statistics, incidents, agent defense — on one
+  // wall in normal ops.
+  const [gridWallOpen, setGridWallOpen] = useState(false);
   const [signalMapOpen, setSignalMapOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const [testAreaOpen, setTestAreaOpen] = useState(false);
@@ -6371,6 +6378,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Scale, label: "Law Desk", open: () => setLawOpen(true) },
         { icon: Scale, label: "Stop Safety", open: () => setStopSafetyOpen(true) },
         { icon: Shield, label: "Gate Log", open: () => setGateLogOpen(true) },
+        { icon: Radar, label: "Grid Command Wall", open: () => setGridWallOpen(true) },
         { icon: ScrollText, label: "Logs", open: () => setLogsOpen(true) },
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
@@ -8181,6 +8189,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       )}
       {analyzeOpen && <AnalyticWindow onClose={() => setAnalyzeOpen(false)} />}
       {gateLogOpen && <GateLogWindow onClose={() => setGateLogOpen(false)} />}
+      {gridWallOpen && <GridCommandWall onClose={() => setGridWallOpen(false)} />}
       {gamesOpen && <GamesWindow onClose={() => setGamesOpen(false)} />}
       {signalMapOpen && <SignalMapWindow onClose={() => setSignalMapOpen(false)} />}
       {assetTracersOpen && <AssetTracersWindow onClose={() => setAssetTracersOpen(false)} />}
