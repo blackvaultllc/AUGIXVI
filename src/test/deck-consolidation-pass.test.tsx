@@ -76,6 +76,10 @@ describe("chukwu — no picture, anywhere, ever", () => {
 
   it("the roster's first row draws Chukwu's symbol — no image stands on his name", () => {
     const { container } = renderDeck();
+    // The roster stands in its window now (owner order,
+    // voice call 2026-12-15) — open it from the menu.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     const rows = container.querySelectorAll(".office-deck__god");
     expect(rows[0]?.textContent).toContain("Chukwu — Chineke");
     expect(rows[0]?.querySelector("svg")).toBeTruthy();
@@ -84,16 +88,29 @@ describe("chukwu — no picture, anywhere, ever", () => {
 
   it("the King's roster row carries his emblem, animated — never a face", () => {
     const { container } = renderDeck();
-    const kingImg = container.querySelector("img.king-emblem-animated");
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
+    const kingImg = container.querySelector(".office-deck__stage-window img.king-emblem-animated");
     expect(kingImg).toBeTruthy();
     expect(kingImg?.getAttribute("src")).toContain("king-emblem");
   });
 });
 
 describe("the cleaner link monitor — honest zeros until the flow stands", () => {
+  // THE MONITOR STANDS IN HIS OPTIONS (owner order, voice
+  // call 2026-12-15): off the front — it showed nothing
+  // while its link does not stand — and its honest
+  // UNAVAILABLE face stands in its window behind the deck
+  // menu's door, unfaked.
+  const openLinkMonitor = () => {
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cleaner Link Monitor/ }));
+    return screen.getByRole("dialog", { name: /Cleaner Link Monitor/ });
+  };
+
   it("stands with the intelligence panels and reads the true state", () => {
     renderDeck();
-    const panel = screen.getByRole("region", { name: /Cleaner Link Monitor/ });
+    const panel = openLinkMonitor();
     expect(within(panel).getByText("Invites sent")).toBeTruthy();
     expect(within(panel).getByText("Links opened")).toBeTruthy();
     expect(within(panel).getByText("Scans run")).toBeTruthy();
@@ -108,7 +125,7 @@ describe("the cleaner link monitor — honest zeros until the flow stands", () =
         { at: "2026-12-14", fileName: "b.dll", vector: "usb" },
       ] as never,
     });
-    const panel = screen.getByRole("region", { name: /Cleaner Link Monitor/ });
+    const panel = openLinkMonitor();
     const harmful = within(panel).getByText("Harmful findings").closest(".office-deck__radar-stat");
     expect(harmful?.textContent).toContain("2");
   });
@@ -155,6 +172,9 @@ describe("the focus view — a symbol at the centre, real abilities only", () =>
   it("clicking Ala opens the centre focus: her symbol large, the Matrix behind, her real control a button", () => {
     const onOpenBodyRepair = () => {};
     const { container } = renderDeck({ onOpenBodyRepair });
+    // The roster stands in its window now (2026-12-15).
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     const alaRow = Array.from(container.querySelectorAll(".office-deck__god")).find((row) =>
       row.textContent?.includes("Ala"),
     );
@@ -170,6 +190,8 @@ describe("the focus view — a symbol at the centre, real abilities only", () =>
 
   it("Chukwu's focus carries NO working controls — the Source is named, not operated", () => {
     const { container } = renderDeck();
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     const rows = container.querySelectorAll(".office-deck__god");
     fireEvent.click(rows[0]!);
     const focus = container.querySelector(".deity-focus");

@@ -417,6 +417,45 @@ export function OsirisSeatMedallion({
     return registerPanel("osiris-tools");
   }, [menuOpen]);
 
+  // THE MENU HANGS UNDER ITS OWN BUTTON (owner order, voice
+  // call 2026-12-15 — his phone screenshots showed the open
+  // menu seated at a fixed top, overlapping the mode pill
+  // and the top cluster): while the menu stands open, the
+  // stack is seated from the MEASURED rect of the stage's
+  // tools button — the three-lines key in the top cluster
+  // that opened it — hanging directly under that button,
+  // right-aligned to it, on the desktop and the phone
+  // alike. Measured on open (after the frame settles) and
+  // again on any resize while open. Off-stage, where no
+  // such button stands, no anchor is set and the
+  // stylesheet's standing seat carries the stack.
+  const [menuAnchor, setMenuAnchor] = useState<{ top: number; right: number } | null>(null);
+  useEffect(() => {
+    if (!menuOpen) {
+      setMenuAnchor(null);
+      return;
+    }
+    let raf = 0;
+    const measure = () => {
+      const button = document.querySelector(".stage-top-bar__tools");
+      if (!button) {
+        setMenuAnchor(null);
+        return;
+      }
+      const rect = button.getBoundingClientRect();
+      setMenuAnchor({
+        top: Math.round(rect.bottom + 8),
+        right: Math.round(window.innerWidth - rect.right),
+      });
+    };
+    raf = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", measure);
+    };
+  }, [menuOpen]);
+
   // His menu folds away on an outside press or Escape. The
   // menu stack renders through a portal into the stage root
   // (below), so "inside" means the medallion OR the stack.
@@ -759,52 +798,27 @@ export function OsirisSeatMedallion({
   // behind the chat bar — Sensors half-buried). Off-stage
   // (unit tests, other hosts) it renders in place, unchanged.
   const menuStack = (
-    <div className="osiris-medallion__menu-stack" ref={menuStackRef}>
+    <div
+      className={`osiris-medallion__menu-stack${menuAnchor ? " osiris-medallion__menu-stack--anchored" : ""}`}
+      ref={menuStackRef}
+      style={menuAnchor ? { top: menuAnchor.top, right: menuAnchor.right } : undefined}
+    >
       <div className="osiris-medallion__menu" role="menu" aria-label="The Seat's keys">
-        <button
-          type="button"
-          className="osiris-medallion__key"
-          role="menuitem"
-          aria-label={anchored ? "Unanchor the chat window" : "Anchor the chat window"}
-          aria-pressed={anchored}
-          title={
-            anchored
-              ? "The chat window is anchored at its home — tap to unanchor it"
-              : "Anchor the chat window at its home corner"
-          }
-          onClick={() => {
-            setMenuOpen(false);
-            onToggleAnchor();
-          }}
-        >
-          <Anchor aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="osiris-medallion__key"
-          role="menuitem"
-          aria-label="Reset the chat window to its home form"
-          title="Reset — the chat window back to its home form"
-          onClick={() => {
-            setMenuOpen(false);
-            onResetWindow();
-          }}
-        >
-          <RotateCcw aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="osiris-medallion__key"
-          role="menuitem"
-          aria-label="Open the chat window's menu"
-          title="Menu — the chat window's tools and settings"
-          onClick={() => {
-            setMenuOpen(false);
-            onOpenMenu();
-          }}
-        >
-          <Menu aria-hidden="true" />
-        </button>
+        {/* THE KEY ROW STANDS AT TWO KEYS (owner order,
+            voice call 2026-12-15): the Anchor, Reset, and
+            Menu keys came out — they governed the old chat
+            window, which no longer stands on the stage
+            (removed 2026-12-06), so on the living stage
+            they reached nothing; everything they named
+            lives inside the container now, in the stage's
+            own menus. Two keys STAY, named plainly:
+            Minimize folds the seat's own bar and has no
+            other road; Message focuses that bar and unfolds
+            it, and when the bar stands folded nothing else
+            unfolds it by hand. The props for the retired
+            keys stand in the interface — other hosts and
+            the record keep them — but no key renders for
+            them here. */}
         <button
           type="button"
           className="osiris-medallion__key"

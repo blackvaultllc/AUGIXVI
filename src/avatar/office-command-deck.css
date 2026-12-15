@@ -1139,11 +1139,13 @@
        words stand whole. */
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* The roster panel takes the rail's leftover height and
-     its LIST scrolls inside it — the heading pinned, each
-     row's state standing in its own cell, never riding
-     over the row's words. */
-  .office-deck__col--right .office-deck__panel:first-child {
+  /* The readiness panel takes the rail's leftover height
+     (the roster's old dress, retargeted by the morning
+     re-order of 2026-12-15: the Full Roster stands down
+     from the front into its window, and the Grid-Down
+     readiness closes the rail — no empty gap stands under
+     it). Its content stands top-aligned inside it. */
+  .office-deck__col--right .office-deck__panel--readiness {
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
@@ -1555,6 +1557,117 @@ button.office-deck__god--center.office-deck__god--button {
   line-height: 1.6;
   color: rgb(217 246 255 / 88%);
 }
+
+/* ============================================================
+   THE MORNING BAND (owner order, voice call 2026-12-15
+   ~08:15 CST; the login order made exact in the same call):
+   the first things on his eyes at login — the Hack Reports,
+   the Local Hacking Check, Systems All Running, in that
+   order — standing above the main row on the desktop
+   console and above the seat on the phone. The band takes
+   a bounded share of the screen; each board scrolls inside
+   itself (bars hidden under the standing law at this
+   sheet's foot). The status lights tell the truth: green
+   only when a leg is online and working; amber when it
+   stands stale or degraded; red when it reads down; grey
+   when it has no live leg or waits on hardware — its state
+   always named in words beside the light.
+   ============================================================ */
+.office-deck__morning {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  flex: none;
+  height: clamp(200px, 25vh, 280px);
+  margin: 0 auto 14px;
+  max-width: none;
+  width: 100%;
+}
+.office-deck__morning .office-deck__panel {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.office-deck__morning-note {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: rgb(217 246 255 / 92%);
+}
+.office-deck__empty {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: rgb(217 246 255 / 70%);
+}
+.office-deck__light {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: baseline;
+  background: #5b6b7a;
+}
+.office-deck__light--on {
+  background: #35d465;
+  box-shadow: 0 0 7px rgb(53 212 101 / 75%);
+}
+.office-deck__light--warn {
+  background: #e0aa4e;
+  box-shadow: 0 0 7px rgb(224 170 78 / 65%);
+}
+.office-deck__light--bad {
+  background: #e5484d;
+  box-shadow: 0 0 7px rgb(229 72 77 / 75%);
+}
+.office-deck__light--off {
+  background: transparent;
+  border: 1px solid #7d8ea0;
+  width: 8px;
+  height: 8px;
+}
+/* Agamoss's strip inside its window carries no panel
+   dress of its own — the window is the box. */
+.office-deck__agamoss-front--window {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+@media (max-width: 860px) {
+  /* The phone morning: the three boards stack in his
+     order above the seat, in a band that takes a bounded
+     share of the screen — the grid below keeps the rest
+     for the seat, and each board scrolls inside itself
+     (its OPEN door gives the full sheet). At natural
+     height the three boards would starve the grid to
+     nothing and push the seat off his screen; the share
+     is the law instead. */
+  .office-deck__morning {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    height: 46dvh;
+  }
+  /* THE PHONE STAND-DOWNS (owner order, voice call
+     2026-12-15, corrected in the same call): the K30 dock
+     chip leaves the phone view entirely — he knows what
+     stands there — and the Agamoss strip leaves the phone
+     front entirely, its line included: in an emergency the
+     construct tells him on its own through the standing
+     alert paths, and the strip stands in his options
+     (the deck menu's Agamoss — On Watch door) when he
+     wants to look at it. The desktop forms stand
+     untouched. With the chip gone, the page's bottom
+     padding shrinks to what the content itself needs —
+     no reclaimed gap is left standing. */
+  .office-deck__dock {
+    display: none;
+  }
+  .office-deck__stage-panel .office-deck__agamoss-front {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   .office-deck__godview {
     grid-template-columns: minmax(0, 1fr);
@@ -1586,7 +1699,10 @@ button.office-deck__god--center.office-deck__god--button {
    everything at full readable size, nothing hidden. ---- */
 @media (max-width: 860px) {
   .office-deck-page {
-    padding: 10px 10px 104px;
+    /* The bottom padding was the dock chip's clearance;
+       the chip stands down on the phone (owner order
+       2026-12-15), so the padding stands down with it. */
+    padding: 10px 10px 24px;
   }
   .office-deck__grid {
     grid-template-columns: minmax(0, 1fr);
@@ -1904,6 +2020,15 @@ button.office-deck__god--center.office-deck__god--button {
     .office-deck__col--left
     .office-deck__panel {
     background: rgb(4 15 27 / 97%);
+  }
+  /* THE SHEET STANDS BELOW THE MORNING BAND (owner order,
+     voice call 2026-12-15): the band takes the phone's top
+     share now, so the desks sheet's seat moves down by the
+     band's own measure — it hangs over the frame's middle
+     as it always did, under the band instead of over it.
+     Its bottom clearance stands as it was. */
+  .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
+    top: calc(46dvh + 9rem);
   }
 }
 
@@ -2395,13 +2520,26 @@ button.office-deck__god--center.office-deck__god--button {
     .stage-osiris-center {
     z-index: 1;
   }
+  /* THE DECK'S BOX IS A FULL SHEET ON THE PHONE (owner
+     order, voice call 2026-12-15): a surface opened from
+     the phone menu — the Radar, the Defense Record, the
+     readiness board, every box — takes the phone's whole
+     screen, the same sheet the Grid Command Wall takes,
+     so the reading stands whole and uncovered. Its own
+     bar carries its close key; closing returns the deck
+     exactly as it stood. (This supersedes the frame-corner
+     seat this box took on this form: left 38%, bottom
+     381px.) */
   .office-deck-page .office-deck__stage-window {
-    left: 38%;
+    position: fixed;
+    inset: 0;
     width: auto;
-    bottom: 381px;
+    border-radius: 0;
+    z-index: 96;
   }
   .office-deck-page .office-deck__stage-window-chip {
-    bottom: 381px;
+    bottom: 12px;
+    z-index: 96;
   }
   .office-deck-page .office-deck__menu {
     top: 60px;

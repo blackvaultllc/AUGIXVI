@@ -3750,6 +3750,23 @@
 }
 
 /* ================================================================
+   55c) THE ANCHORED SEAT (owner order, voice call 2026-12-15):
+   when the medallion has measured the tools button that
+   opened the menu, the stack carries the --anchored dress:
+   its top and right come from the button's own rect (set
+   inline by the medallion), so the menu hangs directly
+   under the three-lines key that opened it — desktop and
+   phone alike — and its rows right-align to the button
+   instead of centering over the stage. The unanchored
+   standing seat (§55b) remains the fallback wherever no
+   button stands to measure. On the phone the sheet keeps
+   its left inset; only the seat's top is the button's.
+   ================================================================ */
+.avatar-stage .osiris-medallion__menu-stack--anchored {
+  align-items: flex-end;
+}
+
+/* ================================================================
    56) PART G SURFACES (owner orders 2026-12-07): the unified
    search window, the translator, and the People Board — the
    house dress on all three: black ground, gold lines, red

@@ -173,10 +173,17 @@ describe("clean-screen round — the Captain's window, Osiris called", () => {
     expect(osirisSource).not.toContain("osiris-medallion__menu-button");
     expect(stageSource).toContain("stage-top-bar__tools");
     expect(stageSource).toContain("toolsOpen={osirisToolsOpen}");
-    expect(osirisSource).toContain("Anchor the chat window");
-    expect(osirisSource).toContain("Unanchor the chat window");
-    expect(osirisSource).toContain("Reset the chat window to its home form");
-    expect(osirisSource).toContain("Open the chat window's menu");
+    // THE KEY ROW STANDS AT TWO (owner order, voice call
+    // 2026-12-15): the Anchor, Reset, and Menu keys came out
+    // of the Seat's menu — they governed the old chat window,
+    // which no longer stands on the stage, so they reached
+    // nothing. Minimize and Message STAY: Minimize folds the
+    // seat's own bar with no other road, and Message focuses
+    // and unfolds that bar with no other road.
+    expect(osirisSource).not.toContain("Anchor the chat window");
+    expect(osirisSource).not.toContain("Unanchor the chat window");
+    expect(osirisSource).not.toContain("Reset the chat window to its home form");
+    expect(osirisSource).not.toContain("Open the chat window's menu");
     expect(osirisSource).toContain("Minimize the chat window");
     expect(osirisSource).toContain("Message the Seat");
     // No "directly" (owner order 2026-12-06 ~18:23 CST): it is

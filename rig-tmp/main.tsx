@@ -11,6 +11,7 @@ import { VoiceStatusCluster } from "../src/avatar/VoiceStatusCluster";
 import { AvatarBridge } from "../src/avatar/AvatarBridge";
 import { FloatingWindow } from "../src/avatar/windows/FloatingWindow";
 import { DnaAreaPanel } from "../src/avatar/DnaAreaWindow";
+import { GridCommandWall } from "../src/avatar/grid/GridCommandWall";
 
 const noop = () => undefined;
 const bridge = new AvatarBridge();
@@ -30,13 +31,27 @@ if (rigLevel > 0) bridge.setSpeechLevel(rigLevel);
 // unread (the rig never touches the owner's core store).
 function RigRoot() {
   const [dnaOpen, setDnaOpen] = React.useState(rigParams.get("win") === "dna");
+  const [gridOpen] = React.useState(rigParams.get("win") === "grid");
+  // MORNING-REORDER RIG (2026-12-15): the seat's tools are
+  // driven by a REAL .stage-top-bar__tools button in the
+  // stub top bar — the same class and road the real stage
+  // carries — so the tools menu's seat can be measured
+  // against the button that opened it, before and after.
+  const [toolsOpen, setToolsOpen] = React.useState(false);
   (window as unknown as { __openDna: () => void }).__openDna = () => setDnaOpen(true);
   (window as unknown as { __closeDna: () => void }).__closeDna = () => setDnaOpen(false);
   const stage = (
     <div className="avatar-stage" style={{ position: "absolute", inset: 0 }}>
       <div className="stage-top-bar">
-        <span>THE SEAT</span>
-        <span>MODE</span>
+        <button
+          type="button"
+          className="stage-top-bar__button stage-top-bar__tools"
+          aria-expanded={toolsOpen}
+          aria-label="The Seat's tools — its keys, message tools, abilities, and Ledger"
+          onClick={() => setToolsOpen((open) => !open)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+        </button>
       </div>
       <VoiceStatusCluster
         ear={null}
@@ -61,8 +76,11 @@ function RigRoot() {
           onMinimizeWindow={noop}
           onSelectFace={noop}
           onDirectMessage={noop}
+          toolsOpen={toolsOpen}
+          onToolsOpenChange={setToolsOpen}
         />
       </div>
+      {gridOpen && <GridCommandWall onClose={noop} />}
       {dnaOpen && (
         <FloatingWindow
           id="dna-area"

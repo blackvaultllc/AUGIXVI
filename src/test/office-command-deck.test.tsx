@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ComponentProps } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { OfficeCommandDeck } from "@/avatar/OfficeCommandDeck";
 import {
@@ -156,6 +156,11 @@ describe("the deck — his landing", () => {
 
   it("stands the presented roster — the Igbo order with a job each, Agamoss among them, the Egyptian gods unseated (2026-12-14)", () => {
     const { container } = renderDeck();
+    // THE ROSTER STANDS IN ITS WINDOW (owner order, voice
+    // call 2026-12-15): it left the opening view — open it
+    // from the deck menu's Full Roster door to read it.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     // THE NAME AT THE TOP IS CHUKWU (owner order, voice
     // call 2026-12-14): the generic name that stood first
     // in this roster is gone — Chukwu stands first, above
@@ -233,6 +238,10 @@ describe("god switching — the King's center, visited", () => {
 
   it("clicking a god opens the FOCUS view — the symbol at the centre, the King smaller at its left — and Return lands on the seat (owner order 2026-12-14)", () => {
     const { container } = renderDeck();
+    // The roster stands in its window now (2026-12-15):
+    // open it, then call the figure from its row.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     fireEvent.click(screen.getByRole("button", { name: /keeper of morality and law/ }));
     // THE FOCUS (owner order, voice call 2026-12-14): the
     // symbol opens in the middle of the screen, its own
@@ -249,6 +258,8 @@ describe("god switching — the King's center, visited", () => {
 
   it("Agamoss's view carries his form as the King ruled it", () => {
     renderDeck();
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     fireEvent.click(screen.getByRole("button", { name: /King of the serpents/ }));
     expect(screen.getByText(/black-and-white serpent/)).toBeTruthy();
     expect(screen.getByText(/white eyes/)).toBeTruthy();
@@ -256,6 +267,8 @@ describe("god switching — the King's center, visited", () => {
 
   it("a figure's view carries the record standing under them", () => {
     renderDeck();
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     fireEvent.click(screen.getByRole("button", { name: /strength of the right hand/ }));
     expect(screen.getByText(/carved as a horned figure/)).toBeTruthy();
     expect(screen.getByText("NOTHING ON RECORD")).toBeTruthy();
@@ -381,6 +394,9 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
 
   it("every god on the roster carries their mark — SYMBOLS, not pictures, for the Alusi (owner order 2026-12-14) — and a Notifications door stands", () => {
     const { container } = renderDeck();
+    // The roster stands in its window now (2026-12-15).
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /The Full Roster/ }));
     // The King's emblem and Agamoss's own image render
     // as pictures — two. Chukwu carries a DRAWN symbol
     // now (owner order 2026-12-14: NO PICTURE for him,
@@ -621,13 +637,23 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(section).toContain(".office-deck__stage-frame");
     expect(section).toContain(".office-deck__instruments .office-deck__panel");
     // The desks stand in the left rail in the markup —
-    // the center column carries the seat alone.
+    // the center column carries the seat alone. THE
+    // LIBRARY PANELS STAND DOWN (owner order, voice call
+    // 2026-12-15): the Body Repair Library, the Study
+    // Shelf, and the Cleaner Link Monitor no longer stand
+    // in the rail — their bodies live in their boxes,
+    // behind the menu's doors.
     const leftCol = deckSource.slice(
       deckSource.indexOf("office-deck__col--left"),
       deckSource.indexOf("office-deck__col--center"),
     );
     expect(leftCol).toContain("office-deck__panel--cleaner");
-    expect(leftCol).toContain("office-deck__panel--library");
+    expect(leftCol).not.toContain("office-deck__panel--library");
+    expect(leftCol).not.toContain("office-deck__panel--shelf");
+    expect(leftCol).not.toContain('aria-label="Cleaner Link Monitor — the device cleaner link program"');
+    expect(deckSource).toContain('"body-repair": { title: "Body Repair Library"');
+    expect(deckSource).toContain('"link-monitor": { title: "Cleaner Link Monitor"');
+    expect(deckSource).toContain('shelf: { title: "The Study Shelf"');
     const centerCol = deckSource.slice(
       deckSource.indexOf("office-deck__col--center"),
       deckSource.indexOf("office-deck__col--right"),
@@ -755,17 +781,27 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
   });
 
   it("the deck panel stands with the read's counts — theory named as theory, never as fact", () => {
-    renderDeck({ bodyRepairRead: true, bodyRepairProven: 2, bodyRepairTheory: 1 });
-    expect(screen.getByText("Body Repair Library")).toBeTruthy();
-    expect(screen.getByText(/2 proven entries stand/)).toBeTruthy();
-    expect(screen.getByText(/labeled THEORY/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Open the Library/ })).toBeTruthy();
+    // THE LIBRARY STANDS IN HIS OPTIONS (owner order,
+    // voice call 2026-12-15): off the front, behind the
+    // deck menu's Body Repair Library door — the same
+    // counts stand in its window.
+    const { container } = renderDeck({ bodyRepairRead: true, bodyRepairProven: 2, bodyRepairTheory: 1 });
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Body Repair Library/ }));
+    const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
+    expect(win).toBeTruthy();
+    expect(within(win).getByText(/2 proven entries stand/)).toBeTruthy();
+    expect(within(win).getByText(/labeled THEORY/)).toBeTruthy();
+    expect(within(win).getByRole("button", { name: /Open the Library/ })).toBeTruthy();
   });
 
   it("an unread library store says so on the deck panel — never a guessed empty", () => {
-    renderDeck({ bodyRepairRead: false });
-    expect(screen.getByText("Body Repair Library")).toBeTruthy();
-    expect(screen.getByText(/library store did not answer/)).toBeTruthy();
+    const { container } = renderDeck({ bodyRepairRead: false });
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Body Repair Library/ }));
+    const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
+    expect(win).toBeTruthy();
+    expect(within(win).getByText(/library store did not answer/)).toBeTruthy();
   });
 
   it("the cleaner link comes from the server store only — http(s) or nothing", () => {
