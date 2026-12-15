@@ -256,7 +256,7 @@ describe("the gate strip — rendered", () => {
   });
 });
 
-describe("the seat in the rain — the CIRCULAR shadow presence (owner orders 2026-12-14 16:09, ~16:24, ~16:29 CST)", () => {
+describe("the seat in the rain — the CIRCULAR presence (owner orders 2026-12-14 16:09, ~16:24 CST; the form in the circle is K30 per his order ~19:03 EST)", () => {
   const css = readFileSync(
     resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
     "utf8",
@@ -273,25 +273,22 @@ describe("the seat in the rain — the CIRCULAR shadow presence (owner orders 20
     expect(css).toMatch(/\.augie-presence\s*\{[^}]*overflow:\s*hidden/);
   });
   it("the figure melts on every side — the matted asset's own alpha, no render-layer mask and no black rectangle", () => {
-    // The melt rides the asset itself (the shadow figure
-    // was matted with a full radial falloff, probe-proven);
-    // the old render-layer melt masks are retired, and
-    // the staff flare stands as it did.
+    // The melt rides the asset itself (the K30 matted
+    // sheets carry their own alpha falloff, as the
+    // original talking figure always did); the old
+    // render-layer melt masks stay retired.
     expect(css).not.toMatch(/\.augie-presence__(image|canvas)[^}]*mask-image/);
-    expect(css).toContain(".augie-presence__staff-flare");
   });
-  it("the FACE OF LIGHT stands at its measured places in the one framing (owner order ~16:29 CST)", () => {
-    // Two red eyes, the flaming nose, the red mouth line —
-    // measured from the shadow asset's void and carried
-    // through the cover framing; ONE framing both states.
-    expect(css).toContain("left: 42.4%");
-    expect(css).toContain("left: 53.2%");
-    expect(css).toContain("top: 20%");
-    expect(css).toContain("top: 27%");
-    expect(css).toContain("left: 47.8%");
-    expect(css).toContain("top: 35%");
-    const speaking = css.slice(css.indexOf('[data-presence="speaking"]'));
-    expect(speaking).not.toContain("left: 52%");
-    expect(speaking).not.toContain("top: 31%");
+  it("the FACE OF LIGHT does NOT stand — it belonged to the set-aside shadow form (owner K30 order 2026-12-14 ~19:03 EST supersedes the ~16:29 CST face order)", () => {
+    // His words on review: the seat is K30, the original
+    // figure. The red eyes, flaming nose, mouth line and
+    // staff flare were drawn for the shadow figure's void;
+    // on K30's own face they do not stand. The shadow
+    // assets stay preserved untouched on disk.
+    expect(css).not.toContain(".augie-presence__staff-flare");
+    expect(css).not.toContain(".augie-presence__face-");
+    expect(css).not.toContain("left: 42.4%");
+    expect(css).not.toContain("left: 53.2%");
+    expect(css).not.toContain("left: 47.8%");
   });
 });
