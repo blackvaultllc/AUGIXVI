@@ -17,6 +17,7 @@ import { Route as PhoneBridgeRouteImport } from './routes/phone-bridge'
 import { Route as SignInPhotoNoticeRouteImport } from './routes/sign-in-photo-notice'
 import { Route as VioletRouteImport } from './routes/violet'
 import { Route as ApiGhostIntakeRouteImport } from './routes/api.ghost-intake'
+import { Route as ApiGridCanaryRouteImport } from './routes/api.grid-canary'
 import { Route as ApiSayRouteImport } from './routes/api.say'
 import { Route as ApiTranscribeRouteImport } from './routes/api.transcribe'
 import { Route as ApiVoiceRouteImport } from './routes/api.voice'
@@ -30,6 +31,7 @@ import { Route as LearnerSquishyRouteImport } from './routes/learner_.squishy'
 import { Route as ApiCamerasSnapshotRouteImport } from './routes/api.cameras.snapshot'
 import { Route as ApiCamerasStreamRouteImport } from './routes/api.cameras.stream'
 import { Route as ApiCoreBridgeAppendRouteImport } from './routes/api.core-bridge.append'
+import { Route as ApiCoreBridgeGridRouteImport } from './routes/api.core-bridge.grid'
 import { Route as ApiCoreBridgeRecordsRouteImport } from './routes/api.core-bridge.records'
 import { Route as ApiDevicesBridgeRouteImport } from './routes/api.devices.bridge'
 import { Route as ApiDevicesPhoneSightingsRouteImport } from './routes/api.devices.phone-sightings'
@@ -37,6 +39,7 @@ import { Route as ApiDevicesScanStateRouteImport } from './routes/api.devices.sc
 import { Route as ApiDevicesSightingsRouteImport } from './routes/api.devices.sightings'
 import { Route as ApiDevicesWatchlistRouteImport } from './routes/api.devices.watchlist'
 import { Route as ApiDevicesWepwawetRouteImport } from './routes/api.devices.wepwawet'
+import { Route as ApiGridCanarySplatRouteImport } from './routes/api.grid-canary.$'
 import { Route as ApiLearnerAnnouncementsRouteImport } from './routes/api.learner.announcements'
 import { Route as ApiLearnerAskRouteImport } from './routes/api.learner.ask'
 import { Route as ApiLearnerDaddyRouteImport } from './routes/api.learner.daddy'
@@ -101,6 +104,11 @@ const VioletRoute = VioletRouteImport.update({
 const ApiGhostIntakeRoute = ApiGhostIntakeRouteImport.update({
   id: '/api/ghost-intake',
   path: '/api/ghost-intake',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGridCanaryRoute = ApiGridCanaryRouteImport.update({
+  id: '/api/grid-canary',
+  path: '/api/grid-canary',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSayRoute = ApiSayRouteImport.update({
@@ -168,6 +176,11 @@ const ApiCoreBridgeAppendRoute = ApiCoreBridgeAppendRouteImport.update({
   path: '/api/core-bridge/append',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCoreBridgeGridRoute = ApiCoreBridgeGridRouteImport.update({
+  id: '/api/core-bridge/grid',
+  path: '/api/core-bridge/grid',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCoreBridgeRecordsRoute = ApiCoreBridgeRecordsRouteImport.update({
   id: '/api/core-bridge/records',
   path: '/api/core-bridge/records',
@@ -203,6 +216,11 @@ const ApiDevicesWepwawetRoute = ApiDevicesWepwawetRouteImport.update({
   id: '/api/devices/wepwawet',
   path: '/api/devices/wepwawet',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGridCanarySplatRoute = ApiGridCanarySplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => ApiGridCanaryRoute,
 } as any)
 const ApiLearnerAnnouncementsRoute = ApiLearnerAnnouncementsRouteImport.update({
   id: '/api/learner/announcements',
@@ -342,6 +360,7 @@ export interface FileRoutesByFullPath {
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
+  '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -355,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
@@ -362,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/grid-canary/$': typeof ApiGridCanarySplatRoute
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
@@ -397,6 +418,7 @@ export interface FileRoutesByTo {
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
+  '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -410,6 +432,7 @@ export interface FileRoutesByTo {
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
@@ -417,6 +440,7 @@ export interface FileRoutesByTo {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/grid-canary/$': typeof ApiGridCanarySplatRoute
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
@@ -453,6 +477,7 @@ export interface FileRoutesById {
   '/sign-in-photo-notice': typeof SignInPhotoNoticeRoute
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
+  '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -466,6 +491,7 @@ export interface FileRoutesById {
   '/api/cameras/snapshot': typeof ApiCamerasSnapshotRoute
   '/api/cameras/stream': typeof ApiCamerasStreamRoute
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
+  '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
@@ -473,6 +499,7 @@ export interface FileRoutesById {
   '/api/devices/sightings': typeof ApiDevicesSightingsRoute
   '/api/devices/watchlist': typeof ApiDevicesWatchlistRoute
   '/api/devices/wepwawet': typeof ApiDevicesWepwawetRoute
+  '/api/grid-canary/$': typeof ApiGridCanarySplatRoute
   '/api/learner/announcements': typeof ApiLearnerAnnouncementsRoute
   '/api/learner/ask': typeof ApiLearnerAskRoute
   '/api/learner/daddy': typeof ApiLearnerDaddyRoute
@@ -510,6 +537,7 @@ export interface FileRouteTypes {
     | '/sign-in-photo-notice'
     | '/violet'
     | '/api/ghost-intake'
+    | '/api/grid-canary'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -523,6 +551,7 @@ export interface FileRouteTypes {
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
     | '/api/core-bridge/append'
+    | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
@@ -530,6 +559,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/grid-canary/$'
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
@@ -565,6 +595,7 @@ export interface FileRouteTypes {
     | '/sign-in-photo-notice'
     | '/violet'
     | '/api/ghost-intake'
+    | '/api/grid-canary'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -578,6 +609,7 @@ export interface FileRouteTypes {
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
     | '/api/core-bridge/append'
+    | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
@@ -585,6 +617,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/grid-canary/$'
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
@@ -620,6 +653,7 @@ export interface FileRouteTypes {
     | '/sign-in-photo-notice'
     | '/violet'
     | '/api/ghost-intake'
+    | '/api/grid-canary'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -633,6 +667,7 @@ export interface FileRouteTypes {
     | '/api/cameras/snapshot'
     | '/api/cameras/stream'
     | '/api/core-bridge/append'
+    | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
@@ -640,6 +675,7 @@ export interface FileRouteTypes {
     | '/api/devices/sightings'
     | '/api/devices/watchlist'
     | '/api/devices/wepwawet'
+    | '/api/grid-canary/$'
     | '/api/learner/announcements'
     | '/api/learner/ask'
     | '/api/learner/daddy'
@@ -676,6 +712,7 @@ export interface RootRouteChildren {
   SignInPhotoNoticeRoute: typeof SignInPhotoNoticeRoute
   VioletRoute: typeof VioletRoute
   ApiGhostIntakeRoute: typeof ApiGhostIntakeRoute
+  ApiGridCanaryRoute: typeof ApiGridCanaryRouteWithChildren
   ApiSayRoute: typeof ApiSayRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
@@ -689,6 +726,7 @@ export interface RootRouteChildren {
   ApiCamerasSnapshotRoute: typeof ApiCamerasSnapshotRoute
   ApiCamerasStreamRoute: typeof ApiCamerasStreamRoute
   ApiCoreBridgeAppendRoute: typeof ApiCoreBridgeAppendRoute
+  ApiCoreBridgeGridRoute: typeof ApiCoreBridgeGridRoute
   ApiCoreBridgeRecordsRoute: typeof ApiCoreBridgeRecordsRoute
   ApiDevicesBridgeRoute: typeof ApiDevicesBridgeRoute
   ApiDevicesPhoneSightingsRoute: typeof ApiDevicesPhoneSightingsRoute
@@ -779,6 +817,13 @@ declare module '@tanstack/react-router' {
       path: '/api/ghost-intake'
       fullPath: '/api/ghost-intake'
       preLoaderRoute: typeof ApiGhostIntakeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/grid-canary': {
+      id: '/api/grid-canary'
+      path: '/api/grid-canary'
+      fullPath: '/api/grid-canary'
+      preLoaderRoute: typeof ApiGridCanaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/say': {
@@ -872,6 +917,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoreBridgeAppendRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/core-bridge/grid': {
+      id: '/api/core-bridge/grid'
+      path: '/api/core-bridge/grid'
+      fullPath: '/api/core-bridge/grid'
+      preLoaderRoute: typeof ApiCoreBridgeGridRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/core-bridge/records': {
       id: '/api/core-bridge/records'
       path: '/api/core-bridge/records'
@@ -920,6 +972,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/devices/wepwawet'
       preLoaderRoute: typeof ApiDevicesWepwawetRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/grid-canary/$': {
+      id: '/api/grid-canary/$'
+      path: '/$'
+      fullPath: '/api/grid-canary/$'
+      preLoaderRoute: typeof ApiGridCanarySplatRouteImport
+      parentRoute: typeof ApiGridCanaryRoute
     }
     '/api/learner/announcements': {
       id: '/api/learner/announcements'
@@ -1099,6 +1158,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ApiGridCanaryRouteChildren {
+  ApiGridCanarySplatRoute: typeof ApiGridCanarySplatRoute
+}
+
+const ApiGridCanaryRouteChildren: ApiGridCanaryRouteChildren = {
+  ApiGridCanarySplatRoute: ApiGridCanarySplatRoute,
+}
+
+const ApiGridCanaryRouteWithChildren = ApiGridCanaryRoute._addFileChildren(
+  ApiGridCanaryRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AvatarRoute: AvatarRoute,
@@ -1108,6 +1179,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInPhotoNoticeRoute: SignInPhotoNoticeRoute,
   VioletRoute: VioletRoute,
   ApiGhostIntakeRoute: ApiGhostIntakeRoute,
+  ApiGridCanaryRoute: ApiGridCanaryRouteWithChildren,
   ApiSayRoute: ApiSayRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVoiceRoute: ApiVoiceRoute,
@@ -1121,6 +1193,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCamerasSnapshotRoute: ApiCamerasSnapshotRoute,
   ApiCamerasStreamRoute: ApiCamerasStreamRoute,
   ApiCoreBridgeAppendRoute: ApiCoreBridgeAppendRoute,
+  ApiCoreBridgeGridRoute: ApiCoreBridgeGridRoute,
   ApiCoreBridgeRecordsRoute: ApiCoreBridgeRecordsRoute,
   ApiDevicesBridgeRoute: ApiDevicesBridgeRoute,
   ApiDevicesPhoneSightingsRoute: ApiDevicesPhoneSightingsRoute,
