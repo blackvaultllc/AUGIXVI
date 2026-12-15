@@ -354,7 +354,7 @@ export class AvatarRenderer {
   private fileForm = 0;
   private pose = 0;
   private poseV = 0;
-  // TRANSFORMS: Enterprise / wolf / orb particle reshaping.
+  // TRANSFORMS: Enterprise / orb particle reshaping.
   private basePositions: Float32Array | null = null;
   private targetPositions: Float32Array | null = null;
   private morphProgress = 1;
@@ -1419,7 +1419,7 @@ export class AvatarRenderer {
       { x: portal.x, z: portal.z },
     ]);
   }
-  /** Reform the particles into a real shape — Enterprise, wolf or orb. */
+  /** Reform the particles into a real shape — Enterprise or orb. */
   transform(shape: TransformShape) {
     if (!TRANSFORM_SHAPES.includes(shape)) return false;
     const position = this.geo.getAttribute("position") as THREE.BufferAttribute;

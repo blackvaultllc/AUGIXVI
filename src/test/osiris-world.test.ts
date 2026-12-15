@@ -76,8 +76,8 @@ describe("the office walk-in — fade to black with sand", () => {
     expect(OFFICE_ROOMS.length).toBeGreaterThanOrEqual(8);
   });
 
-  it("the Black Hatter is a wolf-type, ready to spawn on button press", () => {
-    expect(BLACK_HATTER.build).toBe("wolf");
+  it("the Black Hatter is the operator's own form, ready to spawn on button press", () => {
+    expect(BLACK_HATTER.build).toBe("hatter");
     expect(BLACK_HATTER.fur).toBe("black");
   });
 });

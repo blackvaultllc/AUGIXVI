@@ -20,7 +20,11 @@ import {
   type DayGateStorage,
 } from "@/avatar/proactive";
 import { buildCubeReport, reportSpoken, parseCommits } from "@/avatar/selfUpdate";
-import { parseWolfCommand, evaluateWolfCommand, wolfDispatchLine } from "@/avatar/familiars";
+import {
+  parseGuardCommand,
+  evaluateGuardCommand,
+  guardDispatchLine,
+} from "@/avatar/guardDispatch";
 import {
   LIVING_WORD,
   livingWordGreeting,
@@ -245,48 +249,57 @@ describe("self-update in the cube — approve first, always", () => {
   });
 });
 
-describe("the two wolves", () => {
-  it("routes attack/protect to Demon and scout/check to Thunder", () => {
-    expect(parseWolfCommand("demon wolf go attack the intruder")).toEqual({
-      wolf: "demon",
-      order: "attack",
-      target: "intruder",
-    });
-    expect(parseWolfCommand("thunder wolf, scout ahead")).toEqual({
-      wolf: "thunder",
-      order: "scout",
-      target: "ahead",
-    });
-    expect(parseWolfCommand("thunder wolf, scout")).toEqual({
-      wolf: "thunder",
-      order: "scout",
-      target: null,
-    });
-    expect(parseWolfCommand("go check the door")).toEqual({
-      wolf: "thunder",
+describe("the guard dispatch — Agamoss, never a wolf (owner correction 2026-12-14)", () => {
+  it("a bare check order goes to Agamoss with no animal named", () => {
+    expect(parseGuardCommand("go check the door")).toEqual({
       order: "check",
       target: "door",
+      retiredName: null,
     });
+    expect(parseGuardCommand("check status")).toEqual({
+      order: "check",
+      target: "status",
+      retiredName: null,
+    });
+    const line = guardDispatchLine({ order: "check", target: "status", retiredName: null });
+    expect(line).toBe("Agamoss goes to check status.");
+    expect(line.toLowerCase()).not.toContain("wolf");
+  });
+
+  it("the retired wolf names parse with the correction attached, and Agamoss still takes the order", () => {
+    expect(parseGuardCommand("thunder wolf, scout ahead")).toEqual({
+      order: "scout",
+      target: "ahead",
+      retiredName: "thunder",
+    });
+    const line = guardDispatchLine({ order: "scout", target: "ahead", retiredName: "thunder" });
+    expect(line).toContain("no Thunder Wolf in this house");
+    expect(line).toContain("Amadioha");
+    expect(line).toContain("Agamoss scouts ahead.");
+    const demon = guardDispatchLine({ order: "protect", target: null, retiredName: "demon" });
+    expect(demon).toContain("no Demon Wolf in this house");
+    expect(demon).toContain("Agamoss stands guard.");
   });
 
   it("never turns on Anubis, family, or the marked safe", () => {
-    const order = parseWolfCommand("demon wolf go attack Anubis")!;
-    expect(evaluateWolfCommand(order).accepted).toBe(false);
-    expect(evaluateWolfCommand(order).reason).toContain("never turn on them");
-    const daughter = parseWolfCommand("demon wolf attack my daughter")!;
-    expect(evaluateWolfCommand(daughter).accepted).toBe(false);
+    const order = parseGuardCommand("go attack Anubis")!;
+    expect(evaluateGuardCommand(order).accepted).toBe(false);
+    expect(evaluateGuardCommand(order).reason).toContain("never turn on them");
+    const daughter = parseGuardCommand("attack my daughter")!;
+    expect(evaluateGuardCommand(daughter).accepted).toBe(false);
+    expect(evaluateGuardCommand(daughter).reason).toContain("never turn on them");
   });
 
-  it("Thunder refuses attack work with a reason", () => {
-    const verdict = evaluateWolfCommand({
-      wolf: "thunder",
+  it("attack is not dispatched — offense stands sealed under Protocol X", () => {
+    const verdict = evaluateGuardCommand({
       order: "attack",
       target: "the intruder",
+      retiredName: null,
     });
     expect(verdict.accepted).toBe(false);
-    expect(verdict.reason).toContain("Demon Wolf");
-    expect(wolfDispatchLine({ wolf: "demon", order: "protect", target: null })).toContain(
-      "stands guard",
+    expect(verdict.reason).toContain("Protocol X");
+    expect(guardDispatchLine({ order: "protect", target: null, retiredName: null })).toContain(
+      "Agamoss stands guard",
     );
   });
 });

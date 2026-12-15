@@ -52,7 +52,7 @@ export type Spell = { spell: string; does: string; when: string };
 export const SPELLBOOK: Spell[] = [
   {
     spell: "/transform",
-    does: "Reform his particles — spaceship/Enterprise, wolf, orb — then /land back",
+    does: "Reform his particles — spaceship/Enterprise, orb — then /land back",
     when: "you want to see him take a true shape",
   },
   {

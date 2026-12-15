@@ -2,7 +2,7 @@
  * THE OFFICE — Osiris's city, his building (owner order).
  * "Hey, let's go to office": Osiris walks in — screen fades to black with a
  * sparkle of sand splashing — then he walks in looking around. The operator
- * spawns in as the Black Hatter, a wolf-type character, and can walk, fly,
+ * spawns in as the Black Hatter, his own character, and can walk, fly,
  * sit, talk to the workers, open panels, work.
  *
  * Pure scene logic + transitions, no DOM — testable like avatar rules.
@@ -60,8 +60,8 @@ export type CharacterForm = "osiris-pov" | "black-hatter";
 export const BLACK_HATTER = {
   id: "black-hatter",
   name: "The Black Hatter",
-  /** Wolf-type, like his familiars — same family of build. */
-  build: "wolf",
+  /** The operator's own form in the office — the Hatter himself. */
+  build: "hatter",
   fur: "black",
   accent: "gold",
 } as const;

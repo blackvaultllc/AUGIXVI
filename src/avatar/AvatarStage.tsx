@@ -469,7 +469,7 @@ import {
   classifyFact,
 } from "./operatorMemory";
 import { gatherDailyBriefing } from "./liveFeeds";
-import { parseWolfCommand, evaluateWolfCommand, wolfDispatchLine } from "./familiars";
+import { parseGuardCommand, evaluateGuardCommand, guardDispatchLine } from "./guardDispatch";
 import { PERSONALITY_PROMPT, isFellowAITurn, livingWordGreeting } from "./personality";
 import { parseHandIntent } from "./bodyCapabilities";
 import {
@@ -4103,7 +4103,7 @@ export function AvatarStage({
         aiRef.current?.speak("Operator verification is required to open the cube.");
         return;
       }
-      // TRANSFORMS: Enterprise / wolf / orb — real shapes, not poses.
+      // TRANSFORMS: Enterprise / orb — real shapes, not poses.
       if (isTransformBackRequest(commandText)) {
         if (rendRef.current?.transformBack()) {
           setResponseSource("transform");
@@ -4121,9 +4121,7 @@ export function AvatarStage({
           done
             ? transform === "enterprise"
               ? "Refactoring my particles — saucer disc, two nacelles glowing. We fly."
-              : transform === "wolf"
-                ? "Four legs, fangs, tail — the wolf takes shape."
-                : "Forming the orb — particle circle, three lines standing on top."
+              : "Forming the orb — particle circle, three lines standing on top."
             : "That form is not in my library yet.",
         );
         return;
@@ -4658,15 +4656,19 @@ export function AvatarStage({
         );
         return;
       }
-      // Wolf familiars: Osiris can switch off and let the wolf handle it.
-      const wolfOrder = parseWolfCommand(commandText);
-      if (wolfOrder) {
-        const verdict = evaluateWolfCommand(wolfOrder, [operatorName ?? "Anubis"]);
-        setResponseSource("familiar command");
+      // Guard dispatch: a check / scout / guard order goes to
+      // Agamoss, the house's real head of security — never to an
+      // invented animal (owner correction 2026-12-14: the retired
+      // wolf names are answered with the correction, and Agamoss
+      // still takes the order).
+      const guardOrder = parseGuardCommand(commandText);
+      if (guardOrder) {
+        const verdict = evaluateGuardCommand(guardOrder, [operatorName ?? "Anubis"]);
+        setResponseSource("guard dispatch");
         say(
           verdict.accepted
-            ? wolfDispatchLine(wolfOrder)
-            : (verdict.reason ?? "The wolves will not do that."),
+            ? guardDispatchLine(guardOrder)
+            : (verdict.reason ?? "The guard will not do that."),
         );
         return;
       }

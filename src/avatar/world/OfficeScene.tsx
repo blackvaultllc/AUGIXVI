@@ -1,7 +1,7 @@
 /**
  * THE OFFICE SCENE — walk-in transition and interior (owner order).
  * Fade to black with a sparkle of sand splashing, then Osiris walks in and
- * looks around. The operator can spawn in as the Black Hatter (wolf-type)
+ * looks around. The operator can spawn in as the Black Hatter
  * and walk / fly / sit / talk to the workers / open panels alongside him.
  */
 import { useEffect, useMemo, useRef, useState } from "react";

@@ -57,7 +57,7 @@ describe("real transforms — each looks like what it is", () => {
   it("parses the requests in natural words", () => {
     expect(parseTransformRequest("transform into a spaceship")).toBe("enterprise");
     expect(parseTransformRequest("transform into the Enterprise")).toBe("enterprise");
-    expect(parseTransformRequest("become a wolf")).toBe("wolf");
+    expect(parseTransformRequest("become a wolf")).toBeNull();
     expect(parseTransformRequest("turn into the orb")).toBe("orb");
     expect(parseTransformRequest("walk around")).toBeNull();
     expect(isTransformBackRequest("land")).toBe(true);
@@ -108,21 +108,6 @@ describe("real transforms — each looks like what it is", () => {
     expect(saucerMaxZ).toBeGreaterThan(2);
   });
 
-  it("wolf: four distinct leg clusters below the body", () => {
-    const n = 3000;
-    const p = buildShape("wolf", n);
-    const clusters = new Set<string>();
-    for (let i = 0; i < n; i++) {
-      const x = p[i * 3]!;
-      const y = p[i * 3 + 1]!;
-      const z = p[i * 3 + 2]!;
-      if (y < -0.8) {
-        clusters.add(`${x < 0 ? "L" : "R"}${z < 0 ? "B" : "F"}`);
-      }
-    }
-    expect(clusters.size).toBe(4); // LF, LB, RF, RB — four legs
-  });
-
   it("orb: a ball plus exactly three lines on top", () => {
     const n = 2400;
     const p = buildShape("orb", n);
@@ -139,7 +124,7 @@ describe("real transforms — each looks like what it is", () => {
     expect(sphere).toBeGreaterThan(n * 0.7);
   });
 
-  it("offers exactly the three shapes", () => {
-    expect(TRANSFORM_SHAPES).toEqual(["enterprise", "wolf", "orb"]);
+  it("offers exactly the two shapes — the wolf form is retired (owner correction 2026-12-14)", () => {
+    expect(TRANSFORM_SHAPES).toEqual(["enterprise", "orb"]);
   });
 });

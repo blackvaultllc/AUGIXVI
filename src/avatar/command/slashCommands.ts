@@ -89,13 +89,6 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
     example: "transform into a spaceship",
   },
   {
-    command: "/transform wolf",
-    description: "Transform into an actual wolf — four legs, head with snout and ears, tail.",
-    category: "scene",
-    voice: true,
-    example: "transform into a wolf",
-  },
-  {
     command: "/transform orb",
     description: "Transform into a particle circle with three lines standing on top.",
     category: "scene",
@@ -580,7 +573,7 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
     example: "hey, can you give that to Oracle",
   },
 
-  // SYSTEM — knowledge and the familiars
+  // SYSTEM — knowledge and the guard
   {
     command: "/summon",
     description: "Call Osiris to full attention.",
@@ -596,18 +589,12 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
     example: "front the file",
   },
   {
-    command: "/demon wolf <order>",
-    description: "Demon Wolf (attack/protect) takes an order.",
+    command: "/guard <order>",
+    description:
+      "Agamoss, head of security under Amadioha, takes a guard order — check, scout, protect, come, stay.",
     category: "system",
     voice: true,
-    example: "demon wolf, protect the house",
-  },
-  {
-    command: "/thunder wolf <order>",
-    description: "Thunder Wolf (scout/speed) takes an order.",
-    category: "system",
-    voice: true,
-    example: "thunder wolf, scout ahead",
+    example: "go check the door",
   },
 ] as const;
 
@@ -618,7 +605,7 @@ export const CATEGORY_LABELS: Readonly<Record<SlashCommand["category"], string>>
   tools: "Tools & analysis",
   comms: "Voice & silence",
   memory: "Memory",
-  system: "System & familiars",
+  system: "System",
 };
 
 export const CATEGORY_ORDER: readonly SlashCommand["category"][] = [
