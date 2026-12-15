@@ -1,0 +1,449 @@
+/**
+ * GRID WATCH RUNTIME — node-only, server-side (Grid Phase 2). The
+ * 24/7 half of the grid: it runs with the core server process
+ * (boot plugin: server/plugins/grid-watch-boot.ts), whether or not
+ * any deck page is open. On the Parrot that means augie.service's
+ * own lifetime; the radio/network producers are separate systemd
+ * user services that drop state files into the grid dir, and this
+ * runtime folds them in.
+ *
+ * Every tick: producer folds (BLE scoring, new devices, rogue
+ * DHCP), the freshness watchdog (transitions raise out-of-band
+ * alerts — a source going DEAD pages, "no events" never reads as
+ * health), feed polls on their own cadences, correlation, the
+ * alert drain, metric samples for the statistics layer, and the
+ * dead-man's ping when one is configured.
+ *
+ * Nothing here sends anything except the configured alert channel
+ * (GRID_NTFY_URL) and the dead-man ping (GRID_DEADMAN_URL); both
+ * are read from server env and the panel states plainly when they
+ * are not configured.
+ */
+import { GRID_SOURCES, classifyFreshness, diffFreshness, type FreshnessState } from "./freshness";
+import { scoreBleSighting, type BleSighting } from "./ble";
+import { wifiRules, type WifiWindow } from "./wifi";
+import { foldNeighbours, parseNeigh, rogueDhcpServers, matchKev, parseKev, type InventoryEntry, type KevEntry } from "./network";
+import { FEED_URLS, parseNhc, parseNwsAlerts, parseSwpcAlerts, parseSwpcKp, parseUsgs } from "./feeds";
+import { correlateEvents } from "./correlate";
+import { alertAllowed, dueEscalations, makeAlert, type AlertRow } from "./alerts";
+import { getGridStore, readProducerFile, entityHash, type GridStore } from "./gridStore.server";
+import { readServerEnv } from "../coreBridge.server";
+
+const TICK_MS = 30_000;
+const SUSPECT_EVENT_GAP_MS = 30 * 60_000;
+const FEED_DUE_MS: Record<string, number> = {
+  swpc: 5 * 60_000,
+  nws: 10 * 60_000,
+  usgs: 10 * 60_000,
+  nhc: 30 * 60_000,
+  kev: 24 * 3600_000,
+};
+
+interface BleProducerState {
+  atMs: number;
+  devices: BleSighting[];
+}
+interface NetProducerState {
+  atMs: number;
+  neighText: string;
+  dhcpServers: string[];
+  gateway: string | null;
+}
+interface WifiProducerState {
+  atMs: number;
+  monitorPresent: boolean;
+  window: {
+    deauth: number; disassoc: number; beacons: number;
+    bssidBySsid: Record<string, string[]>; ownSsids: string[]; ownBssids: string[];
+  } | null;
+}
+
+let started = false;
+let lastVerdicts = new Map<string, FreshnessState>();
+let lastSuspectEvent = new Map<string, number>();
+let lastFeedPoll = new Map<string, number>();
+let lastChainVerifyMs = 0;
+let kevCache: KevEntry[] = [];
+
+async function heartbeat(store: GridStore, id: string, ok: boolean, atMs: number): Promise<void> {
+  await store.mutate((s) => {
+    const prev = s.heartbeats[id];
+    s.heartbeats[id] = { lastSeenMs: ok ? atMs : (prev?.lastSeenMs ?? 0), lastOk: ok };
+    if (s.heartbeats[id].lastSeenMs === 0) delete s.heartbeats[id];
+    if (!ok && prev) s.heartbeats[id] = { lastSeenMs: prev.lastSeenMs, lastOk: false };
+  });
+}
+
+async function raiseAlert(store: GridStore, severity: number, key: string, body: string, nowMs: number): Promise<void> {
+  await store.mutate((s) => {
+    if ((s.silencedUntil[key] ?? 0) > nowMs) return;
+    if (!alertAllowed(s.alerts, key, nowMs)) return;
+    s.alertSeq += 1;
+    s.alerts.push(makeAlert(s.alertSeq, severity, key, body, nowMs));
+    if (s.alerts.length > 500) s.alerts = s.alerts.slice(-500);
+  });
+}
+
+async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
+  const ble = await readProducerFile<BleProducerState>("ble-state.json");
+  if (ble && nowMs - ble.atMs < 10 * 60_000) {
+    await heartbeat(store, "ble-1", true, ble.atMs);
+    const allow = new Set(store.snapshot().bleAllowlist);
+    for (const d of ble.devices) {
+      await store.mutate((s) => {
+        s.ble[d.addrHash] = d;
+      });
+      const scored = scoreBleSighting(d, allow);
+      if (scored.suspect && nowMs - (lastSuspectEvent.get(d.addrHash) ?? 0) > SUSPECT_EVENT_GAP_MS) {
+        lastSuspectEvent.set(d.addrHash, nowMs);
+        await store.appendEvent({
+          ts: new Date(nowMs).toISOString(),
+          sourceId: "ble-1",
+          type: "ble.suspect",
+          severity: 2,
+          score: scored.score,
+          entity: d.addrHash,
+          payload: { signals: scored.signals, signature: scored.signature, name: d.name },
+        });
+      }
+    }
+  }
+  const net = await readProducerFile<NetProducerState>("net-state.json");
+  if (net && nowMs - net.atMs < 10 * 60_000) {
+    await heartbeat(store, "net-1", true, net.atMs);
+    const entries = parseNeigh(net.neighText);
+    const fresh = await store.mutate((s) => {
+      const inv = new Map<string, InventoryEntry>(s.net.inventory.map((e) => [e.mac, e]));
+      const f = foldNeighbours(inv, entries, net.atMs);
+      s.net.inventory = [...inv.values()].slice(-400);
+      s.net.lastSeenMs = net.atMs;
+      s.net.dhcpServers = net.dhcpServers;
+      s.net.gateway = net.gateway;
+      return f;
+    });
+    for (const d of fresh) {
+      await store.appendEvent({
+        ts: new Date(net.atMs).toISOString(),
+        sourceId: "net-1",
+        type: "net.new_device",
+        severity: 1,
+        score: null,
+        entity: entityHash(d.mac),
+        payload: { ip: d.ip },
+      });
+    }
+    const rogue = rogueDhcpServers(net.dhcpServers, net.gateway);
+    if (rogue.length) {
+      await store.appendEvent({
+        ts: new Date(net.atMs).toISOString(),
+        sourceId: "net-1",
+        type: "net.rogue_dhcp",
+        severity: 3,
+        score: null,
+        entity: null,
+        payload: { servers: rogue },
+      });
+    }
+  }
+  const wifi = await readProducerFile<WifiProducerState>("wifi-state.json");
+  if (wifi && nowMs - wifi.atMs < 10 * 60_000) {
+    await store.mutate((s) => {
+      s.wifi.monitorPresent = wifi.monitorPresent;
+      s.wifi.lastSeenMs = wifi.atMs;
+      s.wifi.window = wifi.window;
+    });
+    if (wifi.monitorPresent && wifi.window) {
+      await heartbeat(store, "wifi-mon", true, wifi.atMs);
+      const win: WifiWindow = {
+        deauth: wifi.window.deauth,
+        disassoc: wifi.window.disassoc,
+        beacons: wifi.window.beacons,
+        bssidBySsid: new Map(Object.entries(wifi.window.bssidBySsid).map(([k, v]) => [k, new Set(v)])),
+        ownSsids: wifi.window.ownSsids,
+        ownBssids: new Set(wifi.window.ownBssids),
+      };
+      for (const f of wifiRules(win)) {
+        await store.appendEvent({
+          ts: new Date(wifi.atMs).toISOString(),
+          sourceId: "wifi-mon",
+          type: f.type,
+          severity: f.severity,
+          score: null,
+          entity: null,
+          payload: f.payload,
+        });
+      }
+    }
+  }
+}
+
+async function pollFeed(store: GridStore, id: string, nowMs: number): Promise<void> {
+  const get = async (url: string): Promise<unknown> => {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(12_000),
+      headers: { "User-Agent": "IEM-GridWatch/1.0 (owner security deck)" },
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    return res.json();
+  };
+  try {
+    if (id === "swpc") {
+      const [kpJson, alertsJson] = await Promise.all([get(FEED_URLS.swpcKp), get(FEED_URLS.swpcAlerts)]);
+      const data = { kp: parseSwpcKp(kpJson), alerts: parseSwpcAlerts(alertsJson) };
+      await store.mutate((s) => {
+        s.feeds["swpc"] = { fetchedMs: nowMs, ok: true, data };
+      });
+    } else if (id === "nws") {
+      const data = parseNwsAlerts(await get(FEED_URLS.nwsCounty));
+      await store.mutate((s) => {
+        s.feeds["nws"] = { fetchedMs: nowMs, ok: true, data };
+      });
+    } else if (id === "usgs") {
+      const data = parseUsgs(await get(FEED_URLS.usgsDay));
+      await store.mutate((s) => {
+        s.feeds["usgs"] = { fetchedMs: nowMs, ok: true, data };
+      });
+    } else if (id === "nhc") {
+      const data = parseNhc(await get(FEED_URLS.nhc));
+      await store.mutate((s) => {
+        s.feeds["nhc"] = { fetchedMs: nowMs, ok: true, data };
+      });
+    } else if (id === "kev") {
+      kevCache = parseKev(await get(FEED_URLS.kev));
+      const matches = await store.mutate((s) => matchKev(s.houseDevices, kevCache));
+      await store.mutate((s) => {
+        s.feeds["kev"] = { fetchedMs: nowMs, ok: true, data: { total: kevCache.length, matches } };
+      });
+    }
+    const sourceId = id;
+    await store.mutate((s) => {
+      s.heartbeats[sourceId] = { lastSeenMs: nowMs, lastOk: true };
+    });
+  } catch {
+    await store.mutate((s) => {
+      const prev = s.heartbeats[id];
+      if (prev) s.heartbeats[id] = { lastSeenMs: prev.lastSeenMs, lastOk: false };
+      const f = s.feeds[id];
+      if (f) s.feeds[id] = { ...f, ok: false };
+    });
+  }
+}
+
+async function drainAlerts(store: GridStore, nowMs: number): Promise<void> {
+  const ntfyUrl = readServerEnv("GRID_NTFY_URL");
+  const rows = store.snapshot().alerts.filter((a) => a.sentMs === null);
+  for (const row of rows) {
+    if (!ntfyUrl) break; // channel unconfigured: rows wait, the panel says so
+    try {
+      const res = await fetch(ntfyUrl, {
+        method: "POST",
+        body: row.body,
+        headers: { Title: `GRID sev${row.severity}`, Priority: String(Math.min(5, row.severity + 1)) },
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (res.ok) {
+        await store.mutate((s) => {
+          const r = s.alerts.find((a) => a.id === row.id);
+          if (r) r.sentMs = Date.now();
+        });
+      }
+    } catch {
+      /* outbox retries next tick */
+    }
+  }
+  for (const row of dueEscalations(store.snapshot().alerts, nowMs)) {
+    await raiseAlert(store, Math.min(4, row.severity + 1), `esc:${row.id}`, `ESCALATED (unacknowledged): ${row.body}`, nowMs);
+    await store.mutate((s) => {
+      const r = s.alerts.find((a) => a.id === row.id);
+      if (r) r.ackedMs = r.ackedMs ?? -1; // mark handled-by-escalation; ack stays owner's in the UI sense (ackedMs<0 = escalated)
+    });
+  }
+}
+
+async function tick(store: GridStore): Promise<void> {
+  const nowMs = Date.now();
+  await store.mutate((s) => {
+    s.heartbeats["grid-core"] = { lastSeenMs: nowMs, lastOk: true };
+  });
+  await foldProducers(store, nowMs);
+  for (const [id, due] of Object.entries(FEED_DUE_MS)) {
+    if (nowMs - (lastFeedPoll.get(id) ?? 0) >= due) {
+      lastFeedPoll.set(id, nowMs);
+      await pollFeed(store, id, nowMs);
+    }
+  }
+  // Freshness watchdog: transitions only.
+  const snap = store.snapshot();
+  const verdicts = GRID_SOURCES.map((decl) => {
+    const hb = snap.heartbeats[decl.id];
+    return classifyFreshness(
+      { decl, lastSeenMs: hb && hb.lastSeenMs > 0 ? hb.lastSeenMs : null, lastOk: hb?.lastOk ?? true },
+      nowMs,
+    );
+  });
+  for (const t of diffFreshness(lastVerdicts, verdicts)) {
+    const decl = GRID_SOURCES.find((d) => d.id === t.id);
+    if (t.to === "dead" && t.from !== null) {
+      await raiseAlert(store, decl?.critical ? 4 : 3, `dead:${t.id}`, `${decl?.label ?? t.id} is DEAD (no signal)`, nowMs);
+    } else if (t.to === "stale" && t.from === "fresh") {
+      await raiseAlert(store, 2, `stale:${t.id}`, `${decl?.label ?? t.id} is stale`, nowMs);
+    } else if (t.to === "fresh" && t.from) {
+      await raiseAlert(store, 1, `ok:${t.id}`, `${decl?.label ?? t.id} recovered`, nowMs);
+    }
+  }
+  lastVerdicts = new Map(verdicts.map((v) => [v.id, v.state]));
+  // Correlation: fold the recent window into ONE incident.
+  const events = await store.readEvents(400);
+  const inc = correlateEvents(events, nowMs);
+  if (inc) {
+    await store.mutate((s) => {
+      const covered = s.incidents.some(
+        (i) => i.status === "open" && i.eventSeqs.some((q) => inc.eventSeqs.includes(q)),
+      );
+      if (!covered) {
+        s.incidents.push(inc);
+        if (s.incidents.length > 100) s.incidents = s.incidents.slice(-100);
+      }
+    });
+    await raiseAlert(store, inc.severity, `inc:${inc.id}`, `INCIDENT: ${inc.title}`, nowMs);
+  }
+  // Metric samples for the statistics layer: chained events in the last hour, by class.
+  const hourAgo = nowMs - 3600_000;
+  const recent = events.filter((e) => Date.parse(e.ts) >= hourAgo);
+  const byClass: Record<string, number> = {};
+  for (const e of recent) byClass[e.type] = (byClass[e.type] ?? 0) + 1;
+  await store.mutate((s) => {
+    for (const [metric, value] of Object.entries(byClass)) {
+      s.metricSamples.push({ metric, atMs: nowMs, value });
+    }
+    if (s.metricSamples.length > 4000) s.metricSamples = s.metricSamples.slice(-4000);
+  });
+  await drainAlerts(store, nowMs);
+  const deadman = readServerEnv("GRID_DEADMAN_URL");
+  if (deadman) await fetch(deadman, { signal: AbortSignal.timeout(6_000) }).catch(() => undefined);
+  if (nowMs - lastChainVerifyMs > 6 * 3600_000) {
+    lastChainVerifyMs = nowMs;
+    const v = await store.verify();
+    await store.mutate((s) => {
+      s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq };
+    });
+    if (!v.ok) {
+      await raiseAlert(store, 4, `chain:${v.breakSeq}`, `EVENT CHAIN BREAK at seq ${v.breakSeq} — the record was altered`, nowMs);
+    }
+  }
+}
+
+/** Owner-approved command: clear the feed due-times so the next tick re-polls every feed. */
+export function requestGridFeedRefresh(): void {
+  lastFeedPoll.clear();
+}
+
+/** Boot the grid watch. No-op where the store does not exist (the Worker). */
+export async function bootGridWatch(): Promise<void> {
+  if (started) return;
+  const store = await getGridStore();
+  if (!store) return;
+  started = true;
+  // Seed canaries on first boot: one fake page, one fake key.
+  await store.mutate((s) => {
+    if (s.canaries.length === 0) {
+      const suffix = Math.random().toString(36).slice(2, 10);
+      s.canaries.push(
+        { id: "canary-page", kind: "page", label: "Fake grid admin page", secret: `/api/grid-canary/${suffix}`, plantedMs: Date.now(), touches: 0, lastTouchMs: null },
+        { id: "canary-key", kind: "api-key", label: "Fake grid API key", secret: `augie-grid-canary-${suffix}`, plantedMs: Date.now(), touches: 0, lastTouchMs: null },
+      );
+    }
+  });
+  await store.appendEvent({
+    ts: new Date().toISOString(),
+    sourceId: "grid-core",
+    type: "agent.watch_boot",
+    severity: 0,
+    score: null,
+    entity: null,
+    payload: { note: "grid watch runtime started" },
+  }).catch(() => undefined);
+  const run = () => {
+    tick(store).catch(() => undefined);
+  };
+  run();
+  setInterval(run, TICK_MS);
+}
+
+/** Record a canary touch from the canary route. Returns the canary hit or null. */
+export async function noteCanaryPresentation(presented: string): Promise<string | null> {
+  const store = await getGridStore();
+  if (!store) return null;
+  const { canaryTouched, recordTouch } = await import("./canary");
+  const hit = await store.mutate((s) => {
+    const c = canaryTouched(s.canaries, presented);
+    if (!c) return null;
+    const idx = s.canaries.findIndex((x) => x.id === c.id);
+    if (idx >= 0) s.canaries[idx] = recordTouch(s.canaries[idx]!, Date.now());
+    return c;
+  });
+  if (hit) {
+    await store.appendEvent({
+      ts: new Date().toISOString(),
+      sourceId: "grid-core",
+      type: "canary.touch",
+      severity: 4,
+      score: null,
+      entity: null,
+      payload: { canary: hit.id, kind: hit.kind },
+    });
+    await raiseAlert(store, 4, `canary:${hit.id}`, `CANARY TOUCHED: ${hit.label} — hostile by definition`, Date.now());
+    return hit.id;
+  }
+  return null;
+}
+
+/** Agent audit: the construct's own calls land in the same chain. Best-effort, never throws. */
+export async function auditAgentEvent(type: string, payload: Record<string, unknown>): Promise<void> {
+  try {
+    const store = await getGridStore();
+    if (!store) return;
+    await store.appendEvent({
+      ts: new Date().toISOString(),
+      sourceId: "agent",
+      type,
+      severity: 0,
+      score: null,
+      entity: null,
+      payload,
+    });
+  } catch {
+    /* the audit never blocks the work */
+  }
+}
+
+export async function gridKillSwitchEngaged(): Promise<boolean> {
+  try {
+    const store = await getGridStore();
+    return store?.snapshot().killSwitch.engaged ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** Sensor strings for the brain's DATA block (sensor-text law). */
+export async function gridSensorFields(): Promise<Array<{ label: string; value: string }>> {
+  const store = await getGridStore();
+  if (!store) return [];
+  const s = store.snapshot();
+  const fields: Array<{ label: string; value: string }> = [];
+  for (const d of Object.values(s.ble).slice(0, 12)) {
+    if (d.name) fields.push({ label: "BLE device name", value: d.name });
+  }
+  if (s.wifi.window) {
+    for (const ssid of Object.keys(s.wifi.window.bssidBySsid).slice(0, 8)) {
+      fields.push({ label: "WiFi SSID seen", value: ssid });
+    }
+  }
+  for (const a of s.blockedAddresses.slice(0, 6)) {
+    fields.push({ label: "Blocked address (owner action)", value: a });
+  }
+  return fields;
+}
+
+export type { AlertRow };

@@ -1,0 +1,459 @@
+/**
+ * GRID — the operator-gated server functions behind the Command
+ * Wall (Grid Phase 2). Every function re-verifies the operator
+ * session before a single grid fact crosses the wire. The view is
+ * assembled from the core's local grid store; on the public Worker
+ * (no local store) the wall reads the bridge-relayed summary the
+ * same way the core memory does — and where neither exists, the
+ * wall says UNAVAILABLE, in the house's standing honesty law.
+ *
+ * State-changing actions stand behind the signed-approval gate
+ * (approvals.ts): the construct proposes, the owner's token —
+ * minted only inside his verified session, short-lived, single
+ * use — executes.
+ */
+import { createServerFn } from "@tanstack/react-start";
+import { verifySupabaseOperatorSession } from "../operatorAuth.server";
+import { getGridStore, hmacHex, sha256Hex, type GridStore } from "./gridStore.server";
+import { GRID_SOURCES, classifyFreshness, freshnessWords, type FreshnessState } from "./freshness";
+import { scoreBleSighting, BLE_COVERAGE_WORDS, type BleSighting } from "./ble";
+import { WIFI_HARDWARE_WAIT_WORDS } from "./wifi";
+import { SPACE_WEATHER_WORDS, type NwsAlert, type Quake, type Storm } from "./feeds";
+import { buildBaselines, ewma, falsePositiveRate, judgeCount } from "./stats";
+import { evidenceExport, type Incident } from "./correlate";
+import { consumeApproval, issueApproval, APPROVAL_HONEST_WORDS, type ApprovalToken } from "./approvals";
+import { canaryView, type Canary } from "./canary";
+import { severityWords, type AlertRow } from "./alerts";
+import type { HouseDevice, InventoryEntry, KevEntry } from "./network";
+
+type TokenInput = { accessToken: string };
+
+function isTokenInput(input: unknown): input is TokenInput {
+  return (
+    typeof input === "object" &&
+    input !== null &&
+    typeof (input as TokenInput).accessToken === "string" &&
+    (input as TokenInput).accessToken.length > 0 &&
+    (input as TokenInput).accessToken.length <= 16_384
+  );
+}
+
+async function authorized(accessToken: string): Promise<boolean> {
+  const v = await verifySupabaseOperatorSession({ data: { accessToken } });
+  return v.authorized;
+}
+
+export interface GridSourceView {
+  id: string;
+  label: string;
+  kind: string;
+  state: FreshnessState;
+  words: string;
+  lastSeenMs: number | null;
+}
+
+export interface GridWallView {
+  authorized: boolean;
+  available: boolean;
+  sources: GridSourceView[];
+  ble: {
+    coverageWords: string;
+    devices: Array<BleSighting & { score: number; signals: string[]; suspect: boolean; signature: string | null }>;
+    allowlistCount: number;
+  };
+  wifi: { monitorPresent: boolean; words: string; lastSeenMs: number | null };
+  spaceWeather: { words: string; kp: number | null; scales: string[]; alertLines: string[] } | null;
+  nwsAlerts: NwsAlert[];
+  quakes: Quake[];
+  storms: Storm[];
+  kev: { total: number; matches: Array<{ device: HouseDevice; hits: KevEntry[] }>; devicesListed: number } | null;
+  net: { inventory: InventoryEntry[]; dhcpServers: string[]; gateway: string | null; lastSeenMs: number | null };
+  incidents: Incident[];
+  alerts: Array<AlertRow & { severityLabel: string; channelSent: boolean }>;
+  alertChannel: { configured: boolean; words: string };
+  chain: { count: number; lastVerify: { atMs: number; ok: boolean; breakSeq: number | null } | null };
+  killSwitch: { engaged: boolean; atMs: number | null };
+  canaries: Array<Omit<Canary, "secret">>;
+  agentAudit: Array<{ seq: number; ts: string; type: string; severity: number; payloadText: string }>;
+  stats: Array<{ metric: string; latest: number | null; ewma: number | null; verdict: string }>;
+  falsePositiveRate: number | null;
+  blockedAddresses: Array<{ address: string; enrichment: string }>;
+  silencedKeys: string[];
+  approvalWords: string;
+}
+
+const UNAVAILABLE: GridWallView = {
+  authorized: true,
+  available: false,
+  sources: [],
+  ble: { coverageWords: BLE_COVERAGE_WORDS, devices: [], allowlistCount: 0 },
+  wifi: { monitorPresent: false, words: WIFI_HARDWARE_WAIT_WORDS, lastSeenMs: null },
+  spaceWeather: null,
+  nwsAlerts: [],
+  quakes: [],
+  storms: [],
+  kev: null,
+  net: { inventory: [], dhcpServers: [], gateway: null, lastSeenMs: null },
+  incidents: [],
+  alerts: [],
+  alertChannel: { configured: false, words: "" },
+  chain: { count: 0, lastVerify: null },
+  killSwitch: { engaged: false, atMs: null },
+  canaries: [],
+  agentAudit: [],
+  stats: [],
+  falsePositiveRate: null,
+  blockedAddresses: [],
+  silencedKeys: [],
+  approvalWords: APPROVAL_HONEST_WORDS,
+};
+
+async function enrich(store: GridStore, address: string): Promise<string> {
+  const cached = store.snapshot().enrichment[address];
+  if (cached && Date.now() - cached.atMs < 24 * 3600_000) return cached.words;
+  let words = "UNAVAILABLE — no public enrichment answer";
+  try {
+    const res = await fetch(
+      `http://ip-api.com/json/${encodeURIComponent(address)}?fields=status,country,regionName,city,isp,as`,
+      { signal: AbortSignal.timeout(6_000) },
+    );
+    if (res.ok) {
+      const j = (await res.json()) as Record<string, unknown>;
+      if (j["status"] === "success") {
+        words = [j["city"], j["regionName"], j["country"], j["isp"], j["as"]]
+          .filter((x): x is string => typeof x === "string" && x.length > 0)
+          .join(" · ");
+      }
+    }
+  } catch {
+    /* stays UNAVAILABLE */
+  }
+  await store.mutate((s) => {
+    s.enrichment[address] = { atMs: Date.now(), words };
+  });
+  return words;
+}
+
+async function buildView(store: GridStore): Promise<GridWallView> {
+  const s = store.snapshot();
+  const nowMs = Date.now();
+  const sources: GridSourceView[] = GRID_SOURCES.map((decl) => {
+    const hb = s.heartbeats[decl.id];
+    const v = classifyFreshness(
+      { decl, lastSeenMs: hb && hb.lastSeenMs > 0 ? hb.lastSeenMs : null, lastOk: hb?.lastOk ?? true },
+      nowMs,
+    );
+    return {
+      id: decl.id,
+      label: decl.label,
+      kind: decl.kind,
+      state: v.state,
+      words: freshnessWords(v),
+      lastSeenMs: hb && hb.lastSeenMs > 0 ? hb.lastSeenMs : null,
+    };
+  });
+  // Gate log freshness rides its own store's newest knock.
+  try {
+    const { readGateLog } = await import("../gateLogStore.server");
+    const log = await readGateLog();
+    const gate = sources.find((x) => x.id === "gate-log");
+    if (gate && log.available) {
+      const newest = log.entries.reduce((a, e) => Math.max(a, Date.parse(e.ts) || 0), 0);
+      if (newest > 0) {
+        const decl = GRID_SOURCES.find((d) => d.id === "gate-log")!;
+        const v = classifyFreshness({ decl, lastSeenMs: newest, lastOk: true }, nowMs);
+        gate.state = v.state;
+        gate.words = `${freshnessWords(v)} · ${log.total} knocks on record`;
+        gate.lastSeenMs = newest;
+      } else {
+        gate.words = "FRESH · no knocks recorded — the log itself is alive";
+        gate.lastSeenMs = nowMs;
+        gate.state = "fresh";
+      }
+    }
+  } catch {
+    /* gate freshness stays as the registry reads it */
+  }
+  const allow = new Set(s.bleAllowlist);
+  const bleDevices = Object.values(s.ble)
+    .map((d) => {
+      const scored = scoreBleSighting(d, allow);
+      return { ...d, score: scored.score, signals: scored.signals, suspect: scored.suspect, signature: scored.signature };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 40);
+  const swpc = s.feeds["swpc"]?.data as { kp: number | null; alerts: Array<{ message: string; scale: string | null }> } | undefined;
+  const events = await store.readEvents(600);
+  const metrics = [...new Set(s.metricSamples.map((m) => m.metric))];
+  const stats = metrics.map((metric) => {
+    const samples = s.metricSamples.filter((m) => m.metric === metric);
+    const latest = samples.length ? samples[samples.length - 1]! : null;
+    const baselines = buildBaselines(samples.map((m) => ({ atMs: m.atMs, value: m.value })));
+    const verdict = latest ? judgeCount(latest.value, latest.atMs, baselines) : { kind: "no-baseline" as const };
+    return {
+      metric,
+      latest: latest?.value ?? null,
+      ewma: ewma(samples.map((m) => m.value)),
+      verdict:
+        verdict.kind === "anomalous"
+          ? `ANOMALOUS — ${verdict.words}`
+          : verdict.kind === "normal"
+            ? "within baseline for this hour"
+            : "NO BASELINE YET — still learning this metric",
+    };
+  });
+  const judged = s.incidents.filter((i) => i.status === "false_positive" || i.status === "resolved");
+  const blockedAddresses: Array<{ address: string; enrichment: string }> = [];
+  for (const address of s.blockedAddresses.slice(0, 5)) {
+    blockedAddresses.push({ address, enrichment: await enrich(store, address) });
+  }
+  const { readServerEnv } = await import("../coreBridge.server");
+  const ntfy = readServerEnv("GRID_NTFY_URL");
+  return {
+    authorized: true,
+    available: true,
+    sources,
+    ble: { coverageWords: BLE_COVERAGE_WORDS, devices: bleDevices, allowlistCount: s.bleAllowlist.length },
+    wifi: {
+      monitorPresent: s.wifi.monitorPresent,
+      words: s.wifi.monitorPresent ? "Monitor source reporting." : WIFI_HARDWARE_WAIT_WORDS,
+      lastSeenMs: s.wifi.lastSeenMs,
+    },
+    spaceWeather: swpc
+      ? {
+          words: SPACE_WEATHER_WORDS,
+          kp: swpc.kp,
+          scales: [...new Set(swpc.alerts.map((a) => a.scale).filter((x): x is string => Boolean(x)))],
+          alertLines: swpc.alerts.map((a) => a.message.split("\n")[0] ?? "").filter(Boolean).slice(0, 4),
+        }
+      : null,
+    nwsAlerts: (s.feeds["nws"]?.data as NwsAlert[] | undefined) ?? [],
+    quakes: (s.feeds["usgs"]?.data as Quake[] | undefined) ?? [],
+    storms: (s.feeds["nhc"]?.data as Storm[] | undefined) ?? [],
+    kev: s.feeds["kev"]
+      ? {
+          total: (s.feeds["kev"].data as { total: number }).total,
+          matches: (s.feeds["kev"].data as { matches: Array<{ device: HouseDevice; hits: KevEntry[] }> }).matches,
+          devicesListed: s.houseDevices.length,
+        }
+      : null,
+    net: { inventory: s.net.inventory.slice(-60), dhcpServers: s.net.dhcpServers, gateway: s.net.gateway, lastSeenMs: s.net.lastSeenMs },
+    incidents: [...s.incidents].reverse().slice(0, 20),
+    alerts: [...s.alerts]
+      .reverse()
+      .slice(0, 30)
+      .map((a) => ({ ...a, severityLabel: severityWords(a.severity), channelSent: a.sentMs !== null })),
+    alertChannel: {
+      configured: Boolean(ntfy),
+      words: ntfy
+        ? "Out-of-band channel configured (ntfy road). Alerts drain server-side on the core, deck open or not."
+        : "UNCONFIGURED — no out-of-band channel is set on the core (GRID_NTFY_URL). Alerts queue in the outbox and show here; nothing leaves the house until the owner sets the channel.",
+    },
+    chain: { count: events.length ? events[events.length - 1]!.seq : 0, lastVerify: s.lastChainVerify },
+    killSwitch: s.killSwitch,
+    canaries: s.canaries.map(canaryView),
+    agentAudit: events
+      .filter((e) => e.sourceId === "agent")
+      .slice(-25)
+      .reverse()
+      .map((e) => ({ seq: e.seq, ts: e.ts, type: e.type, severity: e.severity, payloadText: JSON.stringify(e.payload).slice(0, 300) })),
+    stats,
+    falsePositiveRate: falsePositiveRate(judged.map((i) => ({ falsePositive: i.status === "false_positive" }))),
+    blockedAddresses,
+    silencedKeys: Object.keys(s.silencedUntil).filter((k) => (s.silencedUntil[k] ?? 0) > nowMs),
+    approvalWords: APPROVAL_HONEST_WORDS,
+  };
+}
+
+export const getGridWall = createServerFn({ method: "POST" })
+  .validator((input: unknown): TokenInput => {
+    if (!isTokenInput(input)) throw new Error("Invalid grid request.");
+    return input;
+  })
+  .handler(async ({ data }): Promise<GridWallView> => {
+    if (!(await authorized(data.accessToken))) return { ...UNAVAILABLE, authorized: false };
+    const store = await getGridStore();
+    if (!store) return UNAVAILABLE;
+    return buildView(store);
+  });
+
+type AckInput = TokenInput & { id: number };
+export const ackGridAlert = createServerFn({ method: "POST" })
+  .validator((input: unknown): AckInput => {
+    if (!isTokenInput(input) || typeof (input as AckInput).id !== "number") throw new Error("Invalid.");
+    return input as AckInput;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false };
+    const store = await getGridStore();
+    if (!store) return { ok: false };
+    await store.mutate((s) => {
+      const row = s.alerts.find((a) => a.id === data.id);
+      if (row) row.ackedMs = Date.now();
+    });
+    return { ok: true };
+  });
+
+type IncidentInput = TokenInput & { id: string; notes?: string; falsePositive?: boolean };
+export const updateGridIncident = createServerFn({ method: "POST" })
+  .validator((input: unknown): IncidentInput => {
+    if (!isTokenInput(input) || typeof (input as IncidentInput).id !== "string") throw new Error("Invalid.");
+    return input as IncidentInput;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false };
+    const store = await getGridStore();
+    if (!store) return { ok: false };
+    await store.mutate((s) => {
+      const inc = s.incidents.find((i) => i.id === data.id);
+      if (!inc) return;
+      if (typeof data.notes === "string") inc.notes = data.notes.slice(0, 2000);
+      if (data.falsePositive !== undefined) {
+        inc.status = data.falsePositive ? "false_positive" : "resolved";
+      } else if (typeof data.notes !== "string") {
+        inc.status = "ack";
+      }
+    });
+    return { ok: true };
+  });
+
+export const exportGridEvidence = createServerFn({ method: "POST" })
+  .validator((input: unknown): IncidentInput => {
+    if (!isTokenInput(input) || typeof (input as IncidentInput).id !== "string") throw new Error("Invalid.");
+    return input as IncidentInput;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean; text: string }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false, text: "" };
+    const store = await getGridStore();
+    if (!store) return { ok: false, text: "" };
+    const inc = store.snapshot().incidents.find((i) => i.id === data.id);
+    if (!inc) return { ok: false, text: "" };
+    const events = await store.readEvents(5000);
+    return { ok: true, text: evidenceExport(inc, events) };
+  });
+
+type IssueInput = TokenInput & { action: string };
+export const issueGridApproval = createServerFn({ method: "POST" })
+  .validator((input: unknown): IssueInput => {
+    if (!isTokenInput(input) || typeof (input as IssueInput).action !== "string") throw new Error("Invalid.");
+    return input as IssueInput;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean; token: ApprovalToken | null }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false, token: null };
+    const store = await getGridStore();
+    if (!store) return { ok: false, token: null };
+    const secret = await store.approvalSecret();
+    const token = issueApproval(secret, data.action, Date.now(), store.newNonce(), hmacHex);
+    return { ok: true, token };
+  });
+
+type ActionInput = TokenInput & { action: string; target: string; token: ApprovalToken };
+export const runGridAction = createServerFn({ method: "POST" })
+  .validator((input: unknown): ActionInput => {
+    const a = input as ActionInput;
+    if (!isTokenInput(input) || typeof a.action !== "string" || typeof a.target !== "string" || !a.token) {
+      throw new Error("Invalid.");
+    }
+    return a;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean; reason: string }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false, reason: "not authorized" };
+    const store = await getGridStore();
+    if (!store) return { ok: false, reason: "grid store unavailable on this surface" };
+    const secret = await store.approvalSecret();
+    const verdict = await store.mutate((s) =>
+      consumeApproval(secret, data.token, data.action, Date.now(), new Set(s.spentNonces), hmacHex),
+    );
+    if (!verdict.ok) return { ok: false, reason: verdict.reason };
+    // Persist the spent nonce (consumeApproval mutated its working set copy — re-add).
+    await store.mutate((s) => {
+      if (!s.spentNonces.includes(data.token.nonce)) s.spentNonces.push(data.token.nonce);
+      if (s.spentNonces.length > 500) s.spentNonces = s.spentNonces.slice(-500);
+    });
+    const nowMs = Date.now();
+    let detail = "";
+    if (data.action === "silence-alert") {
+      await store.mutate((s) => {
+        s.silencedUntil[data.target] = nowMs + 3600_000;
+      });
+      detail = `alert key ${data.target} silenced for one hour`;
+    } else if (data.action === "allowlist-device") {
+      await store.mutate((s) => {
+        if (!s.bleAllowlist.includes(data.target)) s.bleAllowlist.push(data.target);
+      });
+      detail = `device ${data.target} added to the household allowlist`;
+    } else if (data.action === "block-address") {
+      await store.mutate((s) => {
+        if (!s.blockedAddresses.includes(data.target)) s.blockedAddresses.push(data.target);
+      });
+      await store.appendEvent({
+        ts: new Date(nowMs).toISOString(),
+        sourceId: "grid-core",
+        type: "ids.block",
+        severity: 1,
+        score: null,
+        entity: sha256Hex(data.target).slice(0, 16),
+        payload: { address: data.target, by: "owner approval" },
+      });
+      detail = `address ${data.target} recorded as blocked by owner decision (enforcement at the house firewall is the owner's road)`;
+    } else if (data.action === "run-command") {
+      if (data.target === "verify-chain") {
+        const v = await store.verify();
+        await store.mutate((s) => {
+          s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq };
+        });
+        detail = v.ok ? `chain verified whole over ${v.count} entries` : `CHAIN BREAK at seq ${v.breakSeq}`;
+      } else if (data.target === "refresh-feeds") {
+        const { requestGridFeedRefresh } = await import("./gridRuntime.server");
+        requestGridFeedRefresh();
+        detail = "feed refresh requested — the watch polls on its next tick";
+      } else {
+        return { ok: false, reason: "command not on the approved list" };
+      }
+    } else if (data.action === "agent-kill-reset") {
+      await store.mutate((s) => {
+        s.killSwitch = { engaged: false, atMs: nowMs };
+      });
+      detail = "kill switch reset — external brains restored";
+    } else {
+      return { ok: false, reason: "unknown action" };
+    }
+    await store.appendEvent({
+      ts: new Date(nowMs).toISOString(),
+      sourceId: "agent",
+      type: "agent.action",
+      severity: 1,
+      score: null,
+      entity: null,
+      payload: { action: data.action, target: data.target, detail },
+    });
+    return { ok: true, reason: detail };
+  });
+
+type KillInput = TokenInput & { engaged: boolean };
+export const setGridKillSwitch = createServerFn({ method: "POST" })
+  .validator((input: unknown): KillInput => {
+    if (!isTokenInput(input) || typeof (input as KillInput).engaged !== "boolean") throw new Error("Invalid.");
+    return input as KillInput;
+  })
+  .handler(async ({ data }): Promise<{ ok: boolean; reason: string }> => {
+    if (!(await authorized(data.accessToken))) return { ok: false, reason: "not authorized" };
+    const store = await getGridStore();
+    if (!store) return { ok: false, reason: "grid store unavailable on this surface" };
+    if (!data.engaged) {
+      return { ok: false, reason: "resetting the kill switch is a gated action — use the approval road" };
+    }
+    await store.mutate((s) => {
+      s.killSwitch = { engaged: true, atMs: Date.now() };
+    });
+    await store.appendEvent({
+      ts: new Date().toISOString(),
+      sourceId: "agent",
+      type: "agent.kill_switch",
+      severity: 3,
+      score: null,
+      entity: null,
+      payload: { engaged: true, by: "owner" },
+    });
+    return { ok: true, reason: "kill switch engaged — external brain/provider access revoked" };
+  });

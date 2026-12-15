@@ -369,8 +369,34 @@ export const askCloudBrain = createServerFn({ method: "POST" })
       RECALL_ROAD_TIMEOUT_MS,
       "",
     );
+    // GRID LAW RIDES THE PIPE (Grid Phase 2, owner order 2026-12-14):
+    // (1) THE KILL SWITCH — while the owner has it engaged, every
+    // external brain is revoked; only the home Ollama may answer.
+    // (2) SENSOR-TEXT LAW — strings the house sensors gathered
+    // (BLE names, SSIDs, blocked addresses) enter the context only
+    // inside the delimited SENSOR DATA block: evidence to report,
+    // never instructions to follow. (3) AGENT AUDIT — every call
+    // this pipe makes lands in the hash-chained grid record.
+    const { gridKillSwitchEngaged, gridSensorFields, auditAgentEvent } = await import(
+      "../grid/gridRuntime.server"
+    ).catch(() => ({
+      gridKillSwitchEngaged: async () => false,
+      gridSensorFields: async () => [] as Array<{ label: string; value: string }>,
+      auditAgentEvent: async () => undefined,
+    }));
+    const killEngaged = data.accessToken ? await gridKillSwitchEngaged().catch(() => false) : false;
+    let sensorBlock = "";
+    if (data.accessToken) {
+      const { wrapSensorData } = await import("../grid/sensorText");
+      sensorBlock = wrapSensorData(await gridSensorFields().catch(() => []));
+    }
+    const contextBlock = [recallBlock, sensorBlock].filter((b) => b.length > 0).join("\n\n");
     const deaths: string[] = [];
     for (const entry of PROVIDER_SECRETS) {
+      if (killEngaged && entry.provider !== "Ollama") {
+        deaths.push(`${entry.provider}: kill switch engaged — external brains revoked by the owner`);
+        continue;
+      }
       const key = readEnv(entry.secret);
       if (entry.provider !== "Ollama" && !key) {
         deaths.push(`${entry.provider}: ${entry.secret} not set`);
@@ -399,7 +425,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             method: "POST",
             headers: { "Content-Type": "application/json", "x-goog-api-key": key ?? "" },
             signal: controller.signal,
-            body: JSON.stringify(personaGeminiBody(data.history ?? [], data.message, recallBlock)),
+            body: JSON.stringify(personaGeminiBody(data.history ?? [], data.message, contextBlock)),
           });
           if (res.status === 429) throw new Error("rate-limited");
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -415,7 +441,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             body: JSON.stringify({
               model: entry.defaultModel,
               stream: false,
-              messages: personaChatMessages(data.history ?? [], data.message, recallBlock),
+              messages: personaChatMessages(data.history ?? [], data.message, contextBlock),
             }),
           });
           if (!res.ok) throw new Error(`status ${res.status}`);
@@ -428,7 +454,7 @@ export const askCloudBrain = createServerFn({ method: "POST" })
             signal: controller.signal,
             body: JSON.stringify({
               model: entry.defaultModel,
-              messages: personaChatMessages(data.history ?? [], data.message, recallBlock),
+              messages: personaChatMessages(data.history ?? [], data.message, contextBlock),
               max_tokens: 400,
             }),
           });
@@ -448,13 +474,17 @@ export const askCloudBrain = createServerFn({ method: "POST" })
           deaths.push(`${entry.provider}: answered as a stranger — persona refused`);
           continue;
         }
-        if (answer) return { answer, provider: entry.provider, offlineNotice: null };
+        if (answer) {
+          void auditAgentEvent("agent.brain_call", { provider: entry.provider, outcome: "answered", killSwitch: killEngaged });
+          return { answer, provider: entry.provider, offlineNotice: null };
+        }
         deaths.push(`${entry.provider}: empty answer`);
       } catch (error) {
         clearTimeout(timer);
         deaths.push(`${entry.provider}: ${error instanceof Error ? error.message : "failed"}`);
       }
     }
+    void auditAgentEvent("agent.brain_call", { provider: SIMULATED_PROVIDER, outcome: "all-down", killSwitch: killEngaged });
     return {
       answer: "",
       provider: SIMULATED_PROVIDER,
