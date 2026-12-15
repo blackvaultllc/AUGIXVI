@@ -74,6 +74,8 @@ export interface GridState {
   absenceFired: Record<string, number>;
   /** Phase 3: the duress/vault record's public state — hashes live in a core-only file. */
   vaultState: { armed: boolean; lastOpenedMs: number | null; lastWasDuress: boolean | null };
+  /** Phase 3: the last red-team run folded (Nnwale), to record each run once. */
+  redteamLastRunMs: number;
 }
 
 export function emptyGridState(): GridState {
@@ -103,6 +105,7 @@ export function emptyGridState(): GridState {
     signingWindow: null,
     absenceFired: {},
     vaultState: { armed: false, lastOpenedMs: null, lastWasDuress: null },
+    redteamLastRunMs: 0,
   };
 }
 

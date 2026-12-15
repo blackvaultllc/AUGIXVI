@@ -42,6 +42,7 @@ import {
 import { makeCanary } from "./canary";
 import { chainDayKey, makeChainHead, type ChainHeadRecord } from "./chainHead";
 import { judgeAbsence, judgeDrift, type AbsenceSubject, type DriftMap } from "./drift";
+import { judgeRedTeamRun } from "./redteam";
 
 /** Every chained event the watch writes carries the NAME of the registered agent that acted. */
 function emit(store: GridStore, draft: Parameters<GridStore["appendEvent"]>[0]): Promise<import("./eventChain").GridEvent> {
@@ -231,6 +232,42 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
           sev[c.kind] ?? 2,
           `drift:${c.name}`,
           `CONFIG DRIFT: ${c.name} ${c.kind === "changed" ? "no longer matches the accepted baseline" : "became unreadable"} — if the owner did not make this change, it is an incident`,
+          nowMs,
+        );
+      }
+    }
+  }
+  const redteam = await readProducerFile<{ atMs: number; results: Array<{ drill: string; ok: boolean; detail: string }> }>(
+    "redteam-state.json",
+  );
+  if (redteam && redteam.atMs > 0) {
+    await heartbeat(store, "redteam-1", true, redteam.atMs);
+    const fresh = await store.mutate((s) => {
+      if (redteam.atMs <= s.redteamLastRunMs) return false;
+      s.redteamLastRunMs = redteam.atMs;
+      return true;
+    });
+    if (fresh) {
+      const judged = judgeRedTeamRun(redteam);
+      await emit(store, {
+        ts: new Date(redteam.atMs).toISOString(),
+        sourceId: "redteam-1",
+        type: "redteam.run",
+        severity: judged.ok ? 0 : 3,
+        score: null,
+        entity: null,
+        payload: {
+          passed: redteam.results.filter((r) => r.ok).length,
+          total: redteam.results.length,
+          failures: judged.failures.map((f) => `${f.drill}: ${f.detail}`),
+        },
+      });
+      if (!judged.ok) {
+        await raiseAlert(
+          store,
+          3,
+          "redteam:run",
+          `RED-TEAM LOOP: ${judged.failures.length} probe(s) failed — ${judged.failures.map((f) => f.drill).join(", ")}. The house's own tests are failing; treat as an incident until Nnwale runs clean.`,
           nowMs,
         );
       }
@@ -623,6 +660,22 @@ export async function bootGridWatch(): Promise<void> {
     });
   } catch {
     /* the widened field retries next boot; the Phase 2 pair stands */
+  }
+  // Phase 3, item 4 — the duress vault's armed state is read from
+  // the core-only verifiers file (written only by the owner's hand
+  // through vault-set). Presence only — the hashes never leave it.
+  try {
+    const fs = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const armed = await fs
+      .access(join(gridDir(), "vault-verifiers.json"))
+      .then(() => true)
+      .catch(() => false);
+    await store.mutate((s) => {
+      s.vaultState = { ...s.vaultState, armed };
+    });
+  } catch {
+    /* the vault reads unarmed until the file stands */
   }
   await emit(store, {
     ts: new Date().toISOString(),

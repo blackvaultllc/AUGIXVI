@@ -1,0 +1,12 @@
+[Unit]
+Description=AUGI grid red-team loop (Nnwale — safe local probes, monthly)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node %h/augie-grid/redteam-loop.mjs
+Environment=AUGIE_GRID_DIR=%h/.local/share/augie/grid
+Environment=AUGIE_APP_URL=http://127.0.0.1:8081
+
+[Install]
+WantedBy=default.target

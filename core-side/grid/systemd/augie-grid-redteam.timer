@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Nnwale's red-team loop monthly
+
+[Timer]
+OnCalendar=monthly
+RandomizedDelaySec=6h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

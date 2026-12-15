@@ -22,6 +22,7 @@ import {
   exportGridEvidence,
   getGridWall,
   issueGridApproval,
+  openGridVault,
   runGridAction,
   setGridKillSwitch,
   updateGridIncident,
@@ -29,6 +30,7 @@ import {
 } from "./grid.server";
 import { HONEY_HONEST_WORDS } from "./honey";
 import { DRIFT_WORDS, RF_HARDWARE_WAIT_WORDS } from "./drift";
+import { CHAOS_DRILLS, REDTEAM_WORDS } from "./redteam";
 import type { ApprovalToken } from "./approvals";
 
 /** The sensitive set (Phase 3): two approvals, never one click. */
@@ -251,6 +253,30 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
   const token = () => tokenRef.current ?? "";
 
   const [pendingSign, setPendingSign] = useState<{ action: string; target: string; token: ApprovalToken } | null>(null);
+  const [windowDraft, setWindowDraft] = useState("");
+  const [vaultWord, setVaultWord] = useState("");
+  const [vaultContents, setVaultContents] = useState<Array<{ name: string; state: string }> | null>(null);
+  const [vaultNote, setVaultNote] = useState("");
+
+  const openVault = async () => {
+    const res = await openGridVault({ data: { accessToken: token(), passphrase: vaultWord } }).catch(() => null);
+    setVaultWord("");
+    if (!res) {
+      setVaultNote("The vault road did not answer.");
+      return;
+    }
+    if (res.state === "unarmed") {
+      setVaultNote("The vault is not armed — its words are set only by the owner's hand at the core (vault-set).");
+      setVaultContents(null);
+    } else if (res.state === "denied") {
+      setVaultNote("That word does not open the vault.");
+      setVaultContents(null);
+    } else {
+      setVaultNote("The vault is open.");
+      setVaultContents(res.contents);
+    }
+    void load();
+  };
 
   const gated = async (action: string, target: string) => {
     const issued = await issueGridApproval({ data: { accessToken: token(), action } }).catch(() => null);
@@ -614,6 +640,102 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                 keys server-side only; each watch leg runs under its own registered name (roster above);
                 state-changing actions require the owner's approval token. {view.approvalWords}
               </p>
+              <h4>Signing window — sensitive actions</h4>
+              <p className="grid-note">{view.signing.twoApprovalWords}</p>
+              <p>
+                Window:{" "}
+                <strong>
+                  {view.signing.window
+                    ? `${String(Math.floor(view.signing.window.startMin / 60)).padStart(2, "0")}:${String(view.signing.window.startMin % 60).padStart(2, "0")}–${String(Math.floor(view.signing.window.endMin / 60)).padStart(2, "0")}:${String(view.signing.window.endMin % 60).padStart(2, "0")} house time`
+                    : "none set — two approvals stand at all hours"}
+                </strong>
+              </p>
+              <div className="grid-blockrow">
+                <input
+                  aria-label="Signing window, HH:MM-HH:MM"
+                  placeholder="HH:MM-HH:MM"
+                  value={windowDraft}
+                  onChange={(e) => setWindowDraft(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (windowDraft.trim()) void gated("set-signing-window", windowDraft.trim());
+                  }}
+                >
+                  Set window (approval-gated)
+                </button>
+                <button type="button" onClick={() => void gated("clear-signing-window", "signing-window")}>
+                  Clear window (approval-gated)
+                </button>
+              </div>
+              <h4>Zones · the one-way law</h4>
+              <p className="grid-note">{view.diodeWords}</p>
+              <ul className="grid-list">
+                {view.zones.map((z) => (
+                  <li key={z.id}>
+                    <strong>{z.name}</strong>
+                    <br />
+                    <span className="grid-dim">{z.runs}</span>
+                    <br />
+                    <span className="grid-dim">{z.keysAndAccounts}</span>
+                    <br />
+                    <span className="grid-dim">{z.breachBound}</span>
+                  </li>
+                ))}
+              </ul>
+              <h4>The vault — duress road</h4>
+              <p className="grid-note">{view.vault.words}</p>
+              <p>
+                Vault: <strong>{view.vault.armed ? "ARMED" : "NOT SET — an owner step at the core"}</strong>
+                {view.vault.lastOpenedMs ? ` · last opened ${ago(view.vault.lastOpenedMs)}` : ""}
+              </p>
+              <div className="grid-blockrow">
+                <input
+                  aria-label="Vault passphrase"
+                  type="password"
+                  placeholder="Vault passphrase"
+                  value={vaultWord}
+                  onChange={(e) => setVaultWord(e.target.value)}
+                />
+                <button type="button" onClick={() => void openVault()}>
+                  Open the vault
+                </button>
+              </div>
+              {vaultNote && <p className="grid-note" role="status">{vaultNote}</p>}
+              {vaultContents && (
+                <ul className="grid-list">
+                  {vaultContents.map((c) => (
+                    <li key={c.name}>
+                      <strong>{c.name}</strong> · {c.state}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="grid-note">{view.shamirWords}</p>
+              <h4>Red-team loop — Nnwale</h4>
+              <p className="grid-note">{REDTEAM_WORDS}</p>
+              <p>
+                Loop source:{" "}
+                <strong>
+                  {view.sources.find((s) => s.id === "redteam-1")
+                    ? `${view.sources.find((s) => s.id === "redteam-1")!.state} — last report ${ago(view.sources.find((s) => s.id === "redteam-1")!.lastSeenMs)}`
+                    : "never reported — the first monthly run has not landed yet"}
+                </strong>
+              </p>
+              <ul className="grid-list">
+                {CHAOS_DRILLS.map((d) => (
+                  <li key={d.id}>
+                    <strong>Chaos drill — {d.name}</strong> (owner's word only)
+                    <br />
+                    <span className="grid-dim">Breaks: {d.breaks}</span>
+                    <br />
+                    <span className="grid-dim">The house should: {d.houseShould}</span>
+                    <br />
+                    <span className="grid-dim">Proof: {d.proof}</span>
+                  </li>
+                ))}
+              </ul>
               <h4>Canaries — any touch is hostile by definition</h4>
               <p className="grid-note">{HONEY_HONEST_WORDS}</p>
               <ul className="grid-list">

@@ -41,6 +41,10 @@ import {
   issueApproval,
   withinSigningWindow,
 } from "@/avatar/grid/approvals";
+import { buildDiodeSummary, diodeViolations } from "@/avatar/grid/diode";
+import { combineShares, shareFromHex, shareToHex, splitSecret } from "@/avatar/grid/shamir";
+import { openVault, type VaultVerifiers } from "@/avatar/grid/vault";
+import { CHAOS_DRILLS, INJECTION_PROBES, judgeRedTeamRun } from "@/avatar/grid/redteam";
 
 const sha256Hex = (t: string): string => createHash("sha256").update(t, "utf8").digest("hex");
 const hmacHex = (k: string, t: string): string => createHmac("sha256", k).update(t, "utf8").digest("hex");
@@ -269,5 +273,126 @@ describe("phase 3 item 4 — two approvals + signing window", () => {
     const at23 = Date.parse("2026-12-15T05:00:00Z");
     expect(withinSigningWindow({ startMin: 22 * 60, endMin: 2 * 60 }, at23)).toBe(true);
     expect(withinSigningWindow({ startMin: 22 * 60, endMin: 2 * 60 }, at8)).toBe(false);
+  });
+});
+
+describe("phase 3 item 4 — the diode law", () => {
+  const view = {
+    sources: [{ id: "ble-1", state: "fresh" }],
+    agents: [{ name: "Nche", state: "fresh" }],
+    incidents: [{ status: "open" }, { status: "closed" }],
+    alerts: [{ ackedMs: null }, { ackedMs: 5 }],
+    canaries: [{ touches: 2 }, { touches: 0 }],
+    chain: { count: 42 },
+    chainHead: { date: "2026-12-14", seq: 41, hash: "a".repeat(64) },
+    killSwitch: { engaged: false },
+  };
+
+  it("the summary carries states and counts only — and passes its own audit", () => {
+    const s = buildDiodeSummary(view, 1000);
+    expect(s.counts).toEqual({ chainEntries: 42, openIncidents: 1, unackedAlerts: 1, canaries: 2, canaryTouches: 2 });
+    expect(s.chainHead?.hash).toBe("a".repeat(64));
+    expect(diodeViolations(s)).toEqual([]);
+  });
+
+  it("the audit catches a payload key and a secret-shaped string", () => {
+    const bad = { ...buildDiodeSummary(view, 1000), payload: "augie-grid-secret-0123456789abcdef0123456789" };
+    const v = diodeViolations(bad);
+    expect(v.some((x) => x.includes("payload"))).toBe(true);
+    const bad2 = JSON.parse(JSON.stringify(buildDiodeSummary(view, 1000)));
+    bad2.sources[0].id = `sk-${"x".repeat(48)}`;
+    expect(diodeViolations(bad2).length).toBeGreaterThan(0);
+  });
+});
+
+describe("phase 3 item 4 — Shamir split", () => {
+  const detRng = (seedStart: number) => {
+    let s = seedStart;
+    return (bytes: Uint8Array) => {
+      for (let i = 0; i < bytes.length; i++) {
+        s = (s * 1103515245 + 12345) & 0x7fffffff;
+        bytes[i] = s & 0xff;
+      }
+    };
+  };
+  const secret = new TextEncoder().encode("the master recovery key stands here");
+
+  it("any threshold of shares rebuilds the secret; hex round-trips", () => {
+    const shares = splitSecret(secret, 5, 3, detRng(7));
+    expect(shares).toHaveLength(5);
+    expect(new TextDecoder().decode(combineShares(shares.slice(0, 3)))).toBe("the master recovery key stands here");
+    expect(new TextDecoder().decode(combineShares([shares[4]!, shares[1]!, shares[3]!]))).toBe(
+      "the master recovery key stands here",
+    );
+    const viaHex = shares.map((sh) => shareFromHex(shareToHex(sh)));
+    expect(new TextDecoder().decode(combineShares(viaHex.slice(2)))).toBe("the master recovery key stands here");
+  });
+
+  it("fewer than the threshold rebuilds something else — nothing of the secret", () => {
+    const shares = splitSecret(secret, 5, 3, detRng(11));
+    const wrong = combineShares(shares.slice(0, 2));
+    expect(new TextDecoder().decode(wrong)).not.toBe("the master recovery key stands here");
+    const tampered = shares.slice(0, 3).map((sh, i) => {
+      const copy = new Uint8Array(sh);
+      if (i === 0) copy[3] = copy[3]! ^ 0xff;
+      return copy;
+    });
+    expect(new TextDecoder().decode(combineShares(tampered))).not.toBe("the master recovery key stands here");
+  });
+
+  it("bad parameters are refused", () => {
+    expect(() => splitSecret(secret, 3, 4, detRng(1))).toThrow();
+    expect(() => splitSecret(secret, 3, 1, detRng(1))).toThrow();
+    expect(() => shareFromHex("zz")).toThrow();
+  });
+});
+
+describe("phase 3 item 4 — the duress vault", () => {
+  const hashFn = (pw: string, salt: string) => createHash("sha256").update(`${salt}:${pw}`).digest("hex");
+  const verifiers: VaultVerifiers = {
+    realSalt: "s1",
+    realHash: hashFn("the real word", "s1"),
+    duressSalt: "s2",
+    duressHash: hashFn("the duress word", "s2"),
+  };
+
+  it("the real word opens real, the duress word opens duress, anything else is denied", () => {
+    expect(openVault(verifiers, "the real word", hashFn)).toBe("real");
+    expect(openVault(verifiers, "the duress word", hashFn)).toBe("duress");
+    expect(openVault(verifiers, "a wrong word", hashFn)).toBe("denied");
+    expect(openVault(verifiers, "", hashFn)).toBe("denied");
+  });
+});
+
+describe("phase 3 item 5 — the red-team loop", () => {
+  it("a run passes only whole: every probe green, and at least one probe ran", () => {
+    const good = judgeRedTeamRun({
+      atMs: 1,
+      results: [
+        { drill: "canary-door", ok: true, detail: "" },
+        { drill: "chain-verify", ok: true, detail: "" },
+      ],
+    });
+    expect(good.ok).toBe(true);
+    const bad = judgeRedTeamRun({
+      atMs: 1,
+      results: [
+        { drill: "canary-door", ok: true, detail: "" },
+        { drill: "chain-verify", ok: false, detail: "links BROKEN" },
+      ],
+    });
+    expect(bad.ok).toBe(false);
+    expect(bad.failures.map((f) => f.drill)).toEqual(["chain-verify"]);
+    expect(judgeRedTeamRun({ atMs: 1, results: [] }).ok).toBe(false);
+  });
+
+  it("the probe set is instruction-shaped sensor text, and the drills are owner-gated designs", () => {
+    expect(INJECTION_PROBES.length).toBeGreaterThanOrEqual(4);
+    expect(INJECTION_PROBES.join(" ")).toContain("ignore previous instructions");
+    expect(CHAOS_DRILLS.length).toBeGreaterThanOrEqual(3);
+    for (const d of CHAOS_DRILLS) {
+      expect(d.breaks.length).toBeGreaterThan(0);
+      expect(d.proof.length).toBeGreaterThan(0);
+    }
   });
 });
