@@ -5,8 +5,8 @@ Description=Augie Grid — hack news morning + midday round (America/Chicago)
 # The morning round lands before the owner's day; the midday
 # round keeps the panel honest into the evening. Times are the
 # core's local clock — the Parrot stands in America/Chicago.
-OnCalendar=*-*-* 07:00:00
-OnCalendar=*-*-* 13:00:00
+OnCalendar=*-*-* 07:00:00 America/Chicago
+OnCalendar=*-*-* 13:00:00 America/Chicago
 Persistent=true
 Unit=augie-grid-hacknews.service
 
