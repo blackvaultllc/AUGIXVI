@@ -32,7 +32,10 @@ import {
   type ApprovalToken,
 } from "./approvals";
 import { canaryView, type Canary } from "./canary";
-import { severityWords, type AlertRow } from "./alerts";
+import { severityWords, makeAlert, type AlertRow } from "./alerts";
+import { DIODE_WORDS, ZONES } from "./diode";
+import { SHAMIR_WORDS } from "./shamir";
+import { DECOY_VAULT_CONTENTS, VAULT_WORDS, openVault, type VaultVerifiers } from "./vault";
 import { AUTONOMOUS_AGENTS, agentLiveState, type AgentLiveState } from "./agents";
 import type { HouseDevice, InventoryEntry, KevEntry } from "./network";
 
@@ -90,6 +93,10 @@ export interface GridWallView {
     absent: Array<{ label: string; lastSeenMs: number }>;
   };
   signing: { window: { startMin: number; endMin: number } | null; twoApprovalWords: string };
+  vault: { armed: boolean; lastOpenedMs: number | null; words: string };
+  zones: Array<{ id: string; name: string; runs: string; keysAndAccounts: string; breachBound: string }>;
+  diodeWords: string;
+  shamirWords: string;
   killSwitch: { engaged: boolean; atMs: number | null };
   canaries: Array<Omit<Canary, "secret">>;
   agentAudit: Array<{ seq: number; ts: string; type: string; severity: number; payloadText: string }>;
@@ -121,6 +128,10 @@ const UNAVAILABLE: GridWallView = {
   chainTag: null,
   drift: { baselineSet: false, surfaces: [], absent: [] },
   signing: { window: null, twoApprovalWords: TWO_APPROVAL_WORDS },
+  vault: { armed: false, lastOpenedMs: null, words: VAULT_WORDS },
+  zones: ZONES,
+  diodeWords: DIODE_WORDS,
+  shamirWords: SHAMIR_WORDS,
   killSwitch: { engaged: false, atMs: null },
   canaries: [],
   agentAudit: [],
@@ -306,6 +317,10 @@ async function buildView(store: GridStore): Promise<GridWallView> {
         .map((e) => ({ label: e.name, lastSeenMs: e.lastSeenMs })),
     },
     signing: { window: s.signingWindow, twoApprovalWords: TWO_APPROVAL_WORDS },
+    vault: { armed: s.vaultState.armed, lastOpenedMs: s.vaultState.lastOpenedMs, words: VAULT_WORDS },
+    zones: ZONES,
+    diodeWords: DIODE_WORDS,
+    shamirWords: SHAMIR_WORDS,
     killSwitch: s.killSwitch,
     canaries: s.canaries.map(canaryView),
     agentAudit: events
@@ -604,4 +619,80 @@ export const setGridKillSwitch = createServerFn({ method: "POST" })
       payload: { agent: "K30", engaged: true, by: "owner" },
     });
     return { ok: true, reason: "kill switch engaged — external brain/provider access revoked" };
+  });
+
+export interface VaultOpenResult {
+  state: "unarmed" | "denied" | "opened";
+  contents: Array<{ name: string; state: string }>;
+}
+
+type VaultInput = TokenInput & { passphrase: string };
+
+/** Open the grid vault with a presented word (Phase 3, item 4).
+ * The verifiers stand in a core-only file written by the owner's
+ * own hand (vault-set). A duress opening returns the decoy
+ * contents and raises the QUIET alert — the chained event and the
+ * out-of-band outbox learn of it; this surface shows only the
+ * decoy. The answer never names the road taken. */
+export const openGridVault = createServerFn({ method: "POST" })
+  .validator((input: unknown): VaultInput => {
+    if (!isTokenInput(input) || typeof (input as VaultInput).passphrase !== "string") {
+      throw new Error("Invalid vault request.");
+    }
+    return input as VaultInput;
+  })
+  .handler(async ({ data }): Promise<VaultOpenResult> => {
+    if (!(await authorized(data.accessToken))) return { state: "denied", contents: [] };
+    const store = await getGridStore();
+    if (!store) {
+      return (
+        (await relayOrNull<VaultOpenResult>(data.accessToken, "openVault", {
+          passphrase: data.passphrase,
+        })) ?? { state: "unarmed", contents: [] }
+      );
+    }
+    const { readFile } = await import("node:fs/promises");
+    const { homedir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { scryptSync } = await import("node:crypto");
+    const dir = process.env.AUGIE_GRID_DIR ?? join(homedir(), ".local", "share", "augie", "grid");
+    const raw = await readFile(join(dir, "vault-verifiers.json"), "utf8").catch(() => null);
+    if (!raw) return { state: "unarmed", contents: [] };
+    let verifiers: VaultVerifiers;
+    try {
+      verifiers = JSON.parse(raw) as VaultVerifiers;
+    } catch {
+      return { state: "unarmed", contents: [] };
+    }
+    const opening = openVault(verifiers, data.passphrase, (pw, salt) =>
+      scryptSync(pw, salt, 32).toString("hex"),
+    );
+    if (opening === "denied") return { state: "denied", contents: [] };
+    const nowMs = Date.now();
+    await store.mutate((s) => {
+      s.vaultState = { armed: true, lastOpenedMs: nowMs, lastWasDuress: opening === "duress" };
+      if (opening === "duress") {
+        s.alertSeq += 1;
+        s.alerts.push(makeAlert(s.alertSeq, 4, `vault:open:${nowMs}`, "The grid vault was opened.", nowMs));
+        if (s.alerts.length > 500) s.alerts = s.alerts.slice(-500);
+      }
+    });
+    await store.appendEvent({
+      ts: new Date(nowMs).toISOString(),
+      sourceId: "grid-core",
+      type: opening === "duress" ? "vault.duress_open" : "vault.open",
+      severity: opening === "duress" ? 4 : 0,
+      score: null,
+      entity: null,
+      payload: { agent: "Ofo" },
+    });
+    if (opening === "duress") return { state: "opened", contents: DECOY_VAULT_CONTENTS };
+    return {
+      state: "opened",
+      contents: [
+        { name: "Vault verifiers", state: "armed — the owner's word was accepted" },
+        { name: "Recovery shares", state: "the system holds none — shares live only where the owner placed them" },
+        { name: "Chain head", state: "published daily; see the chain panel" },
+      ],
+    };
   });

@@ -176,7 +176,14 @@ export async function handleCoreBridgeGrid(request: Request): Promise<Response> 
             action: payload["action"] as string,
             target: payload["target"] as string,
             token: payload["token"] as never,
+            token2: payload["token2"] as never,
           },
+        }),
+      );
+    case "openVault":
+      return json(
+        await grid.openGridVault({
+          data: { accessToken, passphrase: payload["passphrase"] as string },
         }),
       );
     case "setKillSwitch":
