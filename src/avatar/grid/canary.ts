@@ -10,10 +10,21 @@
 
 export interface Canary {
   id: string;
-  kind: "api-key" | "row" | "page" | "credential";
+  kind:
+    | "api-key"
+    | "row"
+    | "page"
+    | "credential"
+    | "env-file"
+    | "document"
+    | "dns-token"
+    | "login";
   label: string;
   /** The planted value / path — server-side only, never rendered. */
   secret: string;
+  /** Where it is planted (repo path, box path, document name) — a
+   * touch names the leak source, so the placement is part of the record. */
+  placement?: string;
   plantedMs: number;
   touches: number;
   lastTouchMs: number | null;
@@ -25,8 +36,9 @@ export function makeCanary(
   label: string,
   secret: string,
   nowMs: number,
+  placement?: string,
 ): Canary {
-  return { id, kind, label, secret, plantedMs: nowMs, touches: 0, lastTouchMs: null };
+  return { id, kind, label, secret, placement, plantedMs: nowMs, touches: 0, lastTouchMs: null };
 }
 
 /** Does this presented value / path touch any canary? Returns the canary hit, or null. */

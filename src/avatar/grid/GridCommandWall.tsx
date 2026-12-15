@@ -27,6 +27,7 @@ import {
   updateGridIncident,
   type GridWallView,
 } from "./grid.server";
+import { HONEY_HONEST_WORDS } from "./honey";
 import { getCameras, ptzCamera, type CamerasView } from "../cameras.server";
 import { getSectorWatch, setSectorCamera, type SectorWatchView } from "../sectorWatch.server";
 import { zoneLabel } from "../cameras/sectorWatch";
@@ -527,11 +528,18 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                 state-changing actions require the owner's approval token. {view.approvalWords}
               </p>
               <h4>Canaries — any touch is hostile by definition</h4>
+              <p className="grid-note">{HONEY_HONEST_WORDS}</p>
               <ul className="grid-list">
                 {view.canaries.map((c) => (
                   <li key={c.id}>
                     {c.label} ({c.kind}) · planted {ago(c.plantedMs)} · touches {c.touches}
                     {c.lastTouchMs ? ` · last ${ago(c.lastTouchMs)}` : ""}
+                    {c.placement ? (
+                      <>
+                        <br />
+                        <span className="grid-dim">planted at: {c.placement}</span>
+                      </>
+                    ) : null}
                   </li>
                 ))}
               </ul>

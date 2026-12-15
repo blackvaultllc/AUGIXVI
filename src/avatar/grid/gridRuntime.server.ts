@@ -26,8 +26,20 @@ import { foldNeighbours, parseNeigh, rogueDhcpServers, matchKev, parseKev, type 
 import { FEED_URLS, parseNhc, parseNwsAlerts, parseSwpcAlerts, parseSwpcKp, parseUsgs } from "./feeds";
 import { correlateEvents } from "./correlate";
 import { alertAllowed, dueEscalations, makeAlert, type AlertRow } from "./alerts";
-import { getGridStore, readProducerFile, entityHash, type GridStore } from "./gridStore.server";
+import { getGridStore, readProducerFile, entityHash, gridDir, hmacHex, type GridStore } from "./gridStore.server";
 import { agentNameForEvent } from "./agents";
+import {
+  HONEY_BOX_SPECS,
+  HONEY_REPO_ENV_PATH,
+  HONEY_REPO_ENV_SECRET,
+  deriveHoneyValue,
+  fakeConfigContents,
+  fakeDocumentContents,
+  fakeEnvContents,
+  judgeHoneyFiles,
+  type HoneyFileBaseline,
+} from "./honey";
+import { makeCanary } from "./canary";
 
 /** Every chained event the watch writes carries the NAME of the registered agent that acted. */
 function emit(store: GridStore, draft: Parameters<GridStore["appendEvent"]>[0]): Promise<import("./eventChain").GridEvent> {
@@ -65,6 +77,10 @@ interface WifiProducerState {
     deauth: number; disassoc: number; beacons: number;
     bssidBySsid: Record<string, string[]>; ownSsids: string[]; ownBssids: string[];
   } | null;
+}
+interface HoneyProducerState {
+  atMs: number;
+  files: HoneyFileBaseline;
 }
 
 let started = false;
@@ -154,6 +170,33 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
         entity: null,
         payload: { servers: rogue },
       });
+    }
+  }
+  const honey = await readProducerFile<HoneyProducerState>("honey-state.json");
+  if (honey && nowMs - honey.atMs < 10 * 60_000) {
+    await heartbeat(store, "honey-1", true, honey.atMs);
+    const judged = await store.mutate((s) => {
+      const out = judgeHoneyFiles(s.honeyFiles, honey.files);
+      s.honeyFiles = out.baseline;
+      return out.touches;
+    });
+    for (const t of judged) {
+      await emit(store, {
+        ts: new Date(nowMs).toISOString(),
+        sourceId: "honey-1",
+        type: "honey.file_touch",
+        severity: 4,
+        score: null,
+        entity: null,
+        payload: { plant: t.name, change: t.change },
+      });
+      await raiseAlert(
+        store,
+        4,
+        `honey:${t.name}`,
+        `HONEY TOUCHED: planted file ${t.name} was ${t.change} — hostile by definition`,
+        nowMs,
+      );
     }
   }
   const wifi = await readProducerFile<WifiProducerState>("wifi-state.json");
@@ -392,6 +435,59 @@ export async function bootGridWatch(): Promise<void> {
       );
     }
   });
+  // Phase 3, item 1 — Ọnyà's widened field: the repo plant (static
+  // by design) and the box plants (derived from the core secret).
+  // The plant manifest goes to the grid dir, core-only; the planter
+  // service writes the files and reports their hashes back.
+  try {
+    const secret = await store.approvalSecret();
+    const values = new Map(
+      HONEY_BOX_SPECS.map((spec) => [spec.id, spec.form(deriveHoneyValue(secret, spec.id, hmacHex))]),
+    );
+    const now = Date.now();
+    await store.mutate((s) => {
+      const have = new Set(s.canaries.map((c) => c.id));
+      if (!have.has("canary-repo-env")) {
+        s.canaries.push(
+          makeCanary("canary-repo-env", "env-file", "Fake .env backup in the AUGIXVI repo", HONEY_REPO_ENV_SECRET, now, `AUGIXVI repo · ${HONEY_REPO_ENV_PATH}`),
+        );
+      }
+      for (const spec of HONEY_BOX_SPECS) {
+        if (!have.has(spec.id)) {
+          s.canaries.push(makeCanary(spec.id, spec.kind, spec.label, values.get(spec.id)!, now, spec.placement));
+        }
+      }
+    });
+    const { homedir } = await import("node:os");
+    const { join } = await import("node:path");
+    const fs = await import("node:fs/promises");
+    const home = homedir();
+    const manifest = {
+      files: [
+        {
+          name: "app-env-backup",
+          path: join(home, "augie-app", ".env.backup"),
+          contents: fakeEnvContents(values.get("canary-env-box")!, values.get("canary-dns")!),
+        },
+        {
+          name: "passwords-backup",
+          path: join(home, "passwords_backup.csv"),
+          contents: fakeDocumentContents(values.get("canary-doc")!, values.get("canary-dns")!, values.get("canary-login")!),
+        },
+        {
+          name: "grid-admin-conf",
+          path: join(home, "augie-grid", "grid-admin-backup.conf"),
+          contents: fakeConfigContents(values.get("canary-login")!, values.get("canary-dns")!),
+        },
+      ],
+    };
+    await fs.writeFile(join(gridDir(), "honey-manifest.json"), JSON.stringify(manifest), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch {
+    /* the widened field retries next boot; the Phase 2 pair stands */
+  }
   await emit(store, {
     ts: new Date().toISOString(),
     sourceId: "grid-core",

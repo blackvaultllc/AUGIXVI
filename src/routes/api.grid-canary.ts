@@ -13,10 +13,19 @@ export async function canaryLure(request: Request): Promise<Response> {
   const { noteCanaryPresentation } = await import("@/avatar/grid/gridRuntime.server");
   const { getGridStore } = await import("@/avatar/grid/gridStore.server");
   const url = new URL(request.url);
+  // A posted body joins the presented string (bounded): the fake
+  // admin login (Phase 3) is caught when its password is POSTed here.
+  let body = "";
+  try {
+    body = (await request.text()).slice(0, 4096);
+  } catch {
+    body = "";
+  }
   const presented = [
     url.pathname + url.search,
     request.headers.get("authorization") ?? "",
     request.headers.get("x-api-key") ?? "",
+    body,
   ].join(" ");
   await noteCanaryPresentation(presented).catch(() => null);
   const store = await getGridStore().catch(() => null);

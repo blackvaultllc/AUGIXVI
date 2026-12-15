@@ -80,6 +80,9 @@ export const GRID_SOURCES: SourceDecl[] = [
   { id: "news", kind: "feed", label: "World News", expectedEveryS: 900, staleAfterS: 2700, deadAfterS: 10800, critical: false },
   { id: "kev", kind: "feed", label: "CISA KEV Catalog", expectedEveryS: 86400, staleAfterS: 172800, deadAfterS: 604800, critical: false },
   { id: "grid-core", kind: "core", label: "Grid Core (this watch)", expectedEveryS: 60, staleAfterS: 180, deadAfterS: 600, critical: true },
+  { id: "honey-1", kind: "host", label: "Honey Canaries (Ọnyà's planted files)", expectedEveryS: 120, staleAfterS: 300, deadAfterS: 900, critical: true },
+  { id: "drift-1", kind: "host", label: "Config Drift Watch (Iwu)", expectedEveryS: 3600, staleAfterS: 7200, deadAfterS: 172800, critical: false },
+  { id: "redteam-1", kind: "host", label: "Red-Team Loop (Nnwale, monthly)", expectedEveryS: 2592000, staleAfterS: 2764800, deadAfterS: 3456000, critical: false },
 ];
 
 export function sourceDecl(id: string): SourceDecl | undefined {

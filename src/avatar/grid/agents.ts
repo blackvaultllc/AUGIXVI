@@ -15,6 +15,11 @@
  * crier). Existing named seats keep their names and are registered
  * as they are — Agamoss, head of security, holds Sector Watch.
  * No wolf, no demon words, no faced-avatar language, per house law.
+ *
+ * Phase 3 additions, coined the same way: Ọnyà (the snare — the
+ * honey watch), Iwu (the law — the keeper of the house's own
+ * configuration record), Nnwale (the testing — the red-team loop
+ * that proves the rest honest).
  */
 
 export type AgentDepartment = "security" | "knowledge" | "systems";
@@ -133,9 +138,9 @@ export const AUTONOMOUS_AGENTS: AutonomousAgent[] = [
     department: "systems",
     departmentLabel: SYSTEMS,
     mark: "AI AGENT",
-    runs: "Chain verifier: re-walks the hash-chained event record and names the first broken link if the record was altered.",
+    runs: "Chain verifier and publisher: re-walks the hash-chained event record and names the first broken link if the record was altered; once a day publishes the chain head outside the box (the public head road) and commits it into the chain itself, so later alteration cannot match what was published.",
     sourceIds: ["grid-core"],
-    cadenceWords: "on boot, then every 6h",
+    cadenceWords: "verify on boot, then every 6h · head published daily",
   },
   {
     id: "oti-mkpu-alerts",
@@ -146,6 +151,36 @@ export const AUTONOMOUS_AGENTS: AutonomousAgent[] = [
     runs: "Alert dispatcher: drains the out-of-band outbox (severity, 10-minute dedup, escalation when a high alert goes unacknowledged).",
     sourceIds: ["grid-core"],
     cadenceWords: "every watch tick (30s)",
+  },
+  {
+    id: "onya-honey",
+    name: "Ọnyà",
+    department: "security",
+    departmentLabel: SECURITY,
+    mark: "AI AGENT",
+    runs: "Honey watch: plants the widened canaries — fake keys, fake .env files, a fake admin login, a canary document, a DNS token — across the owner's repos and this box, each one unique, and watches every plant. A touch names what was touched and where it leaked from.",
+    sourceIds: ["honey-1"],
+    cadenceWords: "planter cycle ~60s",
+  },
+  {
+    id: "iwu-drift",
+    name: "Iwu",
+    department: "systems",
+    departmentLabel: SYSTEMS,
+    mark: "AI AGENT",
+    runs: "Config drift watch: keeps the daily hash of the house's own configuration (DNS record, hosts, firewall ruleset where readable, the watch's own units) and treats any change the owner did not accept as an incident. Also judges absence: known devices gone silent, cameras with no motion.",
+    sourceIds: ["drift-1"],
+    cadenceWords: "hash cycle ~1h, judged daily",
+  },
+  {
+    id: "nnwale-redteam",
+    name: "Nnwale",
+    department: "systems",
+    departmentLabel: SYSTEMS,
+    mark: "AI AGENT",
+    runs: "Red-team loop: monthly, probes the house's own deck and doors in the lab road — injection-shaped sensor names, malformed calls to the house APIs in the local test road only, chaos drills against the freshness board — and reports what the defenses did. Never points at anyone else's system.",
+    sourceIds: ["redteam-1"],
+    cadenceWords: "monthly loop + drills",
   },
   {
     id: "isi-nche-core",
@@ -169,6 +204,11 @@ export function agentNameForEvent(type: string, sourceId: string): string {
   if (type.startsWith("wifi.")) return "Nche Ikuku";
   if (type.startsWith("net.")) return "Nche Ụlọ";
   if (type.startsWith("cam.")) return "Agamoss";
+  if (type.startsWith("honey.")) return "Ọnyà";
+  if (type.startsWith("drift.") || type.startsWith("absence.")) return "Iwu";
+  if (type.startsWith("redteam.") || type.startsWith("chaos.")) return "Nnwale";
+  if (type.startsWith("chain.")) return "Ofo";
+  if (type.startsWith("vault.")) return "Ofo";
   if (type === "canary.touch") return "Isi Nche";
   if (type === "ids.block") return "Isi Nche";
   if (sourceId === "agent") return "K30";

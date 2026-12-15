@@ -61,6 +61,19 @@ export interface GridState {
   silencedUntil: Record<string, number>;
   blockedAddresses: string[];
   enrichment: Record<string, { atMs: number; words: string }>;
+  /** Phase 3: planted honey files' baseline (Ọnyà), keyed by plant name. */
+  honeyFiles: Record<string, { sha256: string; mtimeMs: number; size: number; present: boolean }>;
+  /** Phase 3: the last published chain head (Ofo's daily publication). */
+  chainHead: { date: string; seq: number; hash: string; publishedMs: number } | null;
+  /** Phase 3: config-drift baseline (Iwu), keyed by config surface name. */
+  driftBaseline: Record<string, { sha256: string; readable: boolean }> | null;
+  driftLast: Record<string, { sha256: string; readable: boolean }>;
+  /** Phase 3: signing window for sensitive actions (owner-set; null = unset). */
+  signingWindow: { startMin: number; endMin: number } | null;
+  /** Phase 3: absence episodes already fired, keyed by subject, to fire once per episode. */
+  absenceFired: Record<string, number>;
+  /** Phase 3: the duress/vault record's public state — hashes live in a core-only file. */
+  vaultState: { armed: boolean; lastOpenedMs: number | null; lastWasDuress: boolean | null };
 }
 
 export function emptyGridState(): GridState {
@@ -83,6 +96,13 @@ export function emptyGridState(): GridState {
     silencedUntil: {},
     blockedAddresses: [],
     enrichment: {},
+    honeyFiles: {},
+    chainHead: null,
+    driftBaseline: null,
+    driftLast: {},
+    signingWindow: null,
+    absenceFired: {},
+    vaultState: { armed: false, lastOpenedMs: null, lastWasDuress: null },
   };
 }
 
