@@ -68,6 +68,14 @@
  *   window, gauges, the Agamoss panel, the roster, the log,
  *   and real levers — fed by the Captain's Deck pipe and
  *   the inbox, real data only; an unlinked source says so.
+ * - THE IDEAS BENCH (owner order 2026-12-15): his own ideas
+ *   toward the NASA OSDR data, kept in this room and judged
+ *   the way NASA judges — each idea a card with its grade
+ *   on the challenge's five criteria at their official
+ *   weights, and the three comparisons: against NASA's
+ *   data, against the published record, and the gap neither
+ *   holds. The grades are the graded files' own (ideasBench.ts);
+ *   the intake is a standing practice, stated on the panel.
  */
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -79,6 +87,7 @@ import { CommandDeckView } from "./CommandDeckView";
 import { NotificationsPanel } from "./NotificationsWindow";
 import { PeopleBoardPanel } from "./PeopleBoardWindow";
 import { GhostPoolPanel } from "./GhostPoolWindow";
+import { IdeasBenchPanel } from "./IdeasBenchWindow";
 import type { OfficeKnock } from "./captainsOffice";
 
 export function CaptainsOfficeView({
@@ -118,10 +127,11 @@ export function CaptainsOfficeView({
   const [inboxOpen, setInboxOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [ghostOpen, setGhostOpen] = useState(false);
-  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen;
+  const [benchOpen, setBenchOpen] = useState(false);
+  const quiet = !guest && knocks.length === 0 && !daddyRinging && !studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen && !benchOpen;
   return (
     <div
-      className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}`}
+      className={`captains-office${guest ? " captains-office--guest" : ""}${studyOpen ? " captains-office--study" : ""}${caseRoomOpen ? " captains-office--case-room" : ""}${benchOpen ? " captains-office--bench" : ""}`}
       role="dialog"
       aria-label="Captain Zero's Office — your private office"
     >
@@ -182,6 +192,19 @@ export function CaptainsOfficeView({
           </div>
         )}
 
+        {benchOpen && (
+          <div className="captains-office__bench">
+            <IdeasBenchPanel />
+            <button
+              type="button"
+              className="captains-office__btn"
+              onClick={() => setBenchOpen(false)}
+            >
+              Close the bench
+            </button>
+          </div>
+        )}
+
         {daddyRinging && (
           <div className="captains-office__call" role="alert">
             <p className="captains-office__call-line">Khadija is calling.</p>
@@ -199,7 +222,7 @@ export function CaptainsOfficeView({
           </div>
         )}
 
-        {!studyOpen && !caseRoomOpen && !inboxOpen && guest && (
+        {!studyOpen && !caseRoomOpen && !inboxOpen && !benchOpen && guest && (
           <div
             className="captains-office__guest"
             role="status"
@@ -232,6 +255,7 @@ export function CaptainsOfficeView({
         {!studyOpen &&
           !caseRoomOpen &&
           !inboxOpen &&
+          !benchOpen &&
           !guest &&
           knocks.map((knock) => (
             <div
@@ -268,7 +292,7 @@ export function CaptainsOfficeView({
 
         {quiet && <p className="captains-office__quiet">No one is knocking. The room is yours.</p>}
 
-        {!studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen && !guest && (
+        {!studyOpen && !caseRoomOpen && !deckOpen && !commandOpen && !inboxOpen && !peopleOpen && !ghostOpen && !benchOpen && !guest && (
           <div className="captains-office__knock-row">
             <button
               type="button"
@@ -318,6 +342,13 @@ export function CaptainsOfficeView({
               onClick={() => setStudyOpen(true)}
             >
               Study
+            </button>
+            <button
+              type="button"
+              className="captains-office__btn captains-office__btn--gold"
+              onClick={() => setBenchOpen(true)}
+            >
+              The Ideas Bench
             </button>
             <button
               type="button"
