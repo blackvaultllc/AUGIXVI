@@ -192,14 +192,77 @@ export class GridStore {
     await this.fs.rename(tmp, this.statePath());
   }
 
+  /** Cross-instance write lock (Phase 3, found by Nnwale's first
+   * live run): the built bundle carries two copies of this module
+   * (the Nitro plugin chunk and the SSR chunk), so two store
+   * instances write the same dir from one process — and an
+   * unlocked pair forked the chain at seq 11 on 2026-12-14. A
+   * mkdir lock with a fresh reload inside it keeps one chain and
+   * one state. A lock older than 10s is broken: a crashed writer
+   * must never brick the record. */
+  private async withLock<T>(fn: () => Promise<T>): Promise<T> {
+    const lockDir = join(this.dir, ".grid-lock");
+    const deadline = Date.now() + 5000;
+    for (;;) {
+      try {
+        await this.fs.mkdir(lockDir);
+        break;
+      } catch {
+        try {
+          const st = await this.fs.stat(lockDir);
+          if (Date.now() - st.mtimeMs > 10_000) {
+            await this.fs.rmdir(lockDir).catch(() => undefined);
+            continue;
+          }
+        } catch {
+          /* the lock vanished between checks; retry */
+        }
+        if (Date.now() > deadline) break; // proceed rather than stall the watch
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    }
+    try {
+      return await fn();
+    } finally {
+      await this.fs.rmdir(lockDir).catch(() => undefined);
+    }
+  }
+
+  private async reloadHead(): Promise<void> {
+    try {
+      const text = await this.fs.readFile(this.eventsPath(), "utf8");
+      let last: GridEvent | null = null;
+      for (const line of text.split("\n")) {
+        if (!line.trim()) continue;
+        const e = parseChainLine(line);
+        if (e) last = e;
+      }
+      this.head = last ? { seq: last.seq, hash: last.hash } : null;
+    } catch {
+      /* keep the in-memory head */
+    }
+  }
+
+  private async reloadState(): Promise<void> {
+    try {
+      const raw = JSON.parse(await this.fs.readFile(this.statePath(), "utf8")) as GridState;
+      this.state = { ...emptyGridState(), ...raw };
+    } catch {
+      /* keep the in-memory state */
+    }
+  }
+
   /** Append one event to the chain. Returns the chained event. */
   appendEvent(draft: Omit<GridEvent, "seq" | "prevHash" | "hash">): Promise<GridEvent> {
-    return this.run(async () => {
-      const event = chainEvent(this.head, draft, sha256Hex);
-      await this.fs.appendFile(this.eventsPath(), `${JSON.stringify(event)}\n`, "utf8");
-      this.head = { seq: event.seq, hash: event.hash };
-      return event;
-    });
+    return this.run(() =>
+      this.withLock(async () => {
+        await this.reloadHead();
+        const event = chainEvent(this.head, draft, sha256Hex);
+        await this.fs.appendFile(this.eventsPath(), `${JSON.stringify(event)}\n`, "utf8");
+        this.head = { seq: event.seq, hash: event.hash };
+        return event;
+      }),
+    );
   }
 
   /** Read the chain (newest last). Malformed lines are skipped, as the gate log law allows. */
@@ -235,13 +298,18 @@ export class GridStore {
     return { ok: brk === null, breakSeq: brk?.seq ?? null, count: events.length };
   }
 
-  /** Mutate state under the write chain, then persist. */
+  /** Mutate state under the write lock, reloaded fresh inside it
+   * (the two bundle instances must never overwrite each other),
+   * then persist. */
   mutate<T>(fn: (state: GridState) => T): Promise<T> {
-    return this.run(async () => {
-      const out = fn(this.state!);
-      await this.persistState();
-      return out;
-    });
+    return this.run(() =>
+      this.withLock(async () => {
+        await this.reloadState();
+        const out = fn(this.state!);
+        await this.persistState();
+        return out;
+      }),
+    );
   }
 
   snapshot(): GridState {

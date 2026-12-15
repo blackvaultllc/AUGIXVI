@@ -28,6 +28,27 @@ const draft = (type: string) => ({
 });
 
 describe("grid store chain", () => {
+  it("two live instances on one dir append ONE chain (the 2026-12-14 fork, fixed)", async () => {
+    // The built bundle carries two copies of the store module
+    // (plugin chunk + SSR chunk): two instances, one dir. Before
+    // the write lock, interleaved appends forked the chain at
+    // seq 11 — Nnwale's first live run caught it.
+    const { store: a, dir } = await tempStore();
+    const b = await GridStore.open(dir);
+    expect(b).not.toBeNull();
+    await Promise.all([
+      a.appendEvent(draft("a1")),
+      b!.appendEvent(draft("b1")),
+      a.appendEvent(draft("a2")),
+      b!.appendEvent(draft("b2")),
+    ]);
+    const v = await a.verify();
+    expect(v.ok).toBe(true);
+    expect(v.count).toBe(4);
+    const seqs = (await a.readEvents()).map((e) => e.seq);
+    expect(seqs).toEqual([1, 2, 3, 4]);
+  });
+
   it("appends, persists across reopen, and verifies whole", async () => {
     const { store, dir } = await tempStore();
     await store.appendEvent(draft("one"));

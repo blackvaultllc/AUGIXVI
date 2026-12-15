@@ -110,7 +110,7 @@ try {
   record(
     "chain-verify",
     linkOk && headOk && storeOk,
-    `links ${linkOk ? "whole" : "BROKEN"} · published head ${headOk ? "matches the file" : "MISMATCH"} · store verdict ${storeOk ? "true" : "NOT TRUE"}`,
+    `links ${linkOk ? "whole" : "BROKEN"} · published head ${headOk ? "matches the file" : "MISMATCH"} · head endpoint verdict ${storeOk ? "true" : "NOT TRUE"}`,
   );
 } catch (err) {
   record("chain-verify", false, `check failed to run: ${err instanceof Error ? err.message : String(err)}`);
