@@ -5,6 +5,7 @@ import {
   requestOperatorRegistry,
   type RequestWithCloudflareEnv,
 } from "./operatorRegistryAccess.server";
+import { verifyOperatorSession } from "./operatorSession";
 
 type OperatorTokenInput = { token: string };
 type OperatorSessionInput = { accessToken: string };
@@ -59,34 +60,6 @@ function getSupabaseConfig() {
   const url = readString("VITE_SUPABASE_URL")?.replace(/\/+$/, "");
   const publishableKey = readString("VITE_SUPABASE_PUBLISHABLE_KEY");
   return url && publishableKey ? { url, publishableKey } : null;
-}
-
-async function readTokenClaims(
-  token: string,
-): Promise<{ subject: string; assuranceLevel: string } | null> {
-  const encodedPayload = token.split(".")[1];
-  if (!encodedPayload) return null;
-
-  try {
-    const base64 = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
-    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
-    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-    const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (
-      typeof claims !== "object" ||
-      claims === null ||
-      !("sub" in claims) ||
-      typeof claims.sub !== "string" ||
-      !("aal" in claims) ||
-      typeof claims.aal !== "string"
-    ) {
-      return null;
-    }
-    return { subject: claims.sub, assuranceLevel: claims.aal };
-  } catch (error) {
-    if (error instanceof SyntaxError || error instanceof DOMException) return null;
-    throw error;
-  }
 }
 
 export const getSupabaseClientConfig = createServerFn({ method: "GET" }).handler(() => {
@@ -163,36 +136,56 @@ export const verifySupabaseOperatorSession = createServerFn({ method: "POST" })
       };
     }
 
-    const response = await fetch(new URL("/auth/v1/user", config.url), {
-      method: "GET",
-      headers: {
-        apikey: config.publishableKey,
-        Authorization: `Bearer ${data.accessToken}`,
+    // The decision itself lives in operatorSession.ts (plain,
+    // unit-tested): Supabase validates the session, the registry
+    // check names the owner, and — the owner's order of
+    // 2026-12-14 — when only the registry's authorization leg
+    // then fails, the OWNER FALLBACK admits the owner the check
+    // already named and writes the use to the events record. A
+    // registry ANSWER of deny still denies, owner and stranger
+    // alike; a failure before the check names the owner fails
+    // exactly as it always has.
+    const verdict = await verifyOperatorSession(
+      {
+        fetchUser: async (accessToken) => {
+          const response = await fetch(new URL("/auth/v1/user", config.url), {
+            method: "GET",
+            headers: {
+              apikey: config.publishableKey,
+              Authorization: `Bearer ${accessToken}`,
+            },
+          });
+          return {
+            status: response.status,
+            ok: response.ok,
+            user: response.ok ? await response.json() : null,
+          };
+        },
+        callRegistry: requestOperatorRegistry,
+        recordOwnerFallback: async (reason) => {
+          try {
+            const { appendAugieEvent } = await import("./eventsLog.server");
+            await appendAugieEvent({
+              type: "owner-fallback",
+              summary: "Owner fallback used at the operator gate.",
+              detail:
+                `Supabase had verified the owner's session and the registry's own check ` +
+                `named the owner, but the registry authorization leg failed — ${reason}. ` +
+                `The owner was admitted under the standing law: the owner is never ` +
+                `locked out. The registry gave no answer of deny.`,
+            });
+          } catch {
+            // Best-effort: where the events record cannot be
+            // written (no node filesystem, e.g. the Worker build),
+            // the fallback still stands — the record never bars
+            // the owner's door.
+          }
+        },
       },
-    });
-    if (response.status === 401 || response.status === 403) {
-      return { configured: true, authorized: false, requiresMfa: false };
-    }
-    if (!response.ok) {
-      throw new Error(`Supabase Auth session verification failed with status ${response.status}.`);
-    }
+      data.accessToken,
+    );
 
-    const user: unknown = await response.json();
-    const userId =
-      typeof user === "object" && user !== null && "id" in user && typeof user.id === "string"
-        ? user.id
-        : "";
-    const claims = await readTokenClaims(data.accessToken);
-    if (!userId || !claims || claims.subject !== userId) {
-      return { configured: true, authorized: false, requiresMfa: false };
-    }
-
-    const checkResponse = await requestOperatorRegistry("/check", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ userId }),
-    });
-    if (!checkResponse) {
+    if (!verdict.configured) {
       return {
         configured: false,
         authorized: false,
@@ -201,22 +194,14 @@ export const verifySupabaseOperatorSession = createServerFn({ method: "POST" })
         operatorFullName: null,
       };
     }
-    if (!checkResponse.ok) {
-      throw new Error(`Operator registry check failed with status ${checkResponse.status}.`);
-    }
-    const checkResult: unknown = await checkResponse.json();
-    const registryState =
-      typeof checkResult === "object" &&
-      checkResult !== null &&
-      "claimed" in checkResult &&
-      typeof checkResult.claimed === "boolean" &&
-      "isOwner" in checkResult &&
-      typeof checkResult.isOwner === "boolean"
-        ? { claimed: checkResult.claimed, isOwner: checkResult.isOwner }
-        : null;
-    if (!registryState) throw new Error("Operator registry returned an invalid identity check.");
-    if (registryState.claimed && !registryState.isOwner) {
-      return { configured: true, authorized: false, requiresMfa: false };
+    if (!verdict.authorized) {
+      return {
+        configured: true,
+        authorized: false,
+        requiresMfa: false,
+        operatorName: null,
+        operatorFullName: null,
+      };
     }
     // THE AUTHENTICATOR IS OPTIONAL (owner order 2026-12-06
     // ~15:20 CST): email and password are the door. A password
@@ -226,37 +211,12 @@ export const verifySupabaseOperatorSession = createServerFn({ method: "POST" })
     // enrolled authenticator still raises a session to aal2 when
     // its owner chooses to use one; nothing here objects to it.
     // It is simply never required.
-
-    const registryResponse = await requestOperatorRegistry("/authorize", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ userId }),
-    });
-    if (!registryResponse) {
-      return {
-        configured: false,
-        authorized: false,
-        requiresMfa: false,
-        operatorName: null,
-        operatorFullName: null,
-      };
-    }
-    if (!registryResponse.ok) {
-      throw new Error(
-        `Operator registry authorization failed with status ${registryResponse.status}.`,
-      );
-    }
-    const registryResult: unknown = await registryResponse.json();
-    const authorized =
-      typeof registryResult === "object" &&
-      registryResult !== null &&
-      "authorized" in registryResult &&
-      registryResult.authorized === true;
     return {
       configured: true,
-      authorized,
+      authorized: true,
       requiresMfa: false,
-      operatorName: authorized ? (readEnvName("OSIRIS_OPERATOR_NAME") ?? null) : null,
-      operatorFullName: authorized ? (readEnvName("OSIRIS_OPERATOR_FULL_NAME") ?? null) : null,
+      operatorName: readEnvName("OSIRIS_OPERATOR_NAME") ?? null,
+      operatorFullName: readEnvName("OSIRIS_OPERATOR_FULL_NAME") ?? null,
+      ownerFallback: verdict.ownerFallback,
     };
   });

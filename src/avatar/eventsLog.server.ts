@@ -19,6 +19,7 @@ export type AugieEventType =
   | "update-apply-request"
   | "repair-proposal"
   | "test-result"
+  | "owner-fallback"
   | "note";
 
 export interface AugieEvent {
