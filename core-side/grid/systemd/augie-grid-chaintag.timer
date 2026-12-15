@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily — Ofo publishes the chain head as a git tag (Grid Phase 3)
+
+[Timer]
+OnCalendar=*-*-* 06:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

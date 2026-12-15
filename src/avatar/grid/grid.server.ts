@@ -14,7 +14,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { verifySupabaseOperatorSession } from "../operatorAuth.server";
-import { getGridStore, hmacHex, sha256Hex, type GridStore } from "./gridStore.server";
+import { getGridStore, hmacHex, readProducerFile, sha256Hex, type GridStore } from "./gridStore.server";
 import { GRID_SOURCES, classifyFreshness, freshnessWords, type FreshnessState } from "./freshness";
 import { scoreBleSighting, BLE_COVERAGE_WORDS, type BleSighting } from "./ble";
 import { WIFI_HARDWARE_WAIT_WORDS } from "./wifi";
@@ -73,6 +73,8 @@ export interface GridWallView {
   alerts: Array<AlertRow & { severityLabel: string; channelSent: boolean }>;
   alertChannel: { configured: boolean; words: string };
   chain: { count: number; lastVerify: { atMs: number; ok: boolean; breakSeq: number | null } | null };
+  chainHead: { date: string; seq: number; hash: string; publishedMs: number } | null;
+  chainTag: { ok: boolean; reason: string; tag: string | null; atMs: number } | null;
   killSwitch: { engaged: boolean; atMs: number | null };
   canaries: Array<Omit<Canary, "secret">>;
   agentAudit: Array<{ seq: number; ts: string; type: string; severity: number; payloadText: string }>;
@@ -100,6 +102,8 @@ const UNAVAILABLE: GridWallView = {
   alerts: [],
   alertChannel: { configured: false, words: "" },
   chain: { count: 0, lastVerify: null },
+  chainHead: null,
+  chainTag: null,
   killSwitch: { engaged: false, atMs: null },
   canaries: [],
   agentAudit: [],
@@ -261,6 +265,12 @@ async function buildView(store: GridStore): Promise<GridWallView> {
         : "UNCONFIGURED — no out-of-band channel is set on the core (GRID_NTFY_URL). Alerts queue in the outbox and show here; nothing leaves the house until the owner sets the channel.",
     },
     chain: { count: events.length ? events[events.length - 1]!.seq : 0, lastVerify: s.lastChainVerify },
+    chainHead: s.chainHead
+      ? { date: s.chainHead.date, seq: s.chainHead.seq, hash: s.chainHead.hash, publishedMs: s.chainHead.publishedMs }
+      : null,
+    chainTag: await readProducerFile<{ ok: boolean; reason: string; tag: string | null; atMs: number }>(
+      "chain-tag-state.json",
+    ).catch(() => null),
     killSwitch: s.killSwitch,
     canaries: s.canaries.map(canaryView),
     agentAudit: events

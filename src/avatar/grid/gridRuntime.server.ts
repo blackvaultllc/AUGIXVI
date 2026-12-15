@@ -40,6 +40,7 @@ import {
   type HoneyFileBaseline,
 } from "./honey";
 import { makeCanary } from "./canary";
+import { chainDayKey, makeChainHead, type ChainHeadRecord } from "./chainHead";
 
 /** Every chained event the watch writes carries the NAME of the registered agent that acted. */
 function emit(store: GridStore, draft: Parameters<GridStore["appendEvent"]>[0]): Promise<import("./eventChain").GridEvent> {
@@ -410,6 +411,43 @@ async function tick(store: GridStore): Promise<void> {
     });
     if (!v.ok) {
       await raiseAlert(store, 4, `chain:${v.breakSeq}`, `EVENT CHAIN BREAK at seq ${v.breakSeq} — the record was altered`, nowMs);
+    }
+  }
+  // Phase 3, item 2 — Ofo's daily head publication: once a day,
+  // the chain's head is written outside the store (chain-head.json
+  // in the grid dir, served by the core's public head endpoint and
+  // carried to the git-tag road by the publisher) and committed
+  // into the chain itself as an event.
+  const today = chainDayKey(nowMs);
+  if (store.snapshot().chainHead?.date !== today) {
+    const head = store.chainHeadNow();
+    if (head && head.seq > 0) {
+      const prev = store.snapshot().chainHead;
+      const record: ChainHeadRecord = makeChainHead(
+        today,
+        head,
+        prev ? { date: prev.date, hash: prev.hash } : null,
+        nowMs,
+      );
+      await store.mutate((s) => {
+        s.chainHead = record;
+      });
+      try {
+        const fs = await import("node:fs/promises");
+        const { join } = await import("node:path");
+        await fs.writeFile(join(gridDir(), "chain-head.json"), JSON.stringify(record, null, 2), "utf8");
+      } catch {
+        /* the in-chain event below still carries the publication */
+      }
+      await emit(store, {
+        ts: new Date(nowMs).toISOString(),
+        sourceId: "grid-core",
+        type: "chain.head_published",
+        severity: 0,
+        score: null,
+        entity: null,
+        payload: { date: record.date, seq: record.seq, hash: record.hash },
+      });
     }
   }
 }

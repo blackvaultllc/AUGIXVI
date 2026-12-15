@@ -27,6 +27,12 @@ import {
 import { canaryTouched, makeCanary } from "@/avatar/grid/canary";
 import { AUTONOMOUS_AGENTS, agentNameForEvent } from "@/avatar/grid/agents";
 import { GRID_SOURCES } from "@/avatar/grid/freshness";
+import {
+  chainDayKey,
+  chainHeadStatement,
+  headMatchesEvent,
+  makeChainHead,
+} from "@/avatar/grid/chainHead";
 
 const sha256Hex = (t: string): string => createHash("sha256").update(t, "utf8").digest("hex");
 const hmacHex = (k: string, t: string): string => createHmac("sha256", k).update(t, "utf8").digest("hex");
@@ -115,5 +121,32 @@ describe("phase 3 item 1 — the widened honey field", () => {
     for (const id of ["honey-1", "drift-1", "redteam-1"]) {
       expect(GRID_SOURCES.find((s) => s.id === id), id).toBeTruthy();
     }
+  });
+});
+
+describe("phase 3 item 2 — the published chain head", () => {
+  it("day keys follow the house timezone, not UTC", () => {
+    // 2026-12-15T04:30:00Z is 2026-12-14 22:30 in America/Chicago.
+    expect(chainDayKey(Date.parse("2026-12-15T04:30:00Z"))).toBe("2026-12-14");
+    expect(chainDayKey(Date.parse("2026-12-15T06:30:00Z"))).toBe("2026-12-15");
+  });
+
+  it("a head record chains yesterday into today's statement", () => {
+    const prev = makeChainHead("2026-12-13", { seq: 40, hash: "a".repeat(64) }, null, 100);
+    const today = makeChainHead("2026-12-14", { seq: 55, hash: "b".repeat(64) }, { date: prev.date, hash: prev.hash }, 200);
+    expect(today.prevDate).toBe("2026-12-13");
+    expect(today.prevHash).toBe("a".repeat(64));
+    const stmt = chainHeadStatement(today);
+    expect(stmt).toContain("seq: 55");
+    expect(stmt).toContain(`hash: ${"b".repeat(64)}`);
+    expect(stmt).toContain(`prev-hash: ${"a".repeat(64)}`);
+  });
+
+  it("the match check is exact: seq and hash, both", () => {
+    const r = makeChainHead("2026-12-14", { seq: 55, hash: "b".repeat(64) }, null, 200);
+    expect(headMatchesEvent(r, { seq: 55, hash: "b".repeat(64) })).toBe(true);
+    expect(headMatchesEvent(r, { seq: 55, hash: "c".repeat(64) })).toBe(false);
+    expect(headMatchesEvent(r, { seq: 56, hash: "b".repeat(64) })).toBe(false);
+    expect(headMatchesEvent(r, null)).toBe(false);
   });
 });

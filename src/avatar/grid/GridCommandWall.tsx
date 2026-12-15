@@ -294,6 +294,19 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                   : "not yet run on this core"}
                 . Out-of-band alerts: {view.alertChannel.words}
               </p>
+              <p className="grid-note">
+                Published chain head:{" "}
+                {view.chainHead
+                  ? `${view.chainHead.date} · seq ${view.chainHead.seq} · ${view.chainHead.hash.slice(0, 16)}… (published ${ago(view.chainHead.publishedMs)}) — public road: /api/grid-chain-head on the core`
+                  : "not yet published — the first publication rides the watch's next tick"}
+                . Git-tag road:{" "}
+                {view.chainTag
+                  ? view.chainTag.ok
+                    ? `published (${view.chainTag.tag ?? "tag"})`
+                    : view.chainTag.reason
+                  : "no publisher report yet on this core"}
+                .
+              </p>
             </section>
 
             <section className="grid-panel grid-panel--wide" aria-label="Autonomous agent roster">

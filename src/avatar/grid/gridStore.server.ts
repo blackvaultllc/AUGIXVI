@@ -207,6 +207,17 @@ export class GridStore {
     }
   }
 
+  /** The current chain head (last appended event), or null on an empty chain. */
+  chainHeadNow(): { seq: number; hash: string } | null {
+    return this.head;
+  }
+
+  /** The single event at a sequence number, or null. */
+  async eventAtSeq(seq: number): Promise<GridEvent | null> {
+    const events = await this.readEvents(100_000);
+    return events.find((e) => e.seq === seq) ?? null;
+  }
+
   async verify(): Promise<{ ok: boolean; breakSeq: number | null; count: number }> {
     const events = await this.readEvents(100_000);
     const brk = verifyChain(events, sha256Hex);

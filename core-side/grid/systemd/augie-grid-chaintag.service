@@ -1,0 +1,7 @@
+[Unit]
+Description=Augie Grid — Ofo, chain-head git-tag publisher (Grid Phase 3)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/blackhatter/augie-grid/chain-tag.sh
