@@ -39,16 +39,17 @@
  * unrendered from the seat's face.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  "/seat-shadow-presence/speaking-sheet-0.webp",
-  "/seat-shadow-presence/speaking-sheet-1.webp",
-  "/seat-shadow-presence/speaking-sheet-2.webp",
-  "/seat-shadow-presence/speaking-sheet-3.webp",
-  "/seat-shadow-presence/speaking-sheet-4.webp",
+  "/augie-presence/matted/speaking-sheet-0.webp",
+  "/augie-presence/matted/speaking-sheet-1.webp",
+  "/augie-presence/matted/speaking-sheet-2.webp",
+  "/augie-presence/matted/speaking-sheet-3.webp",
+  "/augie-presence/matted/speaking-sheet-4.webp",
 ];
 
-/** The seat's frame (the shadow form, 2026-12-14 16:09 CST). */
+/** The seat's frame — the restored K30 form's own measure
+ *  (the original matted sheets, 384x658). */
 export const SEAT_SPEAKING_FRAME_WIDTH = 384;
-export const SEAT_SPEAKING_FRAME_HEIGHT = 768;
+export const SEAT_SPEAKING_FRAME_HEIGHT = 658;
 
 /** The legacy frame (the K30 cyber set's measure — untouched). */
 export const SPEAKING_FRAME_WIDTH = 384;

@@ -72,8 +72,10 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
     // his face in the seat is his own matted image now — the
     // still-poster form this pin used to read died with the
     // video element; the law it guards (his figure, his
-    // assets, never Ma'at's) stands unchanged.
-    expect(html).toContain("/seat-shadow-presence/standing.webp");
+    // assets, never Ma'at's) stands unchanged. K30 RESTORED
+    // (owner order 2026-12-14 ~19:07 EST): the matted image
+    // is the original form's own idle face again.
+    expect(html).toContain("/augie-presence/matted/idle.webp");
     expect(html).not.toContain("/maat-presence");
     expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("Truth, Balance, Order");
@@ -88,8 +90,11 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
 
   it("his face tap turns the chat to him — his version's labels", () => {
     const html = renderSeat();
-    expect(html).toContain('aria-label="Talk to Osiris — turn the chat to him"');
-    expect(html).toContain('title="Osiris — tap to turn the chat to him"');
+    // The labels name THE SEAT (the seat's presented name
+    // is K30, owner order 2026-12-14 ~19:07 EST — never
+    // "Osiris" as the seat's name).
+    expect(html).toContain('aria-label="Talk to the Seat — turn the chat to the Seat"');
+    expect(html).toContain('title="The Seat — tap to turn the chat to the Seat"');
   });
 
   it("his menu's Speak up switch names HIS suggestions — label, aria, and title in one voice (2026-12-10)", () => {

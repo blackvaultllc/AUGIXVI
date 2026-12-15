@@ -145,7 +145,7 @@ export function StageDeckFrame({
       </section>
 
       <div className="stage-deck__core">
-        <span className="stage-deck__core-plate">OSIRIS — CENTER CORE</span>
+        <span className="stage-deck__core-plate">K30 — CENTER CORE</span>
       </div>
 
       <section

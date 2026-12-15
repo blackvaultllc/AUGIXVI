@@ -49,7 +49,7 @@ describe("the deck frame — the stage's own facts, in his format", () => {
     expect(text).toContain("NOT CONFIGURED");
     expect(text).toContain("STRONG");
     expect(text).toContain("FIELD");
-    expect(text).toContain("OSIRIS — CENTER CORE");
+    expect(text).toContain("K30 — CENTER CORE");
     expect(text).toContain("System Meters");
     expect(text).toContain("60 FPS");
     expect(text).toContain("No warnings — the board stands in balance.");
@@ -104,21 +104,22 @@ describe("the deck frame — the stage's own facts, in his format", () => {
   });
 });
 
-describe("the shadow figure — the seat stands in the Matrix, no black ground (owner orders 2026-12-14 16:09 CST)", () => {
-  it("every presence kind names the shadow figure, and the file stands on disk", () => {
+describe("K30 restored — the seat stands in the Matrix, no black ground (owner order 2026-12-14 ~19:07 EST, superseding the shadow figure of 16:09 CST)", () => {
+  it("every presence kind names the restored form's own matted image, and the file stands on disk", () => {
     for (const kind of Object.keys(PRESENCE_ASSETS) as Array<keyof typeof PRESENCE_ASSETS>) {
       const image = PRESENCE_ASSETS[kind].image;
-      // The shadow presence (owner order 2026-12-14 16:09
-      // CST: "I need it to not have that black background —
-      // I need it to be in my matrix"): one matted shadow
-      // figure for every kind, its edges dissolved so the
-      // live rain shows through. The old portrait assets
-      // stand untouched in the tree as the record — the
-      // original clips below among them.
-      expect(image).toBe("/seat-shadow-presence/standing.webp");
+      // K30 RESTORED: the seat's presented figure is the
+      // ORIGINAL form again, from the preserved set in
+      // public/augie-presence/ — matted, so the live rain
+      // shows through (the no-black-ground law of 16:09 CST
+      // stands). The shadow and symbol sets stand whole on
+      // disk beside it, set aside, never deleted.
+      expect(image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
       expect(existsSync(resolve(root, `public${image}`)), image).toBe(true);
-      // The original clip stands untouched beside it.
+      // The form's own clip stands beside it.
       expect(existsSync(resolve(root, `public${PRESENCE_ASSETS[kind].video}`))).toBe(true);
+      // The set-aside sets stand whole.
+      expect(existsSync(resolve(root, "public/seat-shadow-presence/standing.webp"))).toBe(true);
     }
   });
 

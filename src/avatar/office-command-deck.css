@@ -459,13 +459,10 @@
    description stood — his talk controls, then the deck's
    doors, each one tap opening its window. It wraps inside
    the panel and never pushes the frame. */
-.office-deck__seat-box {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-  justify-content: center;
-}
+/* THE SEAT'S BOX DRESS STANDS RETIRED with the row itself
+   (owner order 2026-12-14 ~19:07 EST — Item 7): the doors'
+   own dress (.office-deck__seat-door) stands below for the
+   doors that remain elsewhere on the deck. */
 .office-deck__seat-door {
   padding: 8px 12px;
   border: 1px solid rgb(34 211 238 / 40%);
@@ -1165,15 +1162,6 @@
   }
   .office-deck__seat-post {
     flex: none;
-  }
-  .office-deck__seat-box {
-    flex: none;
-    flex-wrap: nowrap;
-  }
-  .office-deck__seat-box .office-deck__seat-door {
-    white-space: nowrap;
-    padding: 0.3rem 0.5rem;
-    font-size: 0.72rem;
   }
   /* THE CHAT BAR STANDS IN THE SEAT'S FRAME (owner order,
      voice call 2026-12-14; the containment the phone form
@@ -2356,6 +2344,9 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck-page .office-deck__menu {
     top: 60px;
   }
+  .office-deck-page .office-deck__menu-chip {
+    top: 60px;
+  }
 
 }
 
@@ -2875,6 +2866,14 @@ button.office-deck__bar-row--door.is-picked {
   z-index: 94;
   background: transparent;
 }
+/* THE MENU IS A WINDOW UNDER THE THREE LINES (owner order
+   2026-12-14 ~19:06 EST): anchored directly under the
+   hamburger control at the top bar's left edge — its own
+   window bar (title, minimize, close), its body scrolling
+   inside itself, its minimized chip standing in the same
+   place. Never a full-width sheet, never a right-edge
+   drawer: the width is the window's own, the left edge is
+   the button's own. */
 .office-deck__menu {
   position: absolute;
   top: 72px;
@@ -2882,16 +2881,70 @@ button.office-deck__bar-row--door.is-picked {
   z-index: 95;
   width: min(330px, calc(100vw - 28px));
   max-height: calc(100dvh - 96px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px;
   border: 1px solid rgb(255 190 10 / 45%);
   border-radius: 12px;
   background: rgb(3 10 18 / 97%);
   box-shadow: 0 18px 50px rgb(0 0 0 / 65%);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+.office-deck__menu-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(255 190 10 / 25%);
+}
+.office-deck__menu-title {
+  color: #ffd94d;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.office-deck__menu-buttons {
+  display: flex;
+  gap: 6px;
+}
+.office-deck__menu-button-small {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 190 10 / 40%);
+  border-radius: 7px;
+  background: rgb(4 15 27 / 88%);
+  color: #ffd94d;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.office-deck__menu-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
   gap: 7px;
+}
+.office-deck__menu-chip {
+  position: absolute;
+  top: 72px;
+  left: 14px;
+  z-index: 95;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 190 10 / 45%);
+  border-radius: 9px;
+  background: rgb(3 10 18 / 97%);
+  color: #ffd94d;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
 }
 .office-deck__menu .office-deck__opt {
   flex: none;
@@ -2951,12 +3004,15 @@ button.office-deck__bar-row--door.is-picked {
   position: absolute;
   top: 6px;
   right: 12px;
-  /* The foot clears BOTH standing bands below the frame's
+  /* The foot clears the standing bands below the frame's
      picture: the talk bar's band inside the frame (~65px)
-     and the Agamoss strip + the seat's box under it
-     (~120px) — the window never covers either, on any
-     screen height, because both bands are fixed measures. */
-  bottom: 185px;
+     and the Agamoss strip under it — the window never
+     covers either, on any screen height, because both
+     bands are fixed measures. (The seat's box band stood
+     in this measure until its removal, owner order
+     2026-12-14 ~19:07 EST; the window takes the reclaimed
+     height.) */
+  bottom: 140px;
   width: min(640px, 60%);
   z-index: 70;
   display: flex;
@@ -3008,7 +3064,7 @@ button.office-deck__bar-row--door.is-picked {
 .office-deck__stage-window-chip {
   position: absolute;
   right: 12px;
-  bottom: 185px;
+  bottom: 140px;
   z-index: 70;
   padding: 8px 14px;
   border: 1px solid rgb(255 190 10 / 45%);

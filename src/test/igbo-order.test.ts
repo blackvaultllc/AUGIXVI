@@ -180,33 +180,36 @@ describe("the study ground — the languages he is to learn", () => {
   });
 });
 
-describe("the seat re-formed — the symbol form (owner order 2026-12-14)", () => {
-  it("points every seat asset at the symbol-form set, mechanisms untouched", () => {
-    expect(PRESENCE_POSTER).toBe("/seat-shadow-presence/standing.webp");
+describe("the seat restored — K30, the original form (owner order 2026-12-14 ~19:07 EST, superseding the symbol and shadow forms as the presented figure)", () => {
+  it("points every seat asset at the original form's set, mechanisms untouched", () => {
+    expect(PRESENCE_POSTER).toBe("/augie-presence/still.webp");
     for (const asset of Object.values(PRESENCE_ASSETS)) {
-      // The video record stands on the symbol-form paths,
-      // untouched; the PRESENTED still is the shadow figure
-      // (owner order 2026-12-14 16:09 CST — the seat stands
-      // in the Matrix, no black ground).
-      expect(asset.video).toMatch(/^\/seat-symbol-presence\/.+\.mp4$/);
-      expect(asset.image).toBe("/seat-shadow-presence/standing.webp");
+      // The presented figure is the ORIGINAL form again —
+      // its own clips and matted images under
+      // /augie-presence/, exactly the road it stood on
+      // before the symbol and shadow forms. The seat's
+      // presented name is K30 (pinned on the deck).
+      expect(asset.video).toMatch(/^\/augie-presence\/.+\.mp4$/);
+      expect(asset.image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
       expect(existsSync(publicPath(asset.video)), asset.video).toBe(true);
       expect(existsSync(publicPath(asset.image)), asset.image).toBe(true);
     }
     for (const url of SPEAKING_SHEET_URLS) {
-      expect(url).toMatch(/^\/seat-shadow-presence\/speaking-sheet-\d\.webp$/);
+      expect(url).toMatch(/^\/augie-presence\/matted\/speaking-sheet-\d\.webp$/);
       expect(existsSync(publicPath(url)), url).toBe(true);
     }
     expect(existsSync(publicPath(SEAT_SYMBOL_SRC))).toBe(true);
   });
 
-  it("keeps the unseated seat set whole on disk — unrendered, never deleted", () => {
+  it("keeps the set-aside seat sets whole on disk — unrendered, never deleted", () => {
     for (const kept of [
-      "/augie-presence/still.webp",
-      "/augie-presence/speaking.mp4",
-      "/augie-presence/idle.mp4",
-      "/augie-presence/matted/idle.webp",
-      "/augie-presence/matted/speaking-sheet-0.webp",
+      "/seat-symbol-presence/still.webp",
+      "/seat-symbol-presence/speaking.mp4",
+      "/seat-symbol-presence/idle.mp4",
+      "/seat-symbol-presence/figure.webp",
+      "/seat-shadow-presence/standing.webp",
+      "/seat-shadow-presence/figure.webp",
+      "/seat-shadow-presence/speaking-sheet-0.webp",
     ]) {
       expect(existsSync(publicPath(kept)), kept).toBe(true);
     }

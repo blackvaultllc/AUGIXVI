@@ -123,17 +123,6 @@ import { holdRainPriority } from "./rainPriority";
  * on the stage in his own box; this is his face in the panel, at
  * the head of the rail, working.
  */
-/** The mouth light's resting ember (the living layer,
- *  2026-12-14): near-dark in the shadow until the voice
- *  raises it. */
-/** THE FACE OF LIGHT (owner spec 2026-12-14 ~16:29 CST, his
- *  exact words: "In the hoodie I want red eyes — two red
- *  eyes, put them where eyes are supposed to be. For the
- *  nose it could be flaming, like red. And for the mouth,
- *  it'll show up and it'll be a line of red, talking like
- *  a mouth."): the mouth LINE's rest state — a faint thin
- *  line, a low ember, until the voice drives it. */
-const MOUTH_LINE_REST_OPACITY = 0.35;
 /** The figure's breath beat — the living emblem's own
  *  period, carried to the body. */
 const FIGURE_BREATH_PERIOD_MS = 6000;
@@ -368,19 +357,20 @@ export function AugiePresence({
     return holdRainPriority();
   }, [kind, bridge]);
 
-  // THE LIVING LAYER'S DRIVE (owner order 2026-12-14 ~14:15
-  // CST — see the header): the seat render only. One rAF
-  // loop, the KingEmblem pattern: the level settles toward
-  // the bridge's measured speechLevel (quick to rise with
-  // the speech, slower to fall), the figure breathes and
-  // sways on that same clock, and the mouth light's opacity
-  // and scale map from the level. At rest the level is 0 —
-  // the figure keeps its slow breath and the light stands
-  // at its faint ember. Nothing is invented from a timer
-  // alone: no voice, no light.
+  // THE LIVING LAYER'S DRIVE (the restored K30 form's own
+  // life, as it stood before the shadow form): one rAF loop
+  // — the figure breathes and sways on its own slow clock,
+  // and the ENACT GESTURE's envelope rises only on the
+  // bridge's real states (speaking a result with a live
+  // level, a thinking cycle standing, acting, a completion
+  // landed) and leans the figure into the act. NO term here
+  // reads the voice level for the figure's own motion
+  // (owner order 2026-12-14 16:09 CST — no shake when he
+  // talks): the talking rides the speaking sheets' canvas
+  // (the mouth in the sheets themselves), as the form
+  // always stood. At rest the loop still runs while the
+  // bridge stands — the breath never stops.
   const figureRef = useRef<HTMLDivElement | null>(null);
-  const mouthLineRef = useRef<HTMLDivElement | null>(null);
-  const staffFlareRef = useRef<HTMLDivElement | null>(null);
   const kindRef = useRef(kind);
   kindRef.current = kind;
   const bridgeRef = useRef(bridge);
@@ -394,21 +384,12 @@ export function AugiePresence({
     if (!bridge) return;
     const figure = figureRef.current;
     if (!figure) return;
-    const flare = staffFlareRef.current;
-    const line = mouthLineRef.current;
     const reduced =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      // Reduced motion: the figure stands still in the
-      // rain; no gesture, no flare, no head motion. The
-      // mouth line rests at its faint thin line.
-      if (line) {
-        line.style.opacity = String(MOUTH_LINE_REST_OPACITY);
-        line.style.height = "2px";
-      }
-      if (flare) flare.style.opacity = "0";
+      figure.style.transform = "";
       return;
     }
     let raf = 0;
@@ -451,12 +432,7 @@ export function AugiePresence({
       // (1.02) keeps the sway from ever baring the frame's
       // edge. The gesture leans him into the act: a rise,
       // a forward lean, a raise — one slow settle on the
-      // envelope, never an oscillation. NO term here reads
-      // the voice level (owner order 2026-12-14 16:09 CST
-      // — no shake when he talks): the figure does not
-      // swell, nod, or tremble with the speech; only the
-      // mouth light and the staff's flare ride the voice,
-      // below.
+      // envelope, never an oscillation.
       const scale = 1.02 + breath * 0.006 + gest * 0.015;
       figure.style.transform =
         `translate(${(sway * 0.45).toFixed(3)}%, ${(breath * 0.35 - gest * 1.2).toFixed(3)}%) ` +
@@ -467,14 +443,10 @@ export function AugiePresence({
       // assets cannot separate the head, so the head's
       // motion is a LAYERED motion — the media itself
       // turns on a pivot weighted at the head's height
-      // (22% of the box, where the hood stands): a slow
-      // living turn out of phase with the body's sway,
-      // and a raise inside the gesture. THE NOD THAT RODE
-      // THE VOICE IS REMOVED (level × sin(t/190) — a fast
-      // speech-driven oscillation, the shake he named):
-      // while he speaks the head keeps only its slow turn,
-      // steady as the body under it. It is layering over
-      // the portrait, not a re-rendering of it.
+      // (22% of the box): a slow living turn out of phase
+      // with the body's sway, and a raise inside the
+      // gesture. No term reads the voice level: while he
+      // speaks the head keeps only its slow turn.
       const media = figure.querySelector<HTMLElement>(
         ".augie-presence__canvas, .augie-presence__image",
       );
@@ -482,40 +454,6 @@ export function AugiePresence({
         const headTurn = Math.sin(now / 2600) * 0.7 - gest * 1.4;
         media.style.transformOrigin = "50% 22%";
         media.style.transform = `rotate(${headTurn.toFixed(3)}deg)`;
-      }
-
-      const glowDrive = Math.max(level, gest * 0.85);
-
-      // THE MOUTH LINE (owner spec 2026-12-14 ~16:29 CST):
-      // the line of red at the mouth's place MOVES like a
-      // mouth on the same drive — it thickens open as the
-      // level rises, narrows as it falls, and widens a
-      // little at full voice, the shaping of speech in one
-      // line. At rest it settles back to the faint thin
-      // line. The line rides the voice; the figure under
-      // it does not move (the 16:09 no-shake law).
-      if (line) {
-        line.style.opacity = (
-          MOUTH_LINE_REST_OPACITY +
-          (1 - MOUTH_LINE_REST_OPACITY) * glowDrive
-        ).toFixed(3);
-        line.style.height = `${(1.5 + glowDrive * 5).toFixed(2)}px`;
-        line.style.transform =
-          `translate(-50%, -50%) scaleX(${(0.82 + glowDrive * 0.3).toFixed(3)})`;
-      }
-
-      // THE STAFF'S FLARE rides the gesture: it kindles as
-      // the envelope rises, sweeps a small arc at the
-      // gesture's height (the sweep is the envelope's own
-      // shape — sin of its rise — not a separate clock),
-      // and dies back to nothing as he settles.
-      if (flare) {
-        const sweep = Math.sin(Math.min(1, gest) * Math.PI);
-        flare.style.opacity = (gest * (0.55 + level * 0.45)).toFixed(3);
-        flare.style.transform =
-          `translate(-50%, -50%) ` +
-          `translate(${(sweep * 3.5).toFixed(3)}%, ${(-sweep * 2.5).toFixed(3)}%) ` +
-          `scale(${(0.8 + gest * 0.35 + level * 0.15).toFixed(3)})`;
       }
 
       raf = requestAnimationFrame(tick);
@@ -561,49 +499,12 @@ export function AugiePresence({
         className="augie-presence"
         data-presence={kind}
         role="img"
-        aria-label={`King Zero — the assistant, ${asset.label}`}
-        title={`King Zero — the assistant, ${asset.label}`}
+        aria-label={`K30 — the seat, ${asset.label}`}
+        title={`K30 — the seat, ${asset.label}`}
       >
         {bridge ? (
           <div className="augie-presence__figure" ref={figureRef}>
             {faceMedia}
-            {/* THE FACE OF LIGHT (owner spec 2026-12-14
-                ~16:29 CST): lights seated in the hood's
-                void — no skin, no features, only these.
-                TWO RED EYES at the true eye places,
-                measured from the hood opening of the
-                shadow asset (void center x 0.4779, span
-                y 0.0978–0.2737; the eyes at the face's
-                own proportion — 42% down the void, a
-                quarter of its width either side of its
-                center — carried through the seat's cover
-                framing to left 42.4% / 53.2%, top 20%).
-                THE NOSE FLAME between and below them
-                (62% down the void → top 27%), a small red
-                flame, flickering softly on its own CSS
-                clock. THE MOUTH LINE at the mouth's place
-                — where the generation's own ember
-                smolders, centroid y 0.2432 → top 35% —
-                driven by the loop above on the voice's
-                drive; it REPLACES the soft radial mouth
-                disc of the earlier passes entirely (his
-                word: "it'll be a line of red, talking
-                like a mouth"). The dress stands in
-                command-deck-stage.css. */}
-            <div className="augie-presence__face-lights" aria-hidden="true">
-              <span className="augie-presence__eye augie-presence__eye--left" />
-              <span className="augie-presence__eye augie-presence__eye--right" />
-              <span className="augie-presence__nose-flame" />
-              <span
-                className="augie-presence__mouth-line"
-                ref={mouthLineRef}
-              />
-            </div>
-            <div
-              className="augie-presence__staff-flare"
-              ref={staffFlareRef}
-              aria-hidden="true"
-            />
           </div>
         ) : (
           faceMedia
@@ -611,7 +512,7 @@ export function AugiePresence({
       </div>
       {captioned && (
         <span className="osiris-presence__caption" aria-hidden="true">
-          Osiris
+          K30
         </span>
       )}
     </div>

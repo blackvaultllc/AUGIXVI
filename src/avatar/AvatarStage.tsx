@@ -8754,6 +8754,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       cleanerIntelRead={cleanerIntel?.read ?? false}
       cleanerLinkUrl={cleanerIntel?.linkUrl ?? null}
       onOpenBodyRepair={() => setBodyRepairOpen(true)}
+      onOpenDnaArea={() => setDnaAreaOpen(true)}
       bodyRepairRead={bodyRepair?.read ?? false}
       bodyRepairProven={bodyRepair?.proven.length ?? 0}
       bodyRepairTheory={bodyRepair?.theory.length ?? 0}

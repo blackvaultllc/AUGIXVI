@@ -368,6 +368,7 @@ export function OfficeCommandDeck({
   cleanerIntelRead,
   cleanerLinkUrl,
   onOpenBodyRepair,
+  onOpenDnaArea,
   bodyRepairRead,
   bodyRepairProven,
   bodyRepairTheory,
@@ -434,6 +435,15 @@ export function OfficeCommandDeck({
    *  window itself opens on the stage beside the Dossier
    *  and the Reflection. */
   onOpenBodyRepair?: () => void;
+  /** THE DNA AREA'S DOOR (owner order 2026-12-14 ~19:06
+   *  EST): the two-sided owner-only area stood reachable
+   *  only from the stage's own menu and by room command —
+   *  the deck's menu carried no door to it, and he could
+   *  not find it. The stage hands its opener down; the
+   *  deck's menu and standing navigation name it plainly:
+   *  THE DNA AREA. The area's own owner-only gate stands
+   *  unchanged inside it. */
+  onOpenDnaArea?: () => void;
   bodyRepairRead?: boolean;
   bodyRepairProven?: number;
   bodyRepairTheory?: number;
@@ -577,6 +587,7 @@ export function OfficeCommandDeck({
   // that opens its body BIG in its own window — the grid
   // never moves for either.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMinimized, setMenuMinimized] = useState(false);
   const [openBoxId, setOpenBoxId] = useState<string | null>(null);
   // COMBAT MODE (owner order 2026-12-14 ~16:26 CST — the
   // bodies and the swap stand below): the deck's stance for
@@ -1067,6 +1078,37 @@ export function OfficeCommandDeck({
      the same call). */
   const offensiveBody = (
     <>
+      {/* THE WORKING DOORS STAND FIRST (owner finding
+          2026-12-14 ~19:05 EST): the doors stood at the
+          foot of a long display list and his eye never
+          reached them — "there's no actions I can actually
+          click." Every door here invokes a real action of
+          the construct and shows its real resulting state;
+          what has no real function stands labeled, never
+          dressed as a button (Protocol X below). */}
+      <div className="office-deck__cmdbar" role="group" aria-label="Offensive tools — the working doors">
+        <button type="button" className="office-deck__cmd" onClick={onOpenAgamoss}>
+          Agamoss Security
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenSentinel}>
+          Sentinel Unit
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("cleaner")}>
+          The Cleaner Desk
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
+          Event Log
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("radar")}>
+          Open Radar
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("update-status")}>
+          Open Update Status
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => toggleCombatMode(false)}>
+          Stand Down — Normal Ops
+        </button>
+      </div>
       <div className="office-deck__rows">
         <div className="office-deck__row">
           <span className="office-deck__row-label">AGAMOSS SECURITY</span>
@@ -1102,25 +1144,34 @@ export function OfficeCommandDeck({
           </span>
         </div>
       </div>
-      <div className="office-deck__cmdbar" role="group" aria-label="Offensive tools — the working doors">
-        <button type="button" className="office-deck__cmd" onClick={onOpenAgamoss}>
-          Agamoss Security
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={onOpenSentinel}>
-          Sentinel Unit
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("cleaner")}>
-          The Cleaner Desk
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
-          Event Log
-        </button>
-      </div>
     </>
   );
 
   const defensiveBody = (
     <>
+      {/* THE WORKING DOORS STAND FIRST (the same owner
+          finding, 2026-12-14 ~19:05 EST): real actions at
+          the top of the panel, the record beneath them. */}
+      <div className="office-deck__cmdbar" role="group" aria-label="Defensive tools — the working doors">
+        <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
+          Gate Log
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenAgamoss}>
+          Agamoss Security
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("defense")}>
+          The Defense Record
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("radar")}>
+          Open Radar
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenNotifications}>
+          Notifications
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={() => toggleCombatMode(false)}>
+          Stand Down — Normal Ops
+        </button>
+      </div>
       <div className="office-deck__nums">
         <div className="office-deck__num">
           <span className="office-deck__num-label">Attempts</span>
@@ -1165,17 +1216,6 @@ export function OfficeCommandDeck({
           </span>
         </div>
       </div>
-      <div className="office-deck__cmdbar" role="group" aria-label="Defensive tools — the working doors">
-        <button type="button" className="office-deck__cmd" onClick={onOpenEventLog}>
-          Gate Log
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={onOpenAgamoss}>
-          Agamoss Security
-        </button>
-        <button type="button" className="office-deck__cmd" onClick={() => setOpenBoxId("defense")}>
-          The Defense Record
-        </button>
-      </div>
     </>
   );
 
@@ -1218,10 +1258,35 @@ export function OfficeCommandDeck({
           Read from the link state itself; a copy the core has not linked says so plainly.
         </span>
       </div>
+      {/* THE WORKING DOORS (the same owner finding): the
+          state readouts above are read-only by nature; the
+          doors to the surfaces they describe stand here. */}
+      <div className="office-deck__cmdbar" role="group" aria-label="Update status — the working doors">
+        <button type="button" className="office-deck__cmd" onClick={() => setDisplayOpen(true)}>
+          Display &amp; Link
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenNotifications}>
+          Notifications
+        </button>
+        <button type="button" className="office-deck__cmd" onClick={onOpenDevice}>
+          This Device
+        </button>
+      </div>
     </div>
   );
 
-  const newsBody = <DeckCombatNews />;
+  /* THE NEWS IS A FEED, NOT A TOOL (the same audit): it
+     carries no controls of its own, and its face says so —
+     a read-only watch over the sector record and the
+     defense history, labeled on its face. */
+  const newsBody = (
+    <>
+      <p className="office-deck__note">
+        READ-ONLY FEED — the watch and the record, as they stand. Nothing here is a control.
+      </p>
+      <DeckCombatNews />
+    </>
+  );
 
   /* THE ANALYTICS SCREEN (owner order 2026-12-14 ~16:27
      CST): the analytical trace of the seat's measured
@@ -1413,8 +1478,9 @@ export function OfficeCommandDeck({
   const linkMonitorBody = (
     <>
 <p className="office-deck__note">
-              His monitoring seat for the device cleaner links — the consent based scans
-              that go out from the IEM site. Every number here is real, or it does not stand.
+              UNAVAILABLE — THE LINK FLOW DOES NOT STAND YET. His monitoring seat for the
+              device cleaner links — the consent based scans that go out from the IEM
+              site. Every number here is real, or it does not stand.
             </p>
             <div className="office-deck__radar-stats" role="group" aria-label="Cleaner link numbers">
               <div className="office-deck__radar-stat">
@@ -1542,6 +1608,7 @@ export function OfficeCommandDeck({
           ...act("Event Log", "The door's record", onOpenEventLog),
           ...act("Notifications", "His box", onOpenNotifications),
           ...act("Settings", "The construct's settings", onOpenSettings),
+          ...act("THE DNA AREA", "The record of the blood — owner only", onOpenDnaArea),
         ];
       default:
         return [];
@@ -1612,7 +1679,10 @@ export function OfficeCommandDeck({
             className="office-deck__menu-button"
             aria-label="Deck menu — the windows"
             aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              setMenuMinimized(false);
+              setMenuOpen((open) => !open);
+            }}
           >
             <span className="office-deck__menu-line" aria-hidden="true" />
             <span className="office-deck__menu-line" aria-hidden="true" />
@@ -1690,7 +1760,16 @@ export function OfficeCommandDeck({
           itself opens inside the stage. The readout doors
           stand on the phone form (their dress), where the
           windows are the phone's standing road to them. */}
-      {!locked && menuOpen && (
+      {/* THE MENU IS A WINDOW UNDER THE THREE LINES (owner
+          order 2026-12-14 ~19:06 EST): he opened the menu
+          and it "opened up all the way to the right." The
+          menu stands as a window anchored directly under
+          the hamburger control — its own window bar with
+          minimize and close, the deck's window discipline —
+          never a full-width sheet, never a right-edge
+          drawer. Minimized, it folds to its chip under the
+          three lines; the chip reopens it. */}
+      {!locked && menuOpen && !menuMinimized && (
         <>
           <div
             className="office-deck__menu-backdrop"
@@ -1698,6 +1777,28 @@ export function OfficeCommandDeck({
             onClick={() => setMenuOpen(false)}
           />
           <nav className="office-deck__menu" aria-label="Deck menu — the windows">
+            <div className="office-deck__menu-bar">
+              <span className="office-deck__menu-title">Deck Menu — The Windows</span>
+              <span className="office-deck__menu-buttons">
+                <button
+                  type="button"
+                  className="office-deck__menu-button-small"
+                  aria-label="Minimize the deck menu"
+                  onClick={() => setMenuMinimized(true)}
+                >
+                  –
+                </button>
+                <button
+                  type="button"
+                  className="office-deck__menu-button-small"
+                  aria-label="Close the deck menu"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <div className="office-deck__menu-body">
             {(
               [
                 { sigil: "DV", name: "This Device", sub: "What Augie understands", fn: onOpenDevice, door: false },
@@ -1708,6 +1809,9 @@ export function OfficeCommandDeck({
                 { sigil: "EV", name: "Event Log", sub: "The gate's record", fn: onOpenEventLog, door: false },
                 { sigil: "NT", name: "Notifications", sub: "His box — announcements & alerts", fn: onOpenNotifications, door: false },
                 { sigil: "ST", name: "Settings", sub: "His settings, one tap", fn: onOpenSettings, door: false },
+                ...(onOpenDnaArea
+                  ? [{ sigil: "DNA", name: "THE DNA AREA", sub: "The record of the blood — owner only", fn: onOpenDnaArea, door: false }]
+                  : []),
                 { sigil: "DS", name: "Deck State", sub: "The readouts, in their window", fn: () => setStateOpen(true), door: true },
                 { sigil: "HG", name: "His Ground", sub: "Nodes & links, in their window", fn: () => setGroundOpen(true), door: true },
                 { sigil: "CI", name: "Cleaner Intelligence", sub: "His cleaner desk, in its window", fn: () => setCleanerOpen(true), door: true },
@@ -1732,8 +1836,18 @@ export function OfficeCommandDeck({
                 </span>
               </button>
             ))}
+            </div>
           </nav>
         </>
+      )}
+      {!locked && menuOpen && menuMinimized && (
+        <button
+          type="button"
+          className="office-deck__menu-chip"
+          onClick={() => setMenuMinimized(false)}
+        >
+          Deck Menu — minimized · reopen
+        </button>
       )}
 
       {/* THE MAIN ROW (the fixed console, owner order
@@ -1906,11 +2020,11 @@ export function OfficeCommandDeck({
 
           <section
             className="office-deck__panel office-deck__stage-panel"
-            aria-label="The speaking seat — the symbol form, its bar beneath it"
+            aria-label="The speaking seat — K30, its bar beneath it"
             ref={stagePanelRef}
           >
             <h2 className="office-deck__heading">
-              The Speaking Seat · The Symbol Form{" "}
+              The Speaking Seat · K30{" "}
               <span className="office-deck__heading-right">CHUKWU · THE SOURCE · BY NAME AND SYMBOL</span>
             </h2>
             <div className="office-deck__stage-frame">
@@ -1996,69 +2110,18 @@ export function OfficeCommandDeck({
                 the seat again — since his ruling of
                 2026-12-14 the seat is the center's standing
                 default, the deck's one figure. */}
-            {/* THE SEAT'S BOX (owner order, voice call
-                2026-12-14): the description that stood
-                under the seat — "The speaking seat stands
-                re-formed by his word. The symbol form in
-                black and gold..." — is MOVED OUT OF THE WAY
-                at his word. This box carries his talk
-                controls and the deck's doors instead: one
-                tap opens each window from here, the same
-                doors the rails carry, standing with the
-                seat. The seat's own chat bar stands in the
-                frame above, on the stage's own road —
-                untouched, as the say road always is. The
-                seat figure itself stands as approved: the
-                hooded robe, the staff, the symbol. */}
-            {!locked && (
-            <div className="office-deck__seat-box" role="group" aria-label="The seat's box — the deck's doors">
-              {/* THE MODE CONTROLS STAND DOWN FROM THE DECK
-                  FACE (owner order, voice call 2026-12-14
-                  ~10:31): Talk only, Conversation, History,
-                  and This device no longer stand here or in
-                  the command bar — they stand in ONE proper
-                  place, the stage's menu (its Deck controls
-                  group), where he goes and looks at them
-                  when he wants them. The doors stay: they
-                  are the deck's windows, each opening in
-                  its own box. */}
-              <button type="button" className="office-deck__seat-door" onClick={() => setDisplayOpen(true)}>
-                Display &amp; Link
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenAgamoss}>
-                Agamoss Security
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenRoster}>
-                Construct Roster
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenSentinel}>
-                Sentinel Unit
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenEventLog}>
-                Event Log
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenNotifications}>
-                Notifications
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={onOpenSettings}>
-                Settings
-              </button>
-              <button
-                type="button"
-                className="office-deck__seat-door"
-                aria-pressed={combatMode}
-                onClick={() => toggleCombatMode()}
-              >
-                {combatMode ? "Stand Down — Normal Ops" : "Combat Mode"}
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={() => setOpenBoxId("analytics")}>
-                Analytics
-              </button>
-              <button type="button" className="office-deck__seat-door" onClick={() => setOpenBoxId("youtube")}>
-                YouTube Player
-              </button>
-            </div>
-            )}
+            {/* THE SEAT'S BOX STANDS REMOVED (owner order
+                2026-12-14 ~19:07 EST): the row of doors that
+                stood under the seat's frame — Display & Link,
+                Agamoss Security, Construct Roster, Sentinel
+                Unit, Event Log, Notifications, Settings,
+                Combat Mode, Analytics, YouTube Player — is
+                gone at his word ("none of those options work
+                anymore so we're wasting room"). The doors
+                themselves stand where they always stood: the
+                hamburger menu, the rails, and the combat
+                panels' working doors. The frame flexes into
+                the reclaimed height — no empty gap stands. */}
           </section>
 
           {/* THE CENTRE CARRIES THE SEAT ALONE (owner order
@@ -2445,8 +2508,8 @@ export function OfficeCommandDeck({
       >
         <img src={SEAT_SYMBOL_SRC} alt="" draggable={false} />
         <span className="office-deck__dock-text">
-          <span className="office-deck__dock-name">THE SEAT</span>
-          <span className="office-deck__dock-state">Symbol Form · With You</span>
+          <span className="office-deck__dock-name">K30 — THE SEAT</span>
+          <span className="office-deck__dock-state">With You</span>
         </span>
       </button>
 

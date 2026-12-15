@@ -90,7 +90,7 @@ export function presenceKindFor(signals: PresenceSignals): AugiePresenceKind {
   return "idle";
 }
 
-export const PRESENCE_POSTER = "/seat-shadow-presence/standing.webp";
+export const PRESENCE_POSTER = "/augie-presence/still.webp";
 
 /**
  * EYE LOCK (owner's ruling, 2026-12-11): the talking face's eyes —
@@ -193,17 +193,34 @@ export const PRESENCE_POSTER = "/seat-shadow-presence/standing.webp";
  * the canvas carry the face), and the fields stand as the
  * record of the clip road.
  */
+/**
+ * K30 RESTORED (owner order 2026-12-14 ~19:07 EST — "I
+ * like when we had Osiris. Osiris was the best thing we
+ * had. Let's put Osiris back there, how he was talking
+ * and everything. We'll use Osiris but we'll change his
+ * name, it won't be Osiris. It's going to be K30."): the
+ * seat's presented figure is the ORIGINAL form again,
+ * from the preserved set in public/augie-presence/ — the
+ * matted animated images for the standing states and the
+ * matted speaking sheets for the talking face, exactly
+ * the road the form stood on before the symbol and
+ * shadow forms. The seat's presented NAME is K30 (the
+ * labels the deck and this component hand the figure).
+ * The shadow form's set in public/seat-shadow-presence/
+ * and the symbol form's set stand whole in the
+ * construct's keeping — set aside, never deleted.
+ */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-shadow-presence/standing.webp", label: "connecting" },
-  idle: { video: "/seat-symbol-presence/idle.mp4", image: "/seat-shadow-presence/standing.webp", label: "idle" },
-  working: { video: "/seat-symbol-presence/working.mp4", image: "/seat-shadow-presence/standing.webp", label: "working" },
-  speaking: { video: "/seat-symbol-presence/speaking.mp4", image: "/seat-shadow-presence/standing.webp", label: "speaking" },
-  making: { video: "/seat-symbol-presence/making.mp4", image: "/seat-shadow-presence/standing.webp", label: "making something" },
-  waiting: { video: "/seat-symbol-presence/working.mp4", image: "/seat-shadow-presence/standing.webp", label: "waiting" },
-  milestone: { video: "/seat-symbol-presence/milestone.mp4", image: "/seat-shadow-presence/standing.webp", label: "done" },
+  connecting: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "connecting" },
+  idle: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "idle" },
+  working: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "working" },
+  speaking: { video: "/augie-presence/speaking.mp4", image: "/augie-presence/matted/speaking.webp", label: "speaking" },
+  making: { video: "/augie-presence/making.mp4", image: "/augie-presence/matted/making.webp", label: "making something" },
+  waiting: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "waiting" },
+  milestone: { video: "/augie-presence/milestone.mp4", image: "/augie-presence/matted/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

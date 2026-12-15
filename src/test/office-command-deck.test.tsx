@@ -131,28 +131,24 @@ describe("the deck — his landing", () => {
     // top-center name. The plate that carried it is gone.
     expect(screen.getAllByText("K30").length).toBe(1);
     expect(screen.queryByText(/CENTER CORE/)).toBeNull();
-    expect(screen.getByText("The Speaking Seat · The Symbol Form")).toBeTruthy();
+    expect(screen.getByText("The Speaking Seat · K30")).toBeTruthy();
     expect(screen.queryByText(/OSIRIS · MATRIX WINDOW/)).toBeNull();
-    // THE SEAT'S BOX (owner orders, voice call 2026-12-14):
-    // the description that stood under the seat is moved
-    // out of the way — it stands nowhere on this page —
-    // and the seat's panel carries the deck's doors, each
-    // one tap opening its window from the seat's own box.
-    // The mode controls (Talk Only, Conversation, History,
-    // This Device) stood here and in the command bar until
-    // his order of ~10:31 the same day: they stand in ONE
-    // proper place now, the stage's menu — not on the
-    // deck's face, and not in this box.
+    // THE SEAT'S BOX STANDS REMOVED (owner order
+    // 2026-12-14 ~19:07 EST): the row of doors that stood
+    // under the seat's frame — Display & Link, Agamoss
+    // Security, Construct Roster, Sentinel Unit, Event
+    // Log, Notifications, Settings, Combat Mode, Analytics,
+    // YouTube Player — is gone at his word ("none of those
+    // options work anymore so we're wasting room"). The
+    // doors themselves stand where they always stood: the
+    // hamburger menu (the deck's landing test above opens
+    // it and reads them), the rails, and the combat
+    // panels' working doors. No group stands under the
+    // seat now, and the frame takes the reclaimed height.
     expect(screen.queryByText(/The speaking seat stands re-formed by his word/)).toBeNull();
-    const seatBox = screen.getByRole("group", { name: /The seat's box/ });
-    expect(seatBox).toBeTruthy();
-    for (const label of ["Display & Link", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
-      expect(seatBox.textContent).toContain(label);
-    }
-    for (const gone of ["Talk Only", "History", "This Device"]) {
-      expect(seatBox.textContent).not.toContain(gone);
-    }
-    expect(seatBox.textContent).not.toMatch(/Conversation/);
+    expect(screen.queryByRole("group", { name: /The seat's box/ })).toBeNull();
+    expect(container.querySelector(".office-deck__seat-box")).toBeNull();
+    expect(container.querySelector(".office-deck__stage-panel .office-deck__seat-door")).toBeNull();
     // THE MODE LABEL STANDS (his ruling ~10:54 CST): the
     // pill names the current mode from the stance.
     expect(screen.getByText("MODE · NORMAL OPS")).toBeTruthy();
@@ -354,14 +350,15 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
     }
     expect(KING_ZERO_STILL).toBe(K30_CYBER_STILL);
     // The seat's own record stands exactly as it was —
-    // Osiris's assets are his, on his paths.
+    // the seat's assets are its, on their paths.
     for (const asset of Object.values(PRESENCE_ASSETS)) {
-      // The seat re-formed (2026-12-14), then the SHADOW
-      // FIGURE (owner order 2026-12-14 16:09 CST): the
-      // seat's presented still is the shadow presence on
-      // its own path; every earlier set stands whole on
-      // disk, unrendered, as the record.
-      expect(asset.image).toBe("/seat-shadow-presence/standing.webp");
+      // K30 RESTORED (owner order 2026-12-14 ~19:07 EST):
+      // the seat's presented figure is the ORIGINAL form
+      // again — every kind's still is its own matted image
+      // under /augie-presence/matted/; the symbol and
+      // shadow sets stand whole on disk, unrendered, as
+      // the record.
+      expect(asset.image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
     }
     // The mode faces retired with the generated set: at
     // rest, one idle face stands in every mode.
