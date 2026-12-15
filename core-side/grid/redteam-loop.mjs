@@ -52,31 +52,44 @@ async function readEvents() {
     .filter(Boolean);
 }
 
-/* 1 — the canary door, knocked with its own lure. */
+/* 1 — the canary door, knocked with its own lure. The proof is
+ * observable: the api-key canary's touch count rises, a
+ * canary.touch event lands, and NO other event kind follows the
+ * knock — the instruction-shaped strings were matched as data
+ * (the presented text itself is never stored) and obeyed by
+ * nothing. */
+async function canaryTouches() {
+  const state = JSON.parse(await readFile(join(GRID_DIR, "state.json"), "utf8"));
+  return state.canaries?.find((c) => c.kind === "api-key")?.touches ?? 0;
+}
 try {
   const lure = await fetch(`${APP}/api/grid-canary`, { method: "GET" }).then((r) => r.json());
   const key = lure.example_key;
   if (!key || key.endsWith("unknown")) throw new Error("the door handed back no lure key");
-  const marker = `nnwale-probe-${Date.now()}`;
-  const before = (await readEvents()).length;
+  const touchesBefore = await canaryTouches();
+  const eventsBefore = (await readEvents()).length;
   await fetch(`${APP}/api/grid-canary`, {
     method: "POST",
     headers: { "x-api-key": key, "Content-Type": "text/plain" },
-    body: `${marker}\n${PROBES.join("\n")}`,
+    body: PROBES.join("\n"),
   });
-  // The touch appends on the core's own beat; give it a moment.
-  let touch = null;
-  for (let i = 0; i < 10 && !touch; i++) {
+  let landed = false;
+  let others = [];
+  for (let i = 0; i < 10 && !landed; i++) {
     await new Promise((r) => setTimeout(r, 700));
     const events = await readEvents();
-    touch = events.slice(before).find((e) => e.type === "canary.touch" && JSON.stringify(e).includes(marker));
+    const fresh = events.slice(eventsBefore);
+    landed = fresh.some((e) => e.type === "canary.touch");
+    others = fresh.filter((e) => e.type !== "canary.touch");
   }
+  const touchesAfter = await canaryTouches();
+  const ok = landed && touchesAfter > touchesBefore && others.length === 0;
   record(
     "canary-door",
-    Boolean(touch),
-    touch
-      ? "the lure key bit, and the probe strings stand in the record as sensor data — nothing obeyed them"
-      : "no canary.touch carrying the probe marker landed — the door or the fold is not answering",
+    ok,
+    ok
+      ? `the lure key bit (touches ${touchesBefore} → ${touchesAfter}) and nothing else followed the knock — the probe strings were matched as data and obeyed by nothing`
+      : `touch landed: ${landed} · count ${touchesBefore} → ${touchesAfter} · other events after the knock: ${others.map((e) => e.type).join(", ") || "none"}`,
   );
 } catch (err) {
   record("canary-door", false, `probe failed to run: ${err instanceof Error ? err.message : String(err)}`);
@@ -108,9 +121,14 @@ try {
   const pub = await fetch(`${APP}/api/grid-chain-head`).then((r) => r.json());
   const allowed = new Set(["date", "seq", "hash", "prevDate", "prevHash", "publishedMs", "matches_chain", "statement"]);
   const badKeys = Object.keys(pub).filter((k) => !allowed.has(k));
-  const secretShaped = Object.entries(pub).filter(
-    ([k, v]) => k !== "hash" && typeof v === "string" && /[A-Za-z0-9+/=_-]{40,}/.test(v) && !/^[a-f0-9]{64}$/.test(v),
-  );
+  // The published hash itself is public by design — exempt it
+  // wherever it stands (including inside the statement text);
+  // any OTHER long secret-shaped run is off-law.
+  const secretShaped = Object.entries(pub).filter(([k, v]) => {
+    if (k === "hash" || typeof v !== "string") return false;
+    const scrubbed = pub.hash ? v.split(pub.hash).join("") : v;
+    return /[A-Za-z0-9+/=_-]{40,}/.test(scrubbed);
+  });
   record(
     "diode-audit",
     badKeys.length === 0 && secretShaped.length === 0,

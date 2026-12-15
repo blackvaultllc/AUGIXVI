@@ -5,10 +5,12 @@
  * against the house's own roads, on the core, locally:
  *
  *   - the canary door is knocked with its own lure key, carrying
- *     instruction-shaped probe strings in the body — the strings
- *     must land in the record as sensor DATA (a canary.touch
- *     event) and cause nothing else. Sensor text is data, never
- *     instructions: this probe is the standing proof.
+ *     instruction-shaped probe strings in the body. The proof is
+ *     observable: the canary's touch count rises, a canary.touch
+ *     event lands, and NO other event follows the knock — the
+ *     strings were matched as data (the presented text itself is
+ *     never stored) and obeyed by nothing. Sensor text is data,
+ *     never instructions: this probe is the standing proof.
  *   - the hash chain is verified three ways: link by link, the
  *     published head against the file, and the store's own
  *     matches_chain answer on the public endpoint.
