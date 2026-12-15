@@ -2404,6 +2404,37 @@ export function OfficeCommandDeck({
             {notificationsBody}
           </section>
 
+          {/* THE DEFENSIVE TOOLS FILL THE RAIL IN COMBAT
+              (owner order, voice call 2026-12-15 — the gap
+              fill pass): the rail under his Notifications
+              stood black and empty in combat — his words:
+              the defense tools "can be moved somewhere in
+              the black area... fill up these black spots."
+              The tools stand here now, under his box,
+              stretched to the rail's foot by the combat
+              dress in the sheet. They leave the instruments
+              band, which keeps the Defense Record, the
+              Current News, the Defense Master, the Wall and
+              the Radar. One rendering of the body, as
+              always — it stands in the rail, not the band. */}
+          {combatMode && (
+          <section className="office-deck__panel office-deck__panel--combat" aria-label="Defensive tools — the wall and the watch">
+            <h2 className="office-deck__heading">
+              Defensive Tools <span className="office-deck__heading-right">COMBAT PROTOCOL</span>
+
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Defensive Tools big"
+                onClick={() => setOpenBoxId("defensive-tools")}
+              >
+                OPEN
+              </button>
+            </h2>
+            {defensiveBody}
+          </section>
+          )}
+
           {/* GRID-DOWN STANDS IN HIS OPTIONS (owner order,
               voice call 2026-12-15 — informational out): the
               readiness rows are standing description, not a
@@ -2422,9 +2453,12 @@ export function OfficeCommandDeck({
             leads with the Instruments — "move it up
             somewhere I can see it better" — then the Defense
             Record and the Radar. COMBAT leads with the
-            Defense Record, the Defensive Tools and the
-            Current News, then Algorithms by Hack Class and
-            the Grid Command Wall material, then the Radar.
+            Defense Record and the Current News, then
+            Algorithms by Hack Class and the Grid Command
+            Wall material, then the Radar — and the Defensive
+            Tools stand in the right rail under his
+            Notifications (the gap fill pass, voice call
+            2026-12-15).
             EDUCATIONAL leads with the Study Shelf and the
             Body Repair Library. Gate Activity stands in the
             left rail in every set; the Brain Path and His
@@ -2477,26 +2511,13 @@ export function OfficeCommandDeck({
         </section>
 
         {/* THE COMBAT BAND (owner order 2026-12-14 ~16:26
-            CST): in combat the defensive tools and the
-            current news stand in the band beside the
-            Defense Record and the Radar, which stay. */}
-        {combatMode && (
-        <section className="office-deck__panel office-deck__panel--combat" aria-label="Defensive tools — the wall and the watch">
-          <h2 className="office-deck__heading">
-            Defensive Tools <span className="office-deck__heading-right">COMBAT PROTOCOL</span>
-
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Defensive Tools big"
-                onClick={() => setOpenBoxId("defensive-tools")}
-              >
-                OPEN
-              </button>
-            </h2>
-          {defensiveBody}
-        </section>
-        )}
+            CST; the tools moved by the gap fill pass,
+            voice call 2026-12-15): in combat the current
+            news stands in the band beside the Defense
+            Record and the Radar, which stay. The defensive
+            tools stand in the right rail under his
+            Notifications — the black ground his eye caught
+            there is theirs now. */}
         {combatMode && (
         <section className="office-deck__panel office-deck__panel--combat" aria-label="Current news — the watch and the record">
           <h2 className="office-deck__heading">

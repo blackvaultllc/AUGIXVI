@@ -251,16 +251,23 @@ describe("the deck's opening view — the morning order stands", () => {
       );
     // HOME stands first: the Instruments lead the band.
     expect(bandLabels()[0]).toMatch(/Instruments/);
-    // COMBAT: the defense record leads, the defensive
-    // tools, the algorithms and the wall's material stand
-    // in the band, the Radar closes it.
+    // COMBAT: the defense record leads, the algorithms
+    // and the wall's material stand in the band, the Radar
+    // closes it. The defensive tools stand in the RIGHT
+    // RAIL under his Notifications (owner order, voice
+    // call 2026-12-15 — the gap fill pass: the rail stood
+    // black and empty under his box, and his word moved
+    // the tools into the black area).
     fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
     const combat = bandLabels();
     expect(combat[0]).toMatch(/Defense record/);
-    expect(combat.some((l) => /Defensive tools/.test(l ?? ""))).toBe(true);
+    expect(combat.some((l) => /Defensive tools/.test(l ?? ""))).toBe(false);
     expect(combat.some((l) => /Algorithms by hack class/.test(l ?? ""))).toBe(true);
     expect(combat.some((l) => /Grid Command Wall/.test(l ?? ""))).toBe(true);
     expect(combat[combat.length - 1]).toMatch(/Radar/);
+    const rightRail = container.querySelector(".office-deck__col--right");
+    expect(rightRail?.querySelector('[aria-label="Notifications — his box"]')).toBeTruthy();
+    expect(rightRail?.querySelector('[aria-label="Defensive tools — the wall and the watch"]')).toBeTruthy();
     // Gate Activity holds the rail in combat too, with the
     // offensive tools standing under it.
     const rail = container.querySelector(".office-deck__col--left");
@@ -328,5 +335,23 @@ describe("the deck's opening view — the morning order stands", () => {
 
   it("the seat's menu hangs under its button: the anchored dress stands in the fix sheet", () => {
     expect(fixCss).toContain(".osiris-medallion__menu-stack--anchored");
+  });
+
+  it("THE COMBAT GAP FILL stands in the dress (owner order, voice call 2026-12-15): the seat's column is the seat's own measure, the rails and the band fill their height", () => {
+    const fill = deckCss.slice(deckCss.indexOf("THE COMBAT GAP FILL"));
+    // The center column is capped at the seat's measure —
+    // the rails take the ground it gave up, so no black
+    // strips stand at the seat's sides.
+    expect(fill).toContain(".office-deck-page--combat .office-deck__grid");
+    expect(fill).toContain("minmax(0, 640px)");
+    // The right rail's combat panel stretches to the
+    // rail's foot under his Notifications.
+    expect(fill).toContain(".office-deck-page--combat .office-deck__col--right .office-deck__panel--combat");
+    expect(fill).toContain("flex: 1 1 auto");
+    // The band's panels share the column's whole height.
+    expect(fill).toContain(".office-deck-page--combat .office-deck__instruments .office-deck__panel");
+    // The fill is combat-scoped and desktop-scoped: the
+    // seat's square and the phone form stand untouched.
+    expect(fill).toContain("@media (min-width: 861px)");
   });
 });

@@ -3464,6 +3464,91 @@ button.office-deck__bar-row--door.is-picked {
 }
 
 /* ============================================================
+   THE COMBAT GAP FILL (owner order, voice call 2026-12-15):
+   looking at COMBAT mode he found black box areas around
+   the construct — the right rail standing empty under his
+   Notifications, black strips at the seat's sides where
+   the squeezed stage panel (640px, centered) leaves the
+   wider center column, and dead ground at the foot of the
+   rails and the instruments column where the panels end
+   short of the screen's height. His words: the defense
+   tools "can be moved somewhere in the black area... fill
+   up these black spots. I don't care if a bunch of stuff
+   is around my construct. Just not inside of its own
+   square. I don't like black. I don't like gap spots.
+   Fill it up. Stretch them out."
+
+   The fill, combat set only, desktop console form:
+   — the Defensive Tools stand in the right rail under his
+     Notifications (the markup moved them), and the rail's
+     panels FILL the rail: the tools stretch to its foot,
+     each panel scrolling inside itself as the console law
+     already holds. No column of the rail scrolls as a
+     whole any more in combat, and no void stands under
+     the last panel.
+   — the grid's measures rebalance: the center column is
+     the seat's own measure (640px at most) and the ground
+     it gave up goes to the two rails, which widen to meet
+     the instruments column and the page's edge — no black
+     strips at the seat's sides. The seat's square itself
+     is untouched: the panel, its frame, the figure and
+     the talk bar stand exactly as the squeeze pass left
+     them. Below the wide measure the bands mirror the
+     standing rail measures, so the arithmetic is the
+     standing arithmetic there — the fill changes nothing
+     it does not have to.
+   — the instruments column's panels share its whole
+     height (each grows from its natural height by an
+     equal share of what is left), so no black ground
+     stands at the column's foot; a panel whose content
+     runs long scrolls inside itself.
+   The phone form stacks every panel at natural height in
+   one column — no fixed-height ground exists there to
+   stand empty — and stands untouched by this section.
+   ============================================================ */
+@media (min-width: 861px) {
+  .office-deck-page--combat .office-deck__grid {
+    grid-template-columns: minmax(336px, 1fr) minmax(0, 640px) minmax(356px, 1fr);
+  }
+  .office-deck-page--combat .office-deck__col--left,
+  .office-deck-page--combat .office-deck__col--right {
+    overflow: hidden;
+  }
+  .office-deck-page--combat .office-deck__col--left .office-deck__panel,
+  .office-deck-page--combat .office-deck__col--right .office-deck__panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .office-deck-page--combat .office-deck__col--left .office-deck__panel:first-child {
+    flex: 1 1 auto;
+  }
+  .office-deck-page--combat .office-deck__col--right .office-deck__panel--combat {
+    flex: 1 1 auto;
+  }
+  .office-deck-page--combat .office-deck__instruments {
+    overflow: hidden;
+  }
+  .office-deck-page--combat .office-deck__instruments .office-deck__panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  @media (max-width: 1500px) {
+    .office-deck-page--combat .office-deck__grid {
+      grid-template-columns: minmax(285px, 1fr) minmax(0, 640px) minmax(305px, 1fr);
+    }
+  }
+  @media (max-width: 1180px) {
+    .office-deck-page--combat .office-deck__grid {
+      grid-template-columns: minmax(250px, 1fr) minmax(0, 640px) minmax(270px, 1fr);
+    }
+  }
+}
+
+/* ============================================================
    NO VISIBLE SCROLL BARS (owner order 2026-12-15 ~00:27 EST
    — "get rid of the scroll bars" — and the standing
    interface law): this sheet loads last on the deck, so the
