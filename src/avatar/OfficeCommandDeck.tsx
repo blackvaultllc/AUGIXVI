@@ -43,7 +43,7 @@ import {
   boardViewOf,
   useMorningView,
 } from "./DeckMorningBoards";
-import { DefenseMasterPanel } from "./grid/GridDefenseMaster";
+import { ApplicationPanel, DefenseMasterPanel } from "./grid/GridDefenseMaster";
 import "./grid/grid-wall.css";
 import type { SystemsBoardExtras } from "./morningBoards";
 import { DeckStudyShelf } from "./DeckStudyShelf";
@@ -1704,7 +1704,10 @@ export function OfficeCommandDeck({
   // Grid Command Wall — and this panel says so.
   const wallView = boardViewOf(morningState);
   const defenseMasterBody = wallView ? (
-    <DefenseMasterPanel view={wallView} />
+    <>
+      <DefenseMasterPanel view={wallView} />
+      <ApplicationPanel />
+    </>
   ) : (
     <p className="office-deck__empty">
       UNAVAILABLE — THE WALL&rsquo;S READ DOES NOT STAND ON THIS COPY, SO THE ALGORITHMS DO NOT STAND EITHER.

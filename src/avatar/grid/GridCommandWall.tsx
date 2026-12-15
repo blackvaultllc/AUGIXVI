@@ -38,7 +38,7 @@ const SENSITIVE_ACTIONS = new Set(["block-address", "agent-kill-reset", "accept-
 import { getCameras, ptzCamera, type CamerasView } from "../cameras.server";
 import { getSectorWatch, setSectorCamera, type SectorWatchView } from "../sectorWatch.server";
 import { zoneLabel } from "../cameras/sectorWatch";
-import { DefenseMasterPanel, HackNewsPanel } from "./GridDefenseMaster";
+import { ApplicationPanel, DefenseMasterPanel, HackNewsPanel } from "./GridDefenseMaster";
 import "./grid-wall.css";
 
 async function loadAuthClient(): Promise<SupabaseClient | null> {
@@ -551,6 +551,8 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
             </section>
 
             <DefenseMasterPanel view={view} />
+
+            <ApplicationPanel />
 
             <HackNewsPanel view={view} />
 

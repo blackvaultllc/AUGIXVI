@@ -9,6 +9,16 @@ import {
   type HackClass,
 } from "./hackClasses";
 import { hackNewsSourceWords } from "./hackNews";
+import {
+  ATLAS_MAP,
+  K30_APPLICATIONS,
+  OWASP_MAP,
+  RMF_MAP,
+  applicationWords,
+  coverageCounts,
+  coverageWords,
+  type CoverageState,
+} from "./applicationMap";
 
 /**
  * THE DEFENSE MASTER SURFACE (owner order 2026-12-15 ~00:28
@@ -219,6 +229,151 @@ export function DefenseMasterPanel({ view }: { view: GridWallView }) {
         ))}
       </div>
       <ClassDetail cls={cls} view={view} />
+    </section>
+  );
+}
+
+/**
+ * THE APPLICATION LAYER (owner order 2026-12-15: the MIT xPRO
+ * logic applied — "make sure K30 has it"). The Study Area
+ * carries the logic as knowledge; this panel carries it as a
+ * judgment of this house, standing in the Defense Master area
+ * beside the Hexo record it is judged against:
+ *  1. THE ATLAS MAP — MITRE ATLAS's sixteen tactics against
+ *     the standing Hexo boxes and grid agents.
+ *  2. THE OWASP MAP — the OWASP Top 10 for LLM Applications
+ *     (2025) against the brain road, the intake gates and the
+ *     ghost-agent intake.
+ *  3. THE AI RMF MAP — Govern / Map / Measure / Manage against
+ *     the house's standing governance.
+ *  4. THE K30 LIST — what the logic gives the seat: APPLIED
+ *     stands in the build; PROPOSED names what it still needs.
+ * COVERED names what answers; GAP names nothing and says why.
+ * No invented coverage: a partial leg is stated as partial
+ * inside its basis and never promotes a GAP.
+ */
+
+function stateChip(state: CoverageState) {
+  return (
+    <span
+      className={state === "covered" ? "grid-chip grid-chip--fresh" : "grid-chip grid-chip--dead"}
+      data-fit="line"
+    >
+      {coverageWords(state)}
+    </span>
+  );
+}
+
+function MapRow({
+  id,
+  name,
+  state,
+  answeredBy,
+  basis,
+}: {
+  id: string;
+  name?: string;
+  state: CoverageState;
+  answeredBy: string[];
+  basis: string;
+}) {
+  return (
+    <div className="gam-row">
+      <div className="gdm-source-head">
+        <span className="grid-source-name" data-fit="line">{id}</span>
+        {name && <span data-fit="line">{name}</span>}
+        {stateChip(state)}
+      </div>
+      {answeredBy.length > 0 && (
+        <p className="gam-by">ANSWERED BY — {answeredBy.join(" · ")}</p>
+      )}
+      <p className="grid-note">{basis}</p>
+    </div>
+  );
+}
+
+export function ApplicationPanel() {
+  const atlas = coverageCounts(ATLAS_MAP);
+  const owasp = coverageCounts(OWASP_MAP);
+  const rmf = coverageCounts(RMF_MAP);
+  const applied = K30_APPLICATIONS.filter((a) => a.state === "applied").length;
+  return (
+    <section className="grid-panel grid-panel--wide" aria-label="Application layer — the MIT logic applied to this house">
+      <h3>THE APPLICATION LAYER — THE MIT LOGIC, APPLIED</h3>
+      <p className="grid-note">
+        The Study Area carries the MIT xPRO logic as knowledge. This panel carries it as a
+        judgment of this house: every framework line read against what already stands —
+        the 23 Hexo boxes, the named grid agents, the gate and its approval roads, the
+        brain road and the intake doors. COVERED names the box, agent or mechanism that
+        answers. GAP names nothing, and its basis says why nothing answers it. Nothing
+        here is invented: where the house's own record already names a gap, the map
+        carries the gap under the same name.
+      </p>
+
+      <h4>
+        THE ATLAS MAP — THE ADVERSARY'S SIXTEEN TACTICS · {atlas.covered} COVERED · {atlas.gap} GAP OF {atlas.total}
+      </h4>
+      {ATLAS_MAP.map((m) => (
+        <MapRow
+          key={m.tacticId}
+          id={m.tacticId}
+          name={m.tactic}
+          state={m.state}
+          answeredBy={m.answeredBy}
+          basis={`${m.goal} ${m.basis}`}
+        />
+      ))}
+
+      <h4>
+        THE OWASP MAP — THE TEN RISKS OF APPLICATIONS BUILT ON LANGUAGE MODELS · {owasp.covered} COVERED · {owasp.gap} GAP OF {owasp.total}
+      </h4>
+      {OWASP_MAP.map((m) => (
+        <MapRow
+          key={m.id}
+          id={m.id}
+          name={m.name}
+          state={m.state}
+          answeredBy={m.answeredBy}
+          basis={m.basis}
+        />
+      ))}
+
+      <h4>
+        THE AI RMF MAP — THE FOUR FUNCTIONS OVER THIS HOUSE · {rmf.covered} COVERED · {rmf.gap} GAP OF {rmf.total}
+      </h4>
+      {RMF_MAP.map((m) => (
+        <MapRow
+          key={m.fn}
+          id={m.fn}
+          state={m.state}
+          answeredBy={m.answeredBy}
+          basis={m.basis}
+        />
+      ))}
+
+      <h4>
+        THE K30 LIST — WHAT THIS LOGIC GIVES THE SEAT · {applied} APPLIED · {K30_APPLICATIONS.length - applied} PROPOSED
+      </h4>
+      <p className="grid-note">
+        APPLIED stands in this build, wired into the defense data by the map itself or by
+        reference to what already stands. PROPOSED names what it still needs — its own
+        build, or the owner's word — and waits for it.
+      </p>
+      {K30_APPLICATIONS.map((a) => (
+        <div key={a.title} className="gam-row">
+          <div className="gdm-source-head">
+            <span className="grid-source-name">{a.title}</span>
+            <span
+              className={a.state === "applied" ? "grid-chip grid-chip--fresh" : "grid-chip grid-chip--degraded"}
+              data-fit="line"
+            >
+              {applicationWords(a.state)}
+            </span>
+          </div>
+          <p className="grid-note">{a.gives}</p>
+          <p className="grid-note">{a.standing}</p>
+        </div>
+      ))}
     </section>
   );
 }
