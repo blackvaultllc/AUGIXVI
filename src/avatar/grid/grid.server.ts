@@ -204,23 +204,32 @@ async function buildView(store: GridStore): Promise<GridWallView> {
       lastSeenMs: hb && hb.lastSeenMs > 0 ? hb.lastSeenMs : null,
     };
   });
-  // Gate log freshness rides its own store's newest knock.
+  // Gate log freshness rides its own store. The gate log is a
+  // RECORD, not a sensor: its health is that the store stands
+  // readable on the core — a quiet gate is a quiet gate, not a
+  // dead one (the freshness law's own first principle: "no
+  // events" must never read as "sensor dead"). Judging it by
+  // the newest knock's age read DEAD on every quiet stretch
+  // (the false-dead corrected 2026-12-15); the knock's age
+  // rides in the words instead, where it informs without
+  // condemning. Where the store does not answer, the registry
+  // verdict stands as it fell.
   try {
     const { readGateLog } = await import("../gateLogStore.server");
     const log = await readGateLog();
     const gate = sources.find((x) => x.id === "gate-log");
     if (gate && log.available) {
       const newest = log.entries.reduce((a, e) => Math.max(a, Date.parse(e.ts) || 0), 0);
+      gate.state = "fresh";
       if (newest > 0) {
-        const decl = GRID_SOURCES.find((d) => d.id === "gate-log")!;
-        const v = classifyFreshness({ decl, lastSeenMs: newest, lastOk: true }, nowMs);
-        gate.state = v.state;
-        gate.words = `${freshnessWords(v)} · ${log.total} knocks on record`;
+        const ageS = Math.max(0, Math.round((nowMs - newest) / 1000));
+        const ageWords =
+          ageS < 90 ? `${ageS}s ago` : ageS < 5400 ? `${Math.round(ageS / 60)}m ago` : `${(ageS / 3600).toFixed(1)}h ago`;
+        gate.words = `FRESH · the log is alive — last knock ${ageWords} · ${log.total} knocks on record`;
         gate.lastSeenMs = newest;
       } else {
         gate.words = "FRESH · no knocks recorded — the log itself is alive";
         gate.lastSeenMs = nowMs;
-        gate.state = "fresh";
       }
     }
   } catch {
@@ -323,11 +332,18 @@ async function buildView(store: GridStore): Promise<GridWallView> {
       baselineSet: s.driftBaseline !== null,
       surfaces: Object.entries(s.driftLast).map(([name, cur]) => {
         const base = s.driftBaseline?.[name];
+        // A baseline entry that never read the surface holds
+        // no accepted state for it: the surface stands at
+        // no-baseline (unjudged), never "drifted" — drift
+        // claims a change FROM an accepted state, and there
+        // is none. (Corrected 2026-12-15: the crontab surface
+        // read DRIFTED off a baseline that had only ever
+        // recorded it unreadable.)
         const state = !cur.readable
           ? ("unreadable" as const)
-          : !base
+          : !base || !base.readable
             ? ("no-baseline" as const)
-            : base.readable && base.sha256 === cur.sha256
+            : base.sha256 === cur.sha256
               ? ("matches" as const)
               : ("drifted" as const);
         return { name, readable: cur.readable, state };

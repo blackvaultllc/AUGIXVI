@@ -42,6 +42,26 @@ async function commandSurface(cmd, args) {
   }
 }
 
+/** The user crontab, read on its own terms: `crontab -l` exits
+ * nonzero with "no crontab for <user>" when the user simply has
+ * none — that is an ANSWER (the surface stands empty), not a
+ * failure to read. Empty hashes clean, and the surface stands
+ * readable from the first cycle it is asked. Any other failure
+ * stays unreadable, as before. (Corrected 2026-12-15: the
+ * surface read UNREADABLE on this core for exactly this
+ * reason — the owner has no user crontab.) */
+async function crontabSurface() {
+  try {
+    const { stdout } = await run("crontab", ["-l"], { timeout: 10_000 });
+    return { sha256: sha(stdout), readable: true };
+  } catch (err) {
+    if (/no crontab for/i.test(String(err?.stderr ?? ""))) {
+      return { sha256: sha(""), readable: true };
+    }
+    return { sha256: "", readable: false };
+  }
+}
+
 async function unitsSurface() {
   const dir = join(homedir(), ".config", "systemd", "user");
   try {
@@ -62,7 +82,7 @@ async function cycle() {
     hosts: await fileSurface("/etc/hosts"),
     sshd_config: await fileSurface("/etc/ssh/sshd_config"),
     "systemd-user-units": await unitsSurface(),
-    crontab: await commandSurface("crontab", ["-l"]),
+    crontab: await crontabSurface(),
     "firewall-ruleset": await commandSurface("nft", ["list", "ruleset"]),
   };
   await mkdir(DIR, { recursive: true });

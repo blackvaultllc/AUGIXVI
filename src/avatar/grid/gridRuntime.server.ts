@@ -23,7 +23,7 @@ import { GRID_SOURCES, classifyFreshness, diffFreshness, type FreshnessState } f
 import { scoreBleSighting, type BleSighting } from "./ble";
 import { wifiRules, type WifiWindow } from "./wifi";
 import { foldNeighbours, parseNeigh, rogueDhcpServers, matchKev, parseKev, type InventoryEntry, type KevEntry } from "./network";
-import { FEED_URLS, parseNhc, parseNwsAlerts, parseSwpcAlerts, parseSwpcKp, parseUsgs } from "./feeds";
+import { FEED_URLS, parseNewsTitles, parseNhc, parseNwsAlerts, parseSwpcAlerts, parseSwpcKp, parseUsgs } from "./feeds";
 import { correlateEvents } from "./correlate";
 import { alertAllowed, dueEscalations, makeAlert, type AlertRow } from "./alerts";
 import { getGridStore, readProducerFile, entityHash, gridDir, hmacHex, type GridStore } from "./gridStore.server";
@@ -61,6 +61,7 @@ const FEED_DUE_MS: Record<string, number> = {
   nws: 10 * 60_000,
   usgs: 10 * 60_000,
   nhc: 30 * 60_000,
+  news: 15 * 60_000,
   kev: 24 * 3600_000,
 };
 
@@ -349,6 +350,16 @@ async function pollFeed(store: GridStore, id: string, nowMs: number): Promise<vo
       await store.mutate((s) => {
         s.feeds["nhc"] = { fetchedMs: nowMs, ok: true, data };
       });
+    } else if (id === "news") {
+      // World News rides the house's standing keyless road —
+      // the same BBC-via-rss2json feed liveFeeds.fetchNews
+      // reads for the deck. An empty answer is a failed poll
+      // (liveFeeds' own law): the clock does not advance.
+      const data = { titles: parseNewsTitles(await get(FEED_URLS.news)) };
+      if (data.titles.length === 0) throw new Error("no items");
+      await store.mutate((s) => {
+        s.feeds["news"] = { fetchedMs: nowMs, ok: true, data };
+      });
     } else if (id === "kev") {
       kevCache = parseKev(await get(FEED_URLS.kev));
       const matches = await store.mutate((s) => matchKev(s.houseDevices, kevCache));
@@ -434,6 +445,21 @@ async function tick(store: GridStore): Promise<void> {
     s.heartbeats["grid-core"] = { lastSeenMs: nowMs, lastOk: true };
   });
   await foldProducers(store, nowMs);
+  // Sector Watch's heartbeat (the fold the grid wiring never
+  // landed until 2026-12-15): the watch runtime stands in this
+  // same process, and its last dispatched cycle is the sign of
+  // life — the fold is a heartbeat only, the same shape as
+  // Akụkọ's below. When no cycle has been dispatched this run
+  // (the watch stalled, or every camera paused by his hand),
+  // no heartbeat is written and the board decays to DEAD on
+  // the cadence law — the truth, never a carried pulse.
+  try {
+    const sector = await import("../sectorWatchRuntime.server");
+    const cycleAt = sector.sectorWatchLastCycleAtMs();
+    if (cycleAt > 0) await heartbeat(store, "sector-watch", true, cycleAt);
+  } catch {
+    /* Sector Watch is not on this surface — no heartbeat stands */
+  }
   // Phase 3, item 3 — absence: silence from an established subject
   // is an incident (Iwu's second beat). Devices from the network
   // inventory; cameras from Sector Watch's own record (a watched

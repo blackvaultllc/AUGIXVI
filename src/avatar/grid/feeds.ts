@@ -114,6 +114,20 @@ export function parseNhc(json: unknown): Storm[] {
   return out;
 }
 
+/** World News via the house's standing keyless relay — the same
+ * BBC World road liveFeeds.fetchNews reads for the deck. */
+export function parseNewsTitles(json: unknown, cap = 10): string[] {
+  const items = (json as { items?: unknown })?.items;
+  if (!Array.isArray(items)) return [];
+  const out: string[] = [];
+  for (const entry of items as Array<Record<string, unknown>>) {
+    const title = typeof entry["title"] === "string" ? entry["title"].trim() : "";
+    if (title) out.push(title);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
 export const FEED_URLS = {
   swpcKp: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
   swpcAlerts: "https://services.swpc.noaa.gov/products/alerts.json",
@@ -121,6 +135,7 @@ export const FEED_URLS = {
   nwsCounty: "https://api.weather.gov/alerts/active?zone=ALC097",
   usgsDay: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
   nhc: "https://www.nhc.noaa.gov/CurrentStorms.json",
+  news: "https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Ffeeds.bbci.co.uk%2Fnews%2Fworld%2Frss.xml",
   kev: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
 } as const;
 

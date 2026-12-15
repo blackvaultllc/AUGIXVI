@@ -134,6 +134,15 @@ const TICK_MS = 5_000;
 const UNAVAILABLE_LOG_EVERY_MS = 30 * 60_000;
 
 let scheduler: NodeJS.Timeout | null = null;
+let lastCycleDispatchAt = 0;
+/** The last time a watch cycle was dispatched to a camera —
+ * the grid watch's heartbeat source for Sector Watch: a cycle
+ * attempted is the watch's sign of life; its outcome (a judged
+ * frame, or the camera not answering) stands in the watch log
+ * itself. Zero until the first dispatch of this run. */
+export function sectorWatchLastCycleAtMs(): number {
+  return lastCycleDispatchAt;
+}
 const nextDueAt = new Map<string, number>();
 const cycleBusy = new Set<string>();
 const lastUnavailableLogAt = new Map<string, number>();
@@ -226,14 +235,25 @@ async function tickAll(): Promise<void> {
       if (camera.ownerConfirmed !== true) continue;
       if (camera.lenses.length === 0) continue;
       if (cycleBusy.has(camera.id)) continue;
-      // His hand outranks the watch: a running patrol or follow,
-      // or a pad drive in the last stretch, pauses this camera.
+      // His hand outranks the watch: a running follow, or a
+      // patrol his hand or a session started, pauses this
+      // camera — and a pad drive in the last stretch, below.
+      // The AUTONOMOUS patrol does NOT pause it: autonomy is
+      // the watch's own default mode (owner order 2026-11-27),
+      // the camera choosing its look targets inside its zone
+      // and gathering under the Sector Watch rules. When the
+      // pause caught the autonomous patrol too, the two laws
+      // deadlocked — every watched camera patrolled forever,
+      // so no cycle ever ran (the watch's silence from
+      // 2026-12-07 until this fix, 2026-12-15).
       const presence = presenceFile.cameras[camera.id];
-      if (presence?.patrol.active || presence?.follow.active) continue;
+      if (presence?.follow.active) continue;
+      if (presence?.patrol.active && !presence.patrol.autonomous) continue;
       if (now - (lastDriveAt.get(camera.id) ?? 0) < MANUAL_DRIVE_PAUSE_MS) continue;
       if (now < (nextDueAt.get(camera.id) ?? 0)) continue;
       nextDueAt.set(camera.id, now + sectorFile.settings.intervalSec * 1000);
       cycleBusy.add(camera.id);
+      lastCycleDispatchAt = now;
       void runCycle(camera, config, sectorStore)
         .catch(() => undefined)
         .finally(() => cycleBusy.delete(camera.id));
