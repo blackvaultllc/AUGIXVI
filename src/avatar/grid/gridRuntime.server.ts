@@ -77,9 +77,11 @@ let kevCache: KevEntry[] = [];
 async function heartbeat(store: GridStore, id: string, ok: boolean, atMs: number): Promise<void> {
   await store.mutate((s) => {
     const prev = s.heartbeats[id];
-    s.heartbeats[id] = { lastSeenMs: ok ? atMs : (prev?.lastSeenMs ?? 0), lastOk: ok };
-    if (s.heartbeats[id].lastSeenMs === 0) delete s.heartbeats[id];
-    if (!ok && prev) s.heartbeats[id] = { lastSeenMs: prev.lastSeenMs, lastOk: false };
+    // A failed check never advances the clock (Claude's pollFeed law):
+    // lastSeenMs moves only on success; lastOk carries the failure.
+    s.heartbeats[id] = ok
+      ? { lastSeenMs: atMs, lastOk: true }
+      : { lastSeenMs: prev?.lastSeenMs ?? 0, lastOk: false };
   });
 }
 
@@ -269,8 +271,35 @@ async function drainAlerts(store: GridStore, nowMs: number): Promise<void> {
   }
 }
 
+/** Drain the outside watcher's alert lines (grid-watchdog.sh) into the outbox. */
+async function drainPendingAlerts(store: GridStore, nowMs: number): Promise<void> {
+  try {
+    const fs = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const { gridDir } = await import("./gridStore.server");
+    const path = join(gridDir(), "alerts-pending.jsonl");
+    const text = await fs.readFile(path, "utf8").catch(() => "");
+    if (!text.trim()) return;
+    await fs.writeFile(path, "", "utf8");
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        const row = JSON.parse(line) as { severity?: number; key?: string; body?: string };
+        if (typeof row.body === "string") {
+          await raiseAlert(store, row.severity ?? 4, row.key ?? "watchdog", row.body, nowMs);
+        }
+      } catch {
+        /* a torn line is skipped, the gate-log law */
+      }
+    }
+  } catch {
+    /* no pending file, nothing to drain */
+  }
+}
+
 async function tick(store: GridStore): Promise<void> {
   const nowMs = Date.now();
+  await drainPendingAlerts(store, nowMs);
   await store.mutate((s) => {
     s.heartbeats["grid-core"] = { lastSeenMs: nowMs, lastOk: true };
   });

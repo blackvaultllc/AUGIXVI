@@ -1,0 +1,6 @@
+[Unit]
+Description=Augie Grid — the outside watcher of the watch (Grid Phase 2)
+
+[Service]
+Type=oneshot
+ExecStart=/home/blackhatter/augie-grid/grid-watchdog.sh

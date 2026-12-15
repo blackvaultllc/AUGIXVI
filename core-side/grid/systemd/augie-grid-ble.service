@@ -1,0 +1,12 @@
+[Unit]
+Description=Augie Grid — Nche, BLE Presence producer (Grid Phase 2)
+After=bluetooth.service
+
+[Service]
+Type=simple
+ExecStart=/home/blackhatter/.local/node22/bin/node /home/blackhatter/augie-grid/ble-producer.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

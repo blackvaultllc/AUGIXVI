@@ -1,0 +1,11 @@
+[Unit]
+Description=Augie Grid — Nche Ikuku, WiFi Monitor producer (Grid Phase 2)
+
+[Service]
+Type=simple
+ExecStart=/home/blackhatter/.local/node22/bin/node /home/blackhatter/augie-grid/wifi-producer.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the grid outside watcher every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=augie-grid-watchdog.service
+
+[Install]
+WantedBy=timers.target

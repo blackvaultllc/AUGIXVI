@@ -1,0 +1,12 @@
+[Unit]
+Description=Augie Grid — Nche Ulo, Network Watch producer (Grid Phase 2)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/home/blackhatter/.local/node22/bin/node /home/blackhatter/augie-grid/net-producer.mjs
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
