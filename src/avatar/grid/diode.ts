@@ -15,6 +15,15 @@
  * chain head. diodeViolations audits any object against that law —
  * the red-team loop runs it against the live summary (Phase 3,
  * item 5).
+ *
+ * The published head itself is a second lawful shape, audited by
+ * publishedHeadViolations below: the head record as served by
+ * /api/grid-chain-head (the record, its matches_chain verdict and
+ * its canonical statement). A day-over head chains YESTERDAY'S
+ * published hash into prevHash and into the statement text — both
+ * are published fingerprints, as public as today's hash — so the
+ * audit knows the head's named shape exactly. Anything beyond
+ * that shape, in the head or anywhere else, still fails.
  */
 
 export interface DiodeSummary {
@@ -100,6 +109,65 @@ export function diodeViolations(obj: unknown, path = "root"): string[] {
     }
     if (path === "chainHead" && k === "hash") continue; // the one allowed fingerprint
     out.push(...diodeViolations(v, `${path}.${k}`));
+  }
+  return out;
+}
+
+/** The published chain head's approved public shape — the exact
+ * keys /api/grid-chain-head serves: the ChainHeadRecord fields,
+ * the store's matches_chain verdict, and the canonical statement. */
+export const PUBLISHED_HEAD_KEYS = [
+  "date",
+  "seq",
+  "hash",
+  "prevDate",
+  "prevHash",
+  "publishedMs",
+  "matches_chain",
+  "statement",
+];
+
+const FINGERPRINT = /^[a-f0-9]{64}$/;
+
+/**
+ * Audit a published chain head against its approved shape. The
+ * head's two fingerprints — today's hash and yesterday's, carried
+ * in prevHash and inside the statement text — are public by
+ * design and pass. The audit's teeth stay: a key outside the
+ * named shape fails, a fingerprint field holding anything but a
+ * fingerprint fails, and any other secret-shaped run — including
+ * a foreign hash smuggled into the statement — fails.
+ */
+export function publishedHeadViolations(obj: unknown): string[] {
+  const out: string[] = [];
+  if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
+    return ["publishedHead: not an object"];
+  }
+  const rec = obj as Record<string, unknown>;
+  for (const k of Object.keys(rec)) {
+    if (!PUBLISHED_HEAD_KEYS.includes(k)) {
+      out.push(`publishedHead.${k}: key not on the published-head allowlist`);
+    }
+  }
+  const hash = typeof rec.hash === "string" && FINGERPRINT.test(rec.hash) ? rec.hash : null;
+  const prevHash = typeof rec.prevHash === "string" && FINGERPRINT.test(rec.prevHash) ? rec.prevHash : null;
+  if (rec.hash !== undefined && hash === null) {
+    out.push("publishedHead.hash: not a chain fingerprint");
+  }
+  if (rec.prevHash !== undefined && rec.prevHash !== null && prevHash === null) {
+    out.push("publishedHead.prevHash: not a chain fingerprint");
+  }
+  for (const [k, v] of Object.entries(rec)) {
+    if (typeof v !== "string" || k === "hash" || k === "prevHash") continue;
+    let scrubbed = v;
+    if (hash) scrubbed = scrubbed.split(hash).join("");
+    if (prevHash) scrubbed = scrubbed.split(prevHash).join("");
+    // The statement may carry the head's own two fingerprints and
+    // nothing hash-shaped beyond them; other fields fall under
+    // the ordinary secret-shape rule.
+    if (looksLikeSecret(scrubbed) || (k === "statement" && /[a-f0-9]{64}/.test(scrubbed))) {
+      out.push(`publishedHead.${k}: string shaped like a secret`);
+    }
   }
   return out;
 }

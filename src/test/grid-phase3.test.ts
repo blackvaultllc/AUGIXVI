@@ -41,7 +41,7 @@ import {
   issueApproval,
   withinSigningWindow,
 } from "@/avatar/grid/approvals";
-import { buildDiodeSummary, diodeViolations } from "@/avatar/grid/diode";
+import { buildDiodeSummary, diodeViolations, publishedHeadViolations } from "@/avatar/grid/diode";
 import { combineShares, shareFromHex, shareToHex, splitSecret } from "@/avatar/grid/shamir";
 import { openVault, type VaultVerifiers } from "@/avatar/grid/vault";
 import { CHAOS_DRILLS, INJECTION_PROBES, judgeRedTeamRun } from "@/avatar/grid/redteam";
@@ -302,6 +302,60 @@ describe("phase 3 item 4 — the diode law", () => {
     const bad2 = JSON.parse(JSON.stringify(buildDiodeSummary(view, 1000)));
     bad2.sources[0].id = `sk-${"x".repeat(48)}`;
     expect(diodeViolations(bad2).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the diode audit — the published head's approved shape", () => {
+  // A day-over head: yesterday's published hash chained into
+  // prevHash and into the statement text, exactly as
+  // /api/grid-chain-head serves it.
+  const yesterday = makeChainHead("2026-12-14", { seq: 41, hash: sha256Hex("head one") }, null, 1000);
+  const today = makeChainHead("2026-12-15", { seq: 58, hash: sha256Hex("head two") }, yesterday, 2000);
+  const served = { ...today, matches_chain: true, statement: chainHeadStatement(today) };
+
+  it("(a) a day-over head in the approved shape passes", () => {
+    expect(served.prevHash).toBe(yesterday.hash);
+    expect(served.statement).toContain(yesterday.hash);
+    expect(publishedHeadViolations(served)).toEqual([]);
+    // The genesis head (no yesterday) passes too.
+    const first = { ...yesterday, matches_chain: true, statement: chainHeadStatement(yesterday) };
+    expect(publishedHeadViolations(first)).toEqual([]);
+  });
+
+  it("(b) a head carrying an added secret-shaped field fails", () => {
+    const bad = { ...served, note: `sk-${"x".repeat(48)}` };
+    const v = publishedHeadViolations(bad);
+    expect(v.some((x) => x.includes("note"))).toBe(true);
+    // A smuggled extra key fails on the allowlist alone, and a
+    // fingerprint field holding a non-fingerprint fails too.
+    expect(publishedHeadViolations({ ...served, extra: 1 }).length).toBeGreaterThan(0);
+    expect(publishedHeadViolations({ ...served, prevHash: `tok_${"y".repeat(48)}` }).length).toBeGreaterThan(0);
+    // A foreign hash inside the statement is not the head's own.
+    const foreign = { ...served, statement: `${served.statement}\nleak: ${sha256Hex("not the head")}` };
+    expect(publishedHeadViolations(foreign).length).toBeGreaterThan(0);
+  });
+
+  it("(c) a shape outside the head carrying a hash or a key still fails the audit", () => {
+    const s = buildDiodeSummary(
+      {
+        sources: [{ id: "ble-1", state: "fresh" }],
+        agents: [{ name: "Nche", state: "fresh" }],
+        incidents: [],
+        alerts: [],
+        canaries: [],
+        chain: { count: 58 },
+        chainHead: { date: today.date, seq: today.seq, hash: today.hash },
+        killSwitch: { engaged: false },
+      },
+      2000,
+    );
+    // Yesterday's hash has no lawful home in the summary shape.
+    const withPrev = { ...s, prevHash: yesterday.hash };
+    expect(diodeViolations(withPrev).some((x) => x.includes("prevHash"))).toBe(true);
+    // Nor inside the summary's own head, whose shape is date/seq/hash.
+    const fatHead = JSON.parse(JSON.stringify(s));
+    fatHead.chainHead.prevHash = yesterday.hash;
+    expect(diodeViolations(fatHead).length).toBeGreaterThan(0);
   });
 });
 
