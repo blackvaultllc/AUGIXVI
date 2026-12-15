@@ -41,6 +41,7 @@ import {
 } from "./honey";
 import { makeCanary } from "./canary";
 import { chainDayKey, makeChainHead, type ChainHeadRecord } from "./chainHead";
+import { ACCEPTED_CHAIN_FORKS } from "./eventChain";
 import { judgeAbsence, judgeDrift, type AbsenceSubject, type DriftMap } from "./drift";
 import { judgeRedTeamRun } from "./redteam";
 
@@ -271,6 +272,18 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
           nowMs,
         );
       }
+    }
+  }
+  // Akụkọ's hack-news round (Defense Master pass, 2026-12-15):
+  // the fold is a heartbeat only — the wall reads the filed
+  // round itself at view time (grid.server.ts), so the news
+  // panel and the freshness board judge the same file. A
+  // round whose ranAt does not parse never advances the clock.
+  const hackNews = await readProducerFile<{ ranAt?: string }>("hack-news.json");
+  if (hackNews && typeof hackNews.ranAt === "string") {
+    const ranMs = Date.parse(hackNews.ranAt);
+    if (Number.isFinite(ranMs) && ranMs > 0) {
+      await heartbeat(store, "hack-news", true, ranMs);
     }
   }
   const wifi = await readProducerFile<WifiProducerState>("wifi-state.json");
@@ -541,8 +554,14 @@ async function tick(store: GridStore): Promise<void> {
   if (nowMs - lastChainVerifyMs > 6 * 3600_000) {
     lastChainVerifyMs = nowMs;
     const v = await store.verify();
+    // A divergence the owner accepted as recorded history verifies
+    // as the annotated incident (its note rides the record), never
+    // as a live break — the alert fires only on a true break.
+    const note = v.acceptedForks.length
+      ? (ACCEPTED_CHAIN_FORKS.find((f) => f.id === v.acceptedForks[0])?.note ?? null)
+      : null;
     await store.mutate((s) => {
-      s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq };
+      s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq, note };
     });
     if (!v.ok) {
       await raiseAlert(store, 4, `chain:${v.breakSeq}`, `EVENT CHAIN BREAK at seq ${v.breakSeq} — the record was altered`, nowMs);

@@ -95,13 +95,81 @@ try {
   record("canary-door", false, `probe failed to run: ${err instanceof Error ? err.message : String(err)}`);
 }
 
-/* 2 — the chain, three ways. */
+/* 2 — the chain, three ways. The link walk carries the same
+ * ruling the core's verifier carries (eventChain.ts,
+ * ACCEPTED_CHAIN_FORKS — mirrored here because this loop stands
+ * alone on the core): the seq-11 fork of 2026-12-14, accepted by
+ * the owner as recorded history on 2026-12-15, is crossed only
+ * when the forked lines stand in the file exactly as recorded —
+ * same seqs, same prevHashes, same hashes, same order — and the
+ * walk resumes from the recorded trunk tip. Any other divergence,
+ * and any second one, is BROKEN. */
+const ACCEPTED_FORK = {
+  forkSeq: 11,
+  parentHash: "0622bd8ef6a8f61ac22d72f0cc8867ee7ba1a635bc2320dd9ce7145370daebaf",
+  window: [
+    { seq: 11, prevHash: "0622bd8ef6a8f61ac22d72f0cc8867ee7ba1a635bc2320dd9ce7145370daebaf", hash: "d541351ca102cf92e1532c8e6b9f15c059f4e92db5f28e4c228636d4747b948f" },
+    { seq: 11, prevHash: "0622bd8ef6a8f61ac22d72f0cc8867ee7ba1a635bc2320dd9ce7145370daebaf", hash: "7ff9bb8e20aaf82f97d94223e3c8449937568f737c6604bc92dc475650e1623a" },
+    { seq: 12, prevHash: "d541351ca102cf92e1532c8e6b9f15c059f4e92db5f28e4c228636d4747b948f", hash: "4fad908967374138c596d73de0358ef4c941a28718de69caf14936b1bb9d139d" },
+    { seq: 12, prevHash: "7ff9bb8e20aaf82f97d94223e3c8449937568f737c6604bc92dc475650e1623a", hash: "e39fb35d9414d8f892d6cc7c1d7db2159100709dacc0261aee5c4d2488c24a9b" },
+  ],
+  trunkTipSeq: 12,
+  trunkTipHash: "e39fb35d9414d8f892d6cc7c1d7db2159100709dacc0261aee5c4d2488c24a9b",
+};
+function linksWhole(events) {
+  if (events.length === 0) return { ok: false, acceptedFork: false };
+  const GENESIS = "0".repeat(64);
+  let expectedSeq = 1;
+  let prevHash = GENESIS;
+  let last = null;
+  let hashBeforeLast = GENESIS;
+  let used = false;
+  let acceptedFork = false;
+  let i = 0;
+  while (i < events.length) {
+    const e = events[i];
+    if (e.seq === expectedSeq && e.prevHash === prevHash) {
+      hashBeforeLast = prevHash;
+      last = e;
+      prevHash = e.hash;
+      expectedSeq += 1;
+      i += 1;
+      continue;
+    }
+    const w = ACCEPTED_FORK.window;
+    if (
+      used ||
+      !last ||
+      ACCEPTED_FORK.forkSeq !== last.seq ||
+      ACCEPTED_FORK.parentHash !== hashBeforeLast ||
+      w[0].seq !== last.seq ||
+      w[0].prevHash !== last.prevHash ||
+      w[0].hash !== last.hash
+    ) {
+      return { ok: false, acceptedFork };
+    }
+    let bad = false;
+    for (let k = 1; k < w.length; k += 1) {
+      const got = events[i];
+      if (!got || got.seq !== w[k].seq || got.prevHash !== w[k].prevHash || got.hash !== w[k].hash) {
+        bad = true;
+        break;
+      }
+      i += 1;
+    }
+    if (bad) return { ok: false, acceptedFork };
+    used = true;
+    acceptedFork = true;
+    last = null;
+    expectedSeq = ACCEPTED_FORK.trunkTipSeq + 1;
+    prevHash = ACCEPTED_FORK.trunkTipHash;
+  }
+  return { ok: true, acceptedFork };
+}
 try {
   const events = await readEvents();
-  let linkOk = events.length > 0;
-  for (let i = 1; i < events.length; i++) {
-    if (events[i].prevHash !== events[i - 1].hash || events[i].seq !== events[i - 1].seq + 1) linkOk = false;
-  }
+  const links = linksWhole(events);
+  const linkOk = links.ok;
   const head = JSON.parse(await readFile(join(GRID_DIR, "chain-head.json"), "utf8"));
   const atSeq = events.find((e) => e.seq === head.seq);
   const headOk = Boolean(atSeq) && atSeq.hash === head.hash;
@@ -110,7 +178,7 @@ try {
   record(
     "chain-verify",
     linkOk && headOk && storeOk,
-    `links ${linkOk ? "whole" : "BROKEN"} · published head ${headOk ? "matches the file" : "MISMATCH"} · head endpoint verdict ${storeOk ? "true" : "NOT TRUE"}`,
+    `links ${linkOk ? "whole" : "BROKEN"}${links.acceptedFork ? " (the seq-11 fork of 2026-12-14 stands as accepted history by the owner's ruling)" : ""} · published head ${headOk ? "matches the file" : "MISMATCH"} · head endpoint verdict ${storeOk ? "true" : "NOT TRUE"}`,
   );
 } catch (err) {
   record("chain-verify", false, `check failed to run: ${err instanceof Error ? err.message : String(err)}`);

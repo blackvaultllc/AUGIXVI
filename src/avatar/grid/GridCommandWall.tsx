@@ -38,6 +38,7 @@ const SENSITIVE_ACTIONS = new Set(["block-address", "agent-kill-reset", "accept-
 import { getCameras, ptzCamera, type CamerasView } from "../cameras.server";
 import { getSectorWatch, setSectorCamera, type SectorWatchView } from "../sectorWatch.server";
 import { zoneLabel } from "../cameras/sectorWatch";
+import { DefenseMasterPanel, HackNewsPanel } from "./GridDefenseMaster";
 import "./grid-wall.css";
 
 async function loadAuthClient(): Promise<SupabaseClient | null> {
@@ -355,6 +356,7 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                 {view.chain.lastVerify
                   ? `${view.chain.lastVerify.ok ? "WHOLE" : `BROKEN at seq ${view.chain.lastVerify.breakSeq}`} (${ago(view.chain.lastVerify.atMs)})`
                   : "not yet run on this core"}
+                {view.chain.lastVerify?.note ? ` — ${view.chain.lastVerify.note}` : ""}
                 . Out-of-band alerts: {view.alertChannel.words}
               </p>
               <p className="grid-note">
@@ -513,6 +515,31 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                   <strong>{m.metric}</strong>
                   <span>latest {m.latest ?? "—"} · EWMA {m.ewma !== null ? m.ewma.toFixed(2) : "—"}</span>
                   <span className="grid-dim">{m.verdict}</span>
+                  {m.series.length > 1 && (
+                    <span className="gdm-spark">
+                      <svg
+                        viewBox={`0 0 ${m.series.length - 1} 10`}
+                        preserveAspectRatio="none"
+                        className="gdm-spark-svg"
+                        aria-hidden="true"
+                      >
+                        <polyline
+                          fill="none"
+                          stroke="#ffd74d"
+                          strokeWidth="0.4"
+                          points={m.series
+                            .map((p, i) => {
+                              const max = Math.max(1, ...m.series.map((q) => q.value));
+                              return `${i},${(10 - (p.value / max) * 9).toFixed(2)}`;
+                            })
+                            .join(" ")}
+                        />
+                      </svg>
+                      <span className="grid-dim" data-fit="line">
+                        series: the core's own samples · as of {m.series[m.series.length - 1]!.at}
+                      </span>
+                    </span>
+                  )}
                 </div>
               ))}
               <p className="grid-note">
@@ -522,6 +549,10 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                   : `${Math.round(view.falsePositiveRate * 100)}% of judged incidents`}
               </p>
             </section>
+
+            <DefenseMasterPanel view={view} />
+
+            <HackNewsPanel view={view} />
 
             <section className="grid-panel grid-panel--wide" aria-label="Incidents and alerts">
               <h3>Incidents · Alert Outbox</h3>

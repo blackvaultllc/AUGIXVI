@@ -19,7 +19,7 @@ import { GRID_SOURCES, classifyFreshness, freshnessWords, type FreshnessState } 
 import { scoreBleSighting, BLE_COVERAGE_WORDS, type BleSighting } from "./ble";
 import { WIFI_HARDWARE_WAIT_WORDS } from "./wifi";
 import { SPACE_WEATHER_WORDS, type NwsAlert, type Quake, type Storm } from "./feeds";
-import { buildBaselines, ewma, falsePositiveRate, judgeCount } from "./stats";
+import { buildBaselines, ewma, falsePositiveRate, hourOfWeek, judgeCount } from "./stats";
 import { evidenceExport, type Incident } from "./correlate";
 import {
   consumeApproval,
@@ -32,8 +32,10 @@ import {
   type ApprovalToken,
 } from "./approvals";
 import { canaryView, type Canary } from "./canary";
+import { hackNewsView, parseHackNewsFile, type HackNewsView } from "./hackNews";
 import { severityWords, makeAlert, type AlertRow } from "./alerts";
 import { DIODE_WORDS, ZONES } from "./diode";
+import { ACCEPTED_CHAIN_FORKS } from "./eventChain";
 import { SHAMIR_WORDS } from "./shamir";
 import { DECOY_VAULT_CONTENTS, VAULT_WORDS, openVault, type VaultVerifiers } from "./vault";
 import { AUTONOMOUS_AGENTS, agentLiveState, type AgentLiveState } from "./agents";
@@ -84,7 +86,10 @@ export interface GridWallView {
   incidents: Incident[];
   alerts: Array<AlertRow & { severityLabel: string; channelSent: boolean }>;
   alertChannel: { configured: boolean; words: string };
-  chain: { count: number; lastVerify: { atMs: number; ok: boolean; breakSeq: number | null } | null };
+  chain: {
+    count: number;
+    lastVerify: { atMs: number; ok: boolean; breakSeq: number | null; note?: string | null } | null;
+  };
   chainHead: { date: string; seq: number; hash: string; publishedMs: number } | null;
   chainTag: { ok: boolean; reason: string; tag: string | null; atMs: number } | null;
   drift: {
@@ -100,7 +105,18 @@ export interface GridWallView {
   killSwitch: { engaged: boolean; atMs: number | null };
   canaries: Array<Omit<Canary, "secret">>;
   agentAudit: Array<{ seq: number; ts: string; type: string; severity: number; payloadText: string }>;
-  stats: Array<{ metric: string; latest: number | null; ewma: number | null; verdict: string }>;
+  stats: Array<{
+    metric: string;
+    latest: number | null;
+    ewma: number | null;
+    verdict: string;
+    /** The baseline median for the latest sample's hour of week (Defense Master live math). */
+    median: number | null;
+    /** The metric's recent samples, oldest first — the real series the charts plot. */
+    series: Array<{ at: string; value: number }>;
+  }>;
+  /** Akụkọ's filed hack-news round, judged (Defense Master pass). */
+  hackNews: HackNewsView;
   falsePositiveRate: number | null;
   blockedAddresses: Array<{ address: string; enrichment: string }>;
   silencedKeys: string[];
@@ -136,6 +152,7 @@ const UNAVAILABLE: GridWallView = {
   canaries: [],
   agentAudit: [],
   stats: [],
+  hackNews: { file: null, okCount: 0, totalCount: 0, headlineCount: 0 },
   falsePositiveRate: null,
   blockedAddresses: [],
   silencedKeys: [],
@@ -225,10 +242,13 @@ async function buildView(store: GridStore): Promise<GridWallView> {
     const latest = samples.length ? samples[samples.length - 1]! : null;
     const baselines = buildBaselines(samples.map((m) => ({ atMs: m.atMs, value: m.value })));
     const verdict = latest ? judgeCount(latest.value, latest.atMs, baselines) : { kind: "no-baseline" as const };
+    const hourBaseline = latest ? baselines.get(hourOfWeek(latest.atMs)) : undefined;
     return {
       metric,
       latest: latest?.value ?? null,
       ewma: ewma(samples.map((m) => m.value)),
+      median: hourBaseline?.median ?? null,
+      series: samples.slice(-24).map((m) => ({ at: new Date(m.atMs).toISOString(), value: m.value })),
       verdict:
         verdict.kind === "anomalous"
           ? `ANOMALOUS — ${verdict.words}`
@@ -329,6 +349,9 @@ async function buildView(store: GridStore): Promise<GridWallView> {
       .reverse()
       .map((e) => ({ seq: e.seq, ts: e.ts, type: e.type, severity: e.severity, payloadText: JSON.stringify(e.payload).slice(0, 300) })),
     stats,
+    hackNews: hackNewsView(
+      parseHackNewsFile(await readProducerFile<unknown>("hack-news.json").catch(() => null)),
+    ),
     falsePositiveRate: falsePositiveRate(judged.map((i) => ({ falsePositive: i.status === "false_positive" }))),
     blockedAddresses,
     silencedKeys: Object.keys(s.silencedUntil).filter((k) => (s.silencedUntil[k] ?? 0) > nowMs),
@@ -531,10 +554,15 @@ export const runGridAction = createServerFn({ method: "POST" })
     } else if (data.action === "run-command") {
       if (data.target === "verify-chain") {
         const v = await store.verify();
+        const note = v.acceptedForks.length
+          ? (ACCEPTED_CHAIN_FORKS.find((f) => f.id === v.acceptedForks[0])?.note ?? null)
+          : null;
         await store.mutate((s) => {
-          s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq };
+          s.lastChainVerify = { atMs: nowMs, ok: v.ok, breakSeq: v.breakSeq, note };
         });
-        detail = v.ok ? `chain verified whole over ${v.count} entries` : `CHAIN BREAK at seq ${v.breakSeq}`;
+        detail = v.ok
+          ? `chain verified whole over ${v.count} entries${note ? ` — ${note}` : ""}`
+          : `CHAIN BREAK at seq ${v.breakSeq}`;
       } else if (data.target === "refresh-feeds") {
         const { requestGridFeedRefresh } = await import("./gridRuntime.server");
         requestGridFeedRefresh();

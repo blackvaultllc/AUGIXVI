@@ -56,7 +56,7 @@ describe("grid store chain", () => {
     const reopened = await GridStore.open(dir);
     const events = await reopened!.readEvents();
     expect(events.map((e) => e.type)).toEqual(["one", "two"]);
-    expect(await reopened!.verify()).toEqual({ ok: true, breakSeq: null, count: 2 });
+    expect(await reopened!.verify()).toEqual({ ok: true, breakSeq: null, count: 2, acceptedForks: [] });
   });
 
   it("a tampered line breaks verification at its own seq", async () => {

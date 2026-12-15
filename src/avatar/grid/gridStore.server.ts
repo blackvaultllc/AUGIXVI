@@ -19,7 +19,12 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { chainEvent, parseChainLine, verifyChain, type GridEvent } from "./eventChain";
+import {
+  chainEvent,
+  parseChainLine,
+  verifyChainWithRulings,
+  type GridEvent,
+} from "./eventChain";
 import type { BleSighting } from "./ble";
 import type { AlertRow } from "./alerts";
 import type { Incident } from "./correlate";
@@ -57,7 +62,15 @@ export interface GridState {
   canaries: Canary[];
   spentNonces: string[];
   metricSamples: Array<{ metric: string; atMs: number; value: number }>;
-  lastChainVerify: { atMs: number; ok: boolean; breakSeq: number | null } | null;
+  lastChainVerify: {
+    atMs: number;
+    ok: boolean;
+    breakSeq: number | null;
+    /** The accepted-history annotation when a verification crossed
+     * a fork the owner ruled on (eventChain ACCEPTED_CHAIN_FORKS);
+     * null on a plain whole chain or a break. */
+    note?: string | null;
+  } | null;
   silencedUntil: Record<string, number>;
   blockedAddresses: string[];
   enrichment: Record<string, { atMs: number; words: string }>;
@@ -292,10 +305,25 @@ export class GridStore {
     return events.find((e) => e.seq === seq) ?? null;
   }
 
-  async verify(): Promise<{ ok: boolean; breakSeq: number | null; count: number }> {
+  /** Verify the chain under the owner's recorded rulings: whole
+   * means no break anywhere — a divergence the owner accepted as
+   * recorded history (the seq-11 fork of 2026-12-14) verifies as
+   * the annotated incident in acceptedForks, never as a live
+   * break, and anything else still breaks. */
+  async verify(): Promise<{
+    ok: boolean;
+    breakSeq: number | null;
+    count: number;
+    acceptedForks: string[];
+  }> {
     const events = await this.readEvents(100_000);
-    const brk = verifyChain(events, sha256Hex);
-    return { ok: brk === null, breakSeq: brk?.seq ?? null, count: events.length };
+    const verdict = verifyChainWithRulings(events, sha256Hex);
+    return {
+      ok: verdict.break === null,
+      breakSeq: verdict.break?.seq ?? null,
+      count: events.length,
+      acceptedForks: verdict.accepted.map((f) => f.id),
+    };
   }
 
   /** Mutate state under the write lock, reloaded fresh inside it
