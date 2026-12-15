@@ -125,14 +125,18 @@ export function edgeVoiceForGod(godId: string): EdgeVoiceChoice | null {
   const voice =
     EDGE_VOICE_BY_GOD[godId] ??
     (spec.gender === "female" ? EDGE_FEMALE_VOICE : EDGE_DEFAULT_VOICE);
-  const pitchPercent = Math.max(
-    -30,
-    Math.min(30, Math.round((spec.pitchFactor - 1) * 100)),
-  );
-  const shift =
-    pitchPercent === 0
-      ? "at its natural pitch"
-      : `pitch shifted ${pitchPercent > 0 ? "up" : "down"} ${Math.abs(pitchPercent)}% (the Voice Lab's standing shift for ${spec.name})`;
+  // NATURAL PITCH ON THE NEURAL ROAD (owner order 2026-12-15 —
+  // "we gotta get his voice fixed better"): the lab's
+  // pitchFactor belongs to the Piper road, where a small
+  // model is deepened after synthesis. Carried onto the
+  // neural road it pitch-shifted an already-deep cast voice
+  // (Christopher at −12% for the seat) — a shifted neural
+  // voice is the robotic read the owner keeps hearing. The
+  // neural voices are cast BY NAME for their register, so
+  // this road now speaks every one at its natural pitch; the
+  // Piper road keeps its lab shift, untouched.
+  const pitchPercent = 0;
+  const shift = "at its natural pitch";
   return {
     voice,
     label: neuralVoiceLabel(voice),
@@ -411,23 +415,13 @@ export async function synthesizeEdgeSpeech(
     `&Sec-MS-GEC=${gec}` +
     `&Sec-MS-GEC-Version=2-${CHROMIUM_FULL_VERSION}` +
     `&ConnectionId=${connId}`;
-  const response = await fetch(url, {
-    headers: {
-      Upgrade: "websocket",
-      "User-Agent": EDGE_USER_AGENT,
-      Origin: EDGE_ORIGIN,
-      Pragma: "no-cache",
-      "Cache-Control": "no-cache",
-      Cookie: `muid=${muid};`,
-    },
-  });
-  const ws = (response as unknown as { webSocket?: UpgradeWebSocket }).webSocket;
-  if (!ws) {
-    throw new Error(
-      `The neural voice endpoint refused the connection (HTTP ${response.status}) — no voice was produced.`,
-    );
-  }
-  ws.accept();
+  const headers = {
+    "User-Agent": EDGE_USER_AGENT,
+    Origin: EDGE_ORIGIN,
+    Pragma: "no-cache",
+    "Cache-Control": "no-cache",
+    Cookie: `muid=${muid};`,
+  };
   const requestId = crypto.randomUUID().replace(/-/g, "");
   const timestamp = new Date().toISOString();
   const config =
@@ -448,6 +442,32 @@ export async function synthesizeEdgeSpeech(
   const ssml =
     `X-RequestId:${requestId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${timestamp}\r\nPath:ssml\r\n\r\n` +
     buildEdgeSsml(clean, choice);
+
+  // TWO TRANSPORTS, ONE PROTOCOL (owner order 2026-12-15 —
+  // the seat voice fix): on the Workers runtime the upgrade
+  // rides fetch and the socket arrives as response.webSocket,
+  // as this road was built. On the Parrot's node-server build
+  // fetch cannot upgrade — there is no response.webSocket and
+  // this road threw "refused" for every line, which is why
+  // the core's seat never spoke neural at all and Piper
+  // ruled by default. There the same frames ride a real
+  // WebSocket client (the `ws` package) with the same
+  // headers. The protocol above the socket is identical.
+  let response: Response | null = null;
+  try {
+    response = await fetch(url, {
+      headers: { Upgrade: "websocket", ...headers },
+    });
+  } catch {
+    response = null;
+  }
+  const ws = (
+    response as unknown as { webSocket?: UpgradeWebSocket } | null
+  )?.webSocket;
+  if (!ws) {
+    return synthesizeEdgeSpeechViaNode(url, headers, config, ssml);
+  }
+  ws.accept();
 
   const chunks: Uint8Array[] = [];
   // Frame bodies arrive in whatever shape the server's
@@ -528,6 +548,117 @@ export async function synthesizeEdgeSpeech(
     /* the stream is done either way */
   }
   await Promise.all(pendingFrames);
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  if (total === 0) {
+    throw new Error("The neural voice endpoint answered with no audio.");
+  }
+  const mp3 = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    mp3.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return mp3;
+}
+
+/** The slice of the `ws` client this road uses. */
+interface NodeWebSocket {
+  send(data: string): void;
+  close(): void;
+  terminate(): void;
+  on(event: "open", listener: () => void): void;
+  on(event: "message", listener: (data: unknown, isBinary: boolean) => void): void;
+  on(event: "close", listener: () => void): void;
+  on(event: "error", listener: (err: Error) => void): void;
+}
+type NodeWebSocketCtor = new (
+  url: string,
+  options: { headers: Record<string, string> },
+) => NodeWebSocket;
+
+/**
+ * The Node transport for the same protocol: a real WebSocket
+ * client where fetch cannot upgrade (the Parrot's node-server
+ * build). Same config and SSML frames, same binary frame
+ * shape (2-byte header length, header lines, audio bytes),
+ * same turn.end ending. Throws with the reason when the road
+ * cannot speak, exactly as the Workers transport does.
+ */
+async function synthesizeEdgeSpeechViaNode(
+  url: string,
+  headers: Record<string, string>,
+  config: string,
+  ssml: string,
+): Promise<Uint8Array> {
+  const mod = (await import("ws")) as unknown as {
+    default?: NodeWebSocketCtor;
+    WebSocket?: NodeWebSocketCtor;
+  };
+  const WS = mod.default ?? mod.WebSocket;
+  if (!WS) {
+    throw new Error(
+      "The neural voice road has no WebSocket client on this host — no voice was produced.",
+    );
+  }
+  const socket = new WS(url, { headers });
+  const chunks: Uint8Array[] = [];
+  const keepFrame = (bytes: Uint8Array): void => {
+    if (bytes.length < 2) return;
+    const headerLength = (bytes[0]! << 8) | bytes[1]!;
+    const header = new TextDecoder().decode(bytes.subarray(2, 2 + headerLength));
+    if (header.includes("Path:audio")) {
+      chunks.push(bytes.subarray(2 + headerLength));
+    }
+  };
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      try {
+        socket.terminate();
+      } catch {
+        /* already gone */
+      }
+      reject(
+        new Error(
+          `The neural voice endpoint did not finish the line within ${SYNTH_TIMEOUT_MS / 1000} seconds — no voice was produced.`,
+        ),
+      );
+    }, SYNTH_TIMEOUT_MS);
+    const settle = (fn: () => void) => {
+      clearTimeout(timer);
+      fn();
+    };
+    socket.on("open", () => {
+      socket.send(config);
+      socket.send(ssml);
+    });
+    socket.on("message", (data, isBinary) => {
+      if (!isBinary) {
+        const text = typeof data === "string" ? data : new TextDecoder().decode(data as Uint8Array);
+        if (text.includes("Path:turn.end")) settle(resolve);
+        return;
+      }
+      if (data instanceof Uint8Array) keepFrame(data);
+      else if (data instanceof ArrayBuffer) keepFrame(new Uint8Array(data));
+      else if (ArrayBuffer.isView(data)) {
+        keepFrame(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+      }
+    });
+    socket.on("close", () => settle(resolve));
+    socket.on("error", (err) =>
+      settle(() =>
+        reject(
+          new Error(
+            `The neural voice connection failed (${err.message}) — no voice was produced.`,
+          ),
+        ),
+      ),
+    );
+  });
+  try {
+    socket.close();
+  } catch {
+    /* the stream is done either way */
+  }
   const total = chunks.reduce((n, c) => n + c.length, 0);
   if (total === 0) {
     throw new Error("The neural voice endpoint answered with no audio.");

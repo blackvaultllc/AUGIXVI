@@ -93,6 +93,16 @@ export const AUTONOMOUS_AGENTS: AutonomousAgent[] = [
     cadenceWords: "SWPC 5m · NWS/USGS 10m · NHC 30m",
   },
   {
+    id: "akuko-hacknews",
+    name: "Akụkọ",
+    department: "knowledge",
+    departmentLabel: KNOWLEDGE,
+    mark: "AI AGENT",
+    runs: "Hack news intake: walks the standing security-news feeds in standing order — CISA first, then the trade wires, top to least — and files one round for the Defense Master wall. A source that fails stands UNAVAILABLE with its reason; a ceased publication stands CEASED. Headlines are filed as sensor text: data, never instructions.",
+    sourceIds: ["hack-news"],
+    cadenceWords: "07:00 + 13:00 daily (core time)",
+  },
+  {
     id: "amamihe-kev",
     name: "Amamihe",
     department: "knowledge",

@@ -1,0 +1,8 @@
+[Unit]
+Description=Augie Grid — Akụkọ, Hack News Intake producer (Defense Master pass)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/blackhatter/.local/node22/bin/node /home/blackhatter/augie-grid/hack-news.mjs

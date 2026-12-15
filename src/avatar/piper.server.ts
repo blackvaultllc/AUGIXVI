@@ -273,20 +273,24 @@ export async function synthesizeConstructSpeech(
 }
 
 /**
- * THE NEURAL ROAD (owner order 2026-12-10 — the robotic voice
- * replaced): where NO Piper binary stands on this host at all,
- * the Piper failure is not the end of the road — the line is
- * synthesized by the neural voice (edgeTts.server.ts) and
- * served as MP3. This is the online surface's road: augi.space
- * has no Piper, answered 503 by design, and every line rode
- * the phone's speech engine. The gate is the binary's
- * existence, precisely: on any host where Piper stands — the
- * Parrot above all — this function never fires and the Voice
- * Lab road rules exactly as before, its 503s (a missing model,
- * an unknown god) standing untouched. A lab Preview (an
- * explicit voiceId) names a Piper voice; the neural road
+ * THE NEURAL ROAD — FIRST ON THE SEAT ROAD (owner orders
+ * 2026-12-10, the robotic voice replaced; 2026-12-15, "we
+ * gotta get his voice fixed better"): the seat's lines are
+ * synthesized by the neural voice (edgeTts.server.ts) FIRST,
+ * on every host — the Parrot above all. The 2026-12-10 gate
+ * (neural only where no Piper binary stands) is superseded:
+ * it left the core's own seat on Piper forever, because the
+ * Parrot is exactly where Piper stands — the small local
+ * model, deepened by a crude pitch shift, was the robotic
+ * read. Piper is now the OFFLINE FLOOR: when the neural road
+ * cannot speak (no network, an endpoint failure), the line
+ * falls to Piper exactly as before, and only when both roads
+ * fail does the route answer its honest 503. A lab Preview
+ * (an explicit voiceId) names a Piper voice; the neural road
  * cannot speak in it and never pretends to — previews keep
- * the honest 503.
+ * the Piper road and its honest 503. Khadija's learner say
+ * paths are separate roads (learnerSay.server.ts) and are
+ * untouched by this law.
  */
 async function synthesizeNeuralSpeech(
   text: string,
@@ -296,8 +300,6 @@ async function synthesizeNeuralSpeech(
   | { ok: false; reason: string }
   | null
 > {
-  const { bin } = piperPaths();
-  if (existsSync(bin)) return null;
   const choice = edgeVoiceForGod(godId ?? "anubis");
   if (!choice) {
     return {
@@ -328,6 +330,28 @@ export async function handleSayRequest(request: Request): Promise<Response> {
   } catch {
     return Response.json({ error: "Expected a JSON body with a text field." }, { status: 400 });
   }
+  // NEURAL FIRST (see synthesizeNeuralSpeech above): a seat
+  // line (no explicit Piper voiceId) tries the neural road
+  // before Piper is consulted at all. A neural failure is
+  // remembered, not served — Piper still gets its chance as
+  // the offline floor.
+  let neuralFailure: string | null = null;
+  if (voiceId === undefined) {
+    const neural = await synthesizeNeuralSpeech(text, godId);
+    if (neural?.ok) {
+      return new Response(new Uint8Array(neural.mp3), {
+        status: 200,
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "Cache-Control": "no-store",
+          "X-Augie-Voice": `${godId ?? "anubis"}/${neural.choice.voice}`,
+          "X-Augie-Voice-Fact": neural.choice.factLine,
+          "X-Augie-Voice-Road": "edge",
+        },
+      });
+    }
+    if (neural && !neural.ok) neuralFailure = neural.reason;
+  }
   const result = await synthesizeConstructSpeech(
     text,
     await defaultConstructSpeechDeps(),
@@ -335,31 +359,13 @@ export async function handleSayRequest(request: Request): Promise<Response> {
     godId,
   );
   if (!result.ok) {
-    // The Piper road could not speak. On a host with no Piper
-    // at all, the neural road takes the line before it is
-    // allowed to fail (see synthesizeNeuralSpeech above).
-    if (voiceId === undefined) {
-      const neural = await synthesizeNeuralSpeech(text, godId);
-      if (neural?.ok) {
-        return new Response(new Uint8Array(neural.mp3), {
-          status: 200,
-          headers: {
-            "Content-Type": "audio/mpeg",
-            "Cache-Control": "no-store",
-            "X-Augie-Voice": `${godId ?? "anubis"}/${neural.choice.voice}`,
-            "X-Augie-Voice-Fact": neural.choice.factLine,
-            "X-Augie-Voice-Road": "edge",
-          },
-        });
-      }
-      if (neural && !neural.ok) {
-        return Response.json(
-          {
-            error: `${result.reason} The neural voice road also failed: ${neural.reason}`,
-          },
-          { status: 503 },
-        );
-      }
+    if (neuralFailure) {
+      return Response.json(
+        {
+          error: `${result.reason} The neural voice road also failed: ${neuralFailure}`,
+        },
+        { status: 503 },
+      );
     }
     return Response.json({ error: result.reason }, { status: 503 });
   }

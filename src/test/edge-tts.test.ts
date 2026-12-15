@@ -42,9 +42,10 @@ describe("the neural voice map — the Voice Lab's shape on the new road", () =>
     const choice = edgeVoiceForGod("osiris");
     expect(choice?.voice).toBe("en-GB-RyanNeural");
     expect(choice?.label).toBe("Ryan");
-    // The lab's standing shift for Osiris (pitchFactor 0.95)
-    // rides the neural voice as its prosody pitch.
-    expect(choice?.pitchPercent).toBe(-5);
+    // NATURAL PITCH (owner order 2026-12-15 — the seat voice
+    // fix): the lab's pitchFactor belongs to the Piper road;
+    // the neural road speaks every cast voice unshifted.
+    expect(choice?.pitchPercent).toBe(0);
     expect(choice?.factLine).toContain("Osiris");
     expect(choice?.factLine).toContain("neural");
   });
@@ -60,18 +61,21 @@ describe("the neural voice map — the Voice Lab's shape on the new road", () =>
     expect(edgeVoiceForGod("naunet")?.voice).toBe("en-GB-SoniaNeural");
     expect(edgeVoiceForGod("horus")?.voice).toBe("en-US-ChristopherNeural");
     expect(edgeVoiceForGod("anubis")?.voice).toBe("en-US-ChristopherNeural");
-    // Anubis's lab shift is the deepest standing one (0.88).
-    expect(edgeVoiceForGod("anubis")?.pitchPercent).toBe(-12);
+    // Anubis's lab shift (0.88) stays on the Piper road; on
+    // the neural road Christopher speaks at his natural pitch
+    // (2026-12-15 — the −12% shift was the robotic read).
+    expect(edgeVoiceForGod("anubis")?.pitchPercent).toBe(0);
   });
 
   it("a name no voice stands for is refused — null, never a guess", () => {
     expect(edgeVoiceForGod("zeus")).toBeNull();
   });
 
-  it("the SSML carries the chosen voice, his pitch, and the line escaped", () => {
+  it("the SSML carries the chosen voice, his natural pitch, and the line escaped", () => {
     const ssml = buildEdgeSsml('Zero — "rise" & <stand>.', edgeVoiceForGod("osiris")!);
     expect(ssml).toContain('<voice name="en-GB-RyanNeural">');
-    expect(ssml).toContain('pitch="-5%"');
+    // Natural pitch on the neural road (2026-12-15 seat voice fix).
+    expect(ssml).toContain('pitch="+0%"');
     expect(ssml).toContain("&quot;rise&quot; &amp; &lt;stand&gt;.");
   });
 });

@@ -206,3 +206,196 @@
     max-height: calc(100dvh - 90px);
   }
 }
+
+/* DEFENSE MASTER (2026-12-15) — the record chart, the Hexo
+   index, the class detail, and Akụkọ's news round. Fit law:
+   [data-fit="line"] spans never wrap and never clip — the rig
+   measures them; prose stands in its own full-width rows. */
+.gdm-chart {
+  border-top: 1px solid rgb(255 217 77 / 20%);
+  padding-top: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.gdm-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  color: #f3d27a;
+}
+.gdm-bar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  margin: 0.2rem 0;
+  text-align: left;
+}
+.gdm-bar-label {
+  flex: 0 0 6.5rem;
+  font-weight: 700;
+}
+.gdm-bar-track {
+  flex: 1;
+  height: 0.7rem;
+  background: rgb(255 217 77 / 12%);
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+.gdm-bar-fill {
+  display: block;
+  height: 100%;
+}
+.gdm-bar-count {
+  flex: 0 0 2rem;
+  text-align: right;
+  font-weight: 700;
+}
+.gdm-index {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.6rem 0;
+}
+.gdm-row {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+}
+.gdm-row--on {
+  border-color: #ffd74d;
+  background: rgb(255 215 77 / 10%);
+}
+.gdm-row-box {
+  flex: 0 0 3.2rem;
+  font-weight: 700;
+  color: #f3d27a;
+}
+.gdm-row-name {
+  flex: 1;
+  min-width: 0;
+}
+.gdm-name-short {
+  display: none;
+}
+.gdm-row-state {
+  color: #a8975f;
+  font-size: 0.78rem;
+}
+.gdm-detail {
+  border-top: 1px solid rgb(255 217 77 / 25%);
+  padding-top: 0.4rem;
+}
+.gdm-detail h5 {
+  margin: 0.55rem 0 0.2rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.07em;
+  color: #f3d27a;
+}
+.gdm-layer {
+  color: #ffb74d;
+  font-weight: 700;
+  font-size: 0.78rem;
+  margin: 0.1rem 0;
+}
+.gdm-cure-name {
+  color: #f3d27a;
+  font-weight: 700;
+  margin: 0.1rem 0;
+}
+.gdm-standing-short {
+  display: none;
+}
+.gdm-full-name {
+  color: #d8c690;
+  margin: 0.1rem 0 0.3rem;
+}
+.gdm-steps {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.gdm-live {
+  color: #f5e7bd;
+  font-weight: 700;
+  margin: 0.15rem 0;
+}
+.gdm-source {
+  border-top: 1px solid rgb(255 217 77 / 15%);
+  padding: 0.45rem 0;
+}
+.gdm-source-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin-bottom: 0.3rem;
+}
+.gdm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.gdm-item-title {
+  color: #f5e7bd;
+  line-height: 1.4;
+}
+.gdm-item-link {
+  color: #a8975f;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.grid-panel [data-fit="line"] {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .gdm-name-full {
+    display: none;
+  }
+  .gdm-name-short {
+    display: inline;
+  }
+  .gdm-standing-full {
+    display: none;
+  }
+  .gdm-standing-short {
+    display: inline;
+  }
+  .gdm-bar-label {
+    flex-basis: 5.2rem;
+  }
+  /* Phone index rows stand on two lines: box + state first,
+     the class's short name whole on its own full-width line —
+     no value ever wraps mid-value or clips. */
+  .gdm-row {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+  }
+  .gdm-row-box {
+    order: 1;
+  }
+  .gdm-row-state {
+    order: 2;
+  }
+  .gdm-row-name {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+.gdm-spark {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.gdm-spark-svg {
+  width: 100%;
+  height: 28px;
+  display: block;
+}

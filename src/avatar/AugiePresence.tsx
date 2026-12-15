@@ -262,6 +262,24 @@ export function AugiePresence({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [sheetLive, setSheetLive] = useState(false);
+  // THE IDLE FORM IS THE SPEAKING FORM (owner order
+  // 2026-12-15 ~00:36 EST): he likes the figure as he stands
+  // when he TALKS, and the at-the-laptop working form; the
+  // seat is to idle in that same living talking presence —
+  // mouth at rest, no speech, no speaking cycle — until the
+  // owner speaks to him. So on the seat render (the one that
+  // carries the bridge) the canvas stands in idle and
+  // connecting too, drawing the speaking form's frame, and
+  // the sync's PHASE lives in this ref across kind changes:
+  // when speech ends the silence law parks the phase on the
+  // nearest closed frame and the same canvas keeps drawing
+  // it — one figure, one presence, idle and speaking
+  // differing only in the mouth's motion and the voice. The
+  // phase was local to the speaking effect before; every
+  // kind change reset it, which was the snap between unlike
+  // forms. Panel and gate faces (no bridge) keep their
+  // standing stills, untouched.
+  const phaseRef = useRef<number | null>(null);
 
   // THE SPEECH SYNC — THE MATTED FRAMES RIDE THE LINE (owner
   // verdict 2026-12-11 ~06:59 CST — "it opens great, just
@@ -280,35 +298,48 @@ export function AugiePresence({
   // draws, the free-running matted image stands under the
   // canvas; the moment a sheet frame lands, it steps aside.
   useEffect(() => {
-    if (kind !== "speaking" || !bridge) return;
+    if (!bridge || (kind !== "speaking" && kind !== "idle" && kind !== "connecting")) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const sheets = loadSpeakingSheets();
     let raf = 0;
     let last = performance.now();
-    let phase: number | null = null;
     let drawnFrame = -1;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const now = performance.now();
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
-      const sync = bridge.getSpeechSync();
-      if (sync) {
-        const t = sync.clock();
-        if (t < 0) return;
-        if (phase === null) phase = 0;
-        const plan = planSpeechSync({
-          level: envelopeLevelAt(sync.envelope, t),
-          clipTime: phase,
-          dt,
-          phase,
-        });
+      if (phaseRef.current === null) phaseRef.current = 0;
+      let phase = phaseRef.current;
+      if (kind !== "speaking") {
+        // IDLE / CONNECTING: the sync is fed silence, and its
+        // own law parks the phase on the nearest closed-mouth
+        // frame and holds it there — the mouth at rest. No
+        // envelope is read, no cycle advances; the living
+        // layer below supplies the presence (breath, sway,
+        // the slow head turn), exactly as it does while he
+        // speaks. When speech begins, the speaking branch
+        // resumes from this same parked phase.
+        const plan = planSpeechSync({ level: 0, clipTime: phase, dt, phase });
         phase = plan.phase;
       } else {
-        if (phase === null) phase = 0;
-        phase = (phase + dt) % SPEAKING_CLIP_DURATION;
+        const sync = bridge.getSpeechSync();
+        if (sync) {
+          const t = sync.clock();
+          if (t < 0) return;
+          const plan = planSpeechSync({
+            level: envelopeLevelAt(sync.envelope, t),
+            clipTime: phase,
+            dt,
+            phase,
+          });
+          phase = plan.phase;
+        } else {
+          phase = (phase + dt) % SPEAKING_CLIP_DURATION;
+        }
       }
+      phaseRef.current = phase;
       const frame =
         Math.floor(phase * SPEAKING_CLIP_FPS) % SPEAKING_CLIP_OPENNESS.length;
       if (frame === drawnFrame) return;
@@ -462,20 +493,24 @@ export function AugiePresence({
     return () => cancelAnimationFrame(raf);
   }, [bridge]);
 
-  const seatSpeaking = kind === "speaking" && !!bridge;
+  // The seat canvas stands for speaking AND for the living
+  // idle (idle/connecting with the bridge) — one element
+  // across the whole conversation, so no form ever swaps.
+  const seatCanvas =
+    !!bridge && (kind === "speaking" || kind === "idle" || kind === "connecting");
 
   const faceMedia = (
     <>
-      {(!seatSpeaking || !sheetLive) && (
+      {(!seatCanvas || !sheetLive) && (
         <img
           className="augie-presence__image"
-          src={asset.image}
+          src={seatCanvas ? PRESENCE_ASSETS.speaking.image : asset.image}
           alt=""
           aria-hidden="true"
           draggable={false}
         />
       )}
-      {seatSpeaking && (
+      {seatCanvas && (
         <canvas
           ref={canvasRef}
           className="augie-presence__canvas"

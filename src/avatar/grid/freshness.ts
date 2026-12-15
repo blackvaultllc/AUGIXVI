@@ -83,6 +83,10 @@ export const GRID_SOURCES: SourceDecl[] = [
   { id: "honey-1", kind: "host", label: "Honey Canaries (Ọnyà's planted files)", expectedEveryS: 120, staleAfterS: 300, deadAfterS: 900, critical: true },
   { id: "drift-1", kind: "host", label: "Config Drift Watch (Iwu)", expectedEveryS: 3600, staleAfterS: 7200, deadAfterS: 172800, critical: false },
   { id: "redteam-1", kind: "host", label: "Red-Team Loop (Nnwale, monthly)", expectedEveryS: 2592000, staleAfterS: 2764800, deadAfterS: 3456000, critical: false },
+  // Akụkọ's rounds land at 07:00 and 13:00 core time: expected
+  // 6h (the daytime gap), stale 12h catches a missed morning
+  // round the same day, dead 30h = a full day with no round.
+  { id: "hack-news", kind: "feed", label: "Hack News Intake (Akụkọ's morning round)", expectedEveryS: 21600, staleAfterS: 43200, deadAfterS: 108000, critical: false },
 ];
 
 export function sourceDecl(id: string): SourceDecl | undefined {
