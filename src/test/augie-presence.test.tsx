@@ -418,13 +418,15 @@ describe("the living layer — K30 RESTORED: the original form stands steady and
     // ONE framing stands for standing and speaking alike —
     // no speaking override re-anchors the canvas.
     expect(css).not.toMatch(/data-presence="speaking"[^}]*object-position/);
-    // THE GOLD CIRCLE IS GONE (owner order 2026-12-14
-    // ~21:43 EST, from his screenshot of the live deck): the
-    // ring that framed the seat is removed — the seat's own
-    // rule carries no border and no round clip; the figure
-    // stands on the matrix without the ring.
-    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
-    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border-radius:\s*50%/);
+    // THE GOLD CIRCLE STANDS AGAIN (owner reversal
+    // 2026-12-15 ~00:25 EST — "put the circle back, its
+    // better that way"), superseding the 2026-12-14
+    // ~21:43 EST removal: the seat's own rule carries the
+    // pre-removal dress — the 2px gold border and the 50%
+    // round clip of the circular frame.
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*2px solid/);
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border-radius:\s*50%/);
+    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
     // The face-of-light dress is GONE from the stylesheet —
     // it belonged to the shadow form, set aside whole.
     expect(css).not.toContain(".augie-presence__eye--left");

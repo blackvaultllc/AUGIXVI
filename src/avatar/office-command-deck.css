@@ -235,7 +235,16 @@
 /* ---- THE GRID: options | center | the system ---- */
 .office-deck__grid {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 320px;
+  /* THE MODEST MEASURE (owner order 2026-12-15 ~00:22 EST,
+     refined ~00:28 EST — "it don't have to be too small,
+     just a little bit smaller"): the seat gives up roughly
+     a tenth of its width share (890px of the 1892px row at
+     the 1920 measure) and the reclaimed ground is split
+     across the side boxes — the left rail 300 → 336, the
+     roster rail 320 → 356, the instruments column 340 →
+     376 (its width stands in the desktop block below) —
+     so the information inside them reads at full value. */
+  grid-template-columns: 336px minmax(0, 1fr) 356px;
   gap: 14px;
   max-width: none;
   margin: 0 auto;
@@ -1100,7 +1109,7 @@
     align-items: stretch;
     width: 100%;
     margin: 0;
-    grid-template-columns: 300px minmax(0, 1fr) 320px;
+    grid-template-columns: 336px minmax(0, 1fr) 356px;
   }
   .office-deck__col {
     min-height: 0;
@@ -1225,7 +1234,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    width: 340px;
+    width: 376px;
     flex: none;
     min-height: 0;
     margin: 0;
@@ -1349,6 +1358,20 @@
     align-self: flex-end;
     margin-top: 8px;
   }
+  /* THE MODEST MEASURE'S DENSITY (owner order 2026-12-15
+     ~00:27 EST): with the seat a little smaller, the
+     columns' breathing room tightens one step — the stack
+     gaps 14 → 10 and the panels' padding a step leaner —
+     so more of each side box's content stands on the one
+     screen. Type sizes do not move anywhere in this pass:
+     the bifocal readability law stands. */
+  .office-deck__col,
+  .office-deck__instruments {
+    gap: 10px;
+  }
+  .office-deck__panel {
+    padding: 10px 14px 12px;
+  }
   .office-deck__cmdbar {
     flex: none;
     width: 100%;
@@ -1362,10 +1385,14 @@
      seat's frame keeps a working width. */
   @media (max-width: 1500px) {
     .office-deck__grid {
-      grid-template-columns: 260px minmax(0, 1fr) 280px;
+      /* The modest measure at this band, in the same
+         proportion: rails 260/280 → 285/305, the
+         instruments column 300 → 322, the seat yielding
+         roughly a tenth of its share here as well. */
+      grid-template-columns: 285px minmax(0, 1fr) 305px;
     }
     .office-deck__instruments {
-      width: 300px;
+      width: 322px;
     }
   }
 }
@@ -3236,4 +3263,26 @@ button.office-deck__bar-row--door.is-picked {
     width: 96px;
     height: 96px;
   }
+}
+
+/* ============================================================
+   NO VISIBLE SCROLL BARS (owner order 2026-12-15 ~00:27 EST
+   — "get rid of the scroll bars" — and the standing
+   interface law): this sheet loads last on the deck, so the
+   law is asserted here over every earlier dress. The deck's
+   columns and panels keep their inside scroll where
+   content runs long, but the bar's chrome never shows —
+   not on the standing panels, not on the columns that
+   carry them, on the desktop console or the phone form.
+   The scroll itself is untouched; only its furniture goes.
+   ============================================================ */
+.office-deck-page,
+.office-deck-page * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.office-deck-page ::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }

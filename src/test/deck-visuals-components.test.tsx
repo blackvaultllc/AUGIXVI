@@ -261,15 +261,15 @@ describe("the seat in the rain — the CIRCULAR presence (owner orders 2026-12-1
     resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
     "utf8",
   );
-  it("the seat carries NO RING — the gold circle is gone (owner order 2026-12-14 ~21:43 EST, superseding the ~16:24 CST circle)", () => {
-    // His word from the live deck screenshot: the gold
-    // circle around the seat goes. The figure stands on
-    // the matrix without the ring — the seat's own rule
-    // carries border: none, no 50% round clip, no hidden
-    // overflow ring frame.
-    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
-    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*overflow:\s*visible/);
-    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*2px solid/);
+  it("the seat carries THE GOLD CIRCLE — restored at his reversal (owner order 2026-12-15 ~00:25 EST, superseding the 2026-12-14 ~21:43 EST removal)", () => {
+    // His word: "put the circle back, its better that
+    // way." The seat's own rule carries the pre-removal
+    // dress whole — the 2px gold border, the 50% round
+    // clip, the hidden overflow of the round frame.
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*2px solid/);
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border-radius:\s*50%/);
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*overflow:\s*hidden/);
+    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
   });
   it("the figure melts on every side — the matted asset's own alpha, no render-layer mask and no black rectangle", () => {
     // The melt rides the asset itself (the K30 matted
