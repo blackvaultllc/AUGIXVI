@@ -63,8 +63,16 @@ export interface GridState {
   enrichment: Record<string, { atMs: number; words: string }>;
   /** Phase 3: planted honey files' baseline (Ọnyà), keyed by plant name. */
   honeyFiles: Record<string, { sha256: string; mtimeMs: number; size: number; present: boolean }>;
-  /** Phase 3: the last published chain head (Ofo's daily publication). */
-  chainHead: { date: string; seq: number; hash: string; publishedMs: number } | null;
+  /** Phase 3: the last published chain head (Ofo's daily publication) —
+   * the full record, yesterday's head chained into it. */
+  chainHead: {
+    date: string;
+    seq: number;
+    hash: string;
+    prevDate: string | null;
+    prevHash: string | null;
+    publishedMs: number;
+  } | null;
   /** Phase 3: config-drift baseline (Iwu), keyed by config surface name. */
   driftBaseline: Record<string, { sha256: string; readable: boolean }> | null;
   driftLast: Record<string, { sha256: string; readable: boolean }>;

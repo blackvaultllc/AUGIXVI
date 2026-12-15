@@ -38,7 +38,16 @@ export function makeCanary(
   nowMs: number,
   placement?: string,
 ): Canary {
-  return { id, kind, label, secret, placement, plantedMs: nowMs, touches: 0, lastTouchMs: null };
+  return {
+    id,
+    kind,
+    label,
+    secret,
+    ...(placement !== undefined ? { placement } : {}),
+    plantedMs: nowMs,
+    touches: 0,
+    lastTouchMs: null,
+  };
 }
 
 /** Does this presented value / path touch any canary? Returns the canary hit, or null. */

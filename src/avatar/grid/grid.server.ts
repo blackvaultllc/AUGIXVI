@@ -655,7 +655,7 @@ export const openGridVault = createServerFn({ method: "POST" })
     const { homedir } = await import("node:os");
     const { join } = await import("node:path");
     const { scryptSync } = await import("node:crypto");
-    const dir = process.env.AUGIE_GRID_DIR ?? join(homedir(), ".local", "share", "augie", "grid");
+    const dir = process.env["AUGIE_GRID_DIR"] ?? join(homedir(), ".local", "share", "augie", "grid");
     const raw = await readFile(join(dir, "vault-verifiers.json"), "utf8").catch(() => null);
     if (!raw) return { state: "unarmed", contents: [] };
     let verifiers: VaultVerifiers;
