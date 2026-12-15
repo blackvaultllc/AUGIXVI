@@ -170,3 +170,21 @@ export async function relayGrid(
 ): Promise<unknown | null> {
   return relayPost("/api/core-bridge/grid", { accessToken, fn, payload }, fetchFn);
 }
+
+/**
+ * The home core's travel-guard record through the bridge — the
+ * Security Defense Map's record (owner order 2026-12-15). The
+ * same double-locked road (bridge token + verified operator
+ * token, both checked on the HOME side by
+ * /api/core-bridge/travel-guard). fn names the operation
+ * ("view" | "save"); payload is its argument object. Null: no
+ * bridge, no answer, refused.
+ */
+export async function relayTravelGuard(
+  accessToken: string,
+  fn: string,
+  payload: Record<string, unknown>,
+  fetchFn: typeof fetch = fetch,
+): Promise<unknown | null> {
+  return relayPost("/api/core-bridge/travel-guard", { accessToken, fn, payload }, fetchFn);
+}

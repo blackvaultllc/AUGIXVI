@@ -18,6 +18,7 @@ import { Route as SignInPhotoNoticeRouteImport } from './routes/sign-in-photo-no
 import { Route as VioletRouteImport } from './routes/violet'
 import { Route as ApiGhostIntakeRouteImport } from './routes/api.ghost-intake'
 import { Route as ApiGridCanaryRouteImport } from './routes/api.grid-canary'
+import { Route as ApiGridChainHeadRouteImport } from './routes/api.grid-chain-head'
 import { Route as ApiSayRouteImport } from './routes/api.say'
 import { Route as ApiTranscribeRouteImport } from './routes/api.transcribe'
 import { Route as ApiVoiceRouteImport } from './routes/api.voice'
@@ -33,6 +34,7 @@ import { Route as ApiCamerasStreamRouteImport } from './routes/api.cameras.strea
 import { Route as ApiCoreBridgeAppendRouteImport } from './routes/api.core-bridge.append'
 import { Route as ApiCoreBridgeGridRouteImport } from './routes/api.core-bridge.grid'
 import { Route as ApiCoreBridgeRecordsRouteImport } from './routes/api.core-bridge.records'
+import { Route as ApiCoreBridgeTravelGuardRouteImport } from './routes/api.core-bridge.travel-guard'
 import { Route as ApiDevicesBridgeRouteImport } from './routes/api.devices.bridge'
 import { Route as ApiDevicesPhoneSightingsRouteImport } from './routes/api.devices.phone-sightings'
 import { Route as ApiDevicesScanStateRouteImport } from './routes/api.devices.scan-state'
@@ -111,6 +113,11 @@ const ApiGridCanaryRoute = ApiGridCanaryRouteImport.update({
   path: '/api/grid-canary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGridChainHeadRoute = ApiGridChainHeadRouteImport.update({
+  id: '/api/grid-chain-head',
+  path: '/api/grid-chain-head',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSayRoute = ApiSayRouteImport.update({
   id: '/api/say',
   path: '/api/say',
@@ -186,6 +193,12 @@ const ApiCoreBridgeRecordsRoute = ApiCoreBridgeRecordsRouteImport.update({
   path: '/api/core-bridge/records',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCoreBridgeTravelGuardRoute =
+  ApiCoreBridgeTravelGuardRouteImport.update({
+    id: '/api/core-bridge/travel-guard',
+    path: '/api/core-bridge/travel-guard',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiDevicesBridgeRoute = ApiDevicesBridgeRouteImport.update({
   id: '/api/devices/bridge',
   path: '/api/devices/bridge',
@@ -361,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
+  '/api/grid-chain-head': typeof ApiGridChainHeadRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -376,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
   '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
+  '/api/core-bridge/travel-guard': typeof ApiCoreBridgeTravelGuardRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -419,6 +434,7 @@ export interface FileRoutesByTo {
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
+  '/api/grid-chain-head': typeof ApiGridChainHeadRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -434,6 +450,7 @@ export interface FileRoutesByTo {
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
   '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
+  '/api/core-bridge/travel-guard': typeof ApiCoreBridgeTravelGuardRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -478,6 +495,7 @@ export interface FileRoutesById {
   '/violet': typeof VioletRoute
   '/api/ghost-intake': typeof ApiGhostIntakeRoute
   '/api/grid-canary': typeof ApiGridCanaryRouteWithChildren
+  '/api/grid-chain-head': typeof ApiGridChainHeadRoute
   '/api/say': typeof ApiSayRoute
   '/api/transcribe': typeof ApiTranscribeRoute
   '/api/voice': typeof ApiVoiceRoute
@@ -493,6 +511,7 @@ export interface FileRoutesById {
   '/api/core-bridge/append': typeof ApiCoreBridgeAppendRoute
   '/api/core-bridge/grid': typeof ApiCoreBridgeGridRoute
   '/api/core-bridge/records': typeof ApiCoreBridgeRecordsRoute
+  '/api/core-bridge/travel-guard': typeof ApiCoreBridgeTravelGuardRoute
   '/api/devices/bridge': typeof ApiDevicesBridgeRoute
   '/api/devices/phone-sightings': typeof ApiDevicesPhoneSightingsRoute
   '/api/devices/scan-state': typeof ApiDevicesScanStateRoute
@@ -538,6 +557,7 @@ export interface FileRouteTypes {
     | '/violet'
     | '/api/ghost-intake'
     | '/api/grid-canary'
+    | '/api/grid-chain-head'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -553,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/core-bridge/append'
     | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
+    | '/api/core-bridge/travel-guard'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -596,6 +617,7 @@ export interface FileRouteTypes {
     | '/violet'
     | '/api/ghost-intake'
     | '/api/grid-canary'
+    | '/api/grid-chain-head'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -611,6 +633,7 @@ export interface FileRouteTypes {
     | '/api/core-bridge/append'
     | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
+    | '/api/core-bridge/travel-guard'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -654,6 +677,7 @@ export interface FileRouteTypes {
     | '/violet'
     | '/api/ghost-intake'
     | '/api/grid-canary'
+    | '/api/grid-chain-head'
     | '/api/say'
     | '/api/transcribe'
     | '/api/voice'
@@ -669,6 +693,7 @@ export interface FileRouteTypes {
     | '/api/core-bridge/append'
     | '/api/core-bridge/grid'
     | '/api/core-bridge/records'
+    | '/api/core-bridge/travel-guard'
     | '/api/devices/bridge'
     | '/api/devices/phone-sightings'
     | '/api/devices/scan-state'
@@ -713,6 +738,7 @@ export interface RootRouteChildren {
   VioletRoute: typeof VioletRoute
   ApiGhostIntakeRoute: typeof ApiGhostIntakeRoute
   ApiGridCanaryRoute: typeof ApiGridCanaryRouteWithChildren
+  ApiGridChainHeadRoute: typeof ApiGridChainHeadRoute
   ApiSayRoute: typeof ApiSayRoute
   ApiTranscribeRoute: typeof ApiTranscribeRoute
   ApiVoiceRoute: typeof ApiVoiceRoute
@@ -728,6 +754,7 @@ export interface RootRouteChildren {
   ApiCoreBridgeAppendRoute: typeof ApiCoreBridgeAppendRoute
   ApiCoreBridgeGridRoute: typeof ApiCoreBridgeGridRoute
   ApiCoreBridgeRecordsRoute: typeof ApiCoreBridgeRecordsRoute
+  ApiCoreBridgeTravelGuardRoute: typeof ApiCoreBridgeTravelGuardRoute
   ApiDevicesBridgeRoute: typeof ApiDevicesBridgeRoute
   ApiDevicesPhoneSightingsRoute: typeof ApiDevicesPhoneSightingsRoute
   ApiDevicesScanStateRoute: typeof ApiDevicesScanStateRoute
@@ -824,6 +851,13 @@ declare module '@tanstack/react-router' {
       path: '/api/grid-canary'
       fullPath: '/api/grid-canary'
       preLoaderRoute: typeof ApiGridCanaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/grid-chain-head': {
+      id: '/api/grid-chain-head'
+      path: '/api/grid-chain-head'
+      fullPath: '/api/grid-chain-head'
+      preLoaderRoute: typeof ApiGridChainHeadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/say': {
@@ -929,6 +963,13 @@ declare module '@tanstack/react-router' {
       path: '/api/core-bridge/records'
       fullPath: '/api/core-bridge/records'
       preLoaderRoute: typeof ApiCoreBridgeRecordsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/core-bridge/travel-guard': {
+      id: '/api/core-bridge/travel-guard'
+      path: '/api/core-bridge/travel-guard'
+      fullPath: '/api/core-bridge/travel-guard'
+      preLoaderRoute: typeof ApiCoreBridgeTravelGuardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/devices/bridge': {
@@ -1180,6 +1221,7 @@ const rootRouteChildren: RootRouteChildren = {
   VioletRoute: VioletRoute,
   ApiGhostIntakeRoute: ApiGhostIntakeRoute,
   ApiGridCanaryRoute: ApiGridCanaryRouteWithChildren,
+  ApiGridChainHeadRoute: ApiGridChainHeadRoute,
   ApiSayRoute: ApiSayRoute,
   ApiTranscribeRoute: ApiTranscribeRoute,
   ApiVoiceRoute: ApiVoiceRoute,
@@ -1195,6 +1237,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCoreBridgeAppendRoute: ApiCoreBridgeAppendRoute,
   ApiCoreBridgeGridRoute: ApiCoreBridgeGridRoute,
   ApiCoreBridgeRecordsRoute: ApiCoreBridgeRecordsRoute,
+  ApiCoreBridgeTravelGuardRoute: ApiCoreBridgeTravelGuardRoute,
   ApiDevicesBridgeRoute: ApiDevicesBridgeRoute,
   ApiDevicesPhoneSightingsRoute: ApiDevicesPhoneSightingsRoute,
   ApiDevicesScanStateRoute: ApiDevicesScanStateRoute,

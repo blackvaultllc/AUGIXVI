@@ -194,3 +194,41 @@ export async function handleCoreBridgeGrid(request: Request): Promise<Response> 
       return json({ error: "unknown grid operation" }, 400);
   }
 }
+
+/**
+ * POST /api/core-bridge/travel-guard — the home core's
+ * travel-guard record, for the verified operator only (owner
+ * order 2026-12-15). Same three locks as every bridge door. The
+ * operations are the travel-guard server functions themselves,
+ * called the way the house calls server functions from server
+ * code; on this machine the local store answers, so no relay
+ * recursion is possible.
+ */
+export async function handleCoreBridgeTravelGuard(request: Request): Promise<Response> {
+  const gate = bridgeGate(request);
+  if (gate) return gate;
+  const body = (await readBody(request)) as {
+    accessToken?: unknown;
+    fn?: unknown;
+    payload?: Record<string, unknown>;
+  } | null;
+  const accessToken = body ? readAccessToken(body) : null;
+  if (!accessToken || !body || typeof body.fn !== "string") {
+    return json({ error: "invalid bridge travel guard request" }, 400);
+  }
+  if (!(await authorize(accessToken))) {
+    return json({ authorized: false, available: false, file: null });
+  }
+  const travelGuard = await import("./travelGuard.server");
+  const payload = (body.payload ?? {}) as Record<string, unknown>;
+  switch (body.fn) {
+    case "view":
+      return json(await travelGuard.getTravelGuard({ data: { accessToken } }));
+    case "save":
+      return json(
+        await travelGuard.saveTravelGuard({ data: { accessToken, file: payload["file"] } }),
+      );
+    default:
+      return json({ error: "unknown travel guard operation" }, 400);
+  }
+}

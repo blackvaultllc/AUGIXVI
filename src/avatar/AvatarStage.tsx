@@ -56,6 +56,7 @@ import {
   LocateFixed,
   LogOut,
   Menu,
+  MapPin,
   Plane,
   Presentation,
   Radio,
@@ -319,6 +320,7 @@ import { SoundWatchWindow } from "./SoundWatchWindow";
 import { AnalyticWindow } from "./AnalyticWindow";
 import { GateLogWindow } from "./GateLogWindow";
 import { GridCommandWall } from "./grid/GridCommandWall";
+import { DefenseMapWindow } from "./DefenseMapWindow";
 import { GamesWindow } from "./GamesWindow";
 import { SignalMapWindow } from "./SignalMapWindow";
 import { IdentifyWindow } from "./IdentifyWindow";
@@ -1576,6 +1578,7 @@ export function AvatarStage({
   // space weather, statistics, incidents, agent defense — on one
   // wall in normal ops.
   const [gridWallOpen, setGridWallOpen] = useState(false);
+  const [defenseMapOpen, setDefenseMapOpen] = useState(false);
   const [signalMapOpen, setSignalMapOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const [testAreaOpen, setTestAreaOpen] = useState(false);
@@ -6379,6 +6382,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
         { icon: Scale, label: "Stop Safety", open: () => setStopSafetyOpen(true) },
         { icon: Shield, label: "Gate Log", open: () => setGateLogOpen(true) },
         { icon: Radar, label: "Grid Command Wall", open: () => setGridWallOpen(true) },
+        { icon: MapPin, label: "Security Defense Map", open: () => setDefenseMapOpen(true) },
         { icon: ScrollText, label: "Logs", open: () => setLogsOpen(true) },
         { icon: History, label: "Reply history", open: () => setHistoryOpen(true) },
         { icon: BookOpen, label: "Library", open: () => setLibraryOpen(true) },
@@ -8190,6 +8194,7 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
       {analyzeOpen && <AnalyticWindow onClose={() => setAnalyzeOpen(false)} />}
       {gateLogOpen && <GateLogWindow onClose={() => setGateLogOpen(false)} />}
       {gridWallOpen && <GridCommandWall onClose={() => setGridWallOpen(false)} />}
+      {defenseMapOpen && <DefenseMapWindow onClose={() => setDefenseMapOpen(false)} />}
       {gamesOpen && <GamesWindow onClose={() => setGamesOpen(false)} />}
       {signalMapOpen && <SignalMapWindow onClose={() => setSignalMapOpen(false)} />}
       {assetTracersOpen && <AssetTracersWindow onClose={() => setAssetTracersOpen(false)} />}
