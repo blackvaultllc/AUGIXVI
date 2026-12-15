@@ -41,6 +41,7 @@ import {
 } from "./honey";
 import { makeCanary } from "./canary";
 import { chainDayKey, makeChainHead, type ChainHeadRecord } from "./chainHead";
+import { judgeAbsence, judgeDrift, type AbsenceSubject, type DriftMap } from "./drift";
 
 /** Every chained event the watch writes carries the NAME of the registered agent that acted. */
 function emit(store: GridStore, draft: Parameters<GridStore["appendEvent"]>[0]): Promise<import("./eventChain").GridEvent> {
@@ -82,6 +83,10 @@ interface WifiProducerState {
 interface HoneyProducerState {
   atMs: number;
   files: HoneyFileBaseline;
+}
+interface DriftProducerState {
+  atMs: number;
+  surfaces: DriftMap;
 }
 
 let started = false;
@@ -198,6 +203,37 @@ async function foldProducers(store: GridStore, nowMs: number): Promise<void> {
         `HONEY TOUCHED: planted file ${t.name} was ${t.change} — hostile by definition`,
         nowMs,
       );
+    }
+  }
+  const drift = await readProducerFile<DriftProducerState>("drift-state.json");
+  if (drift && nowMs - drift.atMs < 2 * 3600_000) {
+    await heartbeat(store, "drift-1", true, drift.atMs);
+    const judged = await store.mutate((s) => {
+      const out = judgeDrift(s.driftBaseline, s.driftLast, drift.surfaces);
+      s.driftBaseline = out.baseline;
+      s.driftLast = drift.surfaces;
+      return out.changes;
+    });
+    const sev: Record<string, number> = { changed: 3, unreadable: 2, restored: 1, resolved: 0, "new-surface": 2 };
+    for (const c of judged) {
+      await emit(store, {
+        ts: new Date(nowMs).toISOString(),
+        sourceId: "drift-1",
+        type: "drift.change",
+        severity: sev[c.kind] ?? 2,
+        score: null,
+        entity: null,
+        payload: { surface: c.name, change: c.kind },
+      });
+      if (c.kind === "changed" || c.kind === "unreadable") {
+        await raiseAlert(
+          store,
+          sev[c.kind] ?? 2,
+          `drift:${c.name}`,
+          `CONFIG DRIFT: ${c.name} ${c.kind === "changed" ? "no longer matches the accepted baseline" : "became unreadable"} — if the owner did not make this change, it is an incident`,
+          nowMs,
+        );
+      }
     }
   }
   const wifi = await readProducerFile<WifiProducerState>("wifi-state.json");
@@ -348,6 +384,68 @@ async function tick(store: GridStore): Promise<void> {
     s.heartbeats["grid-core"] = { lastSeenMs: nowMs, lastOk: true };
   });
   await foldProducers(store, nowMs);
+  // Phase 3, item 3 — absence: silence from an established subject
+  // is an incident (Iwu's second beat). Devices from the network
+  // inventory; cameras from Sector Watch's own record (a watched
+  // camera's sign of life is its newest event). Jobs that don't
+  // run are carried by the freshness watchdog's DEAD verdicts.
+  {
+    const subjects: AbsenceSubject[] = [];
+    for (const e of store.snapshot().net.inventory) {
+      subjects.push({
+        key: `device:${entityHash(e.mac)}`,
+        label: e.name,
+        lastSeenMs: e.lastSeenMs,
+        knownSinceMs: e.firstSeenMs,
+      });
+    }
+    try {
+      const fs = await import("node:fs/promises");
+      const { join } = await import("node:path");
+      const raw = JSON.parse(
+        await fs.readFile(join(gridDir(), "..", "sector-watch.json"), "utf8"),
+      ) as { events?: Array<{ at?: number; cameraId?: string; cameraName?: string }> };
+      const perCam = new Map<string, { first: number; last: number; name: string }>();
+      for (const ev of raw.events ?? []) {
+        if (typeof ev.at !== "number" || typeof ev.cameraId !== "string") continue;
+        const cur = perCam.get(ev.cameraId) ?? { first: ev.at, last: ev.at, name: ev.cameraName ?? ev.cameraId };
+        cur.first = Math.min(cur.first, ev.at);
+        cur.last = Math.max(cur.last, ev.at);
+        perCam.set(ev.cameraId, cur);
+      }
+      for (const [id, v] of perCam) {
+        subjects.push({ key: `camera:${id}`, label: `camera ${v.name}`, lastSeenMs: v.last, knownSinceMs: v.first });
+      }
+    } catch {
+      /* no sector record on this core — cameras are not judged */
+    }
+    const judged = await store.mutate((s) => {
+      const out = judgeAbsence(subjects, s.absenceFired, nowMs, {
+        silentMs: 24 * 3600_000,
+        establishedMs: 24 * 3600_000,
+      });
+      s.absenceFired = out.fired;
+      return out.absent;
+    });
+    for (const a of judged) {
+      await emit(store, {
+        ts: new Date(nowMs).toISOString(),
+        sourceId: "drift-1",
+        type: "absence.silent",
+        severity: 2,
+        score: null,
+        entity: null,
+        payload: { subject: a.key, label: a.label, lastSeenMs: a.lastSeenMs },
+      });
+      await raiseAlert(
+        store,
+        2,
+        `absence:${a.key}`,
+        `ABSENT: ${a.label} has been silent for over a day — silence from an established subject is treated as an incident`,
+        nowMs,
+      );
+    }
+  }
   for (const [id, due] of Object.entries(FEED_DUE_MS)) {
     if (nowMs - (lastFeedPoll.get(id) ?? 0) >= due) {
       lastFeedPoll.set(id, nowMs);

@@ -28,6 +28,11 @@ import {
   type GridWallView,
 } from "./grid.server";
 import { HONEY_HONEST_WORDS } from "./honey";
+import { DRIFT_WORDS, RF_HARDWARE_WAIT_WORDS } from "./drift";
+import type { ApprovalToken } from "./approvals";
+
+/** The sensitive set (Phase 3): two approvals, never one click. */
+const SENSITIVE_ACTIONS = new Set(["block-address", "agent-kill-reset", "accept-config-baseline"]);
 import { getCameras, ptzCamera, type CamerasView } from "../cameras.server";
 import { getSectorWatch, setSectorCamera, type SectorWatchView } from "../sectorWatch.server";
 import { zoneLabel } from "../cameras/sectorWatch";
@@ -245,16 +250,48 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
 
   const token = () => tokenRef.current ?? "";
 
+  const [pendingSign, setPendingSign] = useState<{ action: string; target: string; token: ApprovalToken } | null>(null);
+
   const gated = async (action: string, target: string) => {
     const issued = await issueGridApproval({ data: { accessToken: token(), action } }).catch(() => null);
     if (!issued?.ok || !issued.token) {
       setActionNote("The approval road did not answer — the action was not run.");
       return;
     }
+    if (SENSITIVE_ACTIONS.has(action)) {
+      // First of two approvals. Nothing runs until the countersign.
+      setPendingSign({ action, target, token: issued.token });
+      setActionNote(
+        `SENSITIVE ACTION — first approval minted for ${action}. It runs only on the countersign (a second, separate approval).`,
+      );
+      return;
+    }
     const res = await runGridAction({
       data: { accessToken: token(), action, target, token: issued.token },
     }).catch(() => null);
     setActionNote(res ? res.reason : "The action road did not answer.");
+    void load();
+  };
+
+  const countersign = async () => {
+    if (!pendingSign) return;
+    const issued = await issueGridApproval({ data: { accessToken: token(), action: pendingSign.action } }).catch(() => null);
+    if (!issued?.ok || !issued.token) {
+      setActionNote("The countersign road did not answer — the action was not run.");
+      setPendingSign(null);
+      return;
+    }
+    const res = await runGridAction({
+      data: {
+        accessToken: token(),
+        action: pendingSign.action,
+        target: pendingSign.target,
+        token: pendingSign.token,
+        token2: issued.token,
+      },
+    }).catch(() => null);
+    setActionNote(res ? res.reason : "The action road did not answer.");
+    setPendingSign(null);
     void load();
   };
 
@@ -520,6 +557,43 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
               )}
             </section>
 
+            <section className="grid-panel grid-panel--wide" aria-label="Absence, config drift and RF">
+              <h3>Absence · Config Drift · RF — Iwu's record</h3>
+              <p className="grid-note">{DRIFT_WORDS}</p>
+              {view.drift.surfaces.length === 0 && (
+                <p className="grid-dim">No drift report yet on this core — Iwu's first hash sets the baseline.</p>
+              )}
+              <ul className="grid-list">
+                {view.drift.surfaces.map((sf) => (
+                  <li key={sf.name}>
+                    <strong>{sf.name}</strong> ·{" "}
+                    {sf.state === "matches"
+                      ? "matches the accepted baseline"
+                      : sf.state === "drifted"
+                        ? "DRIFTED — differs from the accepted baseline"
+                        : sf.state === "unreadable"
+                          ? "UNREADABLE on the unprivileged read (the ruleset leg waits on a root read — an owner step)"
+                          : "no baseline entry yet"}
+                  </li>
+                ))}
+              </ul>
+              {view.drift.baselineSet && (
+                <div className="grid-blockrow">
+                  <button type="button" onClick={() => void gated("accept-config-baseline", "drift")}>
+                    Accept current configuration as the baseline (two approvals)
+                  </button>
+                </div>
+              )}
+              <h4>Absent — established subjects gone silent</h4>
+              {view.drift.absent.length === 0 && <p className="grid-dim">No known device has been silent over a day.</p>}
+              {view.drift.absent.map((a) => (
+                <p key={a.label} className="grid-dim">
+                  {a.label} · last seen {ago(a.lastSeenMs)}
+                </p>
+              ))}
+              <p className="grid-note">{RF_HARDWARE_WAIT_WORDS}</p>
+            </section>
+
             <section className="grid-panel grid-panel--wide" aria-label="Agent defense">
               <h3>Agent Defense — kill switch, canaries, audit</h3>
               <p>
@@ -579,6 +653,22 @@ export function GridCommandWall({ onClose }: { onClose: () => void }) {
                   Refresh feeds now (approval-gated)
                 </button>
               </div>
+              {pendingSign && (
+                <div className="grid-blockrow">
+                  <button type="button" onClick={() => void countersign()}>
+                    Countersign and run {pendingSign.action} (second approval)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingSign(null);
+                      setActionNote("Countersign cancelled — the first approval token dies unused and single-use.");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
               {actionNote && <p className="grid-note" role="status">{actionNote}</p>}
             </section>
           </>

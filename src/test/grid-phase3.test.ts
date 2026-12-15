@@ -33,6 +33,14 @@ import {
   headMatchesEvent,
   makeChainHead,
 } from "@/avatar/grid/chainHead";
+import { judgeAbsence, judgeDrift, type DriftMap } from "@/avatar/grid/drift";
+import {
+  consumeApproval,
+  consumeTwoApprovals,
+  isSensitiveAction,
+  issueApproval,
+  withinSigningWindow,
+} from "@/avatar/grid/approvals";
 
 const sha256Hex = (t: string): string => createHash("sha256").update(t, "utf8").digest("hex");
 const hmacHex = (k: string, t: string): string => createHmac("sha256", k).update(t, "utf8").digest("hex");
@@ -148,5 +156,118 @@ describe("phase 3 item 2 — the published chain head", () => {
     expect(headMatchesEvent(r, { seq: 55, hash: "c".repeat(64) })).toBe(false);
     expect(headMatchesEvent(r, { seq: 56, hash: "b".repeat(64) })).toBe(false);
     expect(headMatchesEvent(r, null)).toBe(false);
+  });
+});
+
+describe("phase 3 item 3 — absence + config drift", () => {
+  const surf = (sha256: string, readable = true) => ({ sha256, readable });
+
+  it("drift: the first report becomes the baseline, silently", () => {
+    const cur: DriftMap = { hosts: surf("aa") };
+    const out = judgeDrift(null, {}, cur);
+    expect(out.changes).toEqual([]);
+    expect(out.baseline).toEqual(cur);
+  });
+
+  it("drift: a changed hash fires once; a standing difference does not re-fire", () => {
+    const base: DriftMap = { hosts: surf("aa") };
+    const changed: DriftMap = { hosts: surf("bb") };
+    const first = judgeDrift(base, base, changed);
+    expect(first.changes).toEqual([{ name: "hosts", kind: "changed" }]);
+    const again = judgeDrift(base, changed, changed);
+    expect(again.changes).toEqual([]);
+    const resolved = judgeDrift(base, changed, base);
+    expect(resolved.changes).toEqual([{ name: "hosts", kind: "resolved" }]);
+  });
+
+  it("drift: unreadable and restored are their own kinds", () => {
+    const base: DriftMap = { "firewall-ruleset": surf("aa") };
+    const un: DriftMap = { "firewall-ruleset": surf("", false) };
+    expect(judgeDrift(base, base, un).changes).toEqual([{ name: "firewall-ruleset", kind: "unreadable" }]);
+    // Back to the exact baseline hash after an unreadable excursion: resolved.
+    expect(judgeDrift(base, un, base).changes).toEqual([{ name: "firewall-ruleset", kind: "resolved" }]);
+    // A surface whose BASELINE is unreadable becoming readable: restored.
+    const unBase: DriftMap = { "firewall-ruleset": surf("", false) };
+    expect(judgeDrift(unBase, unBase, base).changes).toEqual([{ name: "firewall-ruleset", kind: "restored" }]);
+  });
+
+  it("drift: the baseline never moves on its own", () => {
+    const base: DriftMap = { hosts: surf("aa") };
+    const changed: DriftMap = { hosts: surf("bb") };
+    const out = judgeDrift(base, base, changed);
+    expect(out.baseline).toEqual(base);
+  });
+
+  it("absence: an established subject silent past the line fires once per episode", () => {
+    const day = 24 * 3600_000;
+    const sub = [{ key: "device:x", label: "cam", lastSeenMs: 0, knownSinceMs: 0 }];
+    const rules = { silentMs: day, establishedMs: day };
+    const first = judgeAbsence(sub, {}, 3 * day, rules);
+    expect(first.absent).toHaveLength(1);
+    const second = judgeAbsence(sub, first.fired, 4 * day, rules);
+    expect(second.absent).toHaveLength(0);
+    // It speaks again, then goes silent again: a new episode fires.
+    const back = [{ key: "device:x", label: "cam", lastSeenMs: 5 * day, knownSinceMs: 0 }];
+    const third = judgeAbsence(back, second.fired, 7 * day, rules);
+    expect(third.absent).toHaveLength(1);
+  });
+
+  it("absence: a new subject's silence is not judged yet", () => {
+    const day = 24 * 3600_000;
+    // Known for half a day only — under the establishment line —
+    // though silent far past the (short) silence rule used here.
+    const sub = [{ key: "device:y", label: "new", lastSeenMs: 2.5 * day, knownSinceMs: 2.5 * day }];
+    expect(
+      judgeAbsence(sub, {}, 3 * day, { silentMs: 3600_000, establishedMs: day }).absent,
+    ).toHaveLength(0);
+  });
+});
+
+describe("phase 3 item 4 — two approvals + signing window", () => {
+  const secret = "gate-secret";
+
+  it("the sensitive set is the named three", () => {
+    expect(isSensitiveAction("block-address")).toBe(true);
+    expect(isSensitiveAction("agent-kill-reset")).toBe(true);
+    expect(isSensitiveAction("accept-config-baseline")).toBe(true);
+    expect(isSensitiveAction("silence-alert")).toBe(false);
+    expect(isSensitiveAction("run-command")).toBe(false);
+  });
+
+  it("two distinct tokens run a sensitive action; one alone does not", () => {
+    const spent = new Set<string>();
+    const t1 = issueApproval(secret, "block-address", 1000, "n1", hmacHex);
+    const single = consumeApproval(secret, t1, "block-address", 1000, new Set(spent), hmacHex);
+    expect(single.ok).toBe(true); // the primitive itself is unchanged…
+    const a = issueApproval(secret, "block-address", 1000, "n2", hmacHex);
+    const b = issueApproval(secret, "block-address", 1000, "n3", hmacHex);
+    expect(consumeTwoApprovals(secret, a, b, "block-address", 1000, spent, hmacHex).ok).toBe(true);
+    // …but the pair is spent now, and the same token twice is a replay.
+    expect(consumeTwoApprovals(secret, a, b, "block-address", 1000, spent, hmacHex).ok).toBe(false);
+    const c = issueApproval(secret, "block-address", 1000, "n4", hmacHex);
+    expect(consumeTwoApprovals(secret, c, c, "block-address", 1000, new Set(), hmacHex)).toEqual({
+      ok: false,
+      reason: "replayed",
+    });
+  });
+
+  it("a failed second token still spends the first — no live token is left behind", () => {
+    const spent = new Set<string>();
+    const a = issueApproval(secret, "block-address", 1000, "m1", hmacHex);
+    const bad = { ...issueApproval(secret, "block-address", 1000, "m2", hmacHex), mac: "0".repeat(64) };
+    expect(consumeTwoApprovals(secret, a, bad, "block-address", 1000, spent, hmacHex).ok).toBe(false);
+    expect(spent.has("m1")).toBe(true);
+  });
+
+  it("the signing window judges house time, including across midnight", () => {
+    // 2026-12-15T14:00:00Z = 08:00 in America/Chicago (CST).
+    const at8 = Date.parse("2026-12-15T14:00:00Z");
+    expect(withinSigningWindow(null, at8)).toBe(true);
+    expect(withinSigningWindow({ startMin: 7 * 60, endMin: 9 * 60 }, at8)).toBe(true);
+    expect(withinSigningWindow({ startMin: 9 * 60, endMin: 17 * 60 }, at8)).toBe(false);
+    // 2026-12-15T05:00:00Z = 23:00 CST the day before.
+    const at23 = Date.parse("2026-12-15T05:00:00Z");
+    expect(withinSigningWindow({ startMin: 22 * 60, endMin: 2 * 60 }, at23)).toBe(true);
+    expect(withinSigningWindow({ startMin: 22 * 60, endMin: 2 * 60 }, at8)).toBe(false);
   });
 });

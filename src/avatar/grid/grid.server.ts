@@ -21,7 +21,16 @@ import { WIFI_HARDWARE_WAIT_WORDS } from "./wifi";
 import { SPACE_WEATHER_WORDS, type NwsAlert, type Quake, type Storm } from "./feeds";
 import { buildBaselines, ewma, falsePositiveRate, judgeCount } from "./stats";
 import { evidenceExport, type Incident } from "./correlate";
-import { consumeApproval, issueApproval, APPROVAL_HONEST_WORDS, type ApprovalToken } from "./approvals";
+import {
+  consumeApproval,
+  consumeTwoApprovals,
+  isSensitiveAction,
+  issueApproval,
+  withinSigningWindow,
+  APPROVAL_HONEST_WORDS,
+  TWO_APPROVAL_WORDS,
+  type ApprovalToken,
+} from "./approvals";
 import { canaryView, type Canary } from "./canary";
 import { severityWords, type AlertRow } from "./alerts";
 import { AUTONOMOUS_AGENTS, agentLiveState, type AgentLiveState } from "./agents";
@@ -75,6 +84,12 @@ export interface GridWallView {
   chain: { count: number; lastVerify: { atMs: number; ok: boolean; breakSeq: number | null } | null };
   chainHead: { date: string; seq: number; hash: string; publishedMs: number } | null;
   chainTag: { ok: boolean; reason: string; tag: string | null; atMs: number } | null;
+  drift: {
+    baselineSet: boolean;
+    surfaces: Array<{ name: string; readable: boolean; state: "matches" | "drifted" | "unreadable" | "no-baseline" }>;
+    absent: Array<{ label: string; lastSeenMs: number }>;
+  };
+  signing: { window: { startMin: number; endMin: number } | null; twoApprovalWords: string };
   killSwitch: { engaged: boolean; atMs: number | null };
   canaries: Array<Omit<Canary, "secret">>;
   agentAudit: Array<{ seq: number; ts: string; type: string; severity: number; payloadText: string }>;
@@ -104,6 +119,8 @@ const UNAVAILABLE: GridWallView = {
   chain: { count: 0, lastVerify: null },
   chainHead: null,
   chainTag: null,
+  drift: { baselineSet: false, surfaces: [], absent: [] },
+  signing: { window: null, twoApprovalWords: TWO_APPROVAL_WORDS },
   killSwitch: { engaged: false, atMs: null },
   canaries: [],
   agentAudit: [],
@@ -271,6 +288,24 @@ async function buildView(store: GridStore): Promise<GridWallView> {
     chainTag: await readProducerFile<{ ok: boolean; reason: string; tag: string | null; atMs: number }>(
       "chain-tag-state.json",
     ).catch(() => null),
+    drift: {
+      baselineSet: s.driftBaseline !== null,
+      surfaces: Object.entries(s.driftLast).map(([name, cur]) => {
+        const base = s.driftBaseline?.[name];
+        const state = !cur.readable
+          ? ("unreadable" as const)
+          : !base
+            ? ("no-baseline" as const)
+            : base.readable && base.sha256 === cur.sha256
+              ? ("matches" as const)
+              : ("drifted" as const);
+        return { name, readable: cur.readable, state };
+      }),
+      absent: s.net.inventory
+        .filter((e) => nowMs - e.lastSeenMs > 24 * 3600_000)
+        .map((e) => ({ label: e.name, lastSeenMs: e.lastSeenMs })),
+    },
+    signing: { window: s.signingWindow, twoApprovalWords: TWO_APPROVAL_WORDS },
     killSwitch: s.killSwitch,
     canaries: s.canaries.map(canaryView),
     agentAudit: events
@@ -407,7 +442,7 @@ export const issueGridApproval = createServerFn({ method: "POST" })
     return { ok: true, token };
   });
 
-type ActionInput = TokenInput & { action: string; target: string; token: ApprovalToken };
+type ActionInput = TokenInput & { action: string; target: string; token: ApprovalToken; token2?: ApprovalToken };
 export const runGridAction = createServerFn({ method: "POST" })
   .validator((input: unknown): ActionInput => {
     const a = input as ActionInput;
@@ -425,17 +460,31 @@ export const runGridAction = createServerFn({ method: "POST" })
           action: data.action,
           target: data.target,
           token: data.token,
+          token2: data.token2,
         })) ?? { ok: false, reason: "grid store unavailable on this surface and the bridge did not answer" }
       );
     }
     const secret = await store.approvalSecret();
+    const sensitive = isSensitiveAction(data.action);
+    if (sensitive) {
+      if (!withinSigningWindow(store.snapshot().signingWindow, Date.now())) {
+        return { ok: false, reason: "outside the owner's signing window — sensitive actions wait for the window" };
+      }
+      if (!data.token2) {
+        return { ok: false, reason: "sensitive action — a second approval (countersign) is required" };
+      }
+    }
     const verdict = await store.mutate((s) =>
-      consumeApproval(secret, data.token, data.action, Date.now(), new Set(s.spentNonces), hmacHex),
+      sensitive
+        ? consumeTwoApprovals(secret, data.token, data.token2!, data.action, Date.now(), new Set(s.spentNonces), hmacHex)
+        : consumeApproval(secret, data.token, data.action, Date.now(), new Set(s.spentNonces), hmacHex),
     );
     if (!verdict.ok) return { ok: false, reason: verdict.reason };
-    // Persist the spent nonce (consumeApproval mutated its working set copy — re-add).
+    // Persist the spent nonces (the consume step mutated its working set copy — re-add).
     await store.mutate((s) => {
-      if (!s.spentNonces.includes(data.token.nonce)) s.spentNonces.push(data.token.nonce);
+      for (const t of [data.token, ...(data.token2 ? [data.token2] : [])]) {
+        if (!s.spentNonces.includes(t.nonce)) s.spentNonces.push(t.nonce);
+      }
       if (s.spentNonces.length > 500) s.spentNonces = s.spentNonces.slice(-500);
     });
     const nowMs = Date.now();
@@ -483,6 +532,31 @@ export const runGridAction = createServerFn({ method: "POST" })
         s.killSwitch = { engaged: false, atMs: nowMs };
       });
       detail = "kill switch reset — external brains restored";
+    } else if (data.action === "accept-config-baseline") {
+      const accepted = await store.mutate((s) => {
+        if (Object.keys(s.driftLast).length === 0) return false;
+        s.driftBaseline = { ...s.driftLast };
+        return true;
+      });
+      if (!accepted) return { ok: false, reason: "no drift report stands on this core to accept" };
+      detail = "config baseline accepted — the current configuration is the new accepted state (Iwu)";
+    } else if (data.action === "set-signing-window") {
+      const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(data.target.trim());
+      if (!m) return { ok: false, reason: "window must be HH:MM-HH:MM (house time)" };
+      const startMin = Number(m[1]) * 60 + Number(m[2]);
+      const endMin = Number(m[3]) * 60 + Number(m[4]);
+      if (startMin > 1439 || endMin > 1439 || startMin === endMin) {
+        return { ok: false, reason: "window hours are out of range" };
+      }
+      await store.mutate((s) => {
+        s.signingWindow = { startMin, endMin };
+      });
+      detail = `signing window set to ${data.target.trim()} (house time) — sensitive actions run only inside it, still with two approvals`;
+    } else if (data.action === "clear-signing-window") {
+      await store.mutate((s) => {
+        s.signingWindow = null;
+      });
+      detail = "signing window cleared — sensitive actions stand on the two approvals alone, at all hours";
     } else {
       return { ok: false, reason: "unknown action" };
     }
