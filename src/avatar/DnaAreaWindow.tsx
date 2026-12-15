@@ -65,6 +65,7 @@ import {
   CHROMOSOME_LENGTHS,
   DNA_AREA_SOURCE,
   DNA_FILE_FACTS,
+  DNA_FOODS_STUDY,
   DNA_GAPS,
   DNA_HYPOTHESIS,
   DNA_MARKERS,
@@ -662,6 +663,19 @@ function HypothesisView() {
           <p className="window-dna__sim-tag">{HYPOTHESIS_LABEL}</p>
         </article>
       ))}
+      {/* FOODS AGAINST THE RECORD (owner order 2026-12-14
+          ~19:29 EST): the foods study's summary block stands
+          on this side, under this side's label — graded
+          study lines worked from his measured markers, no
+          amounts, no prescription. */}
+      <article className="window-dna__marker window-dna__marker--theory">
+        <p className="window-dna__call">{DNA_FOODS_STUDY.heading}</p>
+        {DNA_FOODS_STUDY.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <p className="window-dna__note">{DNA_FOODS_STUDY.closing}</p>
+        <p className="window-dna__sim-tag">{HYPOTHESIS_LABEL}</p>
+      </article>
       <p className="window-dna__line">{DNA_HYPOTHESIS.closing}</p>
     </div>
   );

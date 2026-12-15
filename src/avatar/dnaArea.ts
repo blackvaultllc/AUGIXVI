@@ -534,3 +534,36 @@ export const DNA_HYPOTHESIS: {
   closing:
     "What the hypothesis amounts to, stated plainly: the true record holds one real rarity (a blood that refuses a fever's door), one common carrier state (iron, half-read), a set of honest gaps, and a code fully mapped. The super soldier is what those facts become inside a story — stronger than any of them, proven by none of them. He stands on this side of the wall, labeled, where a thought experiment belongs: THEORY. The man himself stands on the other side, measured. NOT PROVEN — and the wall holds.",
 };
+
+/**
+ * FOODS AGAINST THE RECORD (owner order 2026-12-14
+ * ~19:29 EST — the foods study, research_notes/
+ * dna-foods-study-2026-12-14.md): the study's summary
+ * block, placed on SIDE TWO under the hypothesis's own
+ * label, exactly as the study wrote it — every line
+ * graded, no amounts, no prescription, no pork anywhere
+ * in the lists. Study, not instruction: where the
+ * literature carries no food rule for a marker, the line
+ * says so as a finding.
+ */
+export const DNA_FOODS_STUDY: {
+  heading: string;
+  lines: readonly string[];
+  closing: string;
+} = {
+  heading: "FOODS AGAINST THE RECORD — study lines, graded. Not a prescription.",
+  lines: [
+    "LCT GG (the lactase mark) — yogurt and hard cheeses stand easy; fresh milk is the hard form. PROVEN. (MedlinePlus Genetics; NIDDK)",
+    "MTHFR GG (the folate wheel) — his form is the common form; the wheel turns standard. Leafy greens, lentils, beans, asparagus and eggs are the folate foods of record. PROVEN as food chemistry; no special rule for his form.",
+    "TAS2R38 CG (the bitter tongue) — bitter registers at middle strength; the crucifers (cabbage, Brussels sprouts, broccoli, kale) are the foods this marker speaks in. PROVEN for taste; STUDIED-NOT-SETTLED for intake.",
+    "PPARG CC (the sugar gate) — olive oil, nuts and avocado are the fats the studies circle at this marker; the settled findings belong to the other form. STUDIED-NOT-SETTLED.",
+    "HFE H63D, one copy — no diet attaches to a single copy; the guideline reviews say so. NO ESTABLISHED FOOD RULE.",
+    "ACKR1 CC (Duffy-negative) — the vivax-resisting form. No food works through this marker. NO ESTABLISHED FOOD CONNECTION.",
+    "F5 CC — the Leiden variant is not in his file. NO FOOD CONNECTION, NONE NEEDED.",
+    "BRAIN FOG — a real B12 or folate shortage clouds thinking, and fixing a measured shortage is proven ground. PROVEN (deficiency only).",
+    "BRAIN FOG — the MIND pattern (leafy greens, berries, nuts, fish, olive oil) walks with slower decline in observation; its big trial came back even. STUDIED-NOT-SETTLED.",
+    "BRAIN FOG — fatty fish and omega-3: associated in observation, unproven as a clearer in trials of the well-fed. STUDIED-NOT-SETTLED.",
+  ],
+  closing:
+    "No pork stands anywhere in these lists. No amounts are given, because this side of the area is study, not prescription.",
+};

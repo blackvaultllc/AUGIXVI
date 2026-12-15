@@ -8,7 +8,7 @@ import {
   saveCalibration,
   type CalibrationRecord,
 } from "@/avatar/dnaCalibration";
-import { DNA_HYPOTHESIS, HYPOTHESIS_LABEL } from "@/avatar/dnaArea";
+import { DNA_FOODS_STUDY, DNA_HYPOTHESIS, HYPOTHESIS_LABEL } from "@/avatar/dnaArea";
 
 /**
  * THE DNA AREA IN TWO SIDES (owner refinement 2026-12-14
@@ -90,5 +90,23 @@ describe("side two — the theory always carries its label (owner order 2026-12-
     expect(all).not.toContain("dosage");
     expect(all).not.toContain("inject");
     expect(all).not.toContain("protocol");
+  });
+
+  it("the foods study block stands on side two — graded lines, no amounts, no prescription (owner order 2026-12-14 ~19:29 EST)", () => {
+    expect(DNA_FOODS_STUDY.lines.length).toBe(10);
+    const all = DNA_FOODS_STUDY.lines.join("\n");
+    // The one proven food connection and the honest
+    // no-connection findings both stand, graded.
+    expect(all).toContain("LCT GG (the lactase mark)");
+    expect(all).toContain("PROVEN");
+    expect(all).toContain("NO ESTABLISHED FOOD CONNECTION");
+    expect(all).toContain("STUDIED-NOT-SETTLED");
+    const whole = JSON.stringify(DNA_FOODS_STUDY).toLowerCase();
+    expect(whole).not.toContain("dosage");
+    expect(whole).not.toContain("inject");
+    expect(whole).not.toContain("protocol");
+    // No pork is listed as a food anywhere in the block —
+    // the only mention is its standing exclusion.
+    expect(whole).toContain("no pork stands anywhere in these lists");
   });
 });

@@ -636,6 +636,12 @@ export function OfficeCommandDeck({
   // windows open there) — watched on the frame itself, so
   // the seat's aside answers the real state, not a guess.
   const [stageWindowOpen, setStageWindowOpen] = useState(false);
+  // A stage window standing MAXIMIZED (owner order
+  // 2026-12-14 ~19:30 EST): the seat's clearance answers
+  // this too — maximized, it shrinks to a corner token
+  // clear of the reading area until the window stands
+  // down (the maximized rule, office-command-deck.css).
+  const [stageWindowMaximized, setStageWindowMaximized] = useState(false);
   // A newly opened box always stands open, never folded.
   useEffect(() => setBoxMinimized(false), [openBoxId ]);
   // The defense drill's state stands in DeckDefenseRecord
@@ -675,11 +681,20 @@ export function OfficeCommandDeck({
   useEffect(() => {
     const panel = stagePanelRef.current;
     if (!panel || typeof MutationObserver === "undefined") return;
-    const read = () =>
+    const read = () => {
       setStageWindowOpen(!!panel.querySelector(".floating-window"));
+      setStageWindowMaximized(
+        !!panel.querySelector(".floating-window--maximized"),
+      );
+    };
     read();
     const observer = new MutationObserver(read);
-    observer.observe(panel, { childList: true, subtree: true });
+    observer.observe(panel, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     return () => observer.disconnect();
   }, []);
 
@@ -1666,7 +1681,7 @@ export function OfficeCommandDeck({
     displayOpen || stateOpen || groundOpen || cleanerOpen || openBoxId !== null || stageWindowOpen;
 
   return (
-    <div className={`office-deck-page${seatAside ? " office-deck-page--aside" : ""}${combatMode ? " office-deck-page--combat" : ""}`}>
+    <div className={`office-deck-page${seatAside ? " office-deck-page--aside" : ""}${stageWindowOpen ? " office-deck-page--stage-window" : ""}${stageWindowMaximized ? " office-deck-page--window-max" : ""}${combatMode ? " office-deck-page--combat" : ""}`}>
       <header className="office-deck__topbar">
         {/* THE HAMBURGER (owner's layout law, 2026-12-14
             ~14:56 CST): the window list leaves the standing

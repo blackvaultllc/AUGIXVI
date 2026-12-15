@@ -410,9 +410,12 @@
   color: var(--hatch-widget-muted, #9fb4c0);
   font-size: 0.68rem;
   letter-spacing: 0.06em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* NO CLIPPED WORDS (owner order 2026-12-14 ~19:25 EST):
+     the line wraps whole — an ellipsis ate his words, and
+     no deck box cuts text off now; the strip grows a line
+     taller instead. */
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .office-deck__stage-frame {
   position: relative;
@@ -2329,9 +2332,41 @@ button.office-deck__god--center.office-deck__god--button {
   /* THE LAYOUT LAW on this form: the seat steps further
      aside (the frame is narrow) and the open box takes the
      frame's right portion beside him — never a shrunk
-     desktop grid. */
+     desktop grid. READING CLEARANCE (owner orders
+     2026-12-14 ~19:25 and ~19:30 EST): on this form a
+     standing window is a full sheet — the phone's maximum
+     — so the maximized rule's shape holds here: the seat
+     shrinks to a small token at the frame's bottom-left
+     corner, out of the reading, until the window stands
+     down. The deck's own open box keeps its standing
+     geometry (it stops above the frame's foot, and the
+     token stands clear of its ground at the corner). */
   .office-deck-page.office-deck-page--aside .avatar-stage .stage-osiris-center {
-    left: 20%;
+    left: 8px;
+    top: auto;
+    bottom: 8px;
+    transform: none;
+  }
+  .office-deck-page.office-deck-page--aside
+    .avatar-stage
+    .stage-osiris-center
+    .osiris-medallion
+    .augie-presence {
+    width: 84px;
+    height: 84px;
+  }
+  /* A STAGE WINDOW ON THIS FORM IS A FULL SHEET (reading
+     clearance, the same orders): the seat stands DOWN
+     behind it — the sheet is the reading, whole and
+     uncovered, and his roads back stand as they always do
+     on this form: the talk bar docked in the sheet's own
+     bar and the seat's dock chip at the corner. The corner
+     token above serves the deck's own open box, whose
+     ground never fills the frame. */
+  .office-deck-page.office-deck-page--stage-window
+    .avatar-stage
+    .stage-osiris-center {
+    z-index: 1;
   }
   .office-deck-page .office-deck__stage-window {
     left: 38%;
@@ -2726,9 +2761,10 @@ button.office-deck__bar-row--door.is-picked {
   font-size: 0.64rem;
   letter-spacing: 0.04em;
   color: #d9f6ff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* NO CLIPPED WORDS (owner order 2026-12-14 ~19:25 EST):
+     titles wrap whole rather than ending in an ellipsis. */
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .office-deck__shelf-bar {
   display: flex;
@@ -2985,11 +3021,57 @@ button.office-deck__bar-row--door.is-picked {
    standalone stage keeps its standing still law. The seat
    rides above the stage's own windows while aside (z 90
    over their 80, in the stage's own stacking order) and
-   glides back to center as the last window closes. */
+   glides back to center as the last window closes.
+   READING CLEARANCE (owner orders 2026-12-14 ~19:25 and
+   ~19:30 EST — his screenshot: the seat's circle standing
+   over the DNA Area window's tab row and chromosome
+   lines): aside is no longer a quarter-step — the seat
+   pins to the stage's LEFT EDGE and TURNS SMALLER, its
+   disc shrunk, so the window's reading ground stands
+   clear of it. The bar that hangs under the face docks
+   into the open window's header on the talk-bar road, so
+   the disc is the whole footprint here. */
 .office-deck-page--aside .avatar-stage .stage-osiris-center {
-  left: 26%;
+  left: 10px;
+  transform: translate(0, -50%);
   z-index: 90;
-  transition: left 480ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  transition:
+    left 480ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    transform 480ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.office-deck-page--aside
+  .avatar-stage
+  .stage-osiris-center
+  .osiris-medallion
+  .augie-presence {
+  width: min(168px, 21vh);
+  height: min(168px, 21vh);
+}
+/* THE MAXIMIZED RULE (owner order 2026-12-14 ~19:30 EST,
+   his words: "if I open the screen maximum then make sure
+   my construct turns smaller and moves out the way if I
+   need to read"): while a stage window stands maximized,
+   the seat shrinks to a corner token at the stage's
+   bottom-left — 96px, clear of the reading area — and
+   rides above the window there until the window stands
+   down, when the aside and center laws take it back. */
+.office-deck-page--window-max .avatar-stage .stage-osiris-center {
+  left: 12px;
+  top: auto;
+  bottom: 12px;
+  transform: none;
+  z-index: 95;
+  transition:
+    left 480ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    transform 480ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.office-deck-page--window-max
+  .avatar-stage
+  .stage-osiris-center
+  .osiris-medallion
+  .augie-presence {
+  width: 96px;
+  height: 96px;
 }
 /* THE OPEN BOX, IN THE STAGE: the stage panel's right
    portion — it stands over the frame's right side and the
