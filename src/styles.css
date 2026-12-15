@@ -3486,6 +3486,16 @@
   border: 1px solid var(--avatar-hud-line);
   border-radius: 0.55rem;
   background: oklch(0.1 0.03 255 / 92%);
+  /* THE CARD GROUND (owner defect report 2026-12-15): the
+     card surfaces of this house (deities, analytics,
+     anatomy, test-area) paint var(--panel-2, #f6efdd) —
+     and --panel-2 was defined nowhere, so every card fell
+     back to cream while this window's body text stands
+     pale on dark by design: 1.31:1, unreadable, worse in
+     bifocals. The window now carries the variable itself:
+     a dark panel lifted one step off the window ground,
+     so the pale text reads on it at full contrast. */
+  --panel-2: oklch(0.16 0.03 255 / 88%);
   box-shadow: 0 10px 40px oklch(0 0 0 / 55%);
   backdrop-filter: blur(12px);
   overflow: hidden;
@@ -10529,9 +10539,9 @@
 .window-analytics__dept { border: 1px solid var(--avatar-hud-line, #d8cdb4); border-left: 4px solid var(--avatar-hud-accent, #d4af37); border-radius: 0.6rem; padding: 0.7rem 0.85rem 0.8rem; }
 .window-analytics__category { margin: 0; font-size: 1.08rem; font-weight: 800; letter-spacing: 0.02em; }
 .window-analytics__status { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.12rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; vertical-align: middle; }
-.window-analytics__status.is-working { color: #1c6b3a; }
-.window-analytics__status.is-problem { color: #a33b1f; }
-.window-analytics__status.is-unavailable { color: #6b6252; }
+.window-analytics__status.is-working { color: #7fc48d; }
+.window-analytics__status.is-problem { color: #d98a80; }
+.window-analytics__status.is-unavailable { color: #b8ab90; }
 .window-analytics__when { margin: 0.35rem 0 0; font-size: 0.9rem; font-weight: 700; opacity: 0.85; }
 .window-analytics__blurb { margin: 0.55rem 0 0; font-size: 0.92rem; line-height: 1.5; opacity: 0.85; }
 .window-analytics__detail { margin: 0.45rem 0 0; font-size: 0.98rem; line-height: 1.55; }
@@ -10541,9 +10551,9 @@
 .window-analytics__row p { margin: 0.15rem 0 0; font-size: 0.85rem; line-height: 1.35; }
 .window-analytics__stats { font-size: 0.8rem; opacity: 0.85; }
 .window-analytics__pill { flex: 0 0 auto; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; margin-top: 0.1rem; }
-.window-analytics__pill.is-working { color: #1c6b3a; }
-.window-analytics__pill.is-problem { color: #a33b1f; }
-.window-analytics__pill.is-unavailable { color: #6b6252; }
+.window-analytics__pill.is-working { color: #7fc48d; }
+.window-analytics__pill.is-problem { color: #d98a80; }
+.window-analytics__pill.is-unavailable { color: #b8ab90; }
 /* THE DNA DOSSIER (owner order 2026-12-08): his private office
    study of his own blood + the Egyptian seat + the hieroglyph
    translator. Same dress law as the analytics frame above:
@@ -10795,10 +10805,10 @@
 .window-testarea__what, .window-testarea__reason { font-size: 0.8rem; line-height: 1.4; opacity: 0.9; }
 .window-testarea__side { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end; flex: 0 0 auto; }
 .window-testarea__verdict { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; }
-.window-testarea__verdict.is-works { color: #1c6b3a; }
-.window-testarea__verdict.is-fails { color: #a33b1f; }
-.window-testarea__verdict.is-stale { color: #9a6a00; }
-.window-testarea__verdict.is-never { color: #6b6252; }
+.window-testarea__verdict.is-works { color: #7fc48d; }
+.window-testarea__verdict.is-fails { color: #d98a80; }
+.window-testarea__verdict.is-stale { color: #e0aa4e; }
+.window-testarea__verdict.is-never { color: #b8ab90; }
 /* Part 25's cues line rides INSIDE the picture now (Captain,
    2026-11-24): a dark overlay box at the frame's top-left corner
    (bottom-right on the widest panels — see the container queries
