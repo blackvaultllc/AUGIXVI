@@ -149,12 +149,12 @@ export function publishedHeadViolations(obj: unknown): string[] {
       out.push(`publishedHead.${k}: key not on the published-head allowlist`);
     }
   }
-  const hash = typeof rec.hash === "string" && FINGERPRINT.test(rec.hash) ? rec.hash : null;
-  const prevHash = typeof rec.prevHash === "string" && FINGERPRINT.test(rec.prevHash) ? rec.prevHash : null;
-  if (rec.hash !== undefined && hash === null) {
+  const hash = typeof rec["hash"] === "string" && FINGERPRINT.test(rec["hash"]) ? rec["hash"] : null;
+  const prevHash = typeof rec["prevHash"] === "string" && FINGERPRINT.test(rec["prevHash"]) ? rec["prevHash"] : null;
+  if (rec["hash"] !== undefined && hash === null) {
     out.push("publishedHead.hash: not a chain fingerprint");
   }
-  if (rec.prevHash !== undefined && rec.prevHash !== null && prevHash === null) {
+  if (rec["prevHash"] !== undefined && rec["prevHash"] !== null && prevHash === null) {
     out.push("publishedHead.prevHash: not a chain fingerprint");
   }
   for (const [k, v] of Object.entries(rec)) {
