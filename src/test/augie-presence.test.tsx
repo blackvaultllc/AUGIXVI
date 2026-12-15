@@ -85,13 +85,13 @@ describe("presence state mapping", () => {
     // and shadow sets stand whole on disk, set aside,
     // never deleted (the keeps tests below).
     const RESTORED_IMAGES: Record<keyof typeof PRESENCE_ASSETS, string> = {
-      connecting: "/seat-live/idle.webp",
-      idle: "/seat-live/idle.webp",
-      working: "/seat-live/working.webp",
-      speaking: "/seat-live/speaking.webp",
-      making: "/seat-live/making.webp",
-      waiting: "/seat-live/working.webp",
-      milestone: "/seat-live/milestone.webp",
+      connecting: "/seat-live-v3/idle.webp",
+      idle: "/seat-live-v3/idle.webp",
+      working: "/seat-live-v3/working.webp",
+      speaking: "/seat-live-v3/speaking.webp",
+      making: "/seat-live-v3/making.webp",
+      waiting: "/seat-live-v3/working.webp",
+      milestone: "/seat-live-v3/milestone.webp",
     };
     for (const kind of Object.keys(PRESENCE_ASSETS) as Array<keyof typeof PRESENCE_ASSETS>) {
       expect(PRESENCE_ASSETS[kind].video).toMatch(/^\/augie-presence\/.+\.mp4$/);
@@ -127,7 +127,7 @@ describe("AugiePresence component", () => {
     );
     const { root, img } = face(container);
     expect(root.getAttribute("data-presence")).toBe("connecting");
-    expect(img.getAttribute("src")).toBe("/seat-live/idle.webp");
+    expect(img.getAttribute("src")).toBe("/seat-live-v3/idle.webp");
     // No media element stands in the face at all — the
     // matted image animates by its own nature, so no
     // autoplay road can refuse it (the law the old video
@@ -152,11 +152,11 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="THINKING" voiceListening={false} acting={false} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("working");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/working.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/working.webp");
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/speaking.webp");
 
     // The talking face stands for the whole line — well past
     // the old flash window, no milestone ever stands over it.
@@ -199,7 +199,7 @@ describe("AugiePresence component", () => {
     // lips move again.
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/speaking.webp");
   });
 
   it("a completion with no speech still flashes the milestone — and the flash falls on time", () => {
@@ -213,7 +213,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="LISTENING" voiceListening acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("milestone");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/milestone.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/milestone.webp");
 
     act(() => {
       vi.advanceTimersByTime(MILESTONE_FLASH_MS + 100);
@@ -233,7 +233,7 @@ describe("AugiePresence component", () => {
 
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/speaking.webp");
   });
 
   it("the standing face needs no play road at all — an animated image cannot be refused (the matted medium carries the old autoplay law)", () => {
@@ -247,7 +247,7 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={false} />,
     );
     expect(container.querySelector("video")).toBeNull();
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/idle.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/idle.webp");
   });
 
   it("no milestone flash when speech did not come out of a thinking cycle — straight to the talking face", () => {
@@ -256,7 +256,7 @@ describe("AugiePresence component", () => {
     );
     rerender(<AugiePresence ready avatarState="SPEAKING" voiceListening={false} acting={false} />);
     expect(face(container).root.getAttribute("data-presence")).toBe("speaking");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/speaking.webp");
   });
 
   it("makes while Augie acts without speaking", () => {
@@ -264,7 +264,7 @@ describe("AugiePresence component", () => {
       <AugiePresence ready avatarState="IDLE" voiceListening={false} acting={true} />,
     );
     expect(face(container).root.getAttribute("data-presence")).toBe("making");
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/making.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/making.webp");
   });
 
   it("waits while listening", () => {
@@ -286,7 +286,7 @@ describe("AugiePresence component", () => {
     // form's talking face whose own mouth moves in the
     // sheets — and no DRAWN mouth is laid over it, on any
     // render, with or without the bridge.
-    expect(face(container).img.getAttribute("src")).toBe("/seat-live/speaking.webp");
+    expect(face(container).img.getAttribute("src")).toBe("/seat-live-v3/speaking.webp");
     expect(container.querySelector(".augie-presence__mouth")).toBeNull();
     act(() => {
       vi.advanceTimersByTime(10_000);
@@ -377,7 +377,7 @@ describe("the living layer — K30 RESTORED: the original form stands steady and
     const root = container.querySelector(".augie-presence") as HTMLElement;
     expect(root.getAttribute("data-presence")).toBe("speaking");
     expect(container.querySelector(".augie-presence__image")?.getAttribute("src")).toBe(
-      "/seat-live/speaking.webp",
+      "/seat-live-v3/speaking.webp",
     );
     expect(container.querySelector(".augie-presence__mouth-line")).toBeNull();
     expect(container.querySelector(".augie-presence__face-lights")).toBeNull();
@@ -516,7 +516,7 @@ describe("the speech sync — the matted frames ride the line, not their own loo
     // until the first sheet frame draws (in this headless
     // room the sheets never load, so it stands throughout).
     expect(container.querySelector(".augie-presence__image")?.getAttribute("src")).toBe(
-      "/seat-live/speaking.webp",
+      "/seat-live-v3/speaking.webp",
     );
     expect(container.querySelector("video")).toBeNull();
   });

@@ -37,18 +37,28 @@
  * sync. That clip — and the symbol form's whole set —
  * stands whole in the construct's keeping as record,
  * unrendered from the seat's face.
+ *
+ * THE OWNER'S OWN HEAD (owner order, voice call 2026-12-15):
+ * the sheets now carry the owner-head speaking clip's 250
+ * frames — re-animated from the owner's own head's master
+ * on the same image-to-video road, matted out of their
+ * black ground at the seat's measure below, real frames,
+ * the figure's own pixels, steered by the same sync. They
+ * live in public/seat-live-v3/; the recolored sheets in
+ * public/seat-live/ stand whole on disk as the road back.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  // THE STRIPE RECOLOR (owner order, voice call 2026-12-15):
+  // THE OWNER'S OWN HEAD (owner order, voice call 2026-12-15):
   // the sheets the seat's canvas lays down are the LIVE set
-  // in public/seat-live/ — the matted sheets with the blue
-  // turned to his people's deep red. The preserved sheets
-  // in public/augie-presence/matted/ stand byte-untouched.
-  "/seat-live/speaking-sheet-0.webp",
-  "/seat-live/speaking-sheet-1.webp",
-  "/seat-live/speaking-sheet-2.webp",
-  "/seat-live/speaking-sheet-3.webp",
-  "/seat-live/speaking-sheet-4.webp",
+  // in public/seat-live-v3/ — the owner-head speaking frames.
+  // The recolored sheets in public/seat-live/ stand whole on
+  // disk as the road back, and the preserved sheets in
+  // public/augie-presence/matted/ stand byte-untouched.
+  "/seat-live-v3/speaking-sheet-0.webp",
+  "/seat-live-v3/speaking-sheet-1.webp",
+  "/seat-live-v3/speaking-sheet-2.webp",
+  "/seat-live-v3/speaking-sheet-3.webp",
+  "/seat-live-v3/speaking-sheet-4.webp",
 ];
 
 /** The seat's frame — the restored K30 form's own measure

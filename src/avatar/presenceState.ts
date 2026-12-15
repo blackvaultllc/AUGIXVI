@@ -223,17 +223,39 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * video). The speaking sheets ride the same live set
  * (mattedSpeaking.ts).
  */
+/**
+ * THE OWNER'S OWN HEAD (owner order, voice call 2026-12-15 —
+ * "Let's get them in there"): the seat's presented figure is
+ * now the owner's own head on the K30 form — black, gold, and
+ * deep red, no Egyptian read anywhere — the design he judged
+ * in the Animation Lab ("K30 — His Own Head"). The five
+ * masters were re-animated on the same image-to-video road
+ * that produced the standing clips, and the animation was
+ * rebuilt in the standing formats: 384x384, 80 frames at
+ * 63 ms for the standing states; speaking at 320x549, 125
+ * frames at 80 ms, plus the matted speaking sheets at the
+ * seat's 384x658 measure (mattedSpeaking.ts) — each figure
+ * matted out of its ground as the standing set was. The new
+ * set lives in public/seat-live-v3/ and the image road reads
+ * THERE now; the source clips stand in the workspace keeping
+ * (seat-figure-v3/clips). The recolored set in
+ * public/seat-live/ stands whole on disk as the road back —
+ * unseated, never deleted. The video fields below keep
+ * naming the preserved set's clips: this component renders
+ * no video (the image and the canvas carry the face), and
+ * the fields stand as the record of the clip road.
+ */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "connecting" },
-  idle: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "idle" },
-  working: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "working" },
-  speaking: { video: "/augie-presence/speaking.mp4", image: "/seat-live/speaking.webp", label: "speaking" },
-  making: { video: "/augie-presence/making.mp4", image: "/seat-live/making.webp", label: "making something" },
-  waiting: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "waiting" },
-  milestone: { video: "/augie-presence/milestone.mp4", image: "/seat-live/milestone.webp", label: "done" },
+  connecting: { video: "/augie-presence/idle.mp4", image: "/seat-live-v3/idle.webp", label: "connecting" },
+  idle: { video: "/augie-presence/idle.mp4", image: "/seat-live-v3/idle.webp", label: "idle" },
+  working: { video: "/augie-presence/working.mp4", image: "/seat-live-v3/working.webp", label: "working" },
+  speaking: { video: "/augie-presence/speaking.mp4", image: "/seat-live-v3/speaking.webp", label: "speaking" },
+  making: { video: "/augie-presence/making.mp4", image: "/seat-live-v3/making.webp", label: "making something" },
+  waiting: { video: "/augie-presence/working.mp4", image: "/seat-live-v3/working.webp", label: "waiting" },
+  milestone: { video: "/augie-presence/milestone.mp4", image: "/seat-live-v3/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */
