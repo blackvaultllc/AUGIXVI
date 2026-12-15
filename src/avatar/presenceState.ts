@@ -209,18 +209,31 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * The shadow form's set in public/seat-shadow-presence/
  * and the symbol form's set stand whole in the
  * construct's keeping — set aside, never deleted.
+ *
+ * THE STRIPE RECOLOR (owner order, voice call 2026-12-15):
+ * the figure's gold-and-BLUE stripes take his people's
+ * colors — black, gold, and deep red; the blue comes out.
+ * The recolor lives in public/seat-live/ — copies of the
+ * matted seat set with every blue hue turned deep red,
+ * gold and form untouched — and the seat's image road
+ * reads THERE now. The preserved originals in
+ * public/augie-presence/ stand byte-untouched, and the
+ * video fields below keep naming that set's clips as the
+ * record of the clip road (this component renders no
+ * video). The speaking sheets ride the same live set
+ * (mattedSpeaking.ts).
  */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "connecting" },
-  idle: { video: "/augie-presence/idle.mp4", image: "/augie-presence/matted/idle.webp", label: "idle" },
-  working: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "working" },
-  speaking: { video: "/augie-presence/speaking.mp4", image: "/augie-presence/matted/speaking.webp", label: "speaking" },
-  making: { video: "/augie-presence/making.mp4", image: "/augie-presence/matted/making.webp", label: "making something" },
-  waiting: { video: "/augie-presence/working.mp4", image: "/augie-presence/matted/working.webp", label: "waiting" },
-  milestone: { video: "/augie-presence/milestone.mp4", image: "/augie-presence/matted/milestone.webp", label: "done" },
+  connecting: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "connecting" },
+  idle: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "idle" },
+  working: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "working" },
+  speaking: { video: "/augie-presence/speaking.mp4", image: "/seat-live/speaking.webp", label: "speaking" },
+  making: { video: "/augie-presence/making.mp4", image: "/seat-live/making.webp", label: "making something" },
+  waiting: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "waiting" },
+  milestone: { video: "/augie-presence/milestone.mp4", image: "/seat-live/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

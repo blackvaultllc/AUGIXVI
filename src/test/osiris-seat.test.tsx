@@ -75,7 +75,11 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
     // assets, never Ma'at's) stands unchanged. K30 RESTORED
     // (owner order 2026-12-14 ~19:07 EST): the matted image
     // is the original form's own idle face again.
-    expect(html).toContain("/augie-presence/matted/idle.webp");
+    // THE STRIPE RECOLOR (owner order, voice call
+    // 2026-12-15): the seat's preload names the LIVE set —
+    // the recolored copies under /seat-live/; the preserved
+    // matted originals stand byte-untouched on their paths.
+    expect(html).toContain("/seat-live/idle.webp");
     expect(html).not.toContain("/maat-presence");
     expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("Truth, Balance, Order");

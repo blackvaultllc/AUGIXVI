@@ -55,20 +55,28 @@ function renderDeck(overrides: Partial<DeckProps> = {}) {
 afterEach(() => cleanup());
 
 describe("combat mode swaps the deck's boxes (owner order 2026-12-14 ~16:26 CST)", () => {
-  it("standing ops: the standing panels stand, the combat panels do not", () => {
+  it("standing ops: the HOME set stands — Gate Activity in the rail, the Instruments leading the band, the combat panels do not stand", () => {
     const { container } = renderDeck();
-    expect(screen.getByLabelText("Deck tiles — the standing readouts")).toBeTruthy();
+    // THE LAYOUT PASS (owner orders, voice call 2026-12-15):
+    // the standing readouts no longer stand on the front —
+    // they live in his options — and Gate Activity holds
+    // the rail. The Instruments lead the band.
+    expect(screen.queryByLabelText("Deck tiles — the standing readouts")).toBeNull();
+    expect(screen.getByLabelText("Gate activity — the knocks at the gate")).toBeTruthy();
+    expect(screen.getByLabelText("Instruments — the stage's real values")).toBeTruthy();
     expect(screen.queryByLabelText("Offensive tools — the construct's working doors")).toBeNull();
     expect(screen.queryByLabelText("Update status — the construct's live state")).toBeNull();
     expect(container.querySelector(".office-deck-page--combat")).toBeNull();
   });
 
-  it("combat on: offensive tools and update status swap IN; radar and the defense record STAY; standing readouts swap OUT", () => {
+  it("combat on: offensive tools and update status swap IN; radar and the defense record STAY; standing readouts stay OUT", () => {
     const { container } = renderDeck();
-    fireEvent.click(screen.getByRole("button", { name: /Combat mode — off/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
     expect(container.querySelector(".office-deck-page--combat")).not.toBeNull();
     expect(screen.getByLabelText("Offensive tools — the construct's working doors")).toBeTruthy();
     expect(screen.getByLabelText("Update status — the construct's live state")).toBeTruthy();
+    // Gate Activity holds the rail in combat too.
+    expect(screen.getByLabelText("Gate activity — the knocks at the gate")).toBeTruthy();
     // Named by the owner as staying: the radar and the
     // defense record.
     expect(screen.getByLabelText("Radar — the security sweep picture")).toBeTruthy();
@@ -77,11 +85,12 @@ describe("combat mode swaps the deck's boxes (owner order 2026-12-14 ~16:26 CST)
     expect(screen.queryByLabelText("Deck tiles — the standing readouts")).toBeNull();
   });
 
-  it("standing down restores the standing layout whole", () => {
+  it("standing down restores the HOME layout whole", () => {
     renderDeck();
-    fireEvent.click(screen.getByRole("button", { name: /Combat mode — off/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Combat mode — on/ }));
-    expect(screen.getByLabelText("Deck tiles — the standing readouts")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Panel set HOME/ }));
+    expect(screen.getByLabelText("Instruments — the stage's real values")).toBeTruthy();
+    expect(screen.getByLabelText("Gate activity — the knocks at the gate")).toBeTruthy();
     expect(screen.queryByLabelText("Offensive tools — the construct's working doors")).toBeNull();
     expect(screen.getByLabelText("Radar — the security sweep picture")).toBeTruthy();
   });

@@ -878,22 +878,19 @@ export function AvatarStage({
   // default; he hides or shows it at his word (the cluster's
   // own keys, or the switch in her three-lines menu), and the
   // choice persists on this device, like the teardrop's.
-  const [voiceClusterVisible, setVoiceClusterVisible] = useState<boolean>(() => {
-    try {
-      return globalThis.localStorage?.getItem("augi.voice-cluster.v1") !== "off";
-    } catch {
-      return true;
-    }
-  });
-  const toggleVoiceCluster = useCallback(() => {
-    setVoiceClusterVisible((on) => {
-      try {
-        globalThis.localStorage?.setItem("augi.voice-cluster.v1", on ? "off" : "on");
-      } catch {
-        // best effort only
-      }
-      return !on;
-    });
+  // THE VOICE STATUS WINDOW (owner order, voice call
+  // 2026-12-15): the voice indicators — the ear's mark, the
+  // measured level, the seat holder's voice mark, his heard
+  // words — no longer stand in the seat's container. They
+  // live in their own window, opened from the seat's menu
+  // (the medallion's Voice status item), and the seat
+  // speaks and idles exactly as before with the box gone.
+  // The old persisted standing preference retires with the
+  // standing box: the window is the road now, open when he
+  // opens it, closed when he closes it.
+  const [voiceStatusOpen, setVoiceStatusOpen] = useState(false);
+  const toggleVoiceStatusWindow = useCallback(() => {
+    setVoiceStatusOpen((open) => !open);
   }, []);
   // THE SOUNDSCAPE (owner order 2026-12-09): a synthesized
   // ambient loop for his work sessions — Egyptian hijaz
@@ -7208,18 +7205,16 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
   // THE VOICE CLUSTER ON THE DECK'S PHONE FORM (owner field
   // report 2026-12-11 ~20:34 CST): standing open by default,
   // the cluster covered the deck's top bar and the seat
-  // figure. On this one surface — the stage embedded in the
-  // phone deck — the cluster starts CLOSED (its small ear
-  // key stands in the frame's corner, as on the stage) and
-  // opens at his tap, for the session. His standing stage
-  // preference (voiceClusterVisible, persisted) is untouched
-  // and still rules the standalone stage and the desktop.
-  const [deckClusterOpen, setDeckClusterOpen] = useState(false);
-  const clusterOnDeckPhone = deckLanding && phoneForm;
-  const effectiveClusterVisible = clusterOnDeckPhone ? deckClusterOpen : voiceClusterVisible;
-  const effectiveToggleCluster = clusterOnDeckPhone
-    ? () => setDeckClusterOpen((open) => !open)
-    : toggleVoiceCluster;
+  // figure; the phone form carried a starts-closed standing
+  // state for it from that report until the order below.
+  // The indicators stand in their window in every form
+  // now (owner order, voice call 2026-12-15 — the voice
+  // status box out of the container): the medallion's item
+  // opens and closes the one window, on the deck's phone
+  // form as on the desktop. The phone form's old
+  // starts-closed standing state retires with the box.
+  const effectiveClusterVisible = voiceStatusOpen;
+  const effectiveToggleCluster = toggleVoiceStatusWindow;
   // CLEANER INTELLIGENCE (owner addition 2026-12-11 ~11:43
   // CST): the deck's surface reads the core's consented-
   // findings store once when the deck stands. A failed
@@ -8254,28 +8249,42 @@ ${commandKnowledgeSection}${commandToolsPrompt}${operatorMemory.asPrompt()}`,
           words as they land. It reads the stage's one ear and
           the seat's own speaking state — the same expression
           the medallion's speaking glow reads below. He hides
-          or shows it at his word; the choice persists. */}
-      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && (
-        <VoiceStatusCluster
-          ear={earRef.current}
-          speaking={
-            (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"
-          }
-          // The speaker of record, the stage's standing
-          // derivation (getSpeakerGod's law): the explicitly
-          // addressed god — any standing non-default addressee
-          // is explicit by applyAddressee's own marking — else
-          // the seat's Osiris. The cluster's voice label
-          // follows this holder (owner field report 2026-12-10
-          // ~06:41 CST: "Her voice" stood while Osiris held
-          // the seat).
-          speakerGodId={addressee === DEFAULT_ADDRESSEE ? "osiris" : addressee}
-          heardLive={heardLive}
-          soundWaiting={soundWaiting}
-          conversing={conversationOn}
-          visible={effectiveClusterVisible}
-          onToggleVisible={effectiveToggleCluster}
-        />
+          or shows it at his word; the choice persists.
+          SUPERSEDED IN PLACE (owner order, voice call
+          2026-12-15): the cluster no longer STANDS in the
+          seat's container at all — it renders inside its own
+          window below, opened from the seat's menu. The
+          indicators, their facts, and their law are
+          unchanged; only their standing place moved. */}
+      {!clearScreen && worldScreen === "live" && !captainsOfficeOpen && effectiveClusterVisible && (
+        <FloatingWindow
+          id="augie-voice-status"
+          title="Voice Status — the ear and the voice"
+          onClose={effectiveToggleCluster}
+          initialWidth={360}
+          fitContentHeight
+        >
+          <VoiceStatusCluster
+            ear={earRef.current}
+            speaking={
+              (frontGod === null || frontGod === "anubis") && !helperGod && state === "SPEAKING"
+            }
+            // The speaker of record, the stage's standing
+            // derivation (getSpeakerGod's law): the explicitly
+            // addressed god — any standing non-default addressee
+            // is explicit by applyAddressee's own marking — else
+            // the seat's Osiris. The cluster's voice label
+            // follows this holder (owner field report 2026-12-10
+            // ~06:41 CST: "Her voice" stood while Osiris held
+            // the seat).
+            speakerGodId={addressee === DEFAULT_ADDRESSEE ? "osiris" : addressee}
+            heardLive={heardLive}
+            soundWaiting={soundWaiting}
+            conversing={conversationOn}
+            visible
+            onToggleVisible={effectiveToggleCluster}
+          />
+        </FloatingWindow>
       )}
       {/* NO NAME PLATE STANDS BY HIS BAR (his version's
           treatment, restored 2026-12-09): the stage plate

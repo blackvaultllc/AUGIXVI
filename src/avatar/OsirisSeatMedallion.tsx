@@ -927,12 +927,14 @@ export function OsirisSeatMedallion({
             <span className="osiris-medallion__ability-state">{initiativeMuted ? "Hushed" : "On"}</span>
           </button>
         )}
-        {/* THE VOICE INDICATORS SWITCH (owner order, voice
-            call 2026-12-09): the top-left cluster — the ear's
+        {/* THE VOICE STATUS ITEM (owner order, voice call
+            2026-12-09; moved by his order, voice call
+            2026-12-15): the voice indicators — the ear's
             mark, the measured level, the seat holder's voice
-            mark, his heard words — hides or shows at his word,
-            here as in the corner itself. The stage owns the
-            state. */}
+            mark, his heard words — no longer stand in the
+            seat's container. This item opens their window;
+            the stage owns the state, and the item reads Open
+            while the window stands. */}
         {onToggleVoiceCluster && (
           <button
             type="button"
@@ -941,20 +943,20 @@ export function OsirisSeatMedallion({
             aria-checked={voiceClusterVisible}
             aria-label={
               voiceClusterVisible
-                ? "Voice indicators — top-left: shown. Hide them"
-                : "Voice indicators — top-left: hidden. Show them"
+                ? "Voice status — its window stands open. Close it"
+                : "Voice status — open its window"
             }
             title={
               voiceClusterVisible
-                ? "The voice indicators stand at the top-left — tap to hide them"
-                : "The voice indicators are hidden — tap to show them at the top-left"
+                ? "The voice status window stands open — tap to close it"
+                : "Open the voice status window — the ear, the level, the voice"
             }
             onClick={onToggleVoiceCluster}
           >
             <Ear aria-hidden="true" />
-            <span className="osiris-medallion__ability-label">Voice indicators — top-left</span>
+            <span className="osiris-medallion__ability-label">Voice status — its window</span>
             <span className="osiris-medallion__ability-state">
-              {voiceClusterVisible ? "Shown" : "Hidden"}
+              {voiceClusterVisible ? "Open" : "Closed"}
             </span>
           </button>
         )}

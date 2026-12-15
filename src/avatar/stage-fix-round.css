@@ -4406,6 +4406,17 @@
   border-radius: 9999px;
   background: #4a4232;
 }
+/* THE VOICE STATUS WINDOW (owner order, voice call
+   2026-12-15 — the box out of the seat's container):
+   inside its floating window the cluster stands in the
+   window's own flow — no fixed corner, no stage ground,
+   no deck-frame absolute. Its rows, marks, and meter keep
+   their dress; only the standing place changed. */
+.office-deck-page .avatar-stage .floating-window .voice-cluster,
+.avatar-stage .floating-window .voice-cluster {
+  position: static;
+  max-width: none;
+}
 .avatar-stage .voice-cluster__row.is-live .voice-cluster__dot {
   background: #ffd74d;
   box-shadow: 0 0 8px #ffd74d;

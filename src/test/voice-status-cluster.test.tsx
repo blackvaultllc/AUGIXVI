@@ -238,27 +238,36 @@ describe("hide / show at his word", () => {
     expect(onToggleVisible).toHaveBeenCalledTimes(1);
   });
 
-  it("the stage persists the choice on this device, shown by default", () => {
-    expect(stageSource).toContain('getItem("augi.voice-cluster.v1") !== "off"');
-    expect(stageSource).toContain('setItem("augi.voice-cluster.v1", on ? "off" : "on")');
-    expect(stageSource).toContain("toggleVoiceCluster");
+  it("the stage keeps the voice status in its window — no standing box, no persisted corner (owner order, voice call 2026-12-15)", () => {
+    // The standing cluster and its persisted show/hide
+    // choice are retired: the indicators live in a window
+    // the seat's menu opens, held in plain session state.
+    expect(stageSource).not.toContain("augi.voice-cluster.v1");
+    expect(stageSource).not.toContain("toggleVoiceCluster");
+    expect(stageSource).toContain("voiceStatusOpen");
+    expect(stageSource).toContain("toggleVoiceStatusWindow");
   });
 });
 
-describe("the stage mount — top-left, the real feeds", () => {
+describe("the stage mount — in its window since 2026-12-15, the real feeds", () => {
   it("mounts the cluster with the stage's ear, her speaking state, and his heard words", () => {
     expect(stageSource).toContain("<VoiceStatusCluster");
     expect(stageSource).toContain("ear={earRef.current}");
     expect(stageSource).toContain("heardLive={heardLive}");
-    // The mount reads the EFFECTIVE standing: the persisted
-    // choice everywhere, except on the deck's phone form,
-    // where the cluster starts closed (owner field report
-    // 2026-12-11 ~20:34 CST — standing open it covered the
-    // deck's top bar and the seat figure).
-    expect(stageSource).toContain("visible={effectiveClusterVisible}");
+    // The mount stands inside its own window now (owner
+    // order, voice call 2026-12-15 — the box out of the
+    // seat's container): the window renders only while
+    // open, and inside it the cluster stands visible, its
+    // hide key closing the window through the same toggle
+    // the seat's menu item drives.
+    expect(stageSource).toContain('id="augie-voice-status"');
+    expect(stageSource).toContain("visible");
     expect(stageSource).toContain("onToggleVisible={effectiveToggleCluster}");
     expect(stageSource).toContain(
-      "const effectiveClusterVisible = clusterOnDeckPhone ? deckClusterOpen : voiceClusterVisible",
+      "const effectiveClusterVisible = voiceStatusOpen",
+    );
+    expect(stageSource).toContain(
+      "const effectiveToggleCluster = toggleVoiceStatusWindow",
     );
   });
 

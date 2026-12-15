@@ -39,11 +39,16 @@
  * unrendered from the seat's face.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  "/augie-presence/matted/speaking-sheet-0.webp",
-  "/augie-presence/matted/speaking-sheet-1.webp",
-  "/augie-presence/matted/speaking-sheet-2.webp",
-  "/augie-presence/matted/speaking-sheet-3.webp",
-  "/augie-presence/matted/speaking-sheet-4.webp",
+  // THE STRIPE RECOLOR (owner order, voice call 2026-12-15):
+  // the sheets the seat's canvas lays down are the LIVE set
+  // in public/seat-live/ — the matted sheets with the blue
+  // turned to his people's deep red. The preserved sheets
+  // in public/augie-presence/matted/ stand byte-untouched.
+  "/seat-live/speaking-sheet-0.webp",
+  "/seat-live/speaking-sheet-1.webp",
+  "/seat-live/speaking-sheet-2.webp",
+  "/seat-live/speaking-sheet-3.webp",
+  "/seat-live/speaking-sheet-4.webp",
 ];
 
 /** The seat's frame — the restored K30 form's own measure

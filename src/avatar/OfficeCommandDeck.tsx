@@ -40,8 +40,11 @@ import {
   HackReportsBody,
   LocalCheckBody,
   SystemsBoardBody,
+  boardViewOf,
   useMorningView,
 } from "./DeckMorningBoards";
+import { DefenseMasterPanel } from "./grid/GridDefenseMaster";
+import "./grid/grid-wall.css";
 import type { SystemsBoardExtras } from "./morningBoards";
 import { DeckStudyShelf } from "./DeckStudyShelf";
 import { defenseDrill } from "./deckVisuals";
@@ -602,15 +605,29 @@ export function OfficeCommandDeck({
   // the Local Hacking Check, and Systems All Running. It
   // reads only while the deck stands unlocked.
   const morningState = useMorningView(!locked);
-  // COMBAT MODE (owner order 2026-12-14 ~16:26 CST — the
-  // bodies and the swap stand below): the deck's stance for
-  // this session. The voice path reaches it through the
-  // augi:combat-mode event; the switch itself stands in
-  // the topbar and the seat's box. Swapping closes any open
-  // stage box — its body belongs to the other layout.
-  const [combatMode, setCombatMode] = useState(false);
+  // THE PANEL SETS (owner order, voice call 2026-12-15 —
+  // the switcher): the deck stands in one of three named
+  // sets — HOME (his morning order), COMBAT (the defense
+  // and offense mechanisms and charts lead; the stance
+  // first ordered 2026-12-14 ~16:26 CST), EDUCATIONAL (the
+  // Study Shelf and the learning panels lead). One switcher
+  // in the topbar swaps the whole panel set around the
+  // seat; the seat and the talk bar never move. The voice
+  // path reaches combat through the augi:combat-mode
+  // event, as it always has. Swapping closes any open
+  // stage box — its body belongs to the set left behind.
+  const [deckSet, setDeckSet] = useState<"home" | "combat" | "educational">("home");
+  const combatMode = deckSet === "combat";
+  const chooseDeckSet = useCallback((next: "home" | "combat" | "educational") => {
+    setDeckSet(next);
+    setOpenBoxId(null);
+    setBoxMinimized(false);
+  }, []);
   const toggleCombatMode = useCallback((next?: boolean) => {
-    setCombatMode((current) => (typeof next === "boolean" ? next : !current));
+    setDeckSet((current) => {
+      const on = typeof next === "boolean" ? next : current !== "combat";
+      return on ? "combat" : "home";
+    });
     setOpenBoxId(null);
     setBoxMinimized(false);
   }, []);
@@ -636,7 +653,7 @@ export function OfficeCommandDeck({
       const id = (event as CustomEvent<{ id?: string }>).detail?.id;
       if (!id) return;
       if (COMBAT_ONLY.has(id)) {
-        setCombatMode(true);
+        setDeckSet("combat");
       }
       setBoxMinimized(false);
       setOpenBoxId(id);
@@ -1671,6 +1688,90 @@ export function OfficeCommandDeck({
   const hackReportsBody = <HackReportsBody state={morningState} />;
   const localCheckBody = <LocalCheckBody state={morningState} />;
   const systemsBoardBody = <SystemsBoardBody state={morningState} extras={morningExtras} />;
+  // THE COMBAT SET'S WALL MATERIAL (owner order, voice
+  // call 2026-12-15): in the COMBAT set the band carries
+  // the Defense Master — Algorithms by Hack Class, the
+  // wall's own surface (GridDefenseMaster) riding the same
+  // getGridWall read the morning boards ride — and a Grid
+  // Command Wall panel carrying the wall's live sections
+  // from that same read: its sources and their states, the
+  // record chain, Ogugu's numbers, the canaries and the
+  // standing alerts. When the read does not stand, both
+  // bodies say UNAVAILABLE in plain words — never a guessed
+  // green. The wall's working controls (the signings, the
+  // vault, the blocks) stand in the wall's own window on
+  // its standing road — the stage's cog, Records & safety,
+  // Grid Command Wall — and this panel says so.
+  const wallView = boardViewOf(morningState);
+  const defenseMasterBody = wallView ? (
+    <DefenseMasterPanel view={wallView} />
+  ) : (
+    <p className="office-deck__empty">
+      UNAVAILABLE — THE WALL&rsquo;S READ DOES NOT STAND ON THIS COPY, SO THE ALGORITHMS DO NOT STAND EITHER.
+    </p>
+  );
+  const gridWallBody = wallView ? (
+    <>
+      <div className="office-deck__rows">
+        {wallView.sources.map((source) => (
+          <div className="office-deck__row" key={source.id}>
+            <span className="office-deck__row-label">{source.label}</span>
+            <span className="office-deck__row-value">{String(source.state).toUpperCase()}</span>
+            <span className="office-deck__row-note">{source.words}</span>
+          </div>
+        ))}
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">RECORD CHAIN</span>
+          <span className="office-deck__row-value">
+            {wallView.chain.count} ENTRIES · {wallView.chain.lastVerify ? (wallView.chain.lastVerify.ok ? "VERIFIED" : "BREAK STANDS") : "NOT VERIFIED"}
+          </span>
+          <span className="office-deck__row-note">The hash-chained log, Ofo&rsquo;s keeping.</span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">CANARIES</span>
+          <span className="office-deck__row-value">{wallView.canaries.length} PLANTED</span>
+          <span className="office-deck__row-note">Ọnyà watches them; a touched canary names itself in the alerts.</span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">ALERTS</span>
+          <span className="office-deck__row-value">{wallView.alerts.length} STANDING</span>
+          <span className="office-deck__row-note">
+            The alert road reads {wallView.alertChannel.configured ? "CONFIGURED" : "NOT CONFIGURED"} — {wallView.alertChannel.words}
+          </span>
+        </div>
+        <div className="office-deck__row">
+          <span className="office-deck__row-label">INCIDENTS</span>
+          <span className="office-deck__row-value">{wallView.incidents.length} ON THE RECORD</span>
+          <span className="office-deck__row-note">Correlated by Njikọ from the wall&rsquo;s own legs.</span>
+        </div>
+      </div>
+      {wallView.stats.length > 0 && (
+        <>
+          <h3 className="office-deck__subheading">Ogugu — the numbers, from the core&rsquo;s samples</h3>
+          <div className="office-deck__rows">
+            {wallView.stats.map((stat) => (
+              <div className="office-deck__row" key={stat.metric}>
+                <span className="office-deck__row-label">{stat.metric}</span>
+                <span className="office-deck__row-value">
+                  LATEST {stat.latest ?? "—"}/HR · MEDIAN {stat.median ?? "—"} · EWMA {stat.ewma === null ? "—" : stat.ewma.toFixed(2)}
+                </span>
+                <span className="office-deck__row-note">{stat.verdict}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="office-deck__morning-note">
+        The full wall — with its working controls — stands on its standing road: the stage&rsquo;s
+        cog, Records &amp; safety, Grid Command Wall. This panel is its live material, read from
+        the same read the wall itself makes.
+      </p>
+    </>
+  ) : (
+    <p className="office-deck__empty">
+      UNAVAILABLE — THE WALL&rsquo;S READ DOES NOT STAND ON THIS COPY.
+    </p>
+  );
   // AGAMOSS'S STANDING STRIP, in its window form: the same
   // living python and the same real-record line that stand
   // under the seat's frame on the desktop — the body his
@@ -1697,6 +1798,8 @@ export function OfficeCommandDeck({
     "local-check": { title: "Local Hacking Check", body: localCheckBody },
     "systems-board": { title: "Systems All Running", body: systemsBoardBody },
     agamoss: { title: "Agamoss — On Watch", body: agamossBody },
+    "defense-master": { title: "Algorithms by Hack Class", body: defenseMasterBody },
+    "grid-wall": { title: "Grid Command Wall", body: gridWallBody },
     tiles: { title: "Standing Readouts", body: tilesBlock },
     cleaner: { title: "Cleaner Intelligence", body: cleanerBody },
     "link-monitor": { title: "Cleaner Link Monitor", body: linkMonitorBody },
@@ -1714,12 +1817,10 @@ export function OfficeCommandDeck({
     analytics: { title: "Analytics", body: analyticsBody },
     youtube: { title: "YouTube Player", body: youtubeBody },
   };
-  // THE COMBAT BOXES (the same order): in combat the open
-  // boxes are the combat panels' own, plus the panels that
-  // stay (the Defense Record, the Radar, the roster, his
-  // box, the readiness) and the Cleaner desk the offensive
-  // panel doors to. A standing box from the other layout
-  // does not exist here — swapping modes closed it.
+  // THE COMBAT BOXES (the same order): the combat panels'
+  // own boxes, plus the panels that stay (the Defense
+  // Record, the Radar, the roster, his box, the readiness)
+  // and the Cleaner desk the offensive panel doors to.
   const COMBAT_BOXES: Record<string, { title: string; body: ReactNode }> = {
     "hack-reports": { title: "The Hack Reports", body: hackReportsBody },
     "local-check": { title: "Local Hacking Check", body: localCheckBody },
@@ -1738,7 +1839,17 @@ export function OfficeCommandDeck({
     analytics: { title: "Analytics", body: analyticsBody },
     youtube: { title: "YouTube Player", body: youtubeBody },
   };
-  const BOXES = combatMode ? COMBAT_BOXES : STANDING_BOXES;
+  // ONE BOX MAP FOR EVERY SET (owner order, voice call
+  // 2026-12-15 — the panel sets): the menu doors must open
+  // their boxes in whichever set stands, so the standing
+  // and combat maps stand merged — a door never opens
+  // nothing because the set changed. Shared keys carry the
+  // same bodies in both maps, so nothing changes hands.
+  // Swapping sets still closes the open box (chooseDeckSet).
+  const BOXES: Record<string, { title: string; body: ReactNode }> = {
+    ...STANDING_BOXES,
+    ...COMBAT_BOXES,
+  };
   const openBox = openBoxId ? (BOXES[openBoxId] ?? null) : null;
 
   const seatAside =
@@ -1808,24 +1919,39 @@ export function OfficeCommandDeck({
           </div>
         </div>
         <div className="office-deck__mode" role="status">
-          MODE · {combatMode ? "COMBAT" : MODE_NAMES[stance]}
+          MODE · {deckSet === "combat" ? "COMBAT" : deckSet === "educational" ? "EDUCATIONAL" : MODE_NAMES[stance]}
         </div>
-        {/* THE COMBAT SWITCH (owner order 2026-12-14
-            ~16:26 CST): one tap reconfigures the deck —
-            the non-combat boxes swap out, the combat
-            panels swap in, the radar and the defense
-            record stay. One more tap stands it down and
-            the standing layout returns whole. */}
+        {/* THE PANEL SET SWITCHER (owner order, voice call
+            2026-12-15): one control, three named sets —
+            HOME (his morning order), COMBAT (the defense
+            and offense mechanisms lead; the combat switch
+            of 2026-12-14 grown into the switcher), and
+            EDUCATIONAL (the Study Shelf and the learning
+            panels lead). One tap swaps the whole panel set
+            around the seat; the seat and the talk bar never
+            move, and Gate Activity holds the readout rail
+            in every set. */}
         {!locked && (
-          <button
-            type="button"
-            className={`office-deck__combat-switch${combatMode ? " is-on" : ""}`}
-            aria-pressed={combatMode}
-            aria-label={combatMode ? "Combat mode — on. Tap to stand down to normal ops" : "Combat mode — off. Tap to enter combat mode"}
-            onClick={() => toggleCombatMode()}
-          >
-            {combatMode ? "STAND DOWN" : "COMBAT MODE"}
-          </button>
+          <div className="office-deck__set-switcher" role="group" aria-label="Panel set — home, combat, or educational">
+            {(
+              [
+                ["home", "HOME"],
+                ["combat", "COMBAT"],
+                ["educational", "EDUCATIONAL"],
+              ] as const
+            ).map(([set, label]) => (
+              <button
+                key={set}
+                type="button"
+                className={`office-deck__set-button${deckSet === set ? " is-on" : ""}`}
+                aria-pressed={deckSet === set}
+                aria-label={`Panel set ${label}${deckSet === set ? " — standing" : ""}`}
+                onClick={() => chooseDeckSet(set)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
         <div className="office-deck__clockbox">
           <div className="office-deck__clock">{clock}</div>
@@ -1914,7 +2040,11 @@ export function OfficeCommandDeck({
                 { sigil: "SR", name: "Systems All Running", sub: "Every standing system, in its window", fn: () => setOpenBoxId("systems-board"), door: true },
                 { sigil: "AW", name: "Agamoss — On Watch", sub: "His standing line and the defense record", fn: () => setOpenBoxId("agamoss"), door: true },
                 { sigil: "DR", name: "Defense Record", sub: "The hack attempts, in numbers, in its window", fn: () => setOpenBoxId("defense"), door: true },
+                { sigil: "DM", name: "Algorithms by Hack Class", sub: "The Defense Master — the Hexo boxes and Ogugu's numbers, in its window", fn: () => setOpenBoxId("defense-master"), door: true },
+                { sigil: "GW", name: "Grid Command Wall", sub: "The wall's live material, in its window", fn: () => setOpenBoxId("grid-wall"), door: true },
                 { sigil: "RD", name: "Radar", sub: "The security sweep picture, in its window", fn: () => setOpenBoxId("radar"), door: true },
+                { sigil: "DT", name: "Standing Readouts", sub: "The standing readouts, in their window", fn: () => setOpenBoxId("tiles"), door: true },
+                { sigil: "BP", name: "Brain Path", sub: "The brain's road and its legs, in its window", fn: () => setOpenBoxId("brain-path"), door: true },
                 { sigil: "GA", name: "Gate Activity", sub: "The knocks and the grades, in its window", fn: () => setOpenBoxId("gate"), door: true },
                 { sigil: "GD", name: "Grid-Down Readiness", sub: "What stands when the grid falls, in its window", fn: () => setOpenBoxId("grid-down"), door: true },
                 { sigil: "FR", name: "The Full Roster", sub: "The system, name by name, in its window", fn: () => setOpenBoxId("roster"), door: true },
@@ -2020,12 +2150,39 @@ export function OfficeCommandDeck({
       <div className={`office-deck__grid${locked ? " office-deck__grid--locked" : ""}`}>
         {!locked && (
         <div className="office-deck__col office-deck__col--left">
-          {combatMode ? (
+          {/* GATE ACTIVITY HOLDS THE RAIL (owner order,
+              voice call 2026-12-15): "Gate Activity — I like
+              to see that one; that one can be on the standard
+              readout side." The gate's panel stands at the
+              head of the left rail — the standard readout
+              side — in every panel set, visible without a
+              tap. The standing readouts that held this rail
+              stand in his options now (the menu's Standing
+              Readouts door, and the Deck State window as
+              before); the Cleaner Intelligence desk stands
+              behind its own doors. Nothing is deleted — the
+              rail's ground goes to the gate, as he ordered. */}
+          <section className="office-deck__panel" aria-label="Gate activity — the knocks at the gate">
+            <h2 className="office-deck__heading">
+              Gate Activity{" "}
+              <span className="office-deck__heading-right">WHO KNOCKED</span>
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Gate Activity big"
+                onClick={() => setOpenBoxId("gate")}
+              >
+                OPEN
+              </button>
+            </h2>
+            {gateBody}
+          </section>
+          {combatMode && (
           <>
           {/* THE COMBAT LEFT RAIL (owner order 2026-12-14
-              ~16:26 CST): the standing desks swap out; the
-              offensive tools and the update status stand in
-              their place. */}
+              ~16:26 CST, the rail re-founded 2026-12-15):
+              under the gate's panel, the offensive tools
+              and the update status stand in combat. */}
           <section className="office-deck__panel office-deck__panel--combat" aria-label="Offensive tools — the construct's working doors">
             <h2 className="office-deck__heading">
               Offensive Tools{" "}
@@ -2057,67 +2214,19 @@ export function OfficeCommandDeck({
             {updateStatusBody}
           </section>
           </>
-          ) : (
-          <>
-
-          {/* THE DESKS STAND IN THE LEFT RAIL (console law,
-              2026-12-14): the tiles, the cleaner desk, and
-              the library panel stood under the seat in the
-              center column — the weight that made the center
-              scroll and squeeze. They stand in the left rail
-              now, under the options, each scrolling inside
-              itself when its content exceeds it; the center
-              column carries the seat alone. On the phone
-              form they stand down in the column as they
-              always did (their bodies stand in the menu's
-              windows there), so this move is seen on the
-              desktop console only. */}
-          <section className="office-deck__panel" aria-label="Deck tiles — the standing readouts">
-            <h2 className="office-deck__heading">
-              Standing Readouts{" "}
-              <span className="office-deck__heading-right">AT A GLANCE</span>
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Standing Readouts big"
-                onClick={() => setOpenBoxId("tiles")}
-              >
-                OPEN
-              </button>
-            </h2>
-            {tilesBlock}
-          </section>
-          {!locked && (
-          <section className="office-deck__panel office-deck__panel--cleaner" aria-label="Cleaner intelligence — the findings the cleaner feeds to his desk">
-            <h2 className="office-deck__heading">
-              Cleaner Intelligence{" "}
-              <span className="office-deck__heading-right">HIS CLEANER DESK · CONSENTED FINDINGS ONLY</span>
-            
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Cleaner Intelligence big"
-                onClick={() => setOpenBoxId("cleaner")}
-              >
-                OPEN
-              </button>
-            </h2>
-            {cleanerBody}
-          </section>
           )}
-          {/* THE LIBRARY PANELS AND THE LINK MONITOR STAND
-              DOWN FROM THE FRONT (owner order, voice call
-              2026-12-15): the Study Shelf, the Body Repair
-              Library, and the Cleaner Link Monitor no longer
-              occupy the opening view. Their bodies stand
-              whole in their boxes — the Study Shelf and the
-              Link Monitor behind the deck menu's doors, the
-              Body Repair Library behind its standing window
-              road — and the Link Monitor keeps its honest
-              UNAVAILABLE face there: its link does not stand
-              and nothing fakes it. */}
-          </>
-          )}
+          {/* THE RAIL'S OLD TENANTS STAND IN HIS OPTIONS
+              (owner orders, voice call 2026-12-15): the
+              Standing Readouts and the Cleaner Intelligence
+              desk no longer occupy the rail — the readouts
+              open from the menu's Standing Readouts door
+              (and stand in the Deck State window as they
+              always have); the Cleaner desk opens from its
+              CI menu door and its own window. The library
+              panels and the Link Monitor stand behind their
+              doors as the morning order placed them. Their
+              bodies stand whole in their boxes; nothing is
+              deleted — the rail belongs to Gate Activity. */}
         </div>
         )}
 
@@ -2292,27 +2401,52 @@ export function OfficeCommandDeck({
             {notificationsBody}
           </section>
 
-          <section className="office-deck__panel office-deck__panel--readiness" aria-label="Grid-down readiness">
-            <h2 className="office-deck__heading">
-              Grid-Down <span className="office-deck__heading-right">WHAT STANDS WITHOUT THE GRID</span>
-            
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Grid-Down Readiness big"
-                onClick={() => setOpenBoxId("grid-down")}
-              >
-                OPEN
-              </button>
-            </h2>
-            {readinessBlock}
-          </section>
+          {/* GRID-DOWN STANDS IN HIS OPTIONS (owner order,
+              voice call 2026-12-15 — informational out): the
+              readiness rows are standing description, not a
+              live instrument, so the panel leaves the rail.
+              The rows stand whole behind the menu's GD door
+              and in the Deck State window; the rail keeps
+              his Notifications alone. */}
         </div>
         )}
       </div>
 
       {!locked && (
       <div className="office-deck__instruments">
+        {/* THE BAND'S ORDER BY SET (owner orders, voice call
+            2026-12-15 — the moves and the panel sets): HOME
+            leads with the Instruments — "move it up
+            somewhere I can see it better" — then the Defense
+            Record and the Radar. COMBAT leads with the
+            Defense Record, the Defensive Tools and the
+            Current News, then Algorithms by Hack Class and
+            the Grid Command Wall material, then the Radar.
+            EDUCATIONAL leads with the Study Shelf and the
+            Body Repair Library. Gate Activity stands in the
+            left rail in every set; the Brain Path and His
+            Ground stand in his options — informational
+            panels behind their doors, whole and reachable. */}
+        {deckSet === "home" && (
+        <section className="office-deck__panel" aria-label="Instruments — the stage's real values">
+          <h2 className="office-deck__heading">
+            Instruments <span className="office-deck__heading-right">MEASURED ON THIS STAGE</span>
+
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Instruments big"
+                onClick={() => setOpenBoxId("instruments")}
+              >
+                OPEN
+              </button>
+            </h2>
+          {instrumentsBody}
+        </section>
+        )}
+
+        {deckSet !== "educational" && (
+        <>
         {/* THE DEFENSE RECORD, FIRST (owner order 2026-12-14
             ~12:03 CST: "statistics and charts, hack events
             first"). The numbers are the tree's own standing
@@ -2378,14 +2512,49 @@ export function OfficeCommandDeck({
         </section>
         )}
 
-        {/* THE BAND'S ORDER (owner order, voice call
-            2026-12-15): the Defense Record leads, the Radar
-            and the Gate Activity stand next — the defense
-            picture first in the band as in the morning
-            view — and the Instruments, the Brain Path, and
-            His Ground follow. In combat the Defensive
-            Tools and the Current News stand between the
-            Record and the Radar, as they stood. */}
+        {/* THE DEFENSE MASTER AND THE WALL, IN THE BAND
+            (owner order, voice call 2026-12-15 — the COMBAT
+            set): Algorithms by Hack Class — the Defense
+            Master surface, the 23 Hexo boxes with their
+            cure layers and Ogugu's live numbers — and the
+            Grid Command Wall's live material stand in the
+            band after the news, ahead of the Radar. Live
+            boxes from real data; when the wall's read does
+            not stand, the bodies say UNAVAILABLE. */}
+        {combatMode && (
+        <section className="office-deck__panel office-deck__panel--combat" aria-label="Algorithms by hack class — the defense master">
+          <h2 className="office-deck__heading">
+            Algorithms by Hack Class <span className="office-deck__heading-right">THE DEFENSE MASTER · HEXO BOXES</span>
+
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Algorithms by Hack Class big"
+                onClick={() => setOpenBoxId("defense-master")}
+              >
+                OPEN
+              </button>
+            </h2>
+          {defenseMasterBody}
+        </section>
+        )}
+        {combatMode && (
+        <section className="office-deck__panel office-deck__panel--combat" aria-label="Grid Command Wall — the wall's live material">
+          <h2 className="office-deck__heading">
+            Grid Command Wall <span className="office-deck__heading-right">THE WALL, LIVE</span>
+
+              <button
+                type="button"
+                className="office-deck__open-door"
+                aria-label="Open Grid Command Wall big"
+                onClick={() => setOpenBoxId("grid-wall")}
+              >
+                OPEN
+              </button>
+            </h2>
+          {gridWallBody}
+        </section>
+        )}
 
         <section className="office-deck__panel" aria-label="Radar — the security sweep picture">
           <h2 className="office-deck__heading">
@@ -2422,94 +2591,57 @@ export function OfficeCommandDeck({
           </div>
         </section>
 
-        {/* THE GATE STRIP (owner order 2026-12-14 14:36
-            CST): the gate's own activity as a strip — the
-            knocks in time order and the snapshot grades —
-            under the Radar that points at the same door. It
-            reads through the Gate Log's own verified road
-            and states its standing plainly where the record
-            does not answer on this copy. In combat mode the
-            strip swaps out with the band's other non-combat
-            panels (its read stands inside the Defense
-            Record's gate section, which stays). */}
-        {!combatMode && (
-        <section className="office-deck__panel" aria-label="Gate activity — the knocks and the grades">
+        </>
+        )}
+
+        {/* THE EDUCATIONAL SET'S BAND (owner order, voice
+            call 2026-12-15): the Study Shelf leads, wide,
+            and the Body Repair Library stands beside it —
+            the learning panels at the front, as he ordered.
+            Both stand whole in their boxes in every set. */}
+        {deckSet === "educational" && (
+        <section className="office-deck__panel office-deck__panel--span2" aria-label="The Study Shelf — the record, by standing">
           <h2 className="office-deck__heading">
-            Gate Activity <span className="office-deck__heading-right">KNOCKS &amp; GRADES</span>
-          
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Gate Activity big"
-                onClick={() => setOpenBoxId("gate")}
-              >
-                OPEN
-              </button>
-            </h2>
-          {gateBody}
+            The Study Shelf <span className="office-deck__heading-right">THE RECORD, BY STANDING</span>
+            <button
+              type="button"
+              className="office-deck__open-door"
+              aria-label="Open The Study Shelf big"
+              onClick={() => setOpenBoxId("shelf")}
+            >
+              OPEN
+            </button>
+          </h2>
+          {shelfBody}
+        </section>
+        )}
+        {deckSet === "educational" && (
+        <section className="office-deck__panel" aria-label="Body Repair Library">
+          <h2 className="office-deck__heading">
+            Body Repair Library <span className="office-deck__heading-right">THE STUDY LIBRARY</span>
+            <button
+              type="button"
+              className="office-deck__open-door"
+              aria-label="Open Body Repair Library big"
+              onClick={() => setOpenBoxId("body-repair")}
+            >
+              OPEN
+            </button>
+          </h2>
+          {bodyRepairBody}
         </section>
         )}
 
-        {!combatMode && (
-        <section className="office-deck__panel" aria-label="Instruments — the stage's real values">
-          <h2 className="office-deck__heading">
-            Instruments <span className="office-deck__heading-right">MEASURED ON THIS STAGE</span>
-          
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Instruments big"
-                onClick={() => setOpenBoxId("instruments")}
-              >
-                OPEN
-              </button>
-            </h2>
-          {instrumentsBody}
-        </section>
-        )}
-
-        {/* THE BRAIN PATH (owner order 2026-12-14 14:36
-            CST): the order of answer drawn as a path — the
-            standing order from brainOrder.ts, its states the
-            deck's own readings. It stands under the
-            Instruments, whose timeline already samples the
-            same legs' states over the last minute. */}
-        {!combatMode && (
-        <section className="office-deck__panel" aria-label="Brain path — the order the brain answers in">
-          <h2 className="office-deck__heading">
-            Brain Path <span className="office-deck__heading-right">THE ORDER OF ANSWER</span>
-          
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open Brain Path big"
-                onClick={() => setOpenBoxId("brain-path")}
-              >
-                OPEN
-              </button>
-            </h2>
-          {brainPathBody}
-        </section>
-        )}
-
-        {!combatMode && (
-        <section className="office-deck__panel" aria-label="Map — his ground">
-          <h2 className="office-deck__heading">
-            His Ground <span className="office-deck__heading-right">NODES &amp; LINKS</span>
-          
-              <button
-                type="button"
-                className="office-deck__open-door"
-                aria-label="Open His Ground big"
-                onClick={() => setOpenBoxId("ground")}
-              >
-                OPEN
-              </button>
-            </h2>
-          {mapBody}
-        </section>
-        )}
-
+        {/* WHAT LEFT THE BAND (owner orders, voice call
+            2026-12-15): Gate Activity stands in the left
+            rail now, in every set. The Brain Path and His
+            Ground — his informational panels — stand in his
+            options behind the menu's Brain Path and His
+            Ground doors, whole and reachable; in a moment
+            of defense or offense they do not carry the
+            screen, as he said. The Instruments lead the
+            HOME band above. Nothing is deleted; the band
+            carries the live boxes. */}
 
       </div>
       )}

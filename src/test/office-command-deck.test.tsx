@@ -197,6 +197,10 @@ describe("the deck — his landing", () => {
 
   it("carries the handed values in its tiles — and NO filler tiles", () => {
     renderDeck();
+    // The readouts stand in his options now (owner order,
+    // voice call 2026-12-15): open them from the menu.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Standing Readouts/ }));
     expect(screen.getAllByText("AT HIS SEAT").length).toBeGreaterThan(0);
     expect(screen.getAllByText("CONNECTED").length).toBeGreaterThan(0);
     expect(screen.getByText("EYES")).toBeTruthy();
@@ -217,6 +221,10 @@ describe("the deck — his landing", () => {
 
   it("names the Home Link NOT CONNECTED on the map — no feed is faked", () => {
     renderDeck();
+    // His Ground stands in his options now (owner order,
+    // voice call 2026-12-15): open it from the menu.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /His Ground/ }));
     expect(screen.getByText("HOME LINK")).toBeTruthy();
     expect(screen.getByText("NOT CONNECTED")).toBeTruthy();
     expect(screen.getByText(/no live reading of the Link reaches this surface/i)).toBeTruthy();
@@ -224,7 +232,11 @@ describe("the deck — his landing", () => {
 
   it("stands the grid-down readiness from the handed legs", () => {
     renderDeck();
-    expect(screen.getByText(/WHAT STANDS WITHOUT THE GRID/)).toBeTruthy();
+    // The readiness stands in his options now (owner
+    // order, voice call 2026-12-15 — informational out):
+    // open it from the menu; the rows stand whole there.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Grid-Down Readiness/ }));
     expect(screen.getAllByText("HOME CORE").length).toBeGreaterThan(0);
     expect(screen.getByText("CLOUD LEGS")).toBeTruthy();
   });
@@ -362,16 +374,19 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
       expect(face.startsWith("/augie-presence/matted/")).toBe(false);
     }
     expect(KING_ZERO_STILL).toBe(K30_CYBER_STILL);
-    // The seat's own record stands exactly as it was —
-    // the seat's assets are its, on their paths.
+    // The seat's own record: its presented images ride the
+    // LIVE set now.
     for (const asset of Object.values(PRESENCE_ASSETS)) {
       // K30 RESTORED (owner order 2026-12-14 ~19:07 EST):
       // the seat's presented figure is the ORIGINAL form
-      // again — every kind's still is its own matted image
-      // under /augie-presence/matted/; the symbol and
-      // shadow sets stand whole on disk, unrendered, as
-      // the record.
-      expect(asset.image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
+      // again — and THE STRIPE RECOLOR (owner order, voice
+      // call 2026-12-15) turned its blue to his people's
+      // deep red in the live copies under /seat-live/; the
+      // preserved matted originals under
+      // /augie-presence/matted/ stand byte-untouched, and
+      // the symbol and shadow sets stand whole on disk,
+      // unrendered, as the record.
+      expect(asset.image).toMatch(/^\/seat-live\/.+\.webp$/);
     }
     // The mode faces retired with the generated set: at
     // rest, one idle face stands in every mode.
@@ -467,9 +482,12 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
 describe("cleaner intelligence — the deck side of the road (addition 2026-12-11 ~11:43 CST)", () => {
   it("the surface stands in K30's area — honest empty, doors closed, until findings and the link stand", () => {
     renderDeck({ cleanerIntelRead: true, cleanerFindings: [], cleanerLinkUrl: null });
-    // The name stands twice since the phone window doors
-    // (2026-12-12): the panel's heading and the menu's
-    // door to the same surface. Both are the one surface.
+    // The desk stands in his options now (owner order,
+    // voice call 2026-12-15): open it from the menu. The
+    // name stands in the menu's door and the window's
+    // title — both are the one surface.
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cleaner Intelligence/ }));
     expect(screen.getAllByText("Cleaner Intelligence").length).toBeGreaterThan(0);
     expect(screen.getByText(/No findings stand yet/)).toBeTruthy();
     expect(screen.getByText(/The cleaner link is not set yet/)).toBeTruthy();
@@ -479,6 +497,8 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
 
   it("an unread store says so — never a guessed empty", () => {
     renderDeck({ cleanerIntelRead: false });
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cleaner Intelligence/ }));
     expect(screen.getByText(/findings store did not answer/)).toBeTruthy();
   });
 
@@ -490,6 +510,8 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
       ],
       cleanerLinkUrl: "https://example.invalid/cleaner",
     });
+    fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cleaner Intelligence/ }));
     expect(screen.getByText("invoice.pdf.exe")).toBeTruthy();
     expect(screen.getByText("Email attachment")).toBeTruthy();
     expect((screen.getByRole("button", { name: /Copy the Cleaner Link/ }) as HTMLButtonElement).disabled).toBe(false);
@@ -636,18 +658,20 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(section).toContain("overflow-y: auto");
     expect(section).toContain(".office-deck__stage-frame");
     expect(section).toContain(".office-deck__instruments .office-deck__panel");
-    // The desks stand in the left rail in the markup —
-    // the center column carries the seat alone. THE
-    // LIBRARY PANELS STAND DOWN (owner order, voice call
-    // 2026-12-15): the Body Repair Library, the Study
-    // Shelf, and the Cleaner Link Monitor no longer stand
-    // in the rail — their bodies live in their boxes,
-    // behind the menu's doors.
+    // GATE ACTIVITY STANDS IN THE LEFT RAIL in the markup
+    // (owner order, voice call 2026-12-15) — the center
+    // column carries the seat alone. THE RAIL'S OLD
+    // TENANTS STAND DOWN: the Standing Readouts and the
+    // Cleaner desk left the rail for his options, and the
+    // library panels and the Link Monitor stand behind
+    // the menu's doors — their bodies live in their boxes.
     const leftCol = deckSource.slice(
       deckSource.indexOf("office-deck__col--left"),
       deckSource.indexOf("office-deck__col--center"),
     );
-    expect(leftCol).toContain("office-deck__panel--cleaner");
+    expect(leftCol).toContain('aria-label="Gate activity — the knocks at the gate"');
+    expect(leftCol).not.toContain("office-deck__panel--cleaner");
+    expect(leftCol).not.toContain('aria-label="Deck tiles — the standing readouts"');
     expect(leftCol).not.toContain("office-deck__panel--library");
     expect(leftCol).not.toContain("office-deck__panel--shelf");
     expect(leftCol).not.toContain('aria-label="Cleaner Link Monitor — the device cleaner link program"');
@@ -751,7 +775,15 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     expect(defense?.textContent).toContain("2026-12-05 — Pressure Test: 29 attempts, 16 blocked, 13 detected, 0 penetrated.");
     expect(defense?.querySelectorAll(".office-deck__bar-row").length).toBe(5);
     const instruments = container.querySelector(".office-deck__instruments");
-    expect(instruments?.firstElementChild?.getAttribute("aria-label")).toContain("Defense record");
+    // THE INSTRUMENTS LEAD THE BAND NOW (owner order,
+    // voice call 2026-12-15 — "move it up somewhere I can
+    // see it better"); the Defense Record stands second,
+    // its numbers whole, as the assertions above read them.
+    expect(instruments?.firstElementChild?.getAttribute("aria-label")).toContain("Instruments");
+    const bandPanels = Array.from(instruments!.querySelectorAll(".office-deck__panel")).map((el) =>
+      el.getAttribute("aria-label"),
+    );
+    expect(bandPanels[1]).toContain("Defense record");
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {

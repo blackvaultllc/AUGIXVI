@@ -209,7 +209,12 @@ describe("the banned words and the unseated name are out of presentation", () =>
     expect(container.textContent).not.toMatch(/in balance with the order/);
     expect(container.textContent).not.toMatch(/K30'S DESK|K30’s desk/);
     expect(container.textContent).toContain("ALL QUIET — no standing flags on this stage.");
-    expect(container.textContent).toContain("HIS CLEANER DESK");
+    // The positive control stands on the front in the new
+    // layout (owner orders, voice call 2026-12-15): Gate
+    // Activity's heading in the rail. (The cleaner desk's
+    // heading stood here until the desk moved to his
+    // options in the same pass.)
+    expect(container.textContent).toContain("WHO KNOCKED");
   });
 
   it("the presented addressee names are his people's — and the old call names still parse", () => {

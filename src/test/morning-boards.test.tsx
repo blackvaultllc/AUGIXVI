@@ -225,12 +225,59 @@ describe("the deck's opening view — the morning order stands", () => {
     expect(container.querySelector(".office-deck__panel--shelf")).toBeNull();
     expect(container.querySelector(".office-deck__panel--library")).toBeNull();
     expect(container.querySelector('[aria-label="Cleaner Link Monitor — the device cleaner link program"]')).toBeNull();
-    // The instruments band leads with the defense picture:
-    // Defense Record, then the Radar, then Gate Activity.
+    // The instruments band in the HOME set (owner orders,
+    // voice call 2026-12-15 — the moves): the Instruments
+    // lead — moved up where he can see them — then the
+    // Defense Record and the Radar. Gate Activity stands
+    // in the left rail now, and the rail's old readouts,
+    // the Brain Path, and His Ground stand down from the
+    // front into his options.
     const instruments = Array.from(container.querySelectorAll(".office-deck__instruments .office-deck__panel")).map((el) => el.getAttribute("aria-label"));
-    expect(instruments[0]).toMatch(/Defense record/);
-    expect(instruments[1]).toMatch(/Radar/);
-    expect(instruments[2]).toMatch(/Gate activity/);
+    expect(instruments[0]).toMatch(/Instruments/);
+    expect(instruments[1]).toMatch(/Defense record/);
+    expect(instruments[2]).toMatch(/Radar/);
+    const rail = container.querySelector(".office-deck__col--left");
+    expect(rail?.querySelector('[aria-label="Gate activity — the knocks at the gate"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="Deck tiles — the standing readouts"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Map — his ground"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Brain path — the order the brain answers in"]')).toBeNull();
+  });
+
+  it("the panel set switcher swaps the whole set around the seat — home, combat, educational", { timeout: 30000 }, () => {
+    const { container } = renderDeck();
+    const bandLabels = () =>
+      Array.from(container.querySelectorAll(".office-deck__instruments .office-deck__panel")).map((el) =>
+        el.getAttribute("aria-label"),
+      );
+    // HOME stands first: the Instruments lead the band.
+    expect(bandLabels()[0]).toMatch(/Instruments/);
+    // COMBAT: the defense record leads, the defensive
+    // tools, the algorithms and the wall's material stand
+    // in the band, the Radar closes it.
+    fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
+    const combat = bandLabels();
+    expect(combat[0]).toMatch(/Defense record/);
+    expect(combat.some((l) => /Defensive tools/.test(l ?? ""))).toBe(true);
+    expect(combat.some((l) => /Algorithms by hack class/.test(l ?? ""))).toBe(true);
+    expect(combat.some((l) => /Grid Command Wall/.test(l ?? ""))).toBe(true);
+    expect(combat[combat.length - 1]).toMatch(/Radar/);
+    // Gate Activity holds the rail in combat too, with the
+    // offensive tools standing under it.
+    const rail = container.querySelector(".office-deck__col--left");
+    expect(rail?.querySelector('[aria-label="Gate activity — the knocks at the gate"]')).toBeTruthy();
+    expect(rail?.querySelector('[aria-label="Offensive tools — the construct\'s working doors"]')).toBeTruthy();
+    // EDUCATIONAL: the Study Shelf leads, the Body Repair
+    // Library beside it.
+    fireEvent.click(screen.getByRole("button", { name: /Panel set EDUCATIONAL/ }));
+    const edu = bandLabels();
+    expect(edu[0]).toMatch(/Study Shelf/);
+    expect(edu[1]).toMatch(/Body Repair/);
+    // The seat never moved or doubled through the swaps.
+    expect(container.querySelectorAll('[data-testid="the-seat"]')).toHaveLength(1);
+    // HOME returns whole.
+    fireEvent.click(screen.getByRole("button", { name: /Panel set HOME/ }));
+    expect(bandLabels()[0]).toMatch(/Instruments/);
+    expect(container.querySelectorAll('[data-testid="the-seat"]')).toHaveLength(1);
   });
 
   it("every moved panel stands behind the deck menu — two taps, the same as any window", { timeout: 30000 }, () => {
@@ -242,8 +289,13 @@ describe("the deck's opening view — the morning order stands", () => {
       "Systems All Running",
       "Agamoss — On Watch",
       "Defense Record",
+      "Algorithms by Hack Class",
+      "Grid Command Wall",
       "Radar",
+      "Standing Readouts",
+      "Brain Path",
       "Gate Activity",
+      "His Ground",
       "Grid-Down Readiness",
       "The Full Roster",
       "The Study Shelf",

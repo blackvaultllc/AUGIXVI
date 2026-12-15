@@ -152,6 +152,43 @@
   background: rgb(90 16 20 / 78%);
   color: #ffd9d4;
 }
+/* THE PANEL SET SWITCHER (owner order, voice call
+   2026-12-15): the combat switch grown into the set
+   switcher — three named buttons in one pill beside the
+   mode readout. The standing set carries the gold edge;
+   COMBAT standing carries the deep red, as the switch
+   did. On the phone the buttons shrink to fit the bar —
+   the labels never wrap. */
+.office-deck__set-switcher {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgb(255 217 77 / 40%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 72%);
+}
+.office-deck__set-button {
+  padding: 0.32rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: #9fb4c0;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.office-deck__set-button.is-on {
+  border-color: rgb(255 217 77 / 65%);
+  background: rgb(46 36 6 / 85%);
+  color: #ffd94d;
+}
+.office-deck__set-switcher .office-deck__set-button.is-on[aria-pressed="true"]:nth-child(2) {
+  border-color: rgb(255 84 64 / 80%);
+  background: rgb(90 16 20 / 78%);
+  color: #ffd9d4;
+}
 /* The combat panels carry a deep red edge so the swapped
    layout reads as the combat protocol at a glance. */
 .office-deck__panel--combat {
@@ -675,6 +712,14 @@
   margin: 14px auto 0;
   align-items: start;
 }
+/* THE WIDE PANEL (owner order, voice call 2026-12-15 —
+   the EDUCATIONAL set): the Study Shelf leads its band
+   across two of the band's three columns. On the forms
+   where the band is a single column or a flex column the
+   span has nothing to cross and the panel stands plain. */
+.office-deck__panel--span2 {
+  grid-column: span 2;
+}
 .office-deck__chart {
   display: flex;
   align-items: flex-end;
@@ -1167,6 +1212,21 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
+  }
+  /* THE SEAT SQUEEZE (owner order, voice call 2026-12-15):
+     "bring the seat in horizontally — narrower, back into
+     a box format, centered. The vertical size is good and
+     stays." The stage panel gives up its spread: capped at
+     640px and centered in its column by its auto side
+     margins, its height and everything inside it — the
+     frame, the gold circle's law, the bar at the frame's
+     foot, the 96px token on a maximized window — exactly
+     as they stood. The ground the panel gives up returns
+     to the rails and the band around it. */
+  .office-deck__col--center .office-deck__stage-panel {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
   }
   .office-deck__stage-frame {
     flex: 1 1 auto;

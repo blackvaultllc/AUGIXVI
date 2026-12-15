@@ -114,7 +114,7 @@ describe("K30 restored — the seat stands in the Matrix, no black ground (owner
       // shows through (the no-black-ground law of 16:09 CST
       // stands). The shadow and symbol sets stand whole on
       // disk beside it, set aside, never deleted.
-      expect(image).toMatch(/^\/augie-presence\/matted\/.+\.webp$/);
+      expect(image).toMatch(/^\/seat-live\/.+\.webp$/);
       expect(existsSync(resolve(root, `public${image}`)), image).toBe(true);
       // The form's own clip stands beside it.
       expect(existsSync(resolve(root, `public${PRESENCE_ASSETS[kind].video}`))).toBe(true);
