@@ -250,7 +250,9 @@ describe("study area — the 2026-12-14 reports (field guide, deep origins, visi
   }
 
   it("seats all nine report subjects on the rail, after the peoples set", () => {
-    expect(STUDY_SUBJECTS.length).toBe(25);
+    // 25 through the defense-history subject; the MIT xPRO subject of
+    // 2026-12-15 seats after them (pinned in its own block below).
+    expect(STUDY_SUBJECTS.length).toBe(26);
     expect(studySubject("how-they-speak")!.title).toBe(
       "How They Speak — Sayings and Greetings",
     );
@@ -273,10 +275,12 @@ describe("study area — the 2026-12-14 reports (field guide, deep origins, visi
       "Say This, Not That — Southeast Visitor Guide",
     );
     const counts = studyCounts();
-    expect(counts.subjects).toBe(25);
+    expect(counts.subjects).toBe(26);
     expect(counts.held).toBe(3);
     expect(counts.traditional).toBe(13);
-    expect(counts.reported).toBe(45);
+    // 45 through the earlier subjects; the MIT xPRO subject carries one
+    // reported entry (the numbers its program pages cite) — 46 in whole.
+    expect(counts.reported).toBe(46);
     expect(counts.notSettled).toBe(13);
   });
 
@@ -413,6 +417,96 @@ describe("study area — the 2026-12-14 reports (field guide, deep origins, visi
       expect(questionsForSubject(id).length, id).toBeGreaterThanOrEqual(2);
     }
     for (const question of questionsForSubject("say-this-not-that")) {
+      expect(question.theory).toBeUndefined();
+    }
+  });
+});
+
+describe("study area — the MIT xPRO subject (owner order 2026-12-15)", () => {
+  it("seats the subject at the end of the rail, on its public ground", () => {
+    const subject = studySubject("mit-xpro-ai-cybersecurity");
+    expect(subject).toBeDefined();
+    expect(subject!.title).toBe("MIT xPRO — AI and Cybersecurity Logic");
+    expect(STUDY_SUBJECTS[STUDY_SUBJECTS.length - 1]!.id).toBe(
+      "mit-xpro-ai-cybersecurity",
+    );
+    expect(subject!.ground).toContain("Public material only");
+  });
+
+  it("pins the subject's split to the pulled pages — 20 proven, 1 reported, 1 theory", () => {
+    const entries = studySubject("mit-xpro-ai-cybersecurity")!.entries;
+    expect(entries.length).toBe(22);
+    expect(entries.filter((e) => e.standing === "proven").length).toBe(20);
+    expect(entries.filter((e) => e.standing === "reported").length).toBe(1);
+    expect(entries.filter((e) => e.standing === "theory").length).toBe(1);
+  });
+
+  it("states the commercial facts plain — price, CEUs, the 75% pass rule, no academic credit", () => {
+    const subject = studySubject("mit-xpro-ai-cybersecurity")!;
+    const fourWeek = subject.entries.find((e) =>
+      e.heading.includes("Four-Week Program — The Offer"),
+    )!;
+    expect(fourWeek.body).toContain("$3,250");
+    expect(fourWeek.body).toContain("certificate of completion");
+    expect(fourWeek.body).toContain("Emeritus collects the payment");
+    const full = subject.entries.find((e) =>
+      e.heading.includes("24-Week Program — The Offer"),
+    )!;
+    expect(full.body).toContain("$7,750");
+    expect(full.body).toContain("does not grant academic credit");
+    expect(full.body).toContain("cumulative score of 75%");
+  });
+
+  it("carries the whole public map — four modules, three sections, twenty-four weeks, sixteen tactics", () => {
+    const subject = studySubject("mit-xpro-ai-cybersecurity")!;
+    for (const module of [
+      "Module 1 — AI and Cybersecurity: Vulnerabilities and Cyber Crime",
+      "Module 2 — AI Tactics and Strategic Governance",
+      "Module 3 — AI Abuse, Agents, and Autonomous Cybersecurity",
+      "Module 4 — Shadow AI, Human Risk, and Trust",
+    ]) {
+      expect(
+        subject.entries.some((e) => e.heading === module),
+        module,
+      ).toBe(true);
+    }
+    const section3 = subject.entries.find((e) =>
+      e.heading.startsWith("Section 3"),
+    )!;
+    expect(section3.body).toContain("Week 24");
+    const tactics = subject.entries.find((e) =>
+      e.heading.includes("Sixteen Tactics"),
+    )!;
+    for (const tactic of [
+      "AI Model Access",
+      "AI Attack Adaptation",
+      "Reconnaissance",
+      "Resource Development",
+      "Initial Access",
+      "Execution",
+      "Persistence",
+      "Privilege Escalation",
+      "Defense Evasion",
+      "Credential Access",
+      "Discovery",
+      "Lateral Movement",
+      "Collection",
+      "Command and Control",
+      "Exfiltration",
+      "Impact",
+    ]) {
+      expect(tactics.body, tactic).toContain(tactic);
+    }
+  });
+
+  it("the house reading stands THEORY, and names what the map does not claim", () => {
+    const reading = studySubject("mit-xpro-ai-cybersecurity")!.entries.find(
+      (e) => e.standing === "theory",
+    )!;
+    expect(reading.heading).toContain("THEORY");
+    expect(reading.body).toContain("NOT PROVEN");
+    expect(reading.body).toContain("are not public");
+    for (const question of questionsForSubject("mit-xpro-ai-cybersecurity")) {
       expect(question.theory).toBeUndefined();
     }
   });

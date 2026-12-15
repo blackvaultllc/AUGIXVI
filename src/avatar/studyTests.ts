@@ -1389,6 +1389,56 @@ export const STUDY_QUESTIONS: readonly StudyQuestion[] = [
     1,
     "The record: the Cyber Safety Review Board called it an “endemic vulnerability”; one federal department spent about 33,000 hours just on response.",
   ),
+
+  /* ---------------- MIT xPRO — AI AND CYBERSECURITY LOGIC ---------------- */
+  q(
+    "mit-xpro-ai-cybersecurity",
+    "What are the four core functions of the NIST AI Risk Management Framework?",
+    [
+      "Govern, Map, Measure, Manage",
+      "Identify, Protect, Detect, Respond",
+      "Plan, Build, Test, Ship",
+      "Reconnaissance, Access, Execution, Impact",
+    ],
+    0,
+    "The record: the AI RMF Core is GOVERN (cross-cutting), MAP, MEASURE, and MANAGE — 19 categories and 72 subcategories in NIST AI 100-1.",
+  ),
+  q(
+    "mit-xpro-ai-cybersecurity",
+    "In MITRE ATLAS, which tactic covers the adversary's level of access to the model itself, from inference API queries to the full weights?",
+    [
+      "Initial Access",
+      "AI Model Access",
+      "Collection",
+      "Discovery",
+    ],
+    1,
+    "The record: AI Model Access (AML.TA0000) is ATLAS's own tactic, with no ATT&CK counterpart — Initial Access is entry to the system or its environment.",
+  ),
+  q(
+    "mit-xpro-ai-cybersecurity",
+    "What does the record say the 24-week Professional Certificate in Cybersecurity requires to pass?",
+    [
+      "A proctored final exam at 90%",
+      "Attendance at every live session",
+      "A cumulative score of 75% across assignments, quizzes, and a final project — pass/fail, and no academic credit",
+      "A published research paper",
+    ],
+    2,
+    "The record: pass/fail grading, 75% cumulative to pass, 36 CEUs and a certificate of completion — and the program does not grant academic credit.",
+  ),
+  q(
+    "mit-xpro-ai-cybersecurity",
+    "What is LLM01 in the OWASP Top 10 for LLM Applications (2025)?",
+    [
+      "Unbounded Consumption",
+      "Excessive Agency",
+      "System Prompt Leakage",
+      "Prompt Injection",
+    ],
+    3,
+    "The record: LLM01:2025 is Prompt Injection — crafted inputs alter the model's behavior in unintended ways.",
+  ),
 ];
 
 /** The questions of one subject, in their written order. */

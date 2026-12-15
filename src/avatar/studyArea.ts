@@ -93,7 +93,13 @@ export const STUDY_AREA_SOURCE =
   "record of 2026-12-14 — forty-four numbered incidents, 2005–2026, with " +
   "their attribution labels carried exactly (proven, attributed, " +
   "contested), the cross-reference tables, and the twelve lessons — so " +
-  "past incidents can be cross-referenced against future ones.";
+  "past incidents can be cross-referenced against future ones. Beside " +
+  "them stands the MIT xPRO subject of 2026-12-15: the public curriculum " +
+  "map of the school's two AI/cybersecurity programs and the public " +
+  "framework logic under them (NIST AI RMF, MITRE ATLAS, the OWASP LLM " +
+  "list, NIST CSF 2.0), pulled from the public pages and primary " +
+  "documents only, at the owner's order — the certificate declined, the " +
+  "logic taken.";
 
 function proven(
   heading: string,
@@ -1221,6 +1227,7 @@ import {
 } from "./deepOrigins";
 import { VISITOR_GUIDE } from "./visitorGuide";
 import { DEFENSE_HISTORY } from "./cyberHistory";
+import { MIT_XPRO_AI_CYBERSECURITY } from "./mitXpro";
 
 export const STUDY_SUBJECTS: readonly StudySubject[] = [
   ODINANI,
@@ -1248,6 +1255,7 @@ export const STUDY_SUBJECTS: readonly StudySubject[] = [
   THE_ERI_TRADITION,
   VISITOR_GUIDE,
   DEFENSE_HISTORY,
+  MIT_XPRO_AI_CYBERSECURITY,
 ];
 
 export function studySubject(id: string): StudySubject | undefined {
