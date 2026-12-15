@@ -407,7 +407,7 @@ describe("the living layer — K30 RESTORED: the original form stands steady and
     expect(container.querySelector(".augie-presence__mouth-line")).toBeNull();
   });
 
-  it("the seat's framing anchors stand in the stylesheet — CIRCULAR frame, one framing both states, the restored form centered (owner orders 2026-12-14 ~16:24 CST and ~19:07 EST)", () => {
+  it("the seat's framing anchors stand in the stylesheet — NO RING frame (owner order 2026-12-14 ~21:43 EST supersedes the ~16:24 CST circle), one framing both states, the restored form centered (owner order ~19:07 EST)", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
       "utf8",
@@ -418,10 +418,13 @@ describe("the living layer — K30 RESTORED: the original form stands steady and
     // ONE framing stands for standing and speaking alike —
     // no speaking override re-anchors the canvas.
     expect(css).not.toMatch(/data-presence="speaking"[^}]*object-position/);
-    // THE CIRCLE (owner order 2026-12-14 ~16:24 CST): the
-    // seat's frame is round — a medallion window onto the
-    // rain, no square corners, no box.
-    expect(css).toMatch(/\.augie-presence\s*\{[^}]*border-radius:\s*50%/);
+    // THE GOLD CIRCLE IS GONE (owner order 2026-12-14
+    // ~21:43 EST, from his screenshot of the live deck): the
+    // ring that framed the seat is removed — the seat's own
+    // rule carries no border and no round clip; the figure
+    // stands on the matrix without the ring.
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
+    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border-radius:\s*50%/);
     // The face-of-light dress is GONE from the stylesheet —
     // it belonged to the shadow form, set aside whole.
     expect(css).not.toContain(".augie-presence__eye--left");

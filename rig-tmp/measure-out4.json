@@ -1,0 +1,234 @@
+
+=== desktop 1920x611 ===
+{
+ "viewport": {
+  "w": 1920,
+  "h": 611
+ },
+ "docScroll": {
+  "w": 1920,
+  "h": 611
+ },
+ "bodyScroll": {
+  "w": 1920,
+  "h": 0
+ },
+ "emblem": null,
+ "corner": {
+  "x": 17,
+  "y": 17,
+  "w": 38,
+  "h": 38,
+  "right": 55,
+  "bottom": 55
+ },
+ "figure": {
+  "x": 718,
+  "y": 169,
+  "w": 110,
+  "h": 110,
+  "right": 828,
+  "bottom": 279
+ },
+ "face": {
+  "x": 718,
+  "y": 169,
+  "w": 110,
+  "h": 110,
+  "right": 828,
+  "bottom": 279
+ },
+ "bar": {
+  "x": 453,
+  "y": 280,
+  "w": 640,
+  "h": 50,
+  "right": 1093,
+  "bottom": 330
+ },
+ "cluster": {
+  "x": 364,
+  "y": 142,
+  "w": 187,
+  "h": 91,
+  "right": 551,
+  "bottom": 233
+ },
+ "topbar": {
+  "x": 14,
+  "y": 12,
+  "w": 1892,
+  "h": 48,
+  "right": 1906,
+  "bottom": 60
+ },
+ "stageTop": {
+  "x": 1066,
+  "y": 138,
+  "w": 124,
+  "h": 24,
+  "right": 1190,
+  "bottom": 162
+ },
+ "toast": {
+  "x": 738,
+  "y": 181,
+  "w": 69,
+  "h": 40,
+  "right": 808,
+  "bottom": 221
+ },
+ "dock": {
+  "x": 1673,
+  "y": 541,
+  "w": 233,
+  "h": 58,
+  "right": 1906,
+  "bottom": 599
+ },
+ "roster": {
+  "x": 1232,
+  "y": 74,
+  "w": 320,
+  "h": 194,
+  "right": 1552,
+  "bottom": 268
+ },
+ "frame": {
+  "x": 343,
+  "y": 125,
+  "w": 860,
+  "h": 220,
+  "right": 1203,
+  "bottom": 345
+ },
+ "overlaps": {
+  "emblem_x_bar": null,
+  "figure_x_bar": 0,
+  "figure_x_stageTop": 0,
+  "corner_x_mode": 0,
+  "cluster_x_topbar": 0,
+  "toast_x_topbar": 0,
+  "stageTop_x_topbar": 0,
+  "dock_x_roster": 0,
+  "emblem_x_stageTop": null
+ },
+ "containment": "CONTAINED"
+}
+
+=== phone 390x844 ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 844
+ },
+ "docScroll": {
+  "w": 390,
+  "h": 844
+ },
+ "bodyScroll": {
+  "w": 390,
+  "h": 0
+ },
+ "emblem": null,
+ "corner": {
+  "x": 0,
+  "y": 0,
+  "w": 0,
+  "h": 0,
+  "right": 0,
+  "bottom": 0
+ },
+ "figure": {
+  "x": 124,
+  "y": 127,
+  "w": 142,
+  "h": 142,
+  "right": 266,
+  "bottom": 269
+ },
+ "face": {
+  "x": 124,
+  "y": 127,
+  "w": 142,
+  "h": 142,
+  "right": 266,
+  "bottom": 269
+ },
+ "bar": {
+  "x": 12,
+  "y": 534,
+  "w": 367,
+  "h": 50,
+  "right": 378,
+  "bottom": 584
+ },
+ "cluster": {
+  "x": 30,
+  "y": 107,
+  "w": 178,
+  "h": 107,
+  "right": 208,
+  "bottom": 214
+ },
+ "topbar": {
+  "x": 10,
+  "y": 10,
+  "w": 370,
+  "h": 73,
+  "right": 380,
+  "bottom": 83
+ },
+ "stageTop": {
+  "x": 244,
+  "y": 103,
+  "w": 124,
+  "h": 24,
+  "right": 368,
+  "bottom": 127
+ },
+ "toast": {
+  "x": 160,
+  "y": 681,
+  "w": 69,
+  "h": 40,
+  "right": 230,
+  "bottom": 722
+ },
+ "dock": {
+  "x": 161,
+  "y": 788,
+  "w": 219,
+  "h": 46,
+  "right": 380,
+  "bottom": 834
+ },
+ "roster": {
+  "x": 0,
+  "y": 0,
+  "w": 0,
+  "h": 0,
+  "right": 0,
+  "bottom": 0
+ },
+ "frame": {
+  "x": 10,
+  "y": 91,
+  "w": 370,
+  "h": 507,
+  "right": 380,
+  "bottom": 598
+ },
+ "overlaps": {
+  "emblem_x_bar": null,
+  "figure_x_bar": 0,
+  "figure_x_stageTop": 0,
+  "corner_x_mode": 0,
+  "cluster_x_topbar": 0,
+  "toast_x_topbar": 0,
+  "stageTop_x_topbar": 0,
+  "dock_x_roster": 0,
+  "emblem_x_stageTop": null
+ },
+ "containment": "CONTAINED"
+}

@@ -108,8 +108,12 @@ describe("the cybernetic Egyptian polish layer", () => {
       "background: rgb(7 6 3 / 98%)",
     );
     const bar = block(".avatar-stage .osiris-medallion__bar");
-    expect(bar).toContain("background: rgb(0 0 0 / 97%)");
-    expect(bar).toContain("border-color: rgb(255 217 77 / 80%)");
+    // THE DESK IS TRANSPARENT (owner order 2026-12-14
+    // ~21:43 EST): the bar band carries no table surface —
+    // the matrix shows through; the controls keep their own
+    // small backings in the base sheets.
+    expect(bar).toContain("background: transparent");
+    expect(bar).toContain("border-color: transparent");
   });
 
   it("the layer moves no measured box: no position, inset, or height anywhere", () => {

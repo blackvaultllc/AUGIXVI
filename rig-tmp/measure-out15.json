@@ -1,0 +1,164 @@
+
+=== OPEN-BOX desktop 1920x611 ===
+{
+ "viewport": {
+  "w": 1920,
+  "h": 611
+ },
+ "docScroll": {
+  "w": 1920,
+  "h": 611
+ },
+ "aside": true,
+ "win": {
+  "x": 672,
+  "y": 81,
+  "w": 533,
+  "h": 181,
+  "right": 1205,
+  "bottom": 262
+ },
+ "center": {
+  "x": 516,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 618,
+  "bottom": 273
+ },
+ "figure": {
+  "x": 516,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 618,
+  "bottom": 273
+ },
+ "bar": {
+  "x": 453,
+  "y": 275,
+  "w": 640,
+  "h": 50,
+  "right": 1093,
+  "bottom": 325
+ },
+ "frame": {
+  "x": 343,
+  "y": 125,
+  "w": 860,
+  "h": 215,
+  "right": 1203,
+  "bottom": 340
+ },
+ "agamoss": {
+  "x": 343,
+  "y": 346,
+  "w": 860,
+  "h": 48,
+  "right": 1203,
+  "bottom": 394
+ },
+ "panel": {
+  "x": 328,
+  "y": 74,
+  "w": 890,
+  "h": 374,
+  "right": 1218,
+  "bottom": 448
+ },
+ "overlaps": {
+  "win_x_figure": 0,
+  "win_x_bar": 0,
+  "win_x_center": 0,
+  "win_x_agamoss": 0
+ },
+ "winSizes": {
+  "note": 13.12,
+  "rowValue": null,
+  "barRow": 16,
+  "title": 13.6
+ },
+ "centerLeftPct": 26
+}
+
+=== OPEN-BOX phone 390x844 ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 844
+ },
+ "docScroll": {
+  "w": 390,
+  "h": 844
+ },
+ "aside": true,
+ "win": {
+  "x": 151,
+  "y": 141,
+  "w": 217,
+  "h": 205,
+  "right": 368,
+  "bottom": 346
+ },
+ "center": {
+  "x": 35,
+  "y": 163,
+  "w": 99,
+  "h": 99,
+  "right": 133,
+  "bottom": 262
+ },
+ "figure": {
+  "x": 35,
+  "y": 163,
+  "w": 99,
+  "h": 99,
+  "right": 133,
+  "bottom": 262
+ },
+ "bar": {
+  "x": 12,
+  "y": 424,
+  "w": 367,
+  "h": 50,
+  "right": 378,
+  "bottom": 474
+ },
+ "frame": {
+  "x": 10,
+  "y": 135,
+  "w": 370,
+  "h": 353,
+  "right": 380,
+  "bottom": 488
+ },
+ "agamoss": {
+  "x": 10,
+  "y": 494,
+  "w": 370,
+  "h": 48,
+  "right": 380,
+  "bottom": 542
+ },
+ "panel": {
+  "x": 10,
+  "y": 135,
+  "w": 370,
+  "h": 592,
+  "right": 380,
+  "bottom": 727
+ },
+ "overlaps": {
+  "win_x_figure": 0,
+  "win_x_bar": 0,
+  "win_x_center": 0,
+  "win_x_agamoss": 0
+ },
+ "winSizes": {
+  "note": 13.6,
+  "rowValue": null,
+  "barRow": null,
+  "title": 13.6
+ },
+ "centerLeftPct": 20
+}

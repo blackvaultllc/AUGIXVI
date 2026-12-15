@@ -261,16 +261,15 @@ describe("the seat in the rain — the CIRCULAR presence (owner orders 2026-12-1
     resolve(process.cwd(), "src/avatar/command-deck-stage.css"),
     "utf8",
   );
-  it("the seat's frame is a CIRCLE — a medallion window onto the rain (owner order ~16:24 CST, superseding the 14:54 disc removal)", () => {
-    // His words: "if we could do more of a circular
-    // perspective like we do the other animations, just
-    // similar to how we had Osiris." The round form
-    // returns as a WINDOW onto the rain — the figure
-    // melts inside the circle, the rain surrounds it and
-    // shows at its rim. No square corners, no box, and
-    // never the figure's own black ground.
-    expect(css).toMatch(/\.augie-presence\s*\{[^}]*border-radius:\s*50%/);
-    expect(css).toMatch(/\.augie-presence\s*\{[^}]*overflow:\s*hidden/);
+  it("the seat carries NO RING — the gold circle is gone (owner order 2026-12-14 ~21:43 EST, superseding the ~16:24 CST circle)", () => {
+    // His word from the live deck screenshot: the gold
+    // circle around the seat goes. The figure stands on
+    // the matrix without the ring — the seat's own rule
+    // carries border: none, no 50% round clip, no hidden
+    // overflow ring frame.
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*none/);
+    expect(css).toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*overflow:\s*visible/);
+    expect(css).not.toMatch(/\.stage-osiris-center \.osiris-seat-medallion \.augie-presence\s*\{[^}]*border:\s*2px solid/);
   });
   it("the figure melts on every side — the matted asset's own alpha, no render-layer mask and no black rectangle", () => {
     // The melt rides the asset itself (the K30 matted

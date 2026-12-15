@@ -1,0 +1,11 @@
+import { chromium } from "playwright-core";
+const exe = process.env.HOME + "/.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell";
+const browser = await chromium.launch({ executablePath: exe });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+page.on("pageerror", (e) => console.log("PAGEERROR:", String(e).slice(0, 200)));
+await page.goto("http://127.0.0.1:8939/avatar", { waitUntil: "domcontentloaded" }).catch((e) => console.log("goto err", String(e).slice(0, 100)));
+await page.waitForTimeout(15000);
+console.log("wall:", await page.evaluate(() => !!document.querySelector('[data-testid="login-wall"]')));
+console.log("emblem:", await page.evaluate(() => !!document.querySelector('[data-testid="gate-king-emblem"]')));
+console.log("text:", await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").trim().slice(0, 300)));
+await browser.close();

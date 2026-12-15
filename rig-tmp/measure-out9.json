@@ -1,0 +1,404 @@
+
+=== desktop 1920x611 ===
+{
+ "viewport": {
+  "w": 1920,
+  "h": 611
+ },
+ "docScroll": {
+  "w": 1920,
+  "h": 611
+ },
+ "bodyScroll": {
+  "w": 1920,
+  "h": 0
+ },
+ "emblem": null,
+ "corner": {
+  "x": 17,
+  "y": 17,
+  "w": 38,
+  "h": 38,
+  "right": 55,
+  "bottom": 55
+ },
+ "figure": {
+  "x": 722,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 824,
+  "bottom": 273
+ },
+ "face": {
+  "x": 722,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 824,
+  "bottom": 273
+ },
+ "bar": {
+  "x": 453,
+  "y": 275,
+  "w": 640,
+  "h": 50,
+  "right": 1093,
+  "bottom": 325
+ },
+ "cluster": {
+  "x": 364,
+  "y": 142,
+  "w": 187,
+  "h": 91,
+  "right": 551,
+  "bottom": 233
+ },
+ "topbar": {
+  "x": 14,
+  "y": 12,
+  "w": 1892,
+  "h": 48,
+  "right": 1906,
+  "bottom": 60
+ },
+ "stageTop": {
+  "x": 1066,
+  "y": 138,
+  "w": 124,
+  "h": 24,
+  "right": 1190,
+  "bottom": 162
+ },
+ "toast": {
+  "x": 738,
+  "y": 177,
+  "w": 69,
+  "h": 40,
+  "right": 808,
+  "bottom": 217
+ },
+ "dock": {
+  "x": 1647,
+  "y": 541,
+  "w": 259,
+  "h": 58,
+  "right": 1906,
+  "bottom": 599
+ },
+ "roster": {
+  "x": 1232,
+  "y": 74,
+  "w": 320,
+  "h": 194,
+  "right": 1552,
+  "bottom": 269
+ },
+ "frame": {
+  "x": 343,
+  "y": 125,
+  "w": 860,
+  "h": 215,
+  "right": 1203,
+  "bottom": 340
+ },
+ "agamoss": {
+  "x": 343,
+  "y": 346,
+  "w": 860,
+  "h": 48,
+  "right": 1203,
+  "bottom": 394
+ },
+ "overlaps": {
+  "emblem_x_bar": null,
+  "figure_x_bar": 0,
+  "agamoss_x_bar": 0,
+  "agamoss_x_dock": 0,
+  "figure_x_stageTop": 0,
+  "corner_x_mode": 0,
+  "cluster_x_topbar": 0,
+  "toast_x_topbar": 0,
+  "stageTop_x_topbar": 0,
+  "dock_x_roster": 0,
+  "emblem_x_stageTop": null
+ },
+ "tiles": [
+  {
+   "label": "STATUS",
+   "value": "AT HIS SEAT",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 96,
+   "valueScrollW": 96
+  },
+  {
+   "label": "CORE",
+   "value": "NOT CONFIGURED",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 123,
+   "valueScrollW": 123
+  },
+  {
+   "label": "PHONE BRAIN",
+   "value": "PHONE BRAIN LIVE",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 124,
+   "valueScrollW": 124
+  },
+  {
+   "label": "INTENSITY",
+   "value": "MEDIUM",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 53,
+   "valueScrollW": 53
+  },
+  {
+   "label": "STANCE",
+   "value": "AT HIS SEAT",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 96,
+   "valueScrollW": 96
+  },
+  {
+   "label": "EYES",
+   "value": "WAITING ON PERMISSION",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 124,
+   "valueScrollW": 124
+  },
+  {
+   "label": "EARS",
+   "value": "WAITING ON PERMISSION",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 124,
+   "valueScrollW": 124
+  }
+ ],
+ "sizes": {
+  "note": 13.12,
+  "rowLabel": 11.52,
+  "rowValue": 14.4,
+  "rowNote": 12.8,
+  "tileLabel": 10.88,
+  "tileValue": 13.44,
+  "tileSub": 12.16,
+  "meterLabel": 11.52,
+  "pathLabel": 12.8,
+  "shelfTitle": 12.8,
+  "barRow": 16,
+  "heading": 12.48,
+  "godRole": 12.16,
+  "seatPost": null
+ },
+ "panelClip": 1,
+ "containment": "CONTAINED"
+}
+
+=== phone 390x844 ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 844
+ },
+ "docScroll": {
+  "w": 390,
+  "h": 844
+ },
+ "bodyScroll": {
+  "w": 390,
+  "h": 0
+ },
+ "emblem": null,
+ "corner": {
+  "x": 0,
+  "y": 0,
+  "w": 0,
+  "h": 0,
+  "right": 0,
+  "bottom": 0
+ },
+ "figure": {
+  "x": 139,
+  "y": 123,
+  "w": 111,
+  "h": 111,
+  "right": 251,
+  "bottom": 234
+ },
+ "face": {
+  "x": 139,
+  "y": 123,
+  "w": 111,
+  "h": 111,
+  "right": 251,
+  "bottom": 234
+ },
+ "bar": {
+  "x": 12,
+  "y": 424,
+  "w": 367,
+  "h": 50,
+  "right": 378,
+  "bottom": 474
+ },
+ "cluster": {
+  "x": 30,
+  "y": 107,
+  "w": 178,
+  "h": 107,
+  "right": 208,
+  "bottom": 214
+ },
+ "topbar": {
+  "x": 10,
+  "y": 10,
+  "w": 370,
+  "h": 73,
+  "right": 380,
+  "bottom": 83
+ },
+ "stageTop": {
+  "x": 244,
+  "y": 103,
+  "w": 124,
+  "h": 24,
+  "right": 368,
+  "bottom": 127
+ },
+ "toast": {
+  "x": 160,
+  "y": 681,
+  "w": 69,
+  "h": 40,
+  "right": 230,
+  "bottom": 722
+ },
+ "dock": {
+  "x": 130,
+  "y": 785,
+  "w": 250,
+  "h": 49,
+  "right": 380,
+  "bottom": 834
+ },
+ "roster": {
+  "x": 0,
+  "y": 0,
+  "w": 0,
+  "h": 0,
+  "right": 0,
+  "bottom": 0
+ },
+ "frame": {
+  "x": 10,
+  "y": 91,
+  "w": 370,
+  "h": 397,
+  "right": 380,
+  "bottom": 488
+ },
+ "agamoss": {
+  "x": 10,
+  "y": 494,
+  "w": 370,
+  "h": 48,
+  "right": 380,
+  "bottom": 542
+ },
+ "overlaps": {
+  "emblem_x_bar": null,
+  "figure_x_bar": 0,
+  "agamoss_x_bar": 0,
+  "agamoss_x_dock": 0,
+  "figure_x_stageTop": 28,
+  "corner_x_mode": 0,
+  "cluster_x_topbar": 0,
+  "toast_x_topbar": 0,
+  "stageTop_x_topbar": 0,
+  "dock_x_roster": 0,
+  "emblem_x_stageTop": null
+ },
+ "tiles": [
+  {
+   "label": "STATUS",
+   "value": "AT HIS SEAT",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "CORE",
+   "value": "NOT CONFIGURED",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "PHONE BRAIN",
+   "value": "PHONE BRAIN LIVE",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "INTENSITY",
+   "value": "MEDIUM",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "STANCE",
+   "value": "AT HIS SEAT",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "EYES",
+   "value": "WAITING ON PERMISSION",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  },
+  {
+   "label": "EARS",
+   "value": "WAITING ON PERMISSION",
+   "valueFits": true,
+   "labelFits": true,
+   "valueW": 0,
+   "valueScrollW": 0
+  }
+ ],
+ "sizes": {
+  "note": 13.6,
+  "rowLabel": 11.84,
+  "rowValue": 14.72,
+  "rowNote": 13.12,
+  "tileLabel": 11.2,
+  "tileValue": 14.08,
+  "tileSub": 12.48,
+  "meterLabel": 11.84,
+  "pathLabel": 10.88,
+  "shelfTitle": 10.24,
+  "barRow": 16,
+  "heading": 13.6,
+  "godRole": 12.48,
+  "seatPost": null
+ },
+ "panelClip": 0,
+ "containment": "CONTAINED"
+}

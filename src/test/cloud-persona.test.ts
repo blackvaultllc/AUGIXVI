@@ -103,9 +103,9 @@ describe("every provider shape carries the persona — none is spoken to bare", 
     // all build their requests from the persona builders — each
     // carrying the recall block the pipe recalled for this ask
     // (the recall road, owner order 2026-12-08).
-    expect(source).toContain("personaGeminiBody(data.history ?? [], data.message, recallBlock)");
+    expect(source).toContain("personaGeminiBody(data.history ?? [], data.message, contextBlock)");
     expect(
-      source.match(/personaChatMessages\(data\.history \?\? \[\], data\.message, recallBlock\)/g),
+      source.match(/personaChatMessages\(data\.history \?\? \[\], data\.message, contextBlock\)/g),
     ).toHaveLength(2);
     // The recall is earned before the failover loop, under the
     // operator's verified session — never asserted, never faked.

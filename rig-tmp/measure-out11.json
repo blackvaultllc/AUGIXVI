@@ -1,0 +1,130 @@
+
+=== OPEN-BOX desktop 1920x611 ===
+{
+ "viewport": {
+  "w": 1920,
+  "h": 611
+ },
+ "docScroll": {
+  "w": 1920,
+  "h": 611
+ },
+ "aside": true,
+ "win": {
+  "x": 675,
+  "y": 138,
+  "w": 515,
+  "h": 123,
+  "right": 1190,
+  "bottom": 261
+ },
+ "center": {
+  "x": 516,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 618,
+  "bottom": 273
+ },
+ "figure": {
+  "x": 516,
+  "y": 171,
+  "w": 101,
+  "h": 101,
+  "right": 618,
+  "bottom": 273
+ },
+ "bar": {
+  "x": 453,
+  "y": 275,
+  "w": 640,
+  "h": 50,
+  "right": 1093,
+  "bottom": 325
+ },
+ "frame": {
+  "x": 343,
+  "y": 125,
+  "w": 860,
+  "h": 215,
+  "right": 1203,
+  "bottom": 340
+ },
+ "overlaps": {
+  "win_x_figure": 0,
+  "win_x_bar": 0,
+  "win_x_center": 0
+ },
+ "winSizes": {
+  "note": 13.12,
+  "rowValue": null,
+  "barRow": 16,
+  "title": 13.6
+ },
+ "centerLeftPct": 26
+}
+
+=== OPEN-BOX phone 390x844 ===
+{
+ "viewport": {
+  "w": 390,
+  "h": 844
+ },
+ "docScroll": {
+  "w": 390,
+  "h": 844
+ },
+ "aside": true,
+ "win": {
+  "x": 151,
+  "y": 147,
+  "w": 222,
+  "h": 263,
+  "right": 373,
+  "bottom": 410
+ },
+ "center": {
+  "x": 57,
+  "y": 163,
+  "w": 99,
+  "h": 99,
+  "right": 156,
+  "bottom": 262
+ },
+ "figure": {
+  "x": 57,
+  "y": 163,
+  "w": 99,
+  "h": 99,
+  "right": 156,
+  "bottom": 262
+ },
+ "bar": {
+  "x": 12,
+  "y": 424,
+  "w": 367,
+  "h": 50,
+  "right": 378,
+  "bottom": 474
+ },
+ "frame": {
+  "x": 10,
+  "y": 135,
+  "w": 370,
+  "h": 353,
+  "right": 380,
+  "bottom": 488
+ },
+ "overlaps": {
+  "win_x_figure": 495,
+  "win_x_bar": 0,
+  "win_x_center": 495
+ },
+ "winSizes": {
+  "note": 13.6,
+  "rowValue": null,
+  "barRow": null,
+  "title": 13.6
+ },
+ "centerLeftPct": 26
+}
