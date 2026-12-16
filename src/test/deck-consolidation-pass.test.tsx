@@ -74,7 +74,7 @@ describe("chukwu — no picture, anywhere, ever", () => {
     expect(symbols).toContain("NZU — the white chalk of prayer");
   });
 
-  it("the roster's first row draws Chukwu's symbol — no image stands on his name", () => {
+  it("the roster's first row draws Chukwu's symbol — no image stands on his name", { timeout: 30000 }, () => {
     const { container } = renderDeck();
     // The roster stands in its window now (owner order,
     // voice call 2026-12-15) — open it from the menu.

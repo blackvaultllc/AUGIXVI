@@ -211,79 +211,96 @@ describe("systems all running — no fake green", () => {
 });
 
 describe("the deck's opening view — the morning order stands", () => {
-  it("the band leads in his exact order, above the seat; the roster and library panels stand down", { timeout: 30000 }, () => {
+  it("the field stands: the seat dead center at the top, the morning boards first below it, in his exact order", { timeout: 30000 }, () => {
     const { container } = renderDeck();
-    const band = container.querySelector(".office-deck__morning");
-    expect(band).toBeTruthy();
-    const order = Array.from(band!.querySelectorAll("[data-morning]")).map((el) => el.getAttribute("data-morning"));
+    // THE FIELD (owner direct order, voice call 2026-12-15
+    // ~18:49 EST): the seat's container dead center at the
+    // top, everything else around it and below it. The
+    // morning band and the instruments column stand down
+    // as containers; their boards stand in the field.
+    expect(container.querySelector(".office-deck__morning")).toBeNull();
+    expect(container.querySelector(".office-deck__instruments")).toBeNull();
+    const field = container.querySelector(".office-deck__field");
+    expect(field).toBeTruthy();
+    // The field's standing order: left rail, the seat's
+    // column, right rail, then the below rows.
+    const cols = Array.from(field!.children).map((el) => el.className);
+    expect(cols[0]).toContain("office-deck__col--left");
+    expect(cols[1]).toContain("office-deck__col--center");
+    expect(cols[2]).toContain("office-deck__col--right");
+    expect(cols[3]).toContain("office-deck__below");
+    // The morning boards lead the below rows in his exact
+    // morning order.
+    const order = Array.from(field!.querySelectorAll("[data-morning]")).map((el) => el.getAttribute("data-morning"));
     expect(order).toEqual(["hack-reports", "local-check", "systems-board"]);
     const seat = container.querySelector(".office-deck__stage-panel");
-    expect(band!.compareDocumentPosition(seat!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Off the front: no standing roster panel, no shelf,
-    // no library panel, no link monitor panel.
+    expect(field!.querySelector(".office-deck__col--center")!.contains(seat!)).toBe(true);
+    // Off the front: no standing roster panel, no link
+    // monitor panel — they live in their windows.
     expect(container.querySelector('[aria-label="The full roster of the system"]')).toBeNull();
     expect(container.querySelector(".office-deck__panel--shelf")).toBeNull();
     expect(container.querySelector(".office-deck__panel--library")).toBeNull();
     expect(container.querySelector('[aria-label="Cleaner Link Monitor — the device cleaner link program"]')).toBeNull();
-    // The instruments band in the HOME set (owner orders,
-    // voice call 2026-12-15 — the moves): the Instruments
-    // lead — moved up where he can see them — then the
-    // Defense Record and the Radar. Gate Activity stands
-    // in the left rail now, and the rail's old readouts,
-    // the Brain Path, and His Ground stand down from the
-    // front into his options.
-    const instruments = Array.from(container.querySelectorAll(".office-deck__instruments .office-deck__panel")).map((el) => el.getAttribute("aria-label"));
-    expect(instruments[0]).toMatch(/Instruments/);
-    expect(instruments[1]).toMatch(/Defense record/);
-    expect(instruments[2]).toMatch(/Radar/);
+    // The left rail: Gate Activity at its head (owner
+    // order, voice call 2026-12-15), the Instruments under
+    // it — up where he can see them. The right rail: his
+    // Notifications at its head, the Radar under them.
     const rail = container.querySelector(".office-deck__col--left");
-    expect(rail?.querySelector('[aria-label="Gate activity — the knocks at the gate"]')).toBeTruthy();
+    const railLabels = Array.from(rail!.querySelectorAll(".office-deck__panel")).map((el) => el.getAttribute("aria-label"));
+    expect(railLabels[0]).toMatch(/Gate activity/);
+    expect(railLabels[1]).toMatch(/Instruments/);
+    const rightRail = container.querySelector(".office-deck__col--right");
+    const rightLabels = Array.from(rightRail!.querySelectorAll(".office-deck__panel")).map((el) => el.getAttribute("aria-label"));
+    expect(rightLabels[0]).toMatch(/Notifications/);
+    expect(rightLabels[1]).toMatch(/Radar/);
+    // The rail's old readouts, the Brain Path, and His
+    // Ground stand down from the front into his options.
     expect(container.querySelector('[aria-label="Deck tiles — the standing readouts"]')).toBeNull();
     expect(container.querySelector('[aria-label="Map — his ground"]')).toBeNull();
     expect(container.querySelector('[aria-label="Brain path — the order the brain answers in"]')).toBeNull();
   });
 
-  it("the panel set switcher swaps the whole set around the seat — home, combat, educational", { timeout: 30000 }, () => {
+  it("no set is a reduced set: the full standing set stands in every mode — home, combat, educational", { timeout: 30000 }, () => {
     const { container } = renderDeck();
-    const bandLabels = () =>
-      Array.from(container.querySelectorAll(".office-deck__instruments .office-deck__panel")).map((el) =>
+    const fieldLabels = () =>
+      Array.from(container.querySelectorAll(".office-deck__field .office-deck__panel")).map((el) =>
         el.getAttribute("aria-label"),
       );
-    // HOME stands first: the Instruments lead the band.
-    expect(bandLabels()[0]).toMatch(/Instruments/);
-    // COMBAT: the defense record leads, the algorithms
-    // and the wall's material stand in the band, the Radar
-    // closes it. The defensive tools stand in the RIGHT
-    // RAIL under his Notifications (owner order, voice
-    // call 2026-12-15 — the gap fill pass: the rail stood
-    // black and empty under his box, and his word moved
-    // the tools into the black area).
+    // The full set, in the field's standing order: the
+    // rails and the seat, then the below rows — the
+    // morning boards, the defense cluster, the working
+    // tools, the learning screens.
+    const full = fieldLabels();
+    expect(full).toHaveLength(17);
+    expect(full[0]).toMatch(/Gate activity/);
+    expect(full[1]).toMatch(/Instruments/);
+    expect(full[2]).toMatch(/speaking seat/);
+    expect(full[3]).toMatch(/Notifications/);
+    expect(full[4]).toMatch(/Radar/);
+    expect(full[5]).toMatch(/Hack Reports/);
+    expect(full[6]).toMatch(/Local Hacking Check/);
+    expect(full[7]).toMatch(/Systems All Running/);
+    expect(full[8]).toMatch(/Defense record/);
+    expect(full[9]).toMatch(/Current news/);
+    expect(full[10]).toMatch(/Algorithms by hack class/);
+    expect(full[11]).toMatch(/Grid Command Wall/);
+    expect(full[12]).toMatch(/Offensive tools/);
+    expect(full[13]).toMatch(/Update status/);
+    expect(full[14]).toMatch(/Defensive tools/);
+    expect(full[15]).toMatch(/Study Shelf/);
+    expect(full[16]).toMatch(/Body Repair/);
+    // COMBAT: the same full set stands — the switcher
+    // names the mode, the field does not change.
     fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
-    const combat = bandLabels();
-    expect(combat[0]).toMatch(/Defense record/);
-    expect(combat.some((l) => /Defensive tools/.test(l ?? ""))).toBe(false);
-    expect(combat.some((l) => /Algorithms by hack class/.test(l ?? ""))).toBe(true);
-    expect(combat.some((l) => /Grid Command Wall/.test(l ?? ""))).toBe(true);
-    expect(combat[combat.length - 1]).toMatch(/Radar/);
-    const rightRail = container.querySelector(".office-deck__col--right");
-    expect(rightRail?.querySelector('[aria-label="Notifications — his box"]')).toBeTruthy();
-    expect(rightRail?.querySelector('[aria-label="Defensive tools — the wall and the watch"]')).toBeTruthy();
-    // Gate Activity holds the rail in combat too, with the
-    // offensive tools standing under it.
-    const rail = container.querySelector(".office-deck__col--left");
-    expect(rail?.querySelector('[aria-label="Gate activity — the knocks at the gate"]')).toBeTruthy();
-    expect(rail?.querySelector('[aria-label="Offensive tools — the construct\'s working doors"]')).toBeTruthy();
-    // EDUCATIONAL: the Study Shelf leads, the Body Repair
-    // Library beside it.
-    fireEvent.click(screen.getByRole("button", { name: /Panel set EDUCATIONAL/ }));
-    const edu = bandLabels();
-    expect(edu[0]).toMatch(/Study Shelf/);
-    expect(edu[1]).toMatch(/Body Repair/);
-    // The seat never moved or doubled through the swaps.
+    expect(fieldLabels()).toEqual(full);
     expect(container.querySelectorAll('[data-testid="the-seat"]')).toHaveLength(1);
-    // HOME returns whole.
+    // EDUCATIONAL: the same full set stands.
+    fireEvent.click(screen.getByRole("button", { name: /Panel set EDUCATIONAL/ }));
+    expect(fieldLabels()).toEqual(full);
+    expect(container.querySelectorAll('[data-testid="the-seat"]')).toHaveLength(1);
+    // HOME returns whole — the same set, the same order.
     fireEvent.click(screen.getByRole("button", { name: /Panel set HOME/ }));
-    expect(bandLabels()[0]).toMatch(/Instruments/);
+    expect(fieldLabels()).toEqual(full);
     expect(container.querySelectorAll('[data-testid="the-seat"]')).toHaveLength(1);
   });
 
@@ -311,7 +328,15 @@ describe("the deck's opening view — the morning order stands", () => {
     ]) {
       expect(screen.getAllByRole("button", { name: new RegExp(door) }).length).toBeGreaterThan(0);
     }
-    fireEvent.click(screen.getByRole("button", { name: /The Study Shelf/ }));
+    // The menu's door, by its own class: the standing
+    // shelf panel's OPEN door carries the shelf's name too
+    // (the full set stands on the front, owner order
+    // 2026-12-15), and this test walks the menu's road.
+    fireEvent.click(
+      screen
+        .getAllByRole("button", { name: /The Study Shelf/ })
+        .find((el) => el.classList.contains("office-deck__opt--window-door")) as HTMLElement,
+    );
     const win = container.querySelector(".office-deck__stage-window");
     expect(win?.getAttribute("aria-label")).toBe("The Study Shelf");
   });
@@ -337,21 +362,25 @@ describe("the deck's opening view — the morning order stands", () => {
     expect(fixCss).toContain(".osiris-medallion__menu-stack--anchored");
   });
 
-  it("THE COMBAT GAP FILL stands in the dress (owner order, voice call 2026-12-15): the seat's column is the seat's own measure, the rails and the band fill their height", () => {
-    const fill = deckCss.slice(deckCss.indexOf("THE COMBAT GAP FILL"));
-    // The center column is capped at the seat's measure —
-    // the rails take the ground it gave up, so no black
-    // strips stand at the seat's sides.
-    expect(fill).toContain(".office-deck-page--combat .office-deck__grid");
+  it("THE FIELD stands in the dress (owner direct order, voice call 2026-12-15 ~18:49 EST): the seat dead center at the top, the full set around and below it, every mode alike", () => {
+    const fill = deckCss.slice(deckCss.indexOf("THE FIELD — THE SEAT DEAD CENTER"));
+    // The seat's column is the seat's own measure, at the
+    // top middle of one grid — the rails balanced on each
+    // side of it, the below rows across its whole width,
+    // so no black strips stand at the seat's sides and no
+    // void stands at any column's foot.
+    expect(fill).toContain(".office-deck__field");
     expect(fill).toContain("minmax(0, 640px)");
-    // The right rail's combat panel stretches to the
-    // rail's foot under his Notifications.
-    expect(fill).toContain(".office-deck-page--combat .office-deck__col--right .office-deck__panel--combat");
+    expect(fill).toContain("grid-template-areas");
+    expect(fill).toContain(".office-deck__below");
+    expect(fill).toContain("repeat(6, minmax(0, 1fr))");
+    // The rails' panels fill their rail, each scrolling
+    // inside itself.
+    expect(fill).toContain(".office-deck__field .office-deck__col--left .office-deck__panel");
     expect(fill).toContain("flex: 1 1 auto");
-    // The band's panels share the column's whole height.
-    expect(fill).toContain(".office-deck-page--combat .office-deck__instruments .office-deck__panel");
-    // The fill is combat-scoped and desktop-scoped: the
-    // seat's square and the phone form stand untouched.
+    // The field is every-mode and desktop-scoped here:
+    // the seat's square and the phone form stand in their
+    // own dress.
     expect(fill).toContain("@media (min-width: 861px)");
   });
 });

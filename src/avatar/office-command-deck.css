@@ -2090,6 +2090,57 @@ button.office-deck__god--center.office-deck__god--button {
   .office-deck__grid:not(.office-deck__grid--locked) .office-deck__col--left {
     top: calc(46dvh + 9rem);
   }
+
+  /* THE FIELD ON THE PHONE (the seat-top pass, owner direct
+     order 2026-12-15): the field's seat stands as the grid's
+     seat stood — the panel takes the field's whole height
+     and his bar stands at its foot. The morning band stands
+     down on this form (its boards live in their windows
+     like every screen here), and its share of the screen
+     returns to the frame — so the frame stands taller than
+     it did under the band, and the two phone measures move
+     with it, by the frame's own arithmetic: his figure
+     rides high in the frame's top zone, clear of the
+     sheet, and the field's left rail — the menu sheet —
+     hangs BELOW the figure, over the frame's lower middle,
+     ending above his bar as the sheet always has. The
+     sheet never covers the figure. */
+  .office-deck__field:not(.office-deck__field--locked) .office-deck__stage-panel {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .office-deck__field:not(.office-deck__field--locked) .office-deck__stage-frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .office-deck-page
+    .office-deck__field:not(.office-deck__field--locked)
+    .avatar-stage
+    .stage-osiris-center {
+    top: 30%;
+  }
+  .office-deck__field:not(.office-deck__field--locked) .office-deck__col--left {
+    background: rgb(2 6 13 / 97%);
+    border: 1px solid rgb(34 211 238 / 22%);
+    border-radius: 12px;
+    padding: 8px;
+    position: absolute;
+    top: 54dvh;
+    bottom: 188px;
+    left: 10px;
+    right: 10px;
+    z-index: 40;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+  .office-deck__field:not(.office-deck__field--locked)
+    .office-deck__col--left
+    .office-deck__panel {
+    background: rgb(4 15 27 / 97%);
+  }
 }
 
 /* ============================================================
@@ -2405,6 +2456,39 @@ button.office-deck__god--center.office-deck__god--button {
     overflow: hidden;
     gap: 8px;
   }
+
+  /* THE FIELD'S PHONE FRAME (the seat-top pass, 2026-12-15):
+     the field is the phone deck's one frame column, as the
+     grid was; its locked form takes the screen's one cell
+     whole, as the locked grid's did; and its right rail and
+     below rows stand down on this form, as the roster rail
+     and the instruments row stood down before them — their
+     screens live in their windows on the phone. */
+  .office-deck__field {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .office-deck__field--locked .office-deck__col--center {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+  .office-deck__field--locked .office-deck__stage-panel {
+    grid-row: 1;
+    grid-column: 1;
+    z-index: 1;
+  }
+  .office-deck__field .office-deck__col--right,
+  .office-deck__field .office-deck__below {
+    display: none;
+  }
   /* The center column's boxes join the one column
      directly, each at its own measure and order — the
      column wrapper itself carries no box of its own.
@@ -2471,6 +2555,19 @@ button.office-deck__god--center.office-deck__god--button {
     width: min(300px, 36vh, 28cqh);
     height: min(300px, 36vh, 28cqh);
   }
+  /* The field's taller frame carries the seat's figure at
+     a phone measure that stands WHOLE between the frame's
+     top and the sheet: capped at 220px here (the grid
+     form's 28cqh measure stands untouched for its own
+     frame), centered at the frame's 30% line. */
+  .office-deck-page
+    .office-deck__field:not(.office-deck__field--locked)
+    .avatar-stage
+    .stage-osiris-center
+    .augie-presence {
+    width: min(220px, 36vh, 28cqh);
+    height: min(220px, 36vh, 28cqh);
+  }
   /* The living emblem takes the same step-down in the
      unlocked grid (owner order 2026-12-14 ~12:03 CST): it
      stands where the figure stands, so it keeps the
@@ -2482,6 +2579,13 @@ button.office-deck__god--center.office-deck__god--button {
     .king-emblem-living {
     width: min(300px, 36vh, 28cqh);
     height: min(300px, 36vh, 28cqh);
+  }
+  .office-deck-page
+    .office-deck__field:not(.office-deck__field--locked)
+    .avatar-stage
+    .king-emblem-living {
+    width: min(220px, 36vh, 28cqh);
+    height: min(220px, 36vh, 28cqh);
   }
   /* READABILITY on this form (owner's eye verdict 2026-12-14
    14:45 CST): phone sizes — body 0.85rem and up, labels
@@ -3464,86 +3568,130 @@ button.office-deck__bar-row--door.is-picked {
 }
 
 /* ============================================================
-   THE COMBAT GAP FILL (owner order, voice call 2026-12-15):
-   looking at COMBAT mode he found black box areas around
-   the construct — the right rail standing empty under his
-   Notifications, black strips at the seat's sides where
-   the squeezed stage panel (640px, centered) leaves the
-   wider center column, and dead ground at the foot of the
-   rails and the instruments column where the panels end
-   short of the screen's height. His words: the defense
-   tools "can be moved somewhere in the black area... fill
-   up these black spots. I don't care if a bunch of stuff
-   is around my construct. Just not inside of its own
-   square. I don't like black. I don't like gap spots.
-   Fill it up. Stretch them out."
+   THE FIELD — THE SEAT DEAD CENTER AT THE TOP (owner direct
+   order, voice call 2026-12-15 ~18:49 EST, superseding the
+   COMBAT-only gap fill of the same day): "Grab my
+   construct's container box, put it dead center in the
+   middle at the top, and then everything else around it,
+   in the best size it can be." And his clarified order of
+   the same call: the gaps get SCREENS — no set is a reduced
+   set; every mode carries the full standing set at once,
+   everything visible at once at the desktop measure, no
+   panel below the fold, no hunting.
 
-   The fill, combat set only, desktop console form:
-   — the Defensive Tools stand in the right rail under his
-     Notifications (the markup moved them), and the rail's
-     panels FILL the rail: the tools stretch to its foot,
-     each panel scrolling inside itself as the console law
-     already holds. No column of the rail scrolls as a
-     whole any more in combat, and no void stands under
-     the last panel.
-   — the grid's measures rebalance: the center column is
-     the seat's own measure (640px at most) and the ground
-     it gave up goes to the two rails, which widen to meet
-     the instruments column and the page's edge — no black
-     strips at the seat's sides. The seat's square itself
-     is untouched: the panel, its frame, the figure and
-     the talk bar stand exactly as the squeeze pass left
-     them. Below the wide measure the bands mirror the
-     standing rail measures, so the arithmetic is the
-     standing arithmetic there — the fill changes nothing
-     it does not have to.
-   — the instruments column's panels share its whole
-     height (each grows from its natural height by an
-     equal share of what is left), so no black ground
-     stands at the column's foot; a panel whose content
-     runs long scrolls inside itself.
-   The phone form stacks every panel at natural height in
-   one column — no fixed-height ground exists there to
-   stand empty — and stands untouched by this section.
+   The field, desktop console form, every mode alike:
+   — one grid: the seat's column at the top middle at the
+     seat's own measure (640px at most); a rail of screens
+     on each side of it, balanced against each other — the
+     parallel avenues he named; and the rest of the set
+     standing below it across the field's whole width, in
+     two rows of six.
+   — the rails' panels FILL their rail: each grows from
+     its natural height by an equal share of what is left
+     and scrolls inside itself, as the console law holds —
+     no void under the last panel, no black strip at the
+     seat's sides, no column scrolling as a whole.
+   — the below rows' panels fill their cells whole; a
+     panel whose content runs long scrolls inside itself.
+   The seat's square itself is untouched: the panel, its
+   frame, the figure, the gold circle and the talk bar
+   stand exactly as the squeeze pass left them. The
+   morning band and the instruments column stand down as
+   containers — their boards stand in the field — and the
+   old rows' dress stands earlier in this sheet for the
+   forms that still carry it. The phone form's field dress
+   stands in the phone sections above.
    ============================================================ */
 @media (min-width: 861px) {
-  .office-deck-page--combat .office-deck__grid {
-    grid-template-columns: minmax(336px, 1fr) minmax(0, 640px) minmax(356px, 1fr);
+  .office-deck__field {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "left seat right"
+      "below below below";
   }
-  .office-deck-page--combat .office-deck__col--left,
-  .office-deck-page--combat .office-deck__col--right {
+  .office-deck__field .office-deck__col--left {
+    grid-area: left;
+  }
+  .office-deck__field .office-deck__col--center {
+    grid-area: seat;
+  }
+  .office-deck__field .office-deck__col--right {
+    grid-area: right;
+  }
+  .office-deck__field .office-deck__col--left,
+  .office-deck__field .office-deck__col--right {
     overflow: hidden;
+    min-height: 0;
   }
-  .office-deck-page--combat .office-deck__col--left .office-deck__panel,
-  .office-deck-page--combat .office-deck__col--right .office-deck__panel {
-    flex: 0 1 auto;
+  .office-deck__field .office-deck__col--left .office-deck__panel,
+  .office-deck__field .office-deck__col--right .office-deck__panel {
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
   }
-  .office-deck-page--combat .office-deck__col--left .office-deck__panel:first-child {
-    flex: 1 1 auto;
-  }
-  .office-deck-page--combat .office-deck__col--right .office-deck__panel--combat {
-    flex: 1 1 auto;
-  }
-  .office-deck-page--combat .office-deck__instruments {
+  .office-deck__field .office-deck__col--center {
+    min-height: 0;
     overflow: hidden;
   }
-  .office-deck-page--combat .office-deck__instruments .office-deck__panel {
+  .office-deck__field .office-deck__col--center .office-deck__stage-panel {
     flex: 1 1 auto;
     min-height: 0;
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .office-deck__below {
+    grid-area: below;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .office-deck__below .office-deck__panel {
+    min-height: 0;
+    min-width: 0;
     overflow-y: auto;
     overflow-x: hidden;
+  }
+  /* The Study Shelf's old two-column span (from the deck
+     it stood in before the band) stands down in the field:
+     twelve screens, twelve equal cells — a span here
+     pushes the twelfth screen into an implicit row and
+     starves the rows above it. */
+  .office-deck__below .office-deck__panel--span2 {
+    grid-column: auto;
   }
   @media (max-width: 1500px) {
-    .office-deck-page--combat .office-deck__grid {
-      grid-template-columns: minmax(285px, 1fr) minmax(0, 640px) minmax(305px, 1fr);
+    .office-deck__field {
+      grid-template-columns: minmax(250px, 1fr) minmax(0, 640px) minmax(270px, 1fr);
+    }
+    .office-deck__below {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
     }
   }
   @media (max-width: 1180px) {
-    .office-deck-page--combat .office-deck__grid {
-      grid-template-columns: minmax(250px, 1fr) minmax(0, 640px) minmax(270px, 1fr);
+    .office-deck__field {
+      grid-template-columns: minmax(220px, 1fr) minmax(0, 640px) minmax(240px, 1fr);
+    }
+    .office-deck__below {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+    }
+    /* At the narrow measure the Radar's disc and its
+       readings stack inside their rail panel instead of
+       standing side by side, so no value is clipped. */
+    .office-deck__field .office-deck__radar-flex {
+      flex-direction: column;
     }
   }
 }

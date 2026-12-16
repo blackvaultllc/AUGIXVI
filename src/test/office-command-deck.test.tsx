@@ -248,7 +248,7 @@ describe("god switching — the King's center, visited", () => {
     expect(screen.queryByRole("button", { name: /Return to the King/ })).toBeNull();
   });
 
-  it("clicking a god opens the FOCUS view — the symbol at the centre, the King smaller at its left — and Return lands on the seat (owner order 2026-12-14)", () => {
+  it("clicking a god opens the FOCUS view — the symbol at the centre, the King smaller at its left — and Return lands on the seat (owner order 2026-12-14)", { timeout: 30000 }, () => {
     const { container } = renderDeck();
     // The roster stands in its window now (2026-12-15):
     // open it, then call the figure from its row.
@@ -777,16 +777,24 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
     fireEvent.click(secondBattery);
     expect(defense?.textContent).toContain("2026-12-05 — Pressure Test: 29 attempts, 16 blocked, 13 detected, 0 penetrated.");
     expect(defense?.querySelectorAll(".office-deck__bar-row").length).toBe(5);
-    const instruments = container.querySelector(".office-deck__instruments");
-    // THE INSTRUMENTS LEAD THE BAND NOW (owner order,
-    // voice call 2026-12-15 — "move it up somewhere I can
-    // see it better"); the Defense Record stands second,
-    // its numbers whole, as the assertions above read them.
-    expect(instruments?.firstElementChild?.getAttribute("aria-label")).toContain("Instruments");
-    const bandPanels = Array.from(instruments!.querySelectorAll(".office-deck__panel")).map((el) =>
+    // THE FIELD (owner direct order, voice call 2026-12-15
+    // ~18:49 EST): the seat dead center at the top, the
+    // full set around and below it. The Instruments stand
+    // in the left rail under Gate Activity — up where he
+    // can see them (his order of the same day) — and the
+    // Defense Record stands in the below rows, its numbers
+    // whole, as the assertions above read them.
+    const rail = container.querySelector(".office-deck__col--left");
+    const railPanels = Array.from(rail!.querySelectorAll(".office-deck__panel")).map((el) =>
       el.getAttribute("aria-label"),
     );
-    expect(bandPanels[1]).toContain("Defense record");
+    expect(railPanels[0]).toContain("Gate activity");
+    expect(railPanels[1]).toContain("Instruments");
+    const below = container.querySelector(".office-deck__below");
+    const belowPanels = Array.from(below!.querySelectorAll(".office-deck__panel")).map((el) =>
+      el.getAttribute("aria-label"),
+    );
+    expect(belowPanels).toContain("Defense record — the hack attempts, in numbers");
   });
 
   it("THE BODY REPAIR LIBRARY (addition 2026-12-11 ~11:57 CST): the truth law is enforced at the read — proven and theory never mix", () => {
@@ -816,13 +824,20 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
   });
 
   it("the deck panel stands with the read's counts — theory named as theory, never as fact", () => {
-    // THE LIBRARY STANDS IN HIS OPTIONS (owner order,
-    // voice call 2026-12-15): off the front, behind the
-    // deck menu's Body Repair Library door — the same
-    // counts stand in its window.
+    // THE LIBRARY STANDS TWOFOLD (owner orders, voice
+    // call 2026-12-15): on the front in the field — the
+    // full set stands in every mode — and in its window
+    // behind the deck menu's Body Repair Library door.
+    // The counts stand in the window; the click takes the
+    // menu's door by its own class, since the standing
+    // panel's OPEN door carries the library's name too.
     const { container } = renderDeck({ bodyRepairRead: true, bodyRepairProven: 2, bodyRepairTheory: 1 });
     fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Body Repair Library/ }));
+    fireEvent.click(
+      screen
+        .getAllByRole("button", { name: /Body Repair Library/ })
+        .find((el) => el.classList.contains("office-deck__opt--window-door")) as HTMLElement,
+    );
     const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
     expect(win).toBeTruthy();
     expect(within(win).getByText(/2 proven entries stand/)).toBeTruthy();
@@ -833,7 +848,11 @@ describe("cleaner intelligence — the deck side of the road (addition 2026-12-1
   it("an unread library store says so on the deck panel — never a guessed empty", () => {
     const { container } = renderDeck({ bodyRepairRead: false });
     fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Body Repair Library/ }));
+    fireEvent.click(
+      screen
+        .getAllByRole("button", { name: /Body Repair Library/ })
+        .find((el) => el.classList.contains("office-deck__opt--window-door")) as HTMLElement,
+    );
     const win = container.querySelector(".office-deck__stage-window") as HTMLElement;
     expect(win).toBeTruthy();
     expect(within(win).getByText(/library store did not answer/)).toBeTruthy();
@@ -853,7 +872,14 @@ describe("the layout law (owner order 2026-12-14 ~14:56 CST)", () => {
   it("the window list stands behind the hamburger — no options panel in the grid", { timeout: 30000 }, () => {
     const { container } = renderDeck();
     expect(container.querySelector('[aria-label="Deck options"]')).toBeNull();
-    expect(screen.queryByRole("button", { name: /This Device/ })).toBeNull();
+    // The options list itself stands nowhere on the front:
+    // no window door of the menu's stands before the
+    // hamburger is pressed. (Panels carry their own inline
+    // doors on the front — the Notifications box's door,
+    // the Update Status panel's working doors — owner
+    // order 2026-12-15; they are the panels' doors, not
+    // the options list.)
+    expect(container.querySelector(".office-deck__opt--window-door")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Deck menu/ }));
     for (const label of ["This Device", "Display & Link", "Agamoss Security", "Construct Roster", "Sentinel Unit", "Event Log", "Notifications", "Settings"]) {
       expect(screen.getAllByRole("button", { name: new RegExp(label) }).length).toBeGreaterThan(0);

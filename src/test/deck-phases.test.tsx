@@ -55,21 +55,25 @@ function renderDeck(overrides: Partial<DeckProps> = {}) {
 afterEach(() => cleanup());
 
 describe("combat mode swaps the deck's boxes (owner order 2026-12-14 ~16:26 CST)", () => {
-  it("standing ops: the HOME set stands — Gate Activity in the rail, the Instruments leading the band, the combat panels do not stand", () => {
+  it("standing ops: the HOME set stands whole — Gate Activity in the rail, the Instruments under it, and the combat panels stand too (no set is a reduced set)", () => {
     const { container } = renderDeck();
-    // THE LAYOUT PASS (owner orders, voice call 2026-12-15):
-    // the standing readouts no longer stand on the front —
-    // they live in his options — and Gate Activity holds
-    // the rail. The Instruments lead the band.
+    // THE FIELD (owner direct order, voice call 2026-12-15
+    // ~18:49 EST): the seat dead center at the top and the
+    // FULL standing set in every mode — the gaps got
+    // screens, so the working tools stand in HOME the way
+    // they stood in COMBAT. The standing readouts still do
+    // not stand on the front — they live in his options —
+    // and Gate Activity holds the rail, the Instruments
+    // under it.
     expect(screen.queryByLabelText("Deck tiles — the standing readouts")).toBeNull();
     expect(screen.getByLabelText("Gate activity — the knocks at the gate")).toBeTruthy();
     expect(screen.getByLabelText("Instruments — the stage's real values")).toBeTruthy();
-    expect(screen.queryByLabelText("Offensive tools — the construct's working doors")).toBeNull();
-    expect(screen.queryByLabelText("Update status — the construct's live state")).toBeNull();
+    expect(screen.getByLabelText("Offensive tools — the construct's working doors")).toBeTruthy();
+    expect(screen.getByLabelText("Update status — the construct's live state")).toBeTruthy();
     expect(container.querySelector(".office-deck-page--combat")).toBeNull();
   });
 
-  it("combat on: offensive tools and update status swap IN; radar and the defense record STAY; standing readouts stay OUT", () => {
+  it("combat on: the page takes the combat stance; the full set stands; standing readouts stay OUT", () => {
     const { container } = renderDeck();
     fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
     expect(container.querySelector(".office-deck-page--combat")).not.toBeNull();
@@ -85,13 +89,15 @@ describe("combat mode swaps the deck's boxes (owner order 2026-12-14 ~16:26 CST)
     expect(screen.queryByLabelText("Deck tiles — the standing readouts")).toBeNull();
   });
 
-  it("standing down restores the HOME layout whole", () => {
+  it("standing down restores the HOME layout whole — the full set never left", () => {
     renderDeck();
     fireEvent.click(screen.getByRole("button", { name: /Panel set COMBAT/ }));
     fireEvent.click(screen.getByRole("button", { name: /Panel set HOME/ }));
     expect(screen.getByLabelText("Instruments — the stage's real values")).toBeTruthy();
     expect(screen.getByLabelText("Gate activity — the knocks at the gate")).toBeTruthy();
-    expect(screen.queryByLabelText("Offensive tools — the construct's working doors")).toBeNull();
+    // No set is a reduced set (owner order, voice call
+    // 2026-12-15): the working tools stand in HOME too.
+    expect(screen.getByLabelText("Offensive tools — the construct's working doors")).toBeTruthy();
     expect(screen.getByLabelText("Radar — the security sweep picture")).toBeTruthy();
   });
 
