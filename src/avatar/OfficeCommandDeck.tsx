@@ -47,6 +47,8 @@ import { ApplicationPanel, DefenseMasterPanel } from "./grid/GridDefenseMaster";
 import "./grid/grid-wall.css";
 import type { SystemsBoardExtras } from "./morningBoards";
 import { DeckStudyShelf } from "./DeckStudyShelf";
+import { DeckMagazineBooks } from "./DeckMagazineBooks";
+import { DeckSubmissions } from "./DeckSubmissions";
 import { defenseDrill } from "./deckVisuals";
 
 /** THE MODE LABEL (his ruling 2026-12-11 ~10:54 CST):
@@ -1091,6 +1093,8 @@ export function OfficeCommandDeck({
   const brainPathBody = <DeckBrainPath coreStatus={coreStatus} cloudDown={aiOffline} />;
   const gateBody = <DeckGateStrip />;
   const shelfBody = <DeckStudyShelf />;
+  const magazineBooksBody = <DeckMagazineBooks />;
+  const submissionsBody = <DeckSubmissions />;
 
   /* COMBAT MODE (owner order 2026-12-14 ~16:26 CST: "If I
      go to combat mode, the things that don't work with
@@ -1808,6 +1812,8 @@ export function OfficeCommandDeck({
     "link-monitor": { title: "Cleaner Link Monitor", body: linkMonitorBody },
     "body-repair": { title: "Body Repair Library", body: bodyRepairBody },
     shelf: { title: "The Study Shelf", body: shelfBody },
+    "magazine-books": { title: "Magazine & Books", body: magazineBooksBody },
+    submissions: { title: "Submissions", body: submissionsBody },
     roster: { title: "The System — Full Roster", body: rosterBody },
     notifications: { title: "Notifications", body: notificationsBody },
     "grid-down": { title: "Grid-Down Readiness", body: readinessBlock },
@@ -2052,6 +2058,8 @@ export function OfficeCommandDeck({
                 { sigil: "GD", name: "Grid-Down Readiness", sub: "What stands when the grid falls, in its window", fn: () => setOpenBoxId("grid-down"), door: true },
                 { sigil: "FR", name: "The Full Roster", sub: "The system, name by name, in its window", fn: () => setOpenBoxId("roster"), door: true },
                 { sigil: "SS", name: "The Study Shelf", sub: "The study area's record, in its window", fn: () => setOpenBoxId("shelf"), door: true },
+                { sigil: "MB", name: "Magazine & Books", sub: "His magazine and books, in their window", fn: () => setOpenBoxId("magazine-books"), door: true },
+                { sigil: "SB", name: "Submissions", sub: "The work filed with the boards, in its window", fn: () => setOpenBoxId("submissions"), door: true },
                 { sigil: "LM", name: "Cleaner Link Monitor", sub: "UNAVAILABLE — the link flow does not stand yet", fn: () => setOpenBoxId("link-monitor"), door: true },
               ] as Array<{ sigil: string; name: string; sub: string; fn: () => void; door: boolean }>
             ).map((item) => (
