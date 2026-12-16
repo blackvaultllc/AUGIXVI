@@ -3021,6 +3021,138 @@ button.office-deck__bar-row--door.is-picked {
   margin: 6px 0;
 }
 
+/* ---- THE MAGAZINE & BOOKS SHELF ----
+   His publications (owner order, voice call 2026-12-15).
+   Black ground, gold names, the red edge — and the type
+   stands at the readability floor from the first line:
+   strong contrast on black, nothing pale on a light
+   ground, values whole on their own lines. */
+.office-deck__pubs-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.office-deck__pub {
+  display: block;
+  text-decoration: none;
+  background: rgb(0 0 0 / 55%);
+  border: 1px solid rgb(255 217 77 / 35%);
+  border-left: 3px solid #ff2d2d;
+  border-radius: 4px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.office-deck__pub:hover {
+  background: rgb(255 217 77 / 10%);
+  box-shadow: inset 0 0 0 1px rgb(255 217 77 / 45%);
+}
+.office-deck__pub-title {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #ffd94d;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.office-deck__pub-meta {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f5e7bd;
+  margin-top: 2px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.office-deck__pub-blurb {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #ffffff;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.office-deck__pub-door {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffd94d;
+  margin-top: 8px;
+}
+
+/* ---- THE SUBMISSIONS SECTION ----
+   The record of the work filed with the boards (owner
+   order, voice call 2026-12-15), in the shelf's dress:
+   black ground, gold names, the red edge, type at the
+   readability floor. Check addresses stand whole on
+   their own lines — never clipped, never cut off — and
+   stay selectable so he can copy them. */
+.office-deck__subs-group {
+  margin: 10px 0;
+}
+.office-deck__subs-heading {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #ffd94d;
+  border-bottom: 1px solid rgb(255 45 45 / 55%);
+  padding-bottom: 3px;
+  margin: 0 0 8px;
+}
+.office-deck__sub {
+  display: block;
+  background: rgb(0 0 0 / 55%);
+  border: 1px solid rgb(255 217 77 / 35%);
+  border-left: 3px solid #ff2d2d;
+  border-radius: 4px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+}
+.office-deck__sub-name {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffd94d;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.office-deck__sub-line {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #ffffff;
+  margin-top: 4px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.office-deck__sub-linkline {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #f5e7bd;
+  margin-top: 4px;
+  white-space: normal;
+}
+.office-deck__sub-link {
+  color: #ffd94d;
+  font-weight: 700;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.office-deck__sub-money {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #ffffff;
+  margin: 4px 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .office-deck__path-dot { animation: none; }
   .office-deck__bar-fill,
