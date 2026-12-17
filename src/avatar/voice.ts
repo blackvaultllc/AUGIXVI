@@ -17,6 +17,37 @@ import {
   type SpeechGender,
 } from "./speechVoice";
 
+/**
+ * THE OWNER'S PRONUNCIATION SPELLING (owner order, voice call
+ * 2026-12-16): the word "router" is pronounced ROW-ter. Both of
+ * the seat's standing voices lean British — the browser road's
+ * picked voice is a British man's by design (speechVoice.ts),
+ * and the neural road speaks the seat in en-GB-RyanNeural
+ * (edgeTts.server.ts) — and a British reading of "router" is
+ * ROOT-er, the reading he corrected. The engines take no
+ * pronunciation order from this house, so the line the engines
+ * READ carries the word spelled the way he says it: router is
+ * handed over as "rowter". The spelling is the same length as
+ * the word, so every length the paths measure off the line
+ * (the speaking state's timing, the mouth's supply) stands
+ * unchanged, and the respell rides ONLY the spoken string —
+ * captions and the written record keep "router" as written,
+ * because callers hand the provider the line and keep their
+ * own copy for the page. Case is carried: Router speaks as
+ * Rowter, ROUTER as ROWTER, routers as rowters.
+ */
+export function spokenText(text: string): string {
+  return text.replace(/\brouters?\b/gi, (word) => {
+    const spelled = word.toLowerCase().startsWith("routers")
+      ? "rowters"
+      : "rowter";
+    if (word === word.toUpperCase()) return spelled.toUpperCase();
+    if (word[0] === word[0]!.toUpperCase())
+      return spelled[0]!.toUpperCase() + spelled.slice(1);
+    return spelled;
+  });
+}
+
 export type VoiceProvider = {
   /**
    * Speak a line. `godId` (owner expansion 2026-11-26) names the
@@ -1061,6 +1092,12 @@ export function createVoiceProvider(
     onEnded: () => void,
     godId?: string,
   ): Promise<void> => {
+      // Every road below speaks the line the engines may read:
+      // the owner's pronunciation spellings ride it (spokenText,
+      // above) — the say road's request, the cloud request, and
+      // the browser utterance all take this one string, so the
+      // word is said his way whichever road carries the line.
+      text = spokenText(text);
       const currentGeneration = ++generation;
       if (!voiceId) {
         // No cloud voice configured: the say road first (the

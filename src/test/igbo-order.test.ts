@@ -190,12 +190,12 @@ describe("the seat restored — K30, the original form (owner order 2026-12-14 ~
       // before the symbol and shadow forms. The seat's
       // presented name is K30 (pinned on the deck).
       expect(asset.video).toMatch(/^\/augie-presence\/.+\.mp4$/);
-      expect(asset.image).toMatch(/^\/seat-live-v3\/.+\.webp$/);
+      expect(asset.image).toMatch(/^\/seat-live\/.+\.webp$/);
       expect(existsSync(publicPath(asset.video)), asset.video).toBe(true);
       expect(existsSync(publicPath(asset.image)), asset.image).toBe(true);
     }
     for (const url of SPEAKING_SHEET_URLS) {
-      expect(url).toMatch(/^\/seat-live-v3\/speaking-sheet-\d\.webp$/);
+      expect(url).toMatch(/^\/seat-live\/speaking-sheet-\d\.webp$/);
       expect(existsSync(publicPath(url)), url).toBe(true);
     }
     expect(existsSync(publicPath(SEAT_SYMBOL_SRC))).toBe(true);

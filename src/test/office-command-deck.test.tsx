@@ -388,8 +388,8 @@ describe("pass 2 — the King alive in his circle (rulings 2026-12-11 ~10:48–1
       // unrendered, as the record.
       // THE OWNER'S OWN HEAD (owner order, voice call
       // 2026-12-15): the live copies are now the owner-head
-      // set under /seat-live-v3/.
-      expect(asset.image).toMatch(/^\/seat-live-v3\/.+\.webp$/);
+      // set under /seat-live/.
+      expect(asset.image).toMatch(/^\/seat-live\/.+\.webp$/);
     }
     // The mode faces retired with the generated set: at
     // rest, one idle face stands in every mode.

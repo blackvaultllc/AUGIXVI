@@ -244,18 +244,31 @@ export const PRESENCE_POSTER = "/augie-presence/still.webp";
  * naming the preserved set's clips: this component renders
  * no video (the image and the canvas carry the face), and
  * the fields stand as the record of the clip road.
+ *
+ * THE OWNER'S PICTURE REMOVED (owner order 2026-12-16 —
+ * "let's get rid of that from the system and wipe it and
+ * put yours back there because yours is the best one I've
+ * seen so far. And it works the best."): the owner-head
+ * set above is REVERSED by his direct order. The image
+ * road reads public/seat-live/ again — the recolored K30
+ * figure — and the v3 set (the construct copies, the
+ * Parrot copies, and the workspace masters and clips)
+ * is wiped from the system on that same order, an
+ * exception he spoke himself to the never-delete law,
+ * which stands for every other set. The preserved sets
+ * named above stand untouched.
  */
 export const PRESENCE_ASSETS: Record<
   AugiePresenceKind,
   { video: string; image: string; label: string }
 > = {
-  connecting: { video: "/augie-presence/idle.mp4", image: "/seat-live-v3/idle.webp", label: "connecting" },
-  idle: { video: "/augie-presence/idle.mp4", image: "/seat-live-v3/idle.webp", label: "idle" },
-  working: { video: "/augie-presence/working.mp4", image: "/seat-live-v3/working.webp", label: "working" },
-  speaking: { video: "/augie-presence/speaking.mp4", image: "/seat-live-v3/speaking.webp", label: "speaking" },
-  making: { video: "/augie-presence/making.mp4", image: "/seat-live-v3/making.webp", label: "making something" },
-  waiting: { video: "/augie-presence/working.mp4", image: "/seat-live-v3/working.webp", label: "waiting" },
-  milestone: { video: "/augie-presence/milestone.mp4", image: "/seat-live-v3/milestone.webp", label: "done" },
+  connecting: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "connecting" },
+  idle: { video: "/augie-presence/idle.mp4", image: "/seat-live/idle.webp", label: "idle" },
+  working: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "working" },
+  speaking: { video: "/augie-presence/speaking.mp4", image: "/seat-live/speaking.webp", label: "speaking" },
+  making: { video: "/augie-presence/making.mp4", image: "/seat-live/making.webp", label: "making something" },
+  waiting: { video: "/augie-presence/working.mp4", image: "/seat-live/working.webp", label: "waiting" },
+  milestone: { video: "/augie-presence/milestone.mp4", image: "/seat-live/milestone.webp", label: "done" },
 };
 
 /** How long the completion face stays up after a thinking cycle ends. */

@@ -7,7 +7,7 @@ const { requestElevenLabsAudio } = vi.hoisted(() => ({
 
 vi.mock("@/avatar/elevenlabs.server", () => ({ requestElevenLabsAudio }));
 
-import { createVoiceProvider } from "@/avatar/voice";
+import { createVoiceProvider, spokenText } from "@/avatar/voice";
 import {
   loadSpeechVolume,
   noteSpeechVoicePick,
@@ -828,5 +828,28 @@ describe("the speaking mark tells the truth — it rises at the proven start, ne
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the owner's pronunciation spelling (owner order 2026-12-16)", () => {
+  it("hands the engines 'rowter' for the word 'router', case carried", () => {
+    expect(spokenText("the router is down")).toBe("the rowter is down");
+    expect(spokenText("Router one is up.")).toBe("Rowter one is up.");
+    expect(spokenText("ROUTER DOWN")).toBe("ROWTER DOWN");
+    expect(spokenText("both routers answer")).toBe("both rowters answer");
+    expect(spokenText("the router's light")).toBe("the rowter's light");
+  });
+
+  it("leaves every other word — and words that merely contain it — untouched", () => {
+    expect(spokenText("the route is clear")).toBe("the route is clear");
+    expect(spokenText("rerouter")).toBe("rerouter");
+    expect(spokenText("a line with nothing to change")).toBe(
+      "a line with nothing to change",
+    );
+  });
+
+  it("keeps the line's length, so the speaking timing stands", () => {
+    const line = "Check the router, then the second router.";
+    expect(spokenText(line)).toHaveLength(line.length);
   });
 });

@@ -81,9 +81,9 @@ describe("Osiris's seat medallion — his figure, his bar, his name treatment", 
     // matted originals stand byte-untouched on their paths.
     // THE OWNER'S OWN HEAD (owner order, voice call
     // 2026-12-15): the live set is now the owner-head set
-    // under /seat-live-v3/; the recolored set stands whole
+    // under /seat-live/; the recolored set stands whole
     // on disk as the road back.
-    expect(html).toContain("/seat-live-v3/idle.webp");
+    expect(html).toContain("/seat-live/idle.webp");
     expect(html).not.toContain("/maat-presence");
     expect(html).not.toContain("maat-animated");
     expect(html).not.toContain("Truth, Balance, Order");

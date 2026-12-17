@@ -46,19 +46,23 @@
  * the figure's own pixels, steered by the same sync. They
  * live in public/seat-live-v3/; the recolored sheets in
  * public/seat-live/ stand whole on disk as the road back.
+ *
+ * REVERSED (owner order 2026-12-16): the owner's picture
+ * is removed and wiped on his direct word, and the sheets
+ * read public/seat-live/ again — the recolored K30 set.
  */
 export const SPEAKING_SHEET_URLS: readonly string[] = [
-  // THE OWNER'S OWN HEAD (owner order, voice call 2026-12-15):
-  // the sheets the seat's canvas lays down are the LIVE set
-  // in public/seat-live-v3/ — the owner-head speaking frames.
-  // The recolored sheets in public/seat-live/ stand whole on
-  // disk as the road back, and the preserved sheets in
-  // public/augie-presence/matted/ stand byte-untouched.
-  "/seat-live-v3/speaking-sheet-0.webp",
-  "/seat-live-v3/speaking-sheet-1.webp",
-  "/seat-live-v3/speaking-sheet-2.webp",
-  "/seat-live-v3/speaking-sheet-3.webp",
-  "/seat-live-v3/speaking-sheet-4.webp",
+  // THE RECOLORED K30 SET (restored by owner order
+  // 2026-12-16, reversing the owner-head set of 2026-12-15,
+  // which he ordered wiped): the sheets the seat's canvas
+  // lays down are the LIVE set in public/seat-live/. The
+  // preserved sheets in public/augie-presence/matted/
+  // stand byte-untouched.
+  "/seat-live/speaking-sheet-0.webp",
+  "/seat-live/speaking-sheet-1.webp",
+  "/seat-live/speaking-sheet-2.webp",
+  "/seat-live/speaking-sheet-3.webp",
+  "/seat-live/speaking-sheet-4.webp",
 ];
 
 /** The seat's frame — the restored K30 form's own measure
